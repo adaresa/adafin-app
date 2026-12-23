@@ -256,6 +256,7 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
         disabled={disabled}
         focusableWhenDisabled={focusableWhenDisabled}
         scaleAmount={scaleAmount}
+        accessibilityLabel={[title, subtitle].filter(Boolean).join(", ")}
       >
         {artwork}
       </TVArtworkButton>

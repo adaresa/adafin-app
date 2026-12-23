@@ -170,7 +170,7 @@ function TVItem({
           ) : null}
           <TVPill
             icon='more'
-            label={t("adafin.detail.more")}
+            label={t("adafin.detail.more_action")}
             onPress={openMore}
           />
         </>

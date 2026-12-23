@@ -2,6 +2,7 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import type { FC } from "react";
 import { FlatList, StyleSheet, View } from "react-native";
 import { TVRowTitle } from "@/components/tv/TVCardRow";
+import { TVFocusRow } from "@/components/tv/TVFocusRow";
 import { TVPosterCard } from "@/components/tv/TVPosterCard";
 import { useScaledTVSizes } from "@/constants/TVSizes";
 import { TVMusicCard } from "./TVMusicCard";
@@ -32,46 +33,48 @@ export const TVSearchSection: FC<{
   return (
     <View>
       <TVRowTitle>{title}</TVRowTitle>
-      <FlatList
-        horizontal
-        data={items}
-        keyExtractor={(item) => item.Id!}
-        renderItem={({ item }) =>
-          MUSIC.has(item.Type ?? "") ? (
-            <TVMusicCard
-              item={item}
-              uri={imageUrlGetter?.(item)}
-              width={posters.poster}
-              onPress={() => onItemPress(item)}
-              onLongPress={
-                onItemLongPress ? () => onItemLongPress(item) : undefined
-              }
-            />
-          ) : (
-            <TVPosterCard
-              item={item}
-              orientation={orientation}
-              width={
-                orientation === "horizontal"
-                  ? posters.landscape
-                  : posters.poster
-              }
-              onPress={onItemPress}
-              onLongPress={onItemLongPress}
-            />
-          )
-        }
-        showsHorizontalScrollIndicator={false}
-        initialNumToRender={8}
-        windowSize={5}
-        removeClippedSubviews={false}
-        style={styles.list}
-        contentContainerStyle={{
-          paddingHorizontal: padding.horizontal,
-          paddingVertical: gaps.small,
-          gap: gaps.item,
-        }}
-      />
+      <TVFocusRow>
+        <FlatList
+          horizontal
+          data={items}
+          keyExtractor={(item) => item.Id!}
+          renderItem={({ item }) =>
+            MUSIC.has(item.Type ?? "") ? (
+              <TVMusicCard
+                item={item}
+                uri={imageUrlGetter?.(item)}
+                width={posters.poster}
+                onPress={() => onItemPress(item)}
+                onLongPress={
+                  onItemLongPress ? () => onItemLongPress(item) : undefined
+                }
+              />
+            ) : (
+              <TVPosterCard
+                item={item}
+                orientation={orientation}
+                width={
+                  orientation === "horizontal"
+                    ? posters.landscape
+                    : posters.poster
+                }
+                onPress={onItemPress}
+                onLongPress={onItemLongPress}
+              />
+            )
+          }
+          showsHorizontalScrollIndicator={false}
+          initialNumToRender={8}
+          windowSize={5}
+          removeClippedSubviews={false}
+          style={styles.list}
+          contentContainerStyle={{
+            paddingHorizontal: padding.horizontal,
+            paddingVertical: gaps.small,
+            gap: gaps.item,
+          }}
+        />
+      </TVFocusRow>
     </View>
   );
 };

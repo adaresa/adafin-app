@@ -1,8 +1,9 @@
 import { t } from "i18next";
 import type React from "react";
 import { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet } from "react-native";
 import { TVCustomHeaderEditor } from "@/components/tv/settings";
+import { TVFocusRow } from "@/components/tv/TVFocusRow";
 import { TVPill } from "@/components/tv/TVPill";
 import { useTVBackPress } from "@/hooks/useTVBackPress";
 import { type CustomHeader, usableCustomHeaders } from "@/utils/customHeaders";
@@ -52,7 +53,7 @@ export const TVAddServerForm: React.FC<TVAddServerFormProps> = ({
         returnKeyType='done'
         hasTVPreferredFocus
       />
-      <View style={styles.actions}>
+      <TVFocusRow style={styles.actions}>
         <TVPill
           look='primary'
           label={t("server.connect_button")}
@@ -64,7 +65,7 @@ export const TVAddServerForm: React.FC<TVAddServerFormProps> = ({
           label={t("custom_headers.title")}
           onPress={() => setShowAdvanced(!showAdvanced)}
         />
-      </View>
+      </TVFocusRow>
       {showAdvanced ? (
         <TVCustomHeaderEditor
           serviceLabel={t("custom_headers.title")}

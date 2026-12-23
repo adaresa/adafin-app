@@ -1,8 +1,9 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { useAtomValue } from "jotai";
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, StyleSheet, useWindowDimensions, View } from "react-native";
 import { TVFadingBackdrop } from "@/components/tv/TVFadingBackdrop";
+import { TVFocusRow } from "@/components/tv/TVFocusRow";
 import { TVMediaCard } from "@/components/tv/TVMediaCard";
 import { TVText } from "@/components/tv/TVText";
 import { TV_BACKDROP_DEBOUNCE_MS, useScaledTVSizes } from "@/constants/TVSizes";
@@ -13,6 +14,7 @@ import { apiAtom } from "@/providers/JellyfinProvider";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import type { CardModel } from "@/utils/media/cardModel";
 import { scaleSize } from "@/utils/scaleSize";
+import { useTVHeroFocus } from "./useTVHeroFocus";
 import type { TVHeroEntry } from "./useTVHomeHero";
 
 /** Leaves the next row's name and the tops of its posters on screen. */
@@ -61,9 +63,29 @@ export const TVHeroCarousel = memo(function TVHeroCarousel({
       })
     : null;
 
-  const handleFocus = useCallback((card: CardModel) => {
-    setActiveId(card.id);
-  }, []);
+  const ids = useMemo(() => entries.map(({ card }) => card.id), [entries]);
+  const { refSetterOf, onCardFocus, onCardBlur, onCardPlay } = useTVHeroFocus(
+    ids,
+    takesInitialFocus,
+  );
+  const handleFocus = useCallback(
+    (card: CardModel) => {
+      setActiveId(card.id);
+      onCardFocus(card.id);
+    },
+    [onCardFocus],
+  );
+  const handleBlur = useCallback(
+    (card: CardModel) => onCardBlur(card.id),
+    [onCardBlur],
+  );
+  const handlePress = useCallback(
+    (card: CardModel) => {
+      onCardPlay(card.id);
+      onPress(card);
+    },
+    [onCardPlay, onPress],
+  );
 
   const renderItem = useCallback(
     ({ item: entry, index }: { item: TVHeroEntry; index: number }) => (
@@ -74,17 +96,21 @@ export const TVHeroCarousel = memo(function TVHeroCarousel({
         plays
         showText={false}
         hasTVPreferredFocus={takesInitialFocus && index === 0}
-        onPress={onPress}
+        refSetter={refSetterOf(entry.card.id)}
+        onPress={handlePress}
         onLongPress={onLongPress}
         onFocus={handleFocus}
+        onBlur={handleBlur}
       />
     ),
     [
       sizes.posters.episode,
       takesInitialFocus,
-      onPress,
+      refSetterOf,
+      handlePress,
       onLongPress,
       handleFocus,
+      handleBlur,
     ],
   );
 
@@ -118,23 +144,25 @@ export const TVHeroCarousel = memo(function TVHeroCarousel({
           </TVText>
         ) : null}
       </View>
-      <FlatList
-        horizontal
-        data={entries}
-        keyExtractor={keyOf}
-        renderItem={renderItem}
-        showsHorizontalScrollIndicator={false}
-        style={styles.row}
-        contentContainerStyle={{
-          paddingHorizontal: sizes.padding.horizontal,
-          paddingVertical: sizes.gaps.small,
-          gap: sizes.gaps.item,
-        }}
-        removeClippedSubviews={false}
-        initialNumToRender={6}
-        maxToRenderPerBatch={6}
-        windowSize={3}
-      />
+      <TVFocusRow>
+        <FlatList
+          horizontal
+          data={entries}
+          keyExtractor={keyOf}
+          renderItem={renderItem}
+          showsHorizontalScrollIndicator={false}
+          style={styles.row}
+          contentContainerStyle={{
+            paddingHorizontal: sizes.padding.horizontal,
+            paddingVertical: sizes.gaps.small,
+            gap: sizes.gaps.item,
+          }}
+          removeClippedSubviews={false}
+          initialNumToRender={6}
+          maxToRenderPerBatch={6}
+          windowSize={3}
+        />
+      </TVFocusRow>
     </View>
   );
 });
@@ -146,7 +174,11 @@ function HeroScrim() {
   return (
     <>
       <LinearGradient
-        colors={[withAlpha(tide.bg, 0.7), withAlpha(tide.bg, 0)]}
+        colors={[
+          withAlpha(tide.bg, 0.86),
+          withAlpha(tide.bg, 0.5),
+          withAlpha(tide.bg, 0),
+        ]}
         style={styles.topScrim}
       />
       <LinearGradient
@@ -215,7 +247,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     top: 0,
-    height: scaleSize(200),
+    height: scaleSize(280),
   },
   sideScrim: {
     position: "absolute",

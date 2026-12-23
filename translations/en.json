@@ -1008,6 +1008,7 @@
   },
   "item_card": {
     "cast_and_crew": "Cast & crew",
+    "crew": "Made by",
     "series": "Series",
     "seasons": "Seasons",
     "episode_number": "Episode {{episode_number}}",

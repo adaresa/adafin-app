@@ -17,6 +17,7 @@ export interface TVMediaCardProps {
   onPress: (card: CardModel) => void;
   onLongPress?: (card: CardModel) => void;
   onFocus?: (card: CardModel) => void;
+  onBlur?: (card: CardModel) => void;
   hasTVPreferredFocus?: boolean;
   /** OK plays instead of opening a page: the focused card says so. */
   plays?: boolean;
@@ -33,6 +34,7 @@ export const TVMediaCard = memo(function TVMediaCard({
   onPress,
   onLongPress,
   onFocus,
+  onBlur,
   hasTVPreferredFocus,
   plays = false,
   showText = true,
@@ -41,6 +43,7 @@ export const TVMediaCard = memo(function TVMediaCard({
   const press = useCallback(() => onPress(card), [onPress, card]);
   const longPress = useCallback(() => onLongPress?.(card), [onLongPress, card]);
   const focus = useCallback(() => onFocus?.(card), [onFocus, card]);
+  const blur = useCallback(() => onBlur?.(card), [onBlur, card]);
   const fraction = card.progress?.fraction ?? 0;
   const { newCount, newLabel, finished } = card.badges;
 
@@ -53,6 +56,7 @@ export const TVMediaCard = memo(function TVMediaCard({
         onPress={press}
         onLongPress={onLongPress ? longPress : undefined}
         onFocus={focus}
+        onBlur={blur}
         hasTVPreferredFocus={hasTVPreferredFocus}
         accessibilityLabel={card.accessibilityLabel}
         focusedOverlay={plays ? <PlayGlyph /> : undefined}

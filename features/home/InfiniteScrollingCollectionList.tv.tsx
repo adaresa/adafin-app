@@ -17,6 +17,7 @@ import {
 import { getItemNavigation } from "@/components/common/TouchableItemRouter";
 import { TVArtworkButton } from "@/components/tv/TVArtworkButton";
 import { TVRowTitle } from "@/components/tv/TVCardRow";
+import { TVFocusRow } from "@/components/tv/TVFocusRow";
 import { TVPosterCard } from "@/components/tv/TVPosterCard";
 import { TVText } from "@/components/tv/TVText";
 import { useScaledTVPosterSizes } from "@/constants/TVPosterSizes";
@@ -244,57 +245,63 @@ const InfiniteScrollingCollectionListComponent: React.FC<Props> = ({
           ))}
         </View>
       ) : (
-        <FlatList
-          ref={flatListRef}
-          horizontal
-          data={allItems}
-          keyExtractor={(item) => item.Id!}
-          renderItem={renderItem}
-          showsHorizontalScrollIndicator={false}
-          onEndReached={handleEndReached}
-          onEndReachedThreshold={0.5}
-          initialNumToRender={4}
-          maxToRenderPerBatch={2}
-          windowSize={3}
-          removeClippedSubviews={false}
-          maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
-          style={{ overflow: "visible" }}
-          contentContainerStyle={{
-            paddingVertical: sizes.gaps.small,
-            paddingLeft: sizes.padding.horizontal,
-            paddingRight: sizes.padding.horizontal,
-          }}
-          ListFooterComponent={
-            // No fixed width: a fixed one clipped the "See All" card at the edge.
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "flex-start",
-              }}
-            >
-              {isFetchingNextPage && (
-                <View
-                  style={{
-                    marginLeft: itemWidth / 2,
-                    marginRight: ITEM_GAP,
-                    justifyContent: "center",
-                    height: itemWidth / aspectRatio,
-                  }}
-                >
-                  <ActivityIndicator size='small' color={tide.text2} />
-                </View>
-              )}
-              {parentId && allItems.length > 0 && (
-                <TVSeeAllCard
-                  onPress={handleSeeAllPress}
-                  width={itemWidth}
-                  aspectRatio={aspectRatio}
-                  disabled={disabled}
-                />
-              )}
-            </View>
-          }
-        />
+        <TVFocusRow>
+          <FlatList
+            ref={flatListRef}
+            horizontal
+            data={allItems}
+            keyExtractor={(item) => item.Id!}
+            renderItem={renderItem}
+            showsHorizontalScrollIndicator={false}
+            onEndReached={handleEndReached}
+            onEndReachedThreshold={0.5}
+            initialNumToRender={4}
+            maxToRenderPerBatch={2}
+            windowSize={3}
+            removeClippedSubviews={false}
+            // Holds the place of someone further along; at the start, new titles show.
+            maintainVisibleContentPosition={{
+              minIndexForVisible: 0,
+              autoscrollToTopThreshold: itemWidth,
+            }}
+            style={{ overflow: "visible" }}
+            contentContainerStyle={{
+              paddingVertical: sizes.gaps.small,
+              paddingLeft: sizes.padding.horizontal,
+              paddingRight: sizes.padding.horizontal,
+            }}
+            ListFooterComponent={
+              // No fixed width: a fixed one clipped the "See All" card at the edge.
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "flex-start",
+                }}
+              >
+                {isFetchingNextPage && (
+                  <View
+                    style={{
+                      marginLeft: itemWidth / 2,
+                      marginRight: ITEM_GAP,
+                      justifyContent: "center",
+                      height: itemWidth / aspectRatio,
+                    }}
+                  >
+                    <ActivityIndicator size='small' color={tide.text2} />
+                  </View>
+                )}
+                {parentId && allItems.length > 0 && (
+                  <TVSeeAllCard
+                    onPress={handleSeeAllPress}
+                    width={itemWidth}
+                    aspectRatio={aspectRatio}
+                    disabled={disabled}
+                  />
+                )}
+              </View>
+            }
+          />
+        </TVFocusRow>
       )}
     </View>
   );

@@ -1,20 +1,22 @@
-import React from "react";
+import type React from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Animated,
   Pressable,
-  ScrollView,
-  type ScrollViewInstance,
   StyleProp,
   StyleSheet,
-  View,
+  type ViewInstance,
   ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTVFocusAnimation } from "@/components/tv/hooks/useTVFocusAnimation";
+import { TVFocusRow } from "@/components/tv/TVFocusRow";
 import { TVText } from "@/components/tv/TVText";
-import { TVPadding } from "@/constants/TVSizes";
 import { tide, withAlpha } from "@/design/colors";
 import { radii } from "@/design/space";
+import { FOCUS_TV_NAV_BAR, TV_NAV_BAR_FOCUSED } from "@/utils/atoms/tvNavBar";
+import { eventBus } from "@/utils/eventBus";
+import { requestTVFocus } from "@/utils/requestTVFocus";
 import { scaleSize } from "@/utils/scaleSize";
 
 export interface TVNavBarTab {
@@ -32,15 +34,16 @@ export interface TVNavBarProps {
    * the active tab's preferred focus would pull the focus off the page.
    */
   hidden?: boolean;
+  /** Out of sight while the page under it is on, until the remote comes up to it. */
+  stepsAside?: boolean;
 }
 
 const TVNavBarTabItem: React.FC<{
   label: string;
   isActive: boolean;
   onSelect: () => void;
-  onLayout: (e: {
-    nativeEvent: { layout: { x: number; width: number } };
-  }) => void;
+  onFocusChange: (focused: boolean) => void;
+  refSetter?: (view: ViewInstance | null) => void;
   hasTVPreferredFocus: boolean;
   focusable: boolean;
   testID: string;
@@ -48,7 +51,8 @@ const TVNavBarTabItem: React.FC<{
   label,
   isActive,
   onSelect,
-  onLayout,
+  onFocusChange,
+  refSetter,
   hasTVPreferredFocus,
   focusable,
   testID,
@@ -57,6 +61,8 @@ const TVNavBarTabItem: React.FC<{
     useTVFocusAnimation({
       scaleAmount: 1.05,
       duration: 120,
+      onFocus: () => onFocusChange(true),
+      onBlur: () => onFocusChange(false),
     });
 
   const fill = focused
@@ -67,13 +73,13 @@ const TVNavBarTabItem: React.FC<{
 
   return (
     <Pressable
+      ref={refSetter}
       testID={testID}
       onPress={onSelect}
       onFocus={handleFocus}
       onBlur={handleBlur}
       hasTVPreferredFocus={hasTVPreferredFocus}
       focusable={focusable}
-      onLayout={onLayout}
     >
       <Animated.View
         style={[animatedStyle, styles.tab, { backgroundColor: fill }]}
@@ -95,79 +101,71 @@ export const TVNavBar: React.FC<TVNavBarProps> = ({
   onTabChange,
   style,
   hidden = false,
+  stepsAside = false,
 }) => {
-  const scrollRef = React.useRef<ScrollViewInstance>(null);
-  const tabLayouts = React.useRef<Record<string, { x: number; width: number }>>(
-    {},
+  const [activeView, setActiveView] = useState<ViewInstance | null>(null);
+  const [focusedTab, setFocusedTab] = useState<string | null>(null);
+  const out = hidden || (stepsAside && focusedTab === null);
+  const opacity = useRef(new Animated.Value(out ? 0 : 1)).current;
+  useEffect(() => {
+    Animated.timing(opacity, {
+      toValue: out ? 0 : 1,
+      duration: hidden ? 0 : 160,
+      useNativeDriver: true,
+    }).start();
+  }, [opacity, out, hidden]);
+
+  const reached = focusedTab !== null;
+  useEffect(() => {
+    if (reached) eventBus.emit(TV_NAV_BAR_FOCUSED);
+  }, [reached]);
+  useEffect(
+    () => eventBus.on(FOCUS_TV_NAV_BAR, () => requestTVFocus(activeView)),
+    [activeView],
   );
+
   const insets = useSafeAreaInsets();
-
-  const handleTabLayout = React.useCallback(
-    (key: string) =>
-      (e: { nativeEvent: { layout: { x: number; width: number } } }) => {
-        tabLayouts.current[key] = e.nativeEvent.layout;
-      },
-    [],
-  );
-
-  const handleTabChange = React.useCallback(
-    (key: string) => {
-      onTabChange(key);
-
-      const layout = tabLayouts.current[key];
-      if (layout && scrollRef.current) {
-        scrollRef.current.scrollTo({
-          x: Math.max(0, layout.x - TVPadding.horizontal / 2),
-          animated: true,
-        });
-      }
-    },
-    [onTabChange],
-  );
 
   if (tabs.length === 0) return null;
 
   return (
-    <View
+    <Animated.View
       pointerEvents={hidden ? "none" : "auto"}
       accessibilityElementsHidden={hidden}
       importantForAccessibility={hidden ? "no-hide-descendants" : "auto"}
       style={[
         { paddingTop: insets.top + 16, paddingBottom: 8 },
         style,
-        hidden && styles.hidden,
+        { opacity },
       ]}
     >
-      <ScrollView
-        ref={scrollRef}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        keyboardShouldPersistTaps='handled'
-        contentContainerStyle={{
-          flexGrow: 1,
-          justifyContent: "center",
-          gap: scaleSize(12),
-        }}
-      >
+      {/* The remote comes up onto the page's own tab. No ScrollView: Android can
+          focus one, and a hidden bar's took the focus where nobody sees it. */}
+      <TVFocusRow entrance={hidden ? null : activeView} style={styles.tabs}>
         {tabs.map((tab) => (
           <TVNavBarTabItem
             key={tab.key}
             label={tab.label}
             isActive={tab.key === activeTabKey}
-            onSelect={() => handleTabChange(tab.key)}
-            onLayout={handleTabLayout(tab.key)}
+            onSelect={() => onTabChange(tab.key)}
+            onFocusChange={(focused) =>
+              setFocusedTab((held) =>
+                focused ? tab.key : held === tab.key ? null : held,
+              )
+            }
+            refSetter={tab.key === activeTabKey ? setActiveView : undefined}
             hasTVPreferredFocus={tab.key === activeTabKey}
             focusable={!hidden}
             testID={`tv-nav-${tab.key.replace(/[()]/g, "")}`}
           />
         ))}
-      </ScrollView>
-    </View>
+      </TVFocusRow>
+    </Animated.View>
   );
 };
 
 const styles = StyleSheet.create({
-  hidden: { opacity: 0 },
+  tabs: { flexDirection: "row", justifyContent: "center", gap: scaleSize(12) },
   tab: {
     borderRadius: radii.capsule,
     paddingHorizontal: scaleSize(30),

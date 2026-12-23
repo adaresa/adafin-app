@@ -1,13 +1,8 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { type ReactNode, useMemo, useRef } from "react";
-import {
-  Animated,
-  StyleSheet,
-  TVFocusGuideView,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { Animated, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Image } from "@/components/common/ServerImage";
+import { TVFocusRow } from "@/components/tv/TVFocusRow";
 import { TVText } from "@/components/tv/TVText";
 import { useScaledTVSizes } from "@/constants/TVSizes";
 import { useScaledTVTypography } from "@/constants/TVTypography";
@@ -160,9 +155,9 @@ export function TVDetailPage({
           ) : null}
         </View>
         {/* Coming back up from anywhere in a row lands on the buttons. */}
-        <TVFocusGuideView key={actionsKey} autoFocus style={styles.actions}>
+        <TVFocusRow key={actionsKey} style={styles.actions}>
           {actions}
-        </TVFocusGuideView>
+        </TVFocusRow>
         <View style={styles.sections}>{children}</View>
       </Animated.ScrollView>
     </View>

@@ -35,3 +35,14 @@ test("an episode without a show stays itself", () => {
   const stray: BaseItemDto = { Id: "1", Type: "Episode", Name: "Pilot" };
   expect(wholeShows([stray])).toEqual([stray]);
 });
+
+test("a season stands for its show too", () => {
+  const season = {
+    ...episode("s2", "a"),
+    Type: "Season",
+    Name: "Season 2",
+  } satisfies BaseItemDto;
+  expect(wholeShows([season, episode("9", "a")])).toEqual([
+    expect.objectContaining({ Id: "a", Type: "Series", Name: "Show a" }),
+  ]);
+});

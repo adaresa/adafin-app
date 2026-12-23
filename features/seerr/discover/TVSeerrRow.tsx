@@ -1,6 +1,7 @@
 import type React from "react";
 import { FlatList, StyleSheet, View } from "react-native";
 import { TVRowTitle } from "@/components/tv/TVCardRow";
+import { TVFocusRow } from "@/components/tv/TVFocusRow";
 import { useScaledTVSizes } from "@/constants/TVSizes";
 import { scaleSize } from "@/utils/scaleSize";
 
@@ -21,23 +22,25 @@ export const TVSeerrRow = <T,>({
   return (
     <View style={styles.row}>
       <TVRowTitle>{title}</TVRowTitle>
-      <FlatList
-        horizontal
-        data={data}
-        keyExtractor={keyExtractor}
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{
-          paddingHorizontal: padding.horizontal,
-          // Room for a focused card to grow without being cut by the row.
-          paddingVertical: gaps.small,
-          gap: gaps.item,
-        }}
-        style={styles.list}
-        removeClippedSubviews={false}
-        onEndReached={onEndReached}
-        onEndReachedThreshold={0.5}
-        renderItem={({ item }) => renderItem(item)}
-      />
+      <TVFocusRow>
+        <FlatList
+          horizontal
+          data={data}
+          keyExtractor={keyExtractor}
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{
+            paddingHorizontal: padding.horizontal,
+            // Room for a focused card to grow without being cut by the row.
+            paddingVertical: gaps.small,
+            gap: gaps.item,
+          }}
+          style={styles.list}
+          removeClippedSubviews={false}
+          onEndReached={onEndReached}
+          onEndReachedThreshold={0.5}
+          renderItem={({ item }) => renderItem(item)}
+        />
+      </TVFocusRow>
     </View>
   );
 };

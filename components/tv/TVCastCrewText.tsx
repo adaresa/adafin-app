@@ -80,7 +80,9 @@ export const TVCastCrewText = memo(function TVCastCrewText({
 
   return (
     <View>
-      <TVSectionTitle>{t("item_card.cast_and_crew")}</TVSectionTitle>
+      <TVSectionTitle>
+        {t(showCastLine ? "item_card.cast_and_crew" : "item_card.crew")}
+      </TVSectionTitle>
       {/* The guide spans the page so focus coming down from anywhere in a sideways row above lands on
           the first name; without a name to focus it would be a dead end. */}
       {hasLinks ? (

@@ -7,6 +7,7 @@ import { useScaledTVSizes } from "@/constants/TVSizes";
 import useRouter from "@/hooks/useAppRouter";
 import { useTVItemActionModal } from "@/hooks/useTVItemActionModal";
 import { TVRowTitle } from "./TVCardRow";
+import { TVFocusRow } from "./TVFocusRow";
 import { TVPosterCard } from "./TVPosterCard";
 
 /** A named row of films and shows that open their pages. Nothing without items. */
@@ -27,30 +28,32 @@ export const TVItemRow: FC<{
   return (
     <View>
       <TVRowTitle>{title}</TVRowTitle>
-      <FlatList
-        horizontal
-        data={items}
-        keyExtractor={(item) => item.Id!}
-        renderItem={({ item }) => (
-          <TVPosterCard
-            item={item}
-            width={posters.poster}
-            onPress={open}
-            onLongPress={showItemActions}
-            onFocus={onItemFocus}
-          />
-        )}
-        showsHorizontalScrollIndicator={false}
-        removeClippedSubviews={false}
-        initialNumToRender={8}
-        windowSize={5}
-        style={styles.list}
-        contentContainerStyle={{
-          paddingHorizontal: padding.horizontal,
-          paddingVertical: gaps.small,
-          gap: gaps.item,
-        }}
-      />
+      <TVFocusRow>
+        <FlatList
+          horizontal
+          data={items}
+          keyExtractor={(item) => item.Id!}
+          renderItem={({ item }) => (
+            <TVPosterCard
+              item={item}
+              width={posters.poster}
+              onPress={open}
+              onLongPress={showItemActions}
+              onFocus={onItemFocus}
+            />
+          )}
+          showsHorizontalScrollIndicator={false}
+          removeClippedSubviews={false}
+          initialNumToRender={8}
+          windowSize={5}
+          style={styles.list}
+          contentContainerStyle={{
+            paddingHorizontal: padding.horizontal,
+            paddingVertical: gaps.small,
+            gap: gaps.item,
+          }}
+        />
+      </TVFocusRow>
     </View>
   );
 };

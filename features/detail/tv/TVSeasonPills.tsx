@@ -1,12 +1,8 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  ScrollView,
-  StyleSheet,
-  TVFocusGuideView,
-  type ViewInstance,
-} from "react-native";
+import { ScrollView, StyleSheet, type ViewInstance } from "react-native";
+import { TVFocusRow } from "@/components/tv/TVFocusRow";
 import { TVPill } from "@/components/tv/TVPill";
 import { useScaledTVSizes } from "@/constants/TVSizes";
 import { scaleSize } from "@/utils/scaleSize";
@@ -26,11 +22,7 @@ export function TVSeasonPills({
   const margin = useScaledTVSizes().padding.horizontal;
   const [chosen, setChosen] = useState<ViewInstance | null>(null);
   return (
-    <TVFocusGuideView
-      autoFocus
-      destinations={chosen ? [chosen] : undefined}
-      style={{ marginHorizontal: -margin }}
-    >
+    <TVFocusRow entrance={chosen} style={{ marginHorizontal: -margin }}>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -54,7 +46,7 @@ export function TVSeasonPills({
           );
         })}
       </ScrollView>
-    </TVFocusGuideView>
+    </TVFocusRow>
   );
 }
 

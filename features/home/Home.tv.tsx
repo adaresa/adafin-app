@@ -12,12 +12,7 @@ import { type QueryFunction, useQuery } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  ScrollView,
-  type ScrollViewInstance,
-  StyleSheet,
-  View,
-} from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TVCardRow } from "@/components/tv/TVCardRow";
 import { TVMessage } from "@/components/tv/TVMessage";
@@ -33,7 +28,8 @@ import {
 } from "@/features/home/TVHomeBackdrop";
 import { useHomeInitialFocus } from "@/features/home/useHomeInitialFocus";
 import { useTVHomeHero } from "@/features/home/useTVHomeHero";
-import { wholeShows } from "@/features/home/wholeShows";
+import { useTVHomeScroll } from "@/features/home/useTVHomeScroll";
+import { completeShows, wholeShows } from "@/features/home/wholeShows";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { useRefreshLibraryOnFocus } from "@/hooks/useRefreshLibraryOnFocus";
 import { useRemapHiddenLibraries } from "@/hooks/useRemapHiddenLibraries";
@@ -79,7 +75,7 @@ export const Home = () => {
     cacheVersion === firstCacheVersion.current;
   const insets = useSafeAreaInsets();
   const { settings } = useSettings();
-  const scrollRef = useRef<ScrollViewInstance>(null);
+  const { scrollRef, onScroll } = useTVHomeScroll();
   const {
     isConnected,
     serverConnected,
@@ -176,7 +172,11 @@ export const Home = () => {
             })
           ).data || [];
 
-        return wholeShows(allData).slice(pageParam, pageParam + pageSize);
+        return completeShows(
+          api,
+          user?.Id,
+          wholeShows(allData).slice(pageParam, pageParam + pageSize),
+        );
       },
       type: "InfiniteScrollingCollectionList",
       pageSize,
@@ -470,6 +470,8 @@ export const Home = () => {
 
       <ScrollView
         ref={scrollRef}
+        onScroll={onScroll}
+        scrollEventThrottle={32}
         nestedScrollEnabled
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{

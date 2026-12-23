@@ -2,13 +2,8 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useAtomValue } from "jotai";
 import { memo, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  FlatList,
-  StyleSheet,
-  TVFocusGuideView,
-  View,
-  type ViewInstance,
-} from "react-native";
+import { FlatList, StyleSheet, View, type ViewInstance } from "react-native";
+import { TVFocusRow } from "@/components/tv/TVFocusRow";
 import { TVMediaCard } from "@/components/tv/TVMediaCard";
 import { TVText } from "@/components/tv/TVText";
 import { useScaledTVSizes } from "@/constants/TVSizes";
@@ -76,11 +71,7 @@ export function TVEpisodeRow({
   }
 
   return (
-    <TVFocusGuideView
-      autoFocus
-      destinations={startView ? [startView] : undefined}
-      style={{ marginHorizontal: -margin }}
-    >
+    <TVFocusRow entrance={startView} style={{ marginHorizontal: -margin }}>
       <FlatList
         horizontal
         data={episodes}
@@ -103,7 +94,7 @@ export function TVEpisodeRow({
         initialNumToRender={6}
         windowSize={5}
       />
-    </TVFocusGuideView>
+    </TVFocusRow>
   );
 }
 

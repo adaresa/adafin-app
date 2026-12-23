@@ -181,7 +181,7 @@ test("OK on an episode plays it; one without a file opens its page", async () =>
 
 test("More offers the show's requests and marks the season on screen", async () => {
   await renderPage();
-  await fireEvent.press(screen.getByText("adafin.detail.more"));
+  await fireEvent.press(screen.getByText("adafin.detail.more_action"));
 
   rowNamed("seerr.request_more")?.value();
   expect(mockRequestMore).toHaveBeenCalledTimes(1);

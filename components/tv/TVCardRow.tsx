@@ -3,6 +3,7 @@ import { FlatList, StyleSheet, View } from "react-native";
 import { useScaledTVSizes } from "@/constants/TVSizes";
 import type { CardModel } from "@/utils/media/cardModel";
 import { scaleSize } from "@/utils/scaleSize";
+import { TVFocusRow } from "./TVFocusRow";
 import { TVMediaCard } from "./TVMediaCard";
 import { TVText } from "./TVText";
 
@@ -36,22 +37,24 @@ export const TVCardRow = memo(function TVCardRow({
   return (
     <View>
       <TVRowTitle>{title}</TVRowTitle>
-      <FlatList
-        horizontal
-        data={cards}
-        keyExtractor={keyOf}
-        renderItem={renderItem}
-        showsHorizontalScrollIndicator={false}
-        style={styles.list}
-        contentContainerStyle={{
-          paddingHorizontal: sizes.padding.horizontal,
-          paddingVertical: sizes.gaps.small,
-          gap: sizes.gaps.item,
-        }}
-        removeClippedSubviews={false}
-        initialNumToRender={8}
-        windowSize={3}
-      />
+      <TVFocusRow>
+        <FlatList
+          horizontal
+          data={cards}
+          keyExtractor={keyOf}
+          renderItem={renderItem}
+          showsHorizontalScrollIndicator={false}
+          style={styles.list}
+          contentContainerStyle={{
+            paddingHorizontal: sizes.padding.horizontal,
+            paddingVertical: sizes.gaps.small,
+            gap: sizes.gaps.item,
+          }}
+          removeClippedSubviews={false}
+          initialNumToRender={8}
+          windowSize={3}
+        />
+      </TVFocusRow>
     </View>
   );
 });

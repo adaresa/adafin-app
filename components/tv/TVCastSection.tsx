@@ -5,6 +5,7 @@ import { useScaledTVSizes } from "@/constants/TVSizes";
 import type { CastCrewPerson } from "@/hooks/useCastCrew";
 import { scaleSize } from "@/utils/scaleSize";
 import { TVActorCard } from "./TVActorCard";
+import { TVFocusRow } from "./TVFocusRow";
 import { TVSectionTitle } from "./TVSectionTitle";
 
 export interface TVCastSectionProps {
@@ -25,24 +26,26 @@ export const TVCastSection = memo(function TVCastSection({
   return (
     <View>
       <TVSectionTitle>{t("item_card.cast")}</TVSectionTitle>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={[styles.list, { marginHorizontal: -horizontalPadding }]}
-        contentContainerStyle={{
-          paddingHorizontal: horizontalPadding,
-          paddingVertical: scaleSize(14),
-          gap: sizes.gaps.item,
-        }}
-      >
-        {cast.map((person) => (
-          <TVActorCard
-            key={person.Id}
-            person={person}
-            onPress={() => onActorPress(person.Id)}
-          />
-        ))}
-      </ScrollView>
+      <TVFocusRow>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={[styles.list, { marginHorizontal: -horizontalPadding }]}
+          contentContainerStyle={{
+            paddingHorizontal: horizontalPadding,
+            paddingVertical: scaleSize(14),
+            gap: sizes.gaps.item,
+          }}
+        >
+          {cast.map((person) => (
+            <TVActorCard
+              key={person.Id}
+              person={person}
+              onPress={() => onActorPress(person.Id)}
+            />
+          ))}
+        </ScrollView>
+      </TVFocusRow>
     </View>
   );
 });

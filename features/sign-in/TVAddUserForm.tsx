@@ -2,8 +2,9 @@ import { t } from "i18next";
 import { useAtomValue } from "jotai";
 import type React from "react";
 import { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet } from "react-native";
 import { TVSettingsToggle } from "@/components/tv/settings";
+import { TVFocusRow } from "@/components/tv/TVFocusRow";
 import { TVPill } from "@/components/tv/TVPill";
 import { useTVBackPress } from "@/hooks/useTVBackPress";
 import { apiAtom } from "@/utils/atoms/api";
@@ -90,7 +91,7 @@ export const TVAddUserForm: React.FC<TVAddUserFormProps> = ({
         onToggle={setSaveAccount}
         disabled={disabled}
       />
-      <View style={styles.actions}>
+      <TVFocusRow style={styles.actions}>
         <TVPill
           look='primary'
           label={t("login.login_button")}
@@ -107,7 +108,7 @@ export const TVAddUserForm: React.FC<TVAddUserFormProps> = ({
             }}
           />
         ) : null}
-      </View>
+      </TVFocusRow>
     </TVSignInPage>
   );
 };

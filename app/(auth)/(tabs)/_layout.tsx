@@ -1,5 +1,6 @@
 import { Redirect, Stack, useSegments } from "expo-router";
 import { NativeTabs } from "expo-router/native-tabs";
+import { useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, View } from "react-native";
@@ -21,6 +22,7 @@ import {
   useTVTabRootBackHandler,
 } from "@/hooks/useTVBackHandler";
 import { useSettings } from "@/utils/atoms/settings";
+import { tvHomeScrolledAtom } from "@/utils/atoms/tvNavBar";
 import { eventBus } from "@/utils/eventBus";
 import {
   isTVTabGone,
@@ -77,6 +79,7 @@ function TVTabLayout() {
   }, [t, watchlists]);
 
   const activeTabKey = currentTab ?? "(home)";
+  const homeScrolled = useAtomValue(tvHomeScrolledAtom);
 
   const handleTabChange = useCallback(
     (key: string) => {
@@ -111,6 +114,7 @@ function TVTabLayout() {
         onTabChange={handleTabChange}
         // A page opened from a tab has the screen to itself; Back brings the bar.
         hidden={!atTabRoot && !!currentTab}
+        stepsAside={homeScrolled && activeTabKey === "(home)"}
         style={{
           position: "absolute",
           top: 0,

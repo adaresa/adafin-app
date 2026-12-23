@@ -1,6 +1,7 @@
 import { type ReactElement, useCallback } from "react";
 import { FlatList, StyleSheet } from "react-native";
 import { useScaledTVSizes } from "@/constants/TVSizes";
+import { TVFocusRow } from "./TVFocusRow";
 
 interface TVHorizontalListProps<T> {
   data: T[];
@@ -24,22 +25,24 @@ export function TVHorizontalList<T>({
     [renderItem],
   );
   return (
-    <FlatList
-      horizontal
-      data={data}
-      keyExtractor={keyExtractor}
-      renderItem={render}
-      showsHorizontalScrollIndicator={false}
-      removeClippedSubviews={false}
-      initialNumToRender={8}
-      windowSize={5}
-      style={[styles.list, { marginHorizontal: -horizontalPadding }]}
-      contentContainerStyle={{
-        paddingHorizontal: horizontalPadding,
-        paddingVertical: gaps.small,
-        gap: gaps.item,
-      }}
-    />
+    <TVFocusRow>
+      <FlatList
+        horizontal
+        data={data}
+        keyExtractor={keyExtractor}
+        renderItem={render}
+        showsHorizontalScrollIndicator={false}
+        removeClippedSubviews={false}
+        initialNumToRender={8}
+        windowSize={5}
+        style={[styles.list, { marginHorizontal: -horizontalPadding }]}
+        contentContainerStyle={{
+          paddingHorizontal: horizontalPadding,
+          paddingVertical: gaps.small,
+          gap: gaps.item,
+        }}
+      />
+    </TVFocusRow>
   );
 }
 
