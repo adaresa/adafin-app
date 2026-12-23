@@ -245,7 +245,7 @@
         "classic": "Classic",
         "native_note": "Only the controls differ. Try the other one if videos don't play well.",
         "exoplayer_note": "ExoPlayer can play HDR. Choose MPV if styled subtitles, such as those in anime, look wrong.",
-        "mpv_note": "MPV shows HDR videos in standard colours. Choose ExoPlayer if your TV has HDR.",
+        "mpv_note": "MPV shows HDR videos in standard colours and may not start on some devices, such as the Nvidia Shield. If so, choose ExoPlayer.",
         "native_tv": "Native player (experimental)",
         "native_tv_note": "Use the new fully-native Apple TV player. Turn it off to fall back to the previous player if you run into playback issues.",
         "native_android_tv_note": "Try Adafin's new player. Turn it off again if videos don't play well.",

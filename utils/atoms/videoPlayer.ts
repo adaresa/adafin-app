@@ -8,8 +8,9 @@ export enum VideoPlayer {
   Native = 2,
 }
 
-// ExoPlayer ships on Android TV only; a persisted ExoPlayer choice elsewhere
-// falls back to MPV rather than crash on requireNativeView().
+// ExoPlayer ships on Android TV only, where it is the default: mpv hangs on the
+// Shield and shows HDR as SDR. A persisted ExoPlayer choice elsewhere falls back
+// to MPV rather than crash on requireNativeView().
 const isExoPlayerSupported =
   Platform.OS === "android" && Platform.isTV === true;
 
@@ -41,10 +42,9 @@ export const getActiveVideoPlayerEngine = (
     | null
     | undefined,
 ): VideoPlayer => {
-  if (isExoPlayerSupported && settings?.videoPlayer === VideoPlayer.ExoPlayer) {
-    return VideoPlayer.ExoPlayer;
-  }
-  return VideoPlayer.MPV;
+  return isExoPlayerSupported && settings?.videoPlayer !== VideoPlayer.MPV
+    ? VideoPlayer.ExoPlayer
+    : VideoPlayer.MPV;
 };
 
 /**

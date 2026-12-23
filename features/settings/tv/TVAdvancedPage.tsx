@@ -51,7 +51,7 @@ function PlayerPage() {
   return (
     <>
       <TVPlayerSettings
-        // ExoPlayer is opt-in on Android TV only. This reads the engine, not the renderer.
+        // The engine, not the renderer.
         isAndroidTv={Platform.OS === "android" && Platform.isTV}
         currentVideoPlayer={engine}
         isMpv={isMpv}
