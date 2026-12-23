@@ -1,0 +1,7 @@
+{
+  "name": "shell-81b33cae",
+  "kind": "shell",
+  "text": "set +e\nunset ANDROID_SERIAL; G=\"adb -s emulator-5558\"; cd /tmp/tvlink; sed 's/\\b6466\\b/7466/g' try.mjs > open.mjs; grep -c 7466 open.mjs\no() { $G logcat -c; timeout 20 node open.mjs open \"$1\" 2>&1 | head -30; sleep 2; $G shell dumpsys power | grep mWakefulness=; $G logcat -d | grep -iE \"START u0|adafin\" | tail -6; }\necho == AWAKE; o adafin://\necho == ASLEEP; $G shell input keyevent SLEEP; sleep 5; o adafin://\necho == REAL; $G shell input keyevent SLEEP; sleep 5; o market://details?id=com.netflix.ninja; $G shell dumpsys activity activities | grep mResumed",
+  "device": "",
+  "run": "51456740483"
+}
