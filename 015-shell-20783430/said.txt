@@ -1,0 +1,28 @@
+worked, 20 s at 23:48:05 UTC
+1.0.0-d05b3499b ['content', 'create']
+add_section(self, segment: lief._lief.MachO.SegmentCommand, section: lief._lief.MachO.Section) -> lief._lief.MachO.Section | None
+add_section(self, section: lief._lief.MachO.Section) -> lief._lief.MachO.Section | None
+
+Overloaded function.
+
+1. ``add_section(self, segment: lief._lief.MachO.SegmentCommand, section: lief._lief.MachO.Section) -> lief._lief.MachO.Section | None``
+
+Add a new :class:`~lief.MachO.Section` in the given :class:`~lief.MachO.SegmentCommand`
+
+2. ``add_section(self, section: lief._lief.MachO.Section) -> lief._lief.MachO.Section | None``
+
+Add a new :class:`~lief.MachO.Section` within the ``__TEXT`` segment
+name=__entitlements, segment=__TEXT, address=0x100003620, size=0x0160 offset=0x003620, align=0, type=REGULAR, reloc_offset=0, nb_reloc=0 reserved1=0, reserved2=0, reserved3=0, flags=[]
+  sectname __entitlements
+   segname __TEXT
+      addr 0x0000000100003620
+      size 0x0000000000000160
+    offset 13856
+     align 2^0 (1)
+    reloff 0
+    nreloc 0
+     flags 0x00000000
+ reserved1 0
+com.kvaus.adafin: 54892
+54892
+
