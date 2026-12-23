@@ -59,8 +59,7 @@ export const useShuffleQueue = () => {
         {
           itemId: first.Id ?? "",
           audioIndex,
-          // Without a file listed yet, "off" is no choice: the player works out the tracks.
-          subtitleIndex: mediaSource ? subtitleIndex : undefined,
+          subtitleIndex,
           mediaSourceId: mediaSource?.Id ?? undefined,
           bitrateValue: toBitrateRequest(bitrate),
           offline: options.isOffline ?? false,

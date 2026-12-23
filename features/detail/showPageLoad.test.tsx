@@ -28,6 +28,7 @@ const mockEpisodes = [1, 2].map((season) => ({
   ParentIndexNumber: season,
   IndexNumber: 1,
 }));
+let mockWatched = false;
 const mockItem = jest.fn(() =>
   mockSlow({ ...show, Overview: "The full item" }),
 );
@@ -69,13 +70,18 @@ jest.mock("@jellyfin/sdk/lib/utils/api", () => ({
       fields: string[];
     }) => {
       const files = fields.includes("MediaSources");
+      const UserData = { Key: "", Played: mockWatched };
       // Every episode's files at once is the show's slow answer.
       if (files && !seasonId) await mockSlow(null).then(() => mockSlow(null));
       return mockSlow({
         data: {
           Items: mockEpisodes
             .filter((e) => !seasonId || e.SeasonId === seasonId)
-            .map((e) => (files ? { ...e, MediaSources: [{ Id: e.Id }] } : e)),
+            .map((e) => ({
+              ...e,
+              UserData,
+              ...(files && { MediaSources: [{ Id: e.Id }] }),
+            })),
         },
       });
     },
@@ -135,6 +141,7 @@ const answers = (count: number) =>
 
 beforeEach(() => {
   jest.useFakeTimers();
+  mockWatched = false;
   // No garbage collection timer: it keeps Jest from exiting.
   client = new QueryClient({
     defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY } },
@@ -164,6 +171,26 @@ describe("Opening a show", () => {
     expect(screen.getByText("files: season 1, show 0")).toBeTruthy();
     await answers(2);
     expect(screen.getByText("files: season 1, show 2")).toBeTruthy();
+  });
+
+  test("a mark made while the files load is not undone by them", async () => {
+    client.setQueryData(["home", "shelf"], { items: [show] });
+    await open();
+    // The light list is in and the full one is out, holding what was so before the mark.
+    await answers(1);
+    mockWatched = true;
+    await act(async () => {
+      void client.invalidateQueries({ queryKey: ["AllEpisodes"] });
+    });
+    await answers(8);
+
+    const full = client.getQueryData<BaseItemDto[]>([
+      "AllEpisodes",
+      "series-1",
+      false,
+      null,
+    ]);
+    expect(full?.[0].UserData?.Played).toBe(true);
   });
 
   test("again draws the full list it kept, and asks for no light one", async () => {

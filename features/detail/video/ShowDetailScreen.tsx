@@ -68,10 +68,8 @@ export function ShowDetailScreen() {
     offline?: string;
   }>();
   const isOffline = offlineParam === "true";
-  const { item, allEpisodes, failed, retry } = useSeriesQueries(
-    seriesId,
-    isOffline,
-  );
+  const { item, allEpisodes, episodesWithFiles, failed, retry } =
+    useSeriesQueries(seriesId, isOffline);
 
   // Offline, the show is only its downloaded episodes: with none left, go back.
   useLeaveWhenGone(isOffline && item === null);
@@ -88,6 +86,7 @@ export function ShowDetailScreen() {
         <ShowDetail
           item={item}
           allEpisodes={allEpisodes}
+          episodesWithFiles={episodesWithFiles}
           requestedSeason={requested}
           offline={isOffline}
         />
@@ -118,11 +117,13 @@ function ShowPending({
 function ShowDetail({
   item,
   allEpisodes,
+  episodesWithFiles,
   requestedSeason,
   offline,
 }: {
   item: BaseItemDto;
   allEpisodes: BaseItemDto[] | undefined;
+  episodesWithFiles: BaseItemDto[] | undefined;
   requestedSeason?: number;
   offline: boolean;
 }) {
@@ -195,7 +196,7 @@ function ShowDetail({
       seasonName && episodes?.length
         ? { name: seasonName, episodes }
         : undefined,
-    allEpisodes,
+    allEpisodes: episodesWithFiles,
     groupItems: allEpisodes,
     onRequestMore: requestTarget ? requestMore : undefined,
   });

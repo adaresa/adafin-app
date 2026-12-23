@@ -121,6 +121,8 @@ describe("useSeriesQueries online", () => {
     const { result } = await renderSeriesQueries(false);
     await waitFor(() => expect(mockGetEpisodes).toHaveBeenCalledTimes(2));
     expect(result.current.allEpisodes).toHaveLength(1);
+    // Shuffle waits for the files: its queue takes each episode's tracks from here.
+    expect(result.current.episodesWithFiles).toBeUndefined();
   });
 });
 

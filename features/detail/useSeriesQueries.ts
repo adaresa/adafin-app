@@ -88,9 +88,10 @@ export function useSeriesQueries(seriesId: string, isOffline: boolean) {
   // The files and tracks of a long show's every episode take the server most of a second, so
   // the page draws from a list without them, and they follow. Neither the season's rows nor
   // Play wait for them.
+  const lightKey = ["AllEpisodes", seriesId, "light"];
   const hasFull = queryClient.getQueryData(episodesKey) !== undefined;
   const light = useQuery({
-    queryKey: ["AllEpisodes", seriesId, "light"],
+    queryKey: lightKey,
     queryFn: () => fetchEpisodes(["Overview"]),
     select: inOrder,
     staleTime: 60 * 1000,
@@ -102,12 +103,24 @@ export function useSeriesQueries(seriesId: string, isOffline: boolean) {
       if (isOffline) {
         return getDownloadedEpisodesForSeries(getDownloadedItems(), seriesId);
       }
-      return fetchEpisodes([
-        "MediaSources",
-        "MediaStreams",
-        "Overview",
-        "Trickplay",
-      ]);
+      const fetchFull = () =>
+        fetchEpisodes([
+          "MediaSources",
+          "MediaStreams",
+          "Overview",
+          "Trickplay",
+        ]);
+      if (queryClient.getQueryData(episodesKey) !== undefined) {
+        return fetchFull();
+      }
+      // An invalidation doesn't restart a query's first fetch, so a watched mark made on the
+      // light list meanwhile would be drawn over by this older answer: then ask again.
+      const before = queryClient.getQueryState(lightKey)?.dataUpdatedAt;
+      const full = await fetchFull();
+      const lightNow = queryClient.getQueryState(lightKey);
+      return lightNow?.isInvalidated || lightNow?.dataUpdatedAt !== before
+        ? fetchFull()
+        : full;
     },
     placeholderData: keepThroughDownloadRefresh(episodesKey),
     select: inOrder,
@@ -124,6 +137,8 @@ export function useSeriesQueries(seriesId: string, isOffline: boolean) {
   return {
     item,
     allEpisodes,
+    /** The same once their files are in: a play queue carries them from episode to episode. */
+    episodesWithFiles: fullEpisodes,
     isLoading,
     /** The show itself could not be loaded, and nothing is cached to show. */
     failed: isError && !item,

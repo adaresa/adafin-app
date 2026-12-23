@@ -209,8 +209,16 @@ export const DownloadItems: React.FC<DownloadProps> = ({
     ],
   );
 
+  // Files listed after the sheet opened change the defaults: a picked quality stays.
+  const lastDefaultBitrate = useRef(defaultBitrate);
   useEffect(() => {
-    setSelectedOptions(defaultOptions);
+    const previous = lastDefaultBitrate.current;
+    lastDefaultBitrate.current = defaultOptions.bitrate;
+    setSelectedOptions((selected) =>
+      selected && selected.bitrate.key !== previous.key
+        ? { ...defaultOptions, bitrate: selected.bitrate }
+        : defaultOptions,
+    );
     setPicks({});
   }, [defaultOptions]);
 
