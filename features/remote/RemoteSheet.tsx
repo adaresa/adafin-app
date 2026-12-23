@@ -136,9 +136,7 @@ function Controls({ remote }: { remote: Remote }) {
       ) : null}
       <MenuDivider />
       <MenuRow
-        label={t("play_on.continue", {
-          device: t("play_on.this_device", { device: thisDeviceName(t) }),
-        })}
+        label={t("play_on.continue_here", { device: thisDeviceName(t) })}
         onPress={continueHere}
       />
       <MenuRow label={t("remote.stop", { device })} onPress={remote.stop} />

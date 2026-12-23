@@ -362,7 +362,10 @@ export default function DirectPlayerPage() {
             ? {}
             : {
                 mediaSourceId: stream?.mediaSource?.Id ?? undefined,
-                audioIndex: currentAudioIndex,
+                audioIndex:
+                  currentAudioIndex ??
+                  stream?.mediaSource?.DefaultAudioStreamIndex ??
+                  undefined,
                 subtitleIndex: isLocalSubtitleIndex(currentSubtitleIndex)
                   ? undefined
                   : currentSubtitleIndex,

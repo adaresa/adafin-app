@@ -133,7 +133,7 @@ describe("the bar", () => {
 describe("the remote", () => {
   test("brings the video to this phone from the same moment", async () => {
     await show(<RemoteSheet />);
-    await fireEvent.press(screen.getByText("play_on.continue"));
+    await fireEvent.press(screen.getByText("play_on.continue_here"));
     expect(commands()).toEqual(["Stop"]);
     expect(mockPlayHere).toHaveBeenCalledWith(
       expect.objectContaining({

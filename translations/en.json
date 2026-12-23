@@ -886,6 +886,7 @@
     "phone": "phone",
     "chosen": "Videos now play on {{device}}",
     "continue": "Continue on {{device}}",
+    "continue_here": "Continue on this {{device}}",
     "move": "Play on another device"
   },
   "remote": {

@@ -1275,7 +1275,13 @@ describe("a phone as the remote", () => {
 
   test("another device can go on with the video", async () => {
     await openPlayer();
-    expect(readLocalPlayback()?.item.Id).toBe("item-1");
+    await announcePlaying();
+    await tick(1300);
+    expect(readLocalPlayback()).toMatchObject({
+      item: { Id: "item-1" },
+      positionTicks: 1300 * 10_000_000,
+      audioIndex: 1,
+    });
   });
 
   test("Stop leaves the player, also from under a panel", async () => {
