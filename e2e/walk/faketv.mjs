@@ -1,15 +1,10 @@
 // A TV that isn't there, for a walk with only a phone: signs in, takes every remote command and reports what it does.
-// faketv.mjs <server> <user> <password> <log file> [old]
-import { appendFileSync } from "node:fs";
-
-const [server, user, password, log, old] = process.argv.slice(2);
+// faketv.mjs <server> <user> <password> [old]
+const [server, user, password, old] = process.argv.slice(2);
 const device = old ? "Bedroom TV" : "Living room TV";
 let token = "";
 const note = (text) =>
-  appendFileSync(
-    log,
-    `${new Date().toISOString().slice(11, 19)} ${device}: ${text}\n`,
-  );
+  console.log(`${new Date().toISOString().slice(11, 19)} ${device}: ${text}`);
 const call = async (path, body) => {
   const answer = await fetch(server + path, {
     method: body === undefined ? "GET" : "POST",
