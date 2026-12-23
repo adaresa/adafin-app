@@ -1,0 +1,7 @@
+{
+  "name": "shell-6b5cdd93",
+  "kind": "shell",
+  "text": "set +e\npython3 -m venv /tmp/standin/v >/dev/null; /tmp/standin/v/bin/pip -q install lief 2>&1 | tail -1\ncat > /tmp/standin/ent.py <<'P'\nimport lief\np=\"/tmp/standin/app/Adafin.app/Adafin\"\ne=open(\"/tmp/standin/e.plist\",\"rb\").read()\nf=lief.MachO.parse(p)\nfor b in f:\n    print(b.header.cpu_type,b.available_command_space,[s.name for s in b.sections if \"ent\" in s.name])\n    if b.has_code_signature: b.remove_signature()\n    s=lief.MachO.Section(\"__entitlements\",list(e)); s.alignment=0\n    print(b.add_section(s))\nf.write(p)\nP\n/tmp/standin/v/bin/python /tmp/standin/ent.py; cd /tmp/standin; codesign -f -s - app/Adafin.app; otool -l app/Adafin.app/Adafin | grep -A9 \"sectname __ent\" | head -12\nxcrun simctl install booted app/Adafin.app; xcrun simctl launch booted com.kvaus.adafin; sleep 10; pgrep -x Adafin",
+  "device": "",
+  "run": "51466612450"
+}
