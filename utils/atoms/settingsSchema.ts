@@ -241,6 +241,8 @@ export type Settings = {
   tvThemeMusicEnabled: boolean;
   hideRemoteSessionButton: boolean;
   hideWatchlistsTab: boolean;
+  /** Quality and File details in the More menus, Technical info in the player. */
+  showTechnicalDetails: boolean;
   audioLookaheadEnabled: boolean;
   audioLookaheadCount: number;
   audioMaxCacheSizeMB: number;
@@ -359,6 +361,7 @@ export const defaultValues: Settings = {
   tvThemeMusicEnabled: true,
   hideRemoteSessionButton: false,
   hideWatchlistsTab: false,
+  showTechnicalDetails: false,
   audioLookaheadEnabled: true,
   audioLookaheadCount: 1,
   audioMaxCacheSizeMB: 500,

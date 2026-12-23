@@ -119,7 +119,8 @@ export function useTVSeerrMore({
   const trailer = details?.relatedVideos?.find(
     (video) => video.type === "Trailer",
   )?.url;
-  if (trailer) {
+  // Helps to decide on a request; what is here can be watched.
+  if (trailer && !media?.jellyfinMediaId) {
     rows.push({
       label: t("adafin.detail.menu.trailer"),
       icon: "trailer",

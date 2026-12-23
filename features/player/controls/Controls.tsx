@@ -770,12 +770,18 @@ export const Controls: FC<Props> = ({
               setPlaybackSpeed={setPlaybackSpeed}
               isZoomedToFill={isZoomedToFill}
               onZoomToggle={onZoomToggle}
+              // Episodes has them all.
               onPreviousItem={
-                previousItem ? () => leavePanelFor(previousItem) : undefined
+                previousItem && item.Type !== "Episode"
+                  ? () => leavePanelFor(previousItem)
+                  : undefined
               }
-              previousIsEpisode={previousItem?.Type === "Episode"}
               showTechnicalInfo={showTechnicalInfo}
-              onToggleTechnicalInfo={onToggleTechnicalInfo}
+              onToggleTechnicalInfo={
+                settings.showTechnicalDetails
+                  ? onToggleTechnicalInfo
+                  : undefined
+              }
               onOpenQuality={() => setPanel("quality")}
             />
           )}

@@ -113,19 +113,22 @@ export const useMediaOptionGroups = ({
   const optionGroups: OptionGroup[] = useMemo(() => {
     const groups: OptionGroup[] = [];
 
-    groups.push({
-      title: t("item_card.quality"),
-      options: bitrateOptions(t, selectedOptions.bitrate).map(
-        ({ label, value: bitrate, selected }) => ({
-          type: "radio" as const,
-          label,
-          value: bitrate,
-          selected,
-          onPress: () =>
-            setSelectedOptions((prev) => prev && { ...prev, bitrate }),
-        }),
-      ),
-    });
+    // The player has it too, and Settings the one every video starts with.
+    if (settings.showTechnicalDetails) {
+      groups.push({
+        title: t("item_card.quality"),
+        options: bitrateOptions(t, selectedOptions.bitrate).map(
+          ({ label, value: bitrate, selected }) => ({
+            type: "radio" as const,
+            label,
+            value: bitrate,
+            selected,
+            onPress: () =>
+              setSelectedOptions((prev) => prev && { ...prev, bitrate }),
+          }),
+        ),
+      });
+    }
 
     if (item?.MediaSources && item.MediaSources.length > 1) {
       groups.push({

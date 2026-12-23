@@ -17,7 +17,6 @@ import {
   syncPlayQueueSubtitle,
   syncPlayQueueTitle,
 } from "@/features/syncplay/queueDisplay";
-import { nextSyncPlayRepeatMode } from "@/features/syncplay/repeatMode";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { useSyncPlay } from "@/providers/SyncPlayProvider";
 
@@ -28,6 +27,7 @@ interface Props {
 
 // The group's current video or the button that starts its queue, and the modes. TVSyncPlaySheet,
 // SyncPlayQueueView.swift and SyncPlayQueueSheet.kt show the same controls: keep them in step.
+// The two native ones still offer repeat and shuffle, until the next build.
 export function SyncPlayPlayback({ items, onClose }: Props) {
   const { t } = useTranslation();
   const api = useAtomValue(apiAtom);
@@ -156,9 +156,8 @@ export function SyncPlayPlayback({ items, onClose }: Props) {
 export function SyncPlayOptions() {
   const { t } = useTranslation();
   const sync = useSyncPlay();
-  const { group, connected, busy, repeatMode, shuffleMode, ignoreWait } = sync;
+  const { group, connected, busy, ignoreWait } = sync;
   const disabled = !group || !connected || busy;
-  const shuffled = shuffleMode === "Shuffle";
 
   if (!group) return null;
 
@@ -181,21 +180,6 @@ export function SyncPlayOptions() {
 
   return (
     <ListGroup>
-      {/* A press steps the mode: a menu would be a second sheet on Android. */}
-      <ListItem
-        testID='syncplay-repeat'
-        title={t("syncplay.repeat")}
-        value={t(`syncplay.repeat_modes.${repeatMode}`)}
-        disabled={disabled}
-        onPress={() =>
-          void sync
-            .setRepeatMode(nextSyncPlayRepeatMode(repeatMode))
-            .catch(() => {})
-        }
-      />
-      {toggle("syncplay-shuffle", t("syncplay.shuffle"), shuffled, (on) =>
-        sync.setShuffleMode(on ? "Shuffle" : "Sorted"),
-      )}
       {toggle(
         "syncplay-ignore-wait",
         t("syncplay.ignore_wait"),

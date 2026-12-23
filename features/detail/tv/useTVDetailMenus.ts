@@ -1,11 +1,9 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useTranslation } from "react-i18next";
-import { Alert, Linking } from "react-native";
 import type { SelectedOptions } from "@/components/ItemContent";
 import type { TideIconName } from "@/design/components/TideIcon";
 import { fileDetailRows } from "@/features/detail/video/fileDetails";
 import {
-  trailerUrl,
   type VideoMenuEntry,
   videoMenuEntries,
 } from "@/features/detail/video/menu";
@@ -14,11 +12,11 @@ import { useSyncPlaySheet } from "@/features/syncplay/useSyncPlaySheet";
 import useRouter from "@/hooks/useAppRouter";
 import { useCanSearchSubtitles } from "@/hooks/useCanSearchSubtitles";
 import { useMarkItemsPlayed } from "@/hooks/useMarkAsPlayed";
-import { playableQueueItems, useShuffleQueue } from "@/hooks/useShuffleQueue";
 import { useTVOptionModal } from "@/hooks/useTVOptionModal";
 import { useTVSubtitleModal } from "@/hooks/useTVSubtitleModal";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import { useSyncPlay } from "@/providers/SyncPlayProvider";
+import { useSettings } from "@/utils/atoms/settings";
 import type { TVOptionItem, TVOptionPage } from "@/utils/atoms/tvOptionModal";
 import type { TVTrackOptions } from "./useTVTrackOptions";
 
@@ -27,11 +25,9 @@ type Row = TVOptionItem<() => void>;
 const nothing = () => {};
 
 const ICONS: Partial<Record<VideoMenuEntry, TideIconName>> = {
-  trailer: "trailer",
   series: "show",
   seasonPlayed: "watched",
   seasonUnplayed: "watchedFilled",
-  shuffle: "shuffle",
   requestMore: "requests",
   watchTogether: "person",
   fileDetails: "info",
@@ -55,7 +51,6 @@ interface MoreOptions {
   /** What "watched" marks: the chosen version on an item's page. */
   playedItem: BaseItemDto;
   groupItems: BaseItemDto[] | undefined;
-  allEpisodes?: BaseItemDto[];
   season?: { name: string; episodes: BaseItemDto[] };
   onRequestMore?: () => void;
   /** An item's page: what it plays, and from which file. */
@@ -67,7 +62,6 @@ export function useTVDetailMore({
   item,
   playedItem,
   groupItems,
-  allEpisodes,
   season,
   onRequestMore,
   playback,
@@ -76,7 +70,7 @@ export function useTVDetailMore({
   const router = useRouter();
   const isOffline = useOfflineMode();
   const { showOptions } = useTVOptionModal();
-  const { startShuffle } = useShuffleQueue();
+  const { settings } = useSettings();
   const { available: syncPlayAvailable } = useSyncPlay();
   const openSyncPlay = useSyncPlaySheet();
   const mark = useMarkItemsPlayed();
@@ -91,12 +85,6 @@ export function useTVDetailMore({
       value,
     });
     switch (entry) {
-      case "trailer":
-        return row(t("adafin.detail.menu.trailer"), () => {
-          Linking.openURL(trailerUrl(item) ?? "").catch(() =>
-            Alert.alert(t("common.no_trailer_available")),
-          );
-        });
       case "series":
         return row(t("adafin.detail.menu.series"), () =>
           router.push({
@@ -117,10 +105,6 @@ export function useTVDetailMore({
           () => void mark(season?.episodes ?? [], played),
         );
       }
-      case "shuffle":
-        return row(t("adafin.detail.menu.shuffle"), () =>
-          startShuffle(allEpisodes ?? [], { isOffline }),
-        );
       case "requestMore":
         return row(t("seerr.request_more"), () => onRequestMore?.());
       case "watchTogether":
@@ -169,10 +153,11 @@ export function useTVDetailMore({
       watchlists: false,
       remotePlayable: false,
       seasonEpisodes: season?.episodes,
-      shuffleCount: allEpisodes ? playableQueueItems(allEpisodes).length : 0,
       seerrRequest: Boolean(onRequestMore),
       watchTogether: syncPlayAvailable && groupIds.length > 0,
-      fileDetails: (source?.MediaStreams?.length ?? 0) > 0,
+      fileDetails:
+        settings.showTechnicalDetails &&
+        (source?.MediaStreams?.length ?? 0) > 0,
     });
     for (const entry of entries) {
       const row = entry === "fileDetails" ? undefined : entryRow(entry);
@@ -180,19 +165,21 @@ export function useTVDetailMore({
     }
     if (playback) {
       const { tracks } = playback;
-      const quality = {
-        title: t("item_card.quality"),
-        options: tracks.qualityOptions,
-        onSelect: tracks.handleQualityChange,
-      };
-      rows.push({
-        label: quality.title,
-        icon: "advanced",
-        detail: chosen(quality.options),
-        selected: false,
-        value: nothing,
-        page: choices(quality),
-      });
+      if (settings.showTechnicalDetails) {
+        const quality = {
+          title: t("item_card.quality"),
+          options: tracks.qualityOptions,
+          onSelect: tracks.handleQualityChange,
+        };
+        rows.push({
+          label: quality.title,
+          icon: "advanced",
+          detail: chosen(quality.options),
+          selected: false,
+          value: nothing,
+          page: choices(quality),
+        });
+      }
       if (tracks.mediaSources.length > 1) {
         const version = {
           title: t("item_card.video"),

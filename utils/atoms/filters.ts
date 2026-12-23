@@ -10,7 +10,6 @@ import { storage } from "../mmkv";
 import { useSettings } from "./settings";
 
 export enum SortByOption {
-  Default = "Default",
   SortName = "SortName",
   CommunityRating = "CommunityRating",
   CriticRating = "CriticRating",
@@ -22,10 +21,7 @@ export enum SortByOption {
   Runtime = "Runtime",
   OfficialRating = "OfficialRating",
   PremiereDate = "PremiereDate",
-  StartDate = "StartDate",
-  AirTime = "AirTime",
   Studio = "Studio",
-  IndexNumber = "IndexNumber",
   Random = "Random",
 }
 // SDK ItemFilter constants, sent as is, so an unknown name does not compile.
@@ -54,7 +50,6 @@ export type SortOption = {
 };
 
 export const sortOptions: SortOption[] = [
-  { key: SortByOption.Default, value: "Default" },
   { key: SortByOption.SortName, value: "Name" },
   { key: SortByOption.CommunityRating, value: "Rating" },
   { key: SortByOption.CriticRating, value: "Critics' rating" },
@@ -65,12 +60,7 @@ export const sortOptions: SortOption[] = [
   { key: SortByOption.Runtime, value: "Length" },
   { key: SortByOption.OfficialRating, value: "Age rating" },
   { key: SortByOption.PremiereDate, value: "Release date" },
-  { key: SortByOption.StartDate, value: "Start date" },
-
-  { key: SortByOption.AirTime, value: "Air time" },
   { key: SortByOption.Studio, value: "Studio" },
-  { key: SortByOption.IndexNumber, value: "Number" },
-
   { key: SortByOption.Random, value: "Random" },
 ];
 
@@ -148,7 +138,7 @@ export const yearFilterAtom = atom<string[]>([]);
 // Language tags as Filters2 reports them, not display names (Jellyfin 12+).
 export const audioLanguageFilterAtom = atom<string[]>([]);
 export const subtitleLanguageFilterAtom = atom<string[]>([]);
-export const sortByAtom = atom<SortByOption[]>([SortByOption.Default]);
+export const sortByAtom = atom<SortByOption[]>([SortByOption.SortName]);
 export const sortOrderAtom = atom<SortOrderOption[]>([
   SortOrderOption.Ascending,
 ]);
@@ -278,7 +268,9 @@ export const getSortByPreference = (
   libraryId: string,
   preferences: SortPreference,
 ) => {
-  return preferences?.[libraryId] || null;
+  const saved = preferences?.[libraryId];
+  // One saved before the list got shorter counts as none.
+  return saved && Object.values(SortByOption).includes(saved) ? saved : null;
 };
 
 export const getSortOrderPreference = (

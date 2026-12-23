@@ -1,10 +1,13 @@
+import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
 import { ListGroup } from "@/components/list/ListGroup";
 import { ListItem } from "@/components/list/ListItem";
 import { SettingsPage } from "@/features/settings/SettingsPage";
+import { SESSIONS_HREF } from "@/features/shell/routes";
 import useRouter from "@/hooks/useAppRouter";
 import { useSyncPlay } from "@/providers/SyncPlayProvider";
+import { userAtom } from "@/utils/atoms/api";
 import { useSettings } from "@/utils/atoms/settings";
 
 /** Everything Settings keeps out of its everyday list. */
@@ -12,7 +15,8 @@ export default function AdvancedSettingsPage() {
   const { t } = useTranslation();
   const router = useRouter();
   const { available: syncPlayAvailable } = useSyncPlay();
-  const { settings, updateSettings } = useSettings();
+  const { settings, updateSettings, pluginSettings } = useSettings();
+  const isAdmin = useAtomValue(userAtom)?.Policy?.IsAdministrator;
 
   return (
     <SettingsPage title={t("home.settings.advanced.title")}>
@@ -37,6 +41,20 @@ export default function AdvancedSettingsPage() {
           showArrow
           title={t("home.settings.music.title")}
         />
+        <ListItem
+          title={t("home.settings.advanced.technical_details")}
+          subtitle={t("home.settings.advanced.technical_details_hint")}
+          disabled={pluginSettings?.showTechnicalDetails?.locked}
+        >
+          <SettingSwitch
+            accessibilityLabel={t("home.settings.advanced.technical_details")}
+            value={settings.showTechnicalDetails}
+            disabled={pluginSettings?.showTechnicalDetails?.locked}
+            onValueChange={(showTechnicalDetails) =>
+              updateSettings({ showTechnicalDetails })
+            }
+          />
+        </ListItem>
       </ListGroup>
 
       {syncPlayAvailable && (
@@ -78,6 +96,13 @@ export default function AdvancedSettingsPage() {
           showArrow
           title={t("home.settings.logs.logs_title")}
         />
+        {isAdmin && (
+          <ListItem
+            onPress={() => router.push(SESSIONS_HREF)}
+            showArrow
+            title={t("home.sessions.title")}
+          />
+        )}
       </ListGroup>
     </SettingsPage>
   );

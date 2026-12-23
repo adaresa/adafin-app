@@ -25,9 +25,6 @@ import { showsWatchlists } from "@/utils/tvTabs";
 import { AccountAvatar } from "./AccountButton";
 import { ProfilesRow } from "./ProfilesRow";
 import {
-  ABOUT_HREF,
-  DOWNLOAD_SETTINGS_HREF,
-  SESSIONS_HREF,
   SETTINGS_HREF,
   SWITCH_ACCOUNT_HREF,
   WATCH_FAVORITES_HREF,
@@ -176,23 +173,6 @@ export function AccountScreen() {
           label={t("tabs.settings")}
           onPress={() => router.push(SETTINGS_HREF)}
         />
-        <Row
-          icon='download'
-          label={t("adafin.shell.download_settings")}
-          onPress={() => router.push(DOWNLOAD_SETTINGS_HREF)}
-        />
-        {user?.Policy?.IsAdministrator ? (
-          <Row
-            icon='sessions'
-            label={t("home.sessions.title")}
-            onPress={() => router.push(SESSIONS_HREF)}
-          />
-        ) : null}
-        <Row
-          mark
-          label={t("adafin.about.title")}
-          onPress={() => router.push(ABOUT_HREF)}
-        />
       </Group>
 
       <Group>
@@ -239,14 +219,12 @@ interface RowProps {
   label: string;
   onPress: () => void;
   icon?: TideIconName;
-  /** The Adafin mark instead of a glyph (About). */
-  mark?: boolean;
   /** Where the row leads, when that is not this sheet: "In Watch". */
   detail?: string;
   danger?: boolean;
 }
 
-function Row({ label, onPress, icon, mark, detail, danger }: RowProps) {
+function Row({ label, onPress, icon, detail, danger }: RowProps) {
   const tint = danger ? tide.danger : tide.text2;
   return (
     <PressableScale
@@ -257,11 +235,7 @@ function Row({ label, onPress, icon, mark, detail, danger }: RowProps) {
       style={styles.row}
     >
       <View style={styles.rowIcon}>
-        {mark ? (
-          <AdafinMark size={18} color={tide.text2} />
-        ) : icon ? (
-          <TideIcon name={icon} size={20} color={tint} />
-        ) : null}
+        {icon ? <TideIcon name={icon} size={20} color={tint} /> : null}
       </View>
       <TideText
         style={[styles.rowLabel, danger ? styles.danger : null]}

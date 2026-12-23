@@ -2,7 +2,6 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import type React from "react";
 import { View, type ViewProps } from "react-native";
 import { EpisodeTitleHeader } from "../features/detail/EpisodeTitleHeader";
-import { ItemActions } from "../features/detail/SeriesActions";
 import { GenreTags } from "./GenreTags";
 import { MoviesTitleHeader } from "./movies/MoviesTitleHeader";
 import { Ratings } from "./Ratings";
@@ -28,10 +27,7 @@ export const ItemHeader: React.FC<Props> = ({ item, ...props }) => {
   return (
     <View className='flex flex-col' {...props}>
       <View className='flex flex-col' {...props}>
-        <View className='flex flex-row items-center justify-between'>
-          <Ratings item={item} className='mb-2' />
-          <ItemActions item={item} />
-        </View>
+        <Ratings item={item} className='mb-2' />
         {item.Type === "Episode" && (
           <View>
             <EpisodeTitleHeader item={item} />

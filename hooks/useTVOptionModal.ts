@@ -14,7 +14,10 @@ export const useTVOptionModal = () => {
   const router = useRouter();
 
   const showOptions = useCallback(
-    <T>(params: ShowOptionsParams<T>) => {
+    <T>(asked: ShowOptionsParams<T>) => {
+      // A panel of one row that only leads on would be a press in the way.
+      const only = asked.options.length === 1 ? asked.options[0].page : null;
+      const params = only ? { ...asked, ...only } : asked;
       // Synchronous, before navigation.
       store.set(tvOptionModalAtom, params);
       router.push("/(auth)/tv-option-modal");

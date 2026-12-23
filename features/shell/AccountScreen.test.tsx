@@ -76,7 +76,20 @@ describe("The account sheet", () => {
     expect(screen.getByText("Home server · media.example.com")).toBeTruthy();
   });
 
-  test("opens what More held, in this stack", async () => {
+  test("opens switching account and Settings in this stack", async () => {
+    await render(<AccountScreen />);
+
+    for (const [label, href] of [
+      ["adafin.shell.switch_account", "/switch-account"],
+      ["tabs.settings", "/settings"],
+    ]) {
+      await fireEvent.press(screen.getByLabelText(label));
+      expect(mockPush).toHaveBeenLastCalledWith(href);
+    }
+  });
+
+  // Each is one tap further, in Settings.
+  test("leaves what Settings has to Settings, an administrator's sessions too", async () => {
     store.set(userAtom, {
       Id: "admin",
       Name: "Mira",
@@ -84,16 +97,9 @@ describe("The account sheet", () => {
     } as never);
     await render(<AccountScreen />);
 
-    for (const [label, href] of [
-      ["adafin.shell.switch_account", "/switch-account"],
-      ["tabs.settings", "/settings"],
-      ["adafin.shell.download_settings", "/download-settings"],
-      ["home.sessions.title", "/sessions"],
-      ["adafin.about.title", "/settings/about/page"],
-    ]) {
-      await fireEvent.press(screen.getByLabelText(label));
-      expect(mockPush).toHaveBeenLastCalledWith(href);
-    }
+    expect(screen.queryByText("adafin.shell.download_settings")).toBeNull();
+    expect(screen.queryByText("home.sessions.title")).toBeNull();
+    expect(screen.queryByText("adafin.about.title")).toBeNull();
   });
 
   // Favorites and Watchlists are video: they open in Watch, with Watch's root
@@ -147,7 +153,7 @@ describe("The account sheet", () => {
     ).toBeTruthy();
   });
 
-  test("keeps More's conditions: Watchlists, links, Sessions", async () => {
+  test("keeps More's conditions: Watchlists, links", async () => {
     await render(<AccountScreen />);
 
     expect(screen.queryByText("watchlists.title")).toBeNull();

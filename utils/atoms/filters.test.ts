@@ -139,23 +139,12 @@ const keysOf = (options: { key: SortByOption }[]) =>
 describe("sort options", () => {
   // The library screens send the chosen option to GET /Items as it is, so an
   // option the server does not know is a request it rejects.
-  test("every option but the app's own Default is a server sort key", () => {
+  test("every option is a server sort key", () => {
     const serverKeys: string[] = Object.values(ItemSortBy);
 
     for (const key of Object.values(SortByOption)) {
-      if (key === SortByOption.Default) continue;
       expect(serverKeys).toContain(key);
     }
-  });
-
-  test("offers sorting by index number in every library", () => {
-    expect(keysOf(sortOptionsFor("movies"))).toContain(
-      SortByOption.IndexNumber,
-    );
-    expect(keysOf(sortOptionsFor("books"))).toContain(SortByOption.IndexNumber);
-    expect(keysOf(sortOptionsFor(undefined))).toContain(
-      SortByOption.IndexNumber,
-    );
   });
 
   test("offers the playlist updated date in a playlist library", () => {

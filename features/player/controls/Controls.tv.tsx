@@ -106,9 +106,6 @@ interface Props {
   onAudioIndexChange?: (index: number) => void;
   onSubtitleIndexChange?: (index: number) => void;
   onBitrateChange?: (bitrate: BitrateRequest | undefined) => void;
-  isMuted?: boolean;
-  /** Toggles the player's own mute; omit to hide the control. */
-  onToggleMute?: () => void;
   playbackSpeed: number;
   setPlaybackSpeed: (speed: number, scope: PlaybackSpeedScope) => void;
   isZoomedToFill: boolean;
@@ -176,8 +173,6 @@ export const Controls: FC<Props> = ({
   onAudioIndexChange,
   onSubtitleIndexChange,
   onBitrateChange,
-  isMuted = false,
-  onToggleMute,
   playbackSpeed,
   setPlaybackSpeed,
   isZoomedToFill,
@@ -452,14 +447,11 @@ export const Controls: FC<Props> = ({
         },
       });
     }
-    if (previousItem) {
+    // Episodes has them all.
+    if (previousItem && item.Type !== "Episode") {
       options.push({
         icon: "previousItem",
-        label: t(
-          previousItem.Type === "Episode"
-            ? "player.previous_episode"
-            : "player.previous_item",
-        ),
+        label: t("player.previous_item"),
         selected: false,
         value: () => playByHand(previousItem),
       });
@@ -524,18 +516,7 @@ export const Controls: FC<Props> = ({
       selected: false,
       value: onZoomToggle,
     });
-    // The player's own mute (TV volume is the display's or the receiver's); it
-    // also drives the automatic subtitles.
-    if (onToggleMute) {
-      options.push({
-        icon: isMuted ? "muted" : "volume",
-        label: t("player.mute"),
-        detail: onOff(isMuted),
-        selected: false,
-        value: onToggleMute,
-      });
-    }
-    if (onToggleTechnicalInfo) {
+    if (settings.showTechnicalDetails && onToggleTechnicalInfo) {
       options.push({
         icon: "info",
         label: t("player.menu.technical_info"),

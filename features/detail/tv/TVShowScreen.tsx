@@ -45,8 +45,7 @@ export function TVShowScreen() {
     offline?: string;
   }>();
   const isOffline = offline === "true";
-  const { item, allEpisodes, episodesWithFiles, failed, retry } =
-    useSeriesQueries(id, isOffline);
+  const { item, allEpisodes, failed, retry } = useSeriesQueries(id, isOffline);
 
   // Offline, the show is only its downloaded episodes: with none left, go back.
   useLeaveWhenGone(isOffline && item === null);
@@ -75,7 +74,6 @@ export function TVShowScreen() {
       <TVShow
         item={item}
         allEpisodes={allEpisodes}
-        episodesWithFiles={episodesWithFiles}
         requestedSeason={Number.isFinite(wanted) ? wanted : undefined}
         offline={isOffline}
       />
@@ -86,13 +84,11 @@ export function TVShowScreen() {
 function TVShow({
   item,
   allEpisodes,
-  episodesWithFiles,
   requestedSeason,
   offline,
 }: {
   item: BaseItemDto;
   allEpisodes: BaseItemDto[] | undefined;
-  episodesWithFiles: BaseItemDto[] | undefined;
   requestedSeason?: number;
   offline: boolean;
 }) {
@@ -120,7 +116,6 @@ function TVShow({
     item,
     playedItem: item,
     groupItems: allEpisodes,
-    allEpisodes: episodesWithFiles,
     season:
       seasonName && episodes?.length
         ? { name: seasonName, episodes }

@@ -4,7 +4,6 @@ import type {
 } from "@jellyfin/sdk/lib/generated-client/models";
 import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Linking } from "react-native";
 import {
   type OptionGroup,
   PlatformDropdown,
@@ -18,7 +17,6 @@ import { syncPlayQueueIds } from "@/features/syncplay/queueItems";
 import { useSyncPlaySheet } from "@/features/syncplay/useSyncPlaySheet";
 import useRouter from "@/hooks/useAppRouter";
 import { useMarkAsPlayed } from "@/hooks/useMarkAsPlayed";
-import { playableQueueItems, useShuffleQueue } from "@/hooks/useShuffleQueue";
 import { useStreamystatsEnabled } from "@/hooks/useWatchlists";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
@@ -27,7 +25,7 @@ import { useSettings } from "@/utils/atoms/settings";
 import { canPlayInRemoteSession } from "@/utils/jellyfin/media/isPlayableItem";
 import type { DetailAction } from "../DetailActions";
 import { FileDetailsSheet } from "./FileDetailsSheet";
-import { trailerUrl, type VideoMenuEntry, videoMenuEntries } from "./menu";
+import { type VideoMenuEntry, videoMenuEntries } from "./menu";
 
 // Lets the menu close before its own sheet opens: on Android the menu is a bottom sheet.
 const afterMenu = (run: () => void) => setTimeout(run, 0);
@@ -36,9 +34,7 @@ interface Options {
   item: BaseItemDto;
   /** Series page: the season on screen and its name. */
   season?: { name: string; episodes: BaseItemDto[] };
-  /** Series page: every episode, for Shuffle. */
-  allEpisodes?: BaseItemDto[];
-  /** Film or episode page: quality, version, audio, subtitles. */
+  /** Film or episode page: version, audio, subtitles. */
   playbackGroups?: OptionGroup[];
   /** Film or episode page: the chosen version's file, once it is known. */
   source?: MediaSourceInfo | null;
@@ -52,7 +48,6 @@ interface Options {
 export function useVideoMore({
   item,
   season,
-  allEpisodes,
   playbackGroups,
   source,
   groupItems,
@@ -63,7 +58,6 @@ export function useVideoMore({
   const isOffline = useOfflineMode();
   const { settings } = useSettings();
   const streamystats = useStreamystatsEnabled();
-  const { startShuffle } = useShuffleQueue();
   const { showModal, afterModalClosed } = useGlobalModal();
   const { available: syncPlayAvailable } = useSyncPlay();
   const openSyncPlay = useSyncPlaySheet();
@@ -72,7 +66,6 @@ export function useVideoMore({
   const [open, setOpen] = useState(false);
 
   const watchlists = streamystats && !settings.hideWatchlistsTab;
-  const shuffleCount = allEpisodes ? playableQueueItems(allEpisodes).length : 0;
   const groupIds = syncPlayQueueIds(groupItems ?? []);
   const entries = videoMenuEntries({
     item,
@@ -81,23 +74,15 @@ export function useVideoMore({
     watchlists,
     remotePlayable: canPlayInRemoteSession(item),
     seasonEpisodes: season?.episodes,
-    shuffleCount,
     seerrRequest: Boolean(onRequestMore),
     watchTogether: syncPlayAvailable && groupIds.length > 0,
-    fileDetails: (source?.MediaStreams?.length ?? 0) > 0,
+    fileDetails:
+      settings.showTechnicalDetails && (source?.MediaStreams?.length ?? 0) > 0,
   });
 
   const run = useCallback(
     (entry: VideoMenuEntry) => {
       switch (entry) {
-        case "trailer": {
-          const url = trailerUrl(item);
-          if (!url) return;
-          Linking.openURL(url).catch(() =>
-            Alert.alert(t("common.no_trailer_available")),
-          );
-          return;
-        }
         case "series":
           if (item.SeriesId) {
             router.push({
@@ -111,9 +96,6 @@ export function useVideoMore({
           return;
         case "seasonUnplayed":
           void markSeason(false);
-          return;
-        case "shuffle":
-          if (allEpisodes) startShuffle(allEpisodes, { isOffline });
           return;
         case "requestMore":
           if (onRequestMore) afterMenu(onRequestMore);
@@ -145,12 +127,8 @@ export function useVideoMore({
     },
     [
       item,
-      t,
       router,
       markSeason,
-      allEpisodes,
-      startShuffle,
-      isOffline,
       onRequestMore,
       source,
       groupItems,
@@ -163,8 +141,6 @@ export function useVideoMore({
   const label = useCallback(
     (entry: VideoMenuEntry): string => {
       switch (entry) {
-        case "trailer":
-          return t("adafin.detail.menu.trailer");
         case "series":
           return t("adafin.detail.menu.series");
         case "seasonPlayed":
@@ -175,8 +151,6 @@ export function useVideoMore({
           return t("adafin.detail.menu.season_unplayed", {
             season: season?.name ?? "",
           });
-        case "shuffle":
-          return t("adafin.detail.menu.shuffle");
         case "requestMore":
           return t("seerr.request_more");
         case "watchTogether":

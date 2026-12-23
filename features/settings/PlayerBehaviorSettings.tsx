@@ -5,6 +5,7 @@ import { SettingSwitch } from "@/components/common/SettingSwitch";
 import { ListGroup } from "@/components/list/ListGroup";
 import { ListItem } from "@/components/list/ListItem";
 import { PlatformDropdown } from "@/components/PlatformDropdown";
+import { PLAYBACK_SPEEDS } from "@/components/PlaybackSpeedSelector";
 import { SettingValue } from "@/features/settings/SettingValue";
 import * as ScreenOrientation from "@/packages/expo-screen-orientation";
 import { ScreenOrientationEnum, useSettings } from "@/utils/atoms/settings";
@@ -54,10 +55,44 @@ export const PlayerBehaviorSettings: React.FC = () => {
     [orientations, settings?.defaultVideoOrientation, t, updateSettings],
   );
 
+  const playbackSpeedOptions = useMemo(
+    () => [
+      {
+        options: PLAYBACK_SPEEDS.map((speed) => ({
+          type: "radio" as const,
+          label: speed.label,
+          value: speed.value,
+          selected: speed.value === settings?.defaultPlaybackSpeed,
+          onPress: () => updateSettings({ defaultPlaybackSpeed: speed.value }),
+        })),
+      },
+    ],
+    [settings?.defaultPlaybackSpeed, updateSettings],
+  );
+
   if (!settings) return null;
 
   return (
     <ListGroup title={t("home.settings.other.other_title")}>
+      <ListItem
+        title={t("home.settings.other.default_playback_speed")}
+        disabled={pluginSettings?.defaultPlaybackSpeed?.locked}
+      >
+        <PlatformDropdown
+          groups={playbackSpeedOptions}
+          trigger={
+            <SettingValue
+              label={
+                PLAYBACK_SPEEDS.find(
+                  (s) => s.value === settings.defaultPlaybackSpeed,
+                )?.label ?? "1x"
+              }
+            />
+          }
+          title={t("home.settings.other.default_playback_speed")}
+        />
+      </ListItem>
+
       <ListItem
         title={t("home.settings.other.video_orientation")}
         disabled={pluginSettings?.defaultVideoOrientation?.locked}

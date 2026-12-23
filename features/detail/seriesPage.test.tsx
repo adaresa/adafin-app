@@ -35,7 +35,6 @@ jest.mock("@/features/detail/useSeriesQueries", () => ({
   useSeriesQueries: () => ({
     item: mockItem.current,
     allEpisodes: mockEpisodes.light,
-    episodesWithFiles: mockEpisodes.full,
     filesSettled: Boolean(mockEpisodes.full),
     isLoading: false,
   }),
@@ -105,10 +104,6 @@ jest.mock("@/features/detail/ItemPeopleSections", () => ({
 }));
 jest.mock("@/components/Ratings", () => ({ Ratings: () => null }));
 jest.mock("@/hooks/useLeaveWhenGone", () => ({ useLeaveWhenGone: () => {} }));
-jest.mock("@/hooks/useShuffleQueue", () => ({
-  playableQueueItems: () => [],
-  useShuffleQueue: () => ({ startShuffle: () => {} }),
-}));
 jest.mock("@/features/detail/SeasonPicker", () => ({
   SeasonPicker: () => null,
   seasonIndexAtom: jest.requireActual("jotai").atom({}),
