@@ -18,9 +18,13 @@ jest.mock("./contexts/VideoContext", () => ({
     audioTracks: [{ name: "Swedish", index: 1, setTrack: jest.fn() }],
   }),
 }));
+const mockSetSubtitlePosition = jest.fn();
+const mockPlayerRef = {
+  current: { setSubtitlePosition: mockSetSubtitlePosition },
+};
 jest.mock("./contexts/PlayerContext", () => ({
   usePlayerContext: () => ({
-    playerRef: { current: null },
+    playerRef: mockPlayerRef,
     item: { Id: "episode-5" },
     mediaSource: null,
     isVideoLoaded: true,
@@ -198,6 +202,21 @@ test("up or down brings the controls, and left and right seek without them", asy
   expect(reachable()).toBe(false);
   await remote("down");
   expect(reachable()).toBe(true);
+});
+
+test("lifts the subtitles over the bar of a seek with the controls away", async () => {
+  jest.useFakeTimers();
+  await open({ shown: false });
+  await act(async () => {
+    fireEvent(screen.getByTestId("player-bottom"), "layout", {
+      nativeEvent: { layout: { height: 400 } },
+    });
+  });
+  const position = () => mockSetSubtitlePosition.mock.calls.at(-1)?.[0];
+  await act(async () => jest.advanceTimersByTime(1000));
+  expect(position()).toBe(100);
+  await remote("right");
+  expect(position()).toBe(70);
 });
 
 test("the controls go away while playing and stay while paused", async () => {

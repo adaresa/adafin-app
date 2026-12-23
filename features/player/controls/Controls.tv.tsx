@@ -694,6 +694,7 @@ export const Controls: FC<Props> = ({
         style={[styles.bottom, chrome]}
         pointerEvents={controlsShown ? "box-none" : "none"}
         onLayout={measureBottom}
+        testID='player-bottom'
       >
         <Animated.View style={[styles.titles, titles]}>
           <TVPlayerTitle item={item} />
