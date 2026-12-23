@@ -184,8 +184,8 @@ PLAY = tap("(?s)(Resume|Play).*", index=0)
 
 
 def shut():
-    """Paused, the player keeps its controls long enough for them to be found."""
-    return [*point(50, 50), *pause(1), *point(50, 50), *pause(2), *shot_now("before-close"), *tap("(?i)close.*", index=0)]
+    """The controls hide after four seconds: the close button is pressed where it is, at once."""
+    return [*point(50, 50), *point(7, 10)]
 
 
 def at_move():
@@ -200,30 +200,28 @@ def at_move():
 
 
 def ios_move():
-    """Playback between the phone and the TV, both ways."""
+    """A video closed on the iPhone goes on on the TV."""
     fake = fake_tv()
     phone("signin", area_signin)
-    phone("choose", start, HOME, s("home"), link(FILM), pause(8), s("film"), CAST, s("play-on"), tap(TV_NAME, index=0), pause(3), s("chosen"), CAST, s("play-on-chosen"), dismiss(), pause(1), s("tapped-high"), point(50, 40), pause(1), s("tapped-middle"), SEND, s("more"), leave() if not ios else point(50, 10), pause(1), s("before-play"))
-    phone("playthere", PLAY, pause(8), s("playing-there"), wait_for=3)
-    phone("here", REMOTE, now_("remote"), tap("Continue on this iPhone"), pause(14), tap("Got it"), pause(2), now_("playing-here"), wait_for=2)
-    phone("leave", shut, pause(4), s("offer"), wait_for=1)
-    phone("offerhome", HOME, pause(2), s("home"))
-    phone("offer", tap("(?s)Continue on Living room TV.*", index=0), pause(8), s("moved"), wait_for=3)
-    phone("episode", start, link(SERIES), pause(8), PLAY, pause(10), s("on-phone"), wait_for=2)
+    phone("offer", start, link(FILM), pause(8), PLAY, pause(12), tap("Got it"), shut, pause(3), s("offer"), HOME, s("home"),
+          tap("(?s)Continue on Living room TV.*", index=0), pause(8), s("moved"), wait_for=3)
+    phone("here", REMOTE, now_("remote"), tap("Continue on this iPhone"), pause(14), now_("playing-here"), wait_for=2)
+    phone("episode", start, link(SERIES), pause(8), PLAY, pause(10), tap("Got it"), wait_for=2)
     fake.terminate()
-    phone("gone", start, link(FILM2), pause(8), s("tv-off"), PLAY, pause(12), tap("Got it"), now_("plays-here"), shut, pause(4), s("no-offer"), wait_for=1)
+    phone("gone", shut, pause(4), s("no-tv"), wait_for=1)
     fake = fake_tv()
-    phone("later", pause(12), s("offer-later"))
+    phone("later", pause(8), s("offer-later"), CAST, s("play-on"))
     fake.terminate()
+    phone("tvgone", pause(6), s("list-empty"), point(50, 30))
     os.environ["DEAF"] = "1"
     fake = fake_tv()
     phone("deaf", start, link(FILM), pause(8), PLAY, pause(12), tap("Got it"), shut, pause(4), s("offer"),
-          tap("(?s)Continue on Living room TV.*", index=0), pause(18), now_("not-started"), pause(3), now_("offered-again"))
+          tap("(?s)Continue on Living room TV.*", index=0), pause(26), now_("not-started"), pause(3), now_("offered-again"))
     fake.terminate()
     del os.environ["DEAF"]
-    large(True)
     fake = fake_tv()
-    phone("large", start, link(FILM2), pause(8), CAST, s("play-on"), dismiss(), pause(2), PLAY, pause(12), shut, pause(4), s("offer"),
+    large(True)
+    phone("large", start, link(FILM), pause(8), PLAY, pause(12), tap("Got it"), shut, pause(4), s("offer"),
           tap("(?s)Continue on Living room TV.*", index=0), pause(8), REMOTE, down(2), now_("remote-end"))
     fake.terminate()
 

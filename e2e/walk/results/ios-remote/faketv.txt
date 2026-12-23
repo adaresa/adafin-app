@@ -1,6 +1,0 @@
-18:46:05 Living room TV: ready
-18:57:19 Living room TV: Play {"ItemIds":["cffeedfd8f367f1fce54a62a9ff15d32"],"StartPositionTicks":23958354000,"PlayCommand":"PlayNow","ControllingUserId":"f50a9e56bad143e392af7bd651b70796","MediaSourceId":"cffeedfd8f367f1fce54a62a9ff15d32"}
-18:58:50 Living room TV: Playstate {"Command":"Stop","ControllingUserId":"f50a9e56bad143e392af7bd651b70796"}
-19:09:24 Living room TV: ready
-19:11:19 Living room TV: ready
-19:14:28 Living room TV: ready
