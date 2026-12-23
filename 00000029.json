@@ -1,0 +1,7 @@
+{
+  "name": "shell-9a60f28a",
+  "kind": "shell",
+  "text": "H=\"Authorization: MediaBrowser Token=\\\"$TOKEN\\\"\"; S=$(curl -s -H \"$H\" \"http://127.0.0.1:8096/Sessions\" | python3 -c 'import sys,json; print([x[\"Id\"] for x in json.load(sys.stdin) if x.get(\"NowPlayingItem\")][0])'); curl -s -o /dev/null -w \"%{http_code}\" -X POST -H \"$H\" \"http://127.0.0.1:8096/Sessions/$S/Playing/Seek?seekPositionTicks=14930000000\"; sleep 2",
+  "device": "",
+  "run": "51450889396"
+}
