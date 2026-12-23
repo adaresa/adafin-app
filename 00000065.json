@@ -1,0 +1,7 @@
+{
+  "name": "shell-564646ff",
+  "kind": "shell",
+  "text": "unset ANDROID_SERIAL; G=\"adb -s emulator-5558\"\nadb forward --list; $G shell \"cat /proc/net/tcp6\" | awk '{print $2,$4}' | grep -E \":194[23] 0A\"\necho ASLEEP; $G logcat -d | grep -iE \"remote\" | tail -5\n(cd /tmp/tvlink; timeout 15 node try.mjs open 'adafin://' 2>&1 | head -12); $G shell dumpsys power | grep mWakefulness=\n$G shell input keyevent WAKEUP; sleep 3; echo AWAKE;$G logcat -c; (cd /tmp/tvlink; timeout 15 node try.mjs open 'adafin://' 2>&1 | head -30); sleep 2\n$G shell dumpsys power | grep mWakefulness=; $G logcat -d | grep -iE \"adafin|START u0|remote\" | tail -15\necho NOW SLEEP; $G shell input keyevent SLEEP; sleep 3; $G logcat -c; (cd /tmp/tvlink; timeout 15 node try.mjs open 'adafin://' 2>&1 | head -30); sleep 2;$G shell dumpsys power | grep mWakefulness=; $G logcat -d | grep -iE \"adafin|START u0|remote\" | tail -15",
+  "device": "",
+  "run": "51455609522"
+}
