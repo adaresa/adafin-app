@@ -1,0 +1,31 @@
+[0,0][402,874] "Adafin"
+[-120,731][522,1017] "" #AdditionalDimmingOverlay
+[0,0][402,112] "" #fading-header
+[20,64][98,103] "Read"
+[338,62][382,106] "Account"
+[338,62][382,106] "Account" #account-button
+[0,0][402,582] "Featured"
+[0,0][402,582] "New chapter, The Long Tower, Chapter 124"
+[20,405][382,418] "NEW CHAPTER"
+[20,428][382,466] "The Long Tower"
+[37,474][113,492] "Chapter 124"
+[20,510][322,560] "Resume · Chapter 98"
+[332,510][382,560] "Download the new chapters"
+[20,608][192,633] "Continue reading"
+[20,645][152,887] "Pepper&Carrot, Manhwa, Chapter 12, 4 pages left"
+[164,645][296,887] "Office Moon, Manhwa, Chapter 17, 7 pages left, 2 new"
+[0,791][402,874] "Tab Bar"
+[25,795][99,849] "Home"
+[45,801][78,829] "home" #house
+[90,795][164,849] "Watch"
+[110,801][144,828] "tv" #tv
+[155,795][229,849] "Read" (selected)
+[176,802][207,827] "bookmark" #book
+[220,795][307,849] "Downloads"
+[250,801][278,828] "Arrow Down Circle" #arrow.down.circle
+[319,791][381,853] "Search"
+[336,808][364,835] "Search" #magnifyingglass
+[52,22][95,42] "10:13 PM"
+[288,26][307,38] "No signal | Cellular"
+[315,26][332,38] "SSID, 3 of 3 Wi-Fi bars" #3 of 3 Wi-Fi bars
+[339,26][366,39] "Not charging | 100% battery power"
