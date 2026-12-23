@@ -8,6 +8,7 @@ import { ProgressBar } from "@/design/components/ProgressBar";
 import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
 import { aspect, layout, radii, sizes } from "@/design/space";
+import { type } from "@/design/type";
 import type { CardImage as CardImageModel } from "@/utils/media/cardModel";
 
 /** The poster's width in a result row (mockup A: 46). */
@@ -83,11 +84,19 @@ export function ResultRow({
           {detail ? (
             <View style={styles.detail}>
               {icon ? (
-                <TideIcon
-                  name={icon}
-                  size={sizes.inlineIcon}
-                  color={tide.text2}
-                />
+                // Level with the first line when the detail wraps.
+                <View
+                  style={[
+                    styles.detailIcon,
+                    { height: type.secondary.lineHeight * fontScale },
+                  ]}
+                >
+                  <TideIcon
+                    name={icon}
+                    size={sizes.inlineIcon}
+                    color={tide.text2}
+                  />
+                </View>
               ) : null}
               <TideText
                 variant='secondary'
@@ -135,10 +144,11 @@ const styles = StyleSheet.create({
   text: { flex: 1, minWidth: 0 },
   detail: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: 5,
     marginTop: 2,
   },
+  detailIcon: { justifyContent: "center" },
   progress: { marginTop: 7 },
   detailText: { flexShrink: 1 },
   trailing: { marginLeft: 10 },

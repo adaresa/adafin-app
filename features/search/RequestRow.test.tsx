@@ -82,7 +82,17 @@ test("a film that isn't out yet gives its date", async () => {
   };
   await draw(film(MediaStatus.PROCESSING));
   expect(screen.getByText("adafin.coming_up.movie_on")).toBeTruthy();
-  expect(screen.getByText("adafin.search.status.approved")).toBeTruthy();
+  // The date is the news: no badge beside it, though it is still read out.
+  expect(screen.queryByText("adafin.search.status.approved")).toBeNull();
+  expect(screen.getByLabelText(/status.approved, .*movie_on$/)).toBeTruthy();
+});
+
+test("a download that is all here drops its percentage", async () => {
+  await draw(film(MediaStatus.PROCESSING, [{ ...DOWNLOAD, sizeLeft: 0 }]));
+  expect(
+    screen.getByText("adafin.media.kind_movie · adafin.search.almost_ready"),
+  ).toBeTruthy();
+  expect(screen.queryByText("adafin.search.percent")).toBeNull();
 });
 
 test("without either it stays as it was", async () => {

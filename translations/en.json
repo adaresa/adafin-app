@@ -2222,7 +2222,10 @@
       "percent_downloaded": "{{percent}}% downloaded",
       "about_left": "about {{time}} left",
       "over_a_day_left": "more than a day left",
-      "almost_ready": "almost ready"
+      "almost_ready": "almost ready",
+      "almost_ready_line": "Almost ready",
+      "downloading": "Downloading",
+      "coming": "Coming"
     },
     "coming_up": {
       "episode_today": "New episode today",
@@ -2237,7 +2240,9 @@
       "more_one": "and {{count}} more",
       "more": "and {{count}} more",
       "hint": "Opens your requests",
-      "fetched_then": "{{release}} · your server fetches it then"
+      "fetched_then": "{{release}} · your server fetches it then",
+      "more_short_one": "+{{count}} more",
+      "more_short": "+{{count}} more"
     }
   }
 }

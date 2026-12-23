@@ -6,6 +6,7 @@ import type {
   TvDetails,
 } from "@/features/seerr/types";
 import { MediaRequestStatus, MediaType } from "@/features/seerr/types";
+import { unbroken } from "@/utils/media/format";
 import { airDayOffset, localDayKey } from "@/utils/upcomingEpisodes";
 
 /** When something asked for comes out next. `day` is "2026-01-14". */
@@ -129,7 +130,7 @@ export const releaseLabel = (
         ? "season"
         : "episode";
   return t(`adafin.coming_up.${what}_${when}`, {
-    day: dayLabel(release.day, now, locale),
+    day: unbroken(dayLabel(release.day, now, locale)),
     ...(release.kind === "episode" ? { season: release.season } : {}),
   });
 };

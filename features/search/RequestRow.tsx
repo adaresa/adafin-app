@@ -67,12 +67,14 @@ export function RequestRow({
   const place = download
     ? (downloadWhere(t, download) ?? (isTv ? asked : kind))
     : undefined;
-  // A date stands alone: beside a wide pill there is no room for more.
   const detail = download
     ? [place, news].filter(Boolean).join(" · ")
     : (news ?? asked);
-  const percent =
-    download && t("adafin.search.percent", { percent: download.percent });
+  // The words say it better when all of it is here, and a date says more than
+  // "Approved". One still waiting for approval has that to say first.
+  const pill = download
+    ? download.percent < 100
+    : !release || state === "requested";
   const posterPath = data?.posterPath;
   return (
     <ResultRow
@@ -88,11 +90,16 @@ export function RequestRow({
         fit: "fill",
       }}
       trailing={
-        <StatusPill
-          state={state}
-          label={percent}
-          tone={download ? "progress" : undefined}
-        />
+        pill ? (
+          <StatusPill
+            state={state}
+            label={
+              download &&
+              t("adafin.search.percent", { percent: download.percent })
+            }
+            tone={download ? "progress" : undefined}
+          />
+        ) : null
       }
       onPress={() =>
         onOpen({

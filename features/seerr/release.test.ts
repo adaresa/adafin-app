@@ -126,7 +126,10 @@ test("the seasons asked for leave out declined and failed requests", () => {
 
 describe("releaseLabel", () => {
   const t = ((key: string, values?: Record<string, unknown>) =>
-    `${key.split(".").pop()} ${values?.day} ${values?.season ?? ""}`.trim()) as never;
+    `${key.split(".").pop()} ${values?.day} ${values?.season ?? ""}`
+      .trim()
+      // The day never breaks over two lines.
+      .replaceAll("\u00a0", "_")) as never;
   const label = (release: Release) =>
     releaseLabel(t, release, { now, locale: "en-US" });
   const out = (day: string) => label({ kind: "movie", day });
@@ -136,12 +139,12 @@ describe("releaseLabel", () => {
     expect(out("2026-12-24")).toMatch(/^movie_tomorrow/);
     expect(out("2026-12-29")).toBe("movie_on Tuesday");
     // A week on, "Wednesday" would read as today.
-    expect(out("2026-12-30")).toBe("movie_on Dec 30");
+    expect(out("2026-12-30")).toBe("movie_on Dec_30");
   });
 
   test("gives the year only for a later date of another year", () => {
-    expect(out("2027-01-04")).toBe("movie_on Jan 4");
-    expect(out("2027-03-14")).toBe("movie_on Mar 14, 2027");
+    expect(out("2027-01-04")).toBe("movie_on Jan_4");
+    expect(out("2027-03-14")).toBe("movie_on Mar_14,_2027");
   });
 
   test("calls a first episode the season's start", () => {

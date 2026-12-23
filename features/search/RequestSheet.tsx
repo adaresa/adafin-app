@@ -217,7 +217,19 @@ export function RequestSheet({
         status={
           !details.data && !details.isError && !justSent ? undefined : state ===
               "none" && !justSent ? null : (
-            <StatusPill state={shownState} align='start' announce={justSent} />
+            <StatusPill
+              state={waitsForRelease ? "none" : shownState}
+              label={
+                download
+                  ? t("adafin.search.downloading")
+                  : waitsForRelease
+                    ? t("adafin.search.coming")
+                    : undefined
+              }
+              tone={download ? "progress" : undefined}
+              align='start'
+              announce={justSent}
+            />
           )
         }
         announce={
@@ -301,6 +313,13 @@ export function RequestSheet({
             selected={seasons.partial ? seasons.selected : seasons.unrequested}
             choosable={seasons.partial}
             roomForOneMore={seasons.roomForOneMore || !seasons.limited}
+            downloading={
+              download
+                ? media?.downloadStatus?.flatMap(({ episode }) =>
+                    episode ? [episode.seasonNumber] : [],
+                  )
+                : undefined
+            }
             onToggle={seasons.toggle}
           />
           {seasons.limited ? (

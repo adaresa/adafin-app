@@ -48,7 +48,7 @@ export function ComingUpLine({
       </View>
       {more > 0 ? (
         <TideText variant='secondary' color='text3' tabular>
-          {`+${more}`}
+          {t("adafin.coming_up.more_short", { count: more })}
         </TideText>
       ) : null}
       <TideIcon name='chevronRight' size={14} color={tide.text3} />

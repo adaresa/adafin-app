@@ -23,7 +23,7 @@ test("names the first, counts the rest, and opens the requests", async () => {
     <ComingUpLine titles={[title("A Film"), title("B")]} onPress={onPress} />,
   );
   expect(screen.getByText("A Film")).toBeTruthy();
-  expect(screen.getByText("+1")).toBeTruthy();
+  expect(screen.getByText("adafin.coming_up.more_short")).toBeTruthy();
   await fireEvent.press(screen.getByTestId("coming-up"));
   expect(onPress).toHaveBeenCalled();
 });

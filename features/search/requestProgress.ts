@@ -3,7 +3,7 @@ import {
   type DownloadSummary,
   roundMinutesLeft,
 } from "@/features/seerr/requestCard";
-import { episodePosition, runtime } from "@/utils/media/format";
+import { episodePosition, runtime, unbroken } from "@/utils/media/format";
 
 const DAY_MINUTES = 24 * 60;
 
@@ -16,7 +16,7 @@ export const downloadTimeLeft = (
   if (minutesLeft === undefined) return undefined;
   if (minutesLeft >= DAY_MINUTES) return t("adafin.search.over_a_day_left");
   return t("adafin.search.about_left", {
-    time: runtime(t, roundMinutesLeft(minutesLeft)),
+    time: unbroken(runtime(t, roundMinutesLeft(minutesLeft))),
   });
 };
 
@@ -27,12 +27,13 @@ export const downloadWhere = (
 ): string | undefined =>
   episode && episodePosition(t, episode.season, episode.episode);
 
-/** "62% · about 20 min left", for a line of its own. */
+/** "62% downloaded · about 20 min left", for a line of its own. */
 export const downloadLine = (t: TFunction, summary: DownloadSummary): string =>
-  [
-    summary.percent < 100 &&
-      t("adafin.search.percent_downloaded", { percent: summary.percent }),
-    downloadTimeLeft(t, summary),
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  summary.percent >= 100
+    ? t("adafin.search.almost_ready_line")
+    : [
+        t("adafin.search.percent_downloaded", { percent: summary.percent }),
+        downloadTimeLeft(t, summary),
+      ]
+        .filter(Boolean)
+        .join(" · ");
