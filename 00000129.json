@@ -1,0 +1,7 @@
+{
+  "name": "shell-8db8c0a1",
+  "kind": "shell",
+  "text": "set +e\nW=$(cat /tmp/standin/fake); nohup node \"$W\" http://127.0.0.1:8096 \"$WALK_USER\" \"$PASSWORD\" > /tmp/tv0.txt 2>&1 & F=$!; sleep 2\nxcrun simctl terminate booted com.kvaus.adafin; xcrun simctl launch booted com.kvaus.adafin; sleep 20; kill $F; sleep 4; cat /tmp/tv0.txt; cat /tmp/standin/log",
+  "device": "",
+  "run": "51467452026"
+}
