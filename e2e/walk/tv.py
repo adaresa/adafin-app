@@ -487,12 +487,31 @@ def area_settings():
         say(focus())
 
 
+# Linux's codes: right, left, and the OK of a remote.
+CODES = {"right": 106, "left": 105, "ok": 353}
+remote = None
+
+
+def tell_remote(**command):
+    remote.stdin.write(json.dumps({"id": 1, **command}).encode() + b"\n")
+    remote.stdin.flush()
+
+
 def real_hold(name, seconds):
-    """The key goes down on the emulator's own keyboard and comes up later, as a remote's does."""
-    code = {"right": "KEY_RIGHT", "left": "KEY_LEFT", "ok": "KEY_ENTER"}[name]
-    say(f"down: {adb('emu', 'event', 'send', f'EV_KEY:{code}:1').decode(errors='ignore').strip()[:200]}")
+    """The key goes down on a keyboard of our own and comes up later, as a remote's does."""
+    global remote
+    if remote is None:
+        remote = subprocess.Popen(
+            ["adb", "shell", "uinput", "-"], stdin=subprocess.PIPE,
+            stdout=open(out / "remote.txt", "wb"), stderr=subprocess.STDOUT)
+        # Which events, then which keys it has.
+        tell_remote(command="register", name="Walk remote", vid=6353, pid=1, bus="usb",
+                    configuration=[{"type": 100, "data": [1]}, {"type": 101, "data": list(CODES.values())}])
+        time.sleep(4)
+        (out / "input-now.txt").write_text(shell("dumpsys input")[:20000])
+    tell_remote(command="inject", events=[1, CODES[name], 1, 0, 0, 0])
     time.sleep(seconds)
-    adb("emu", "event", "send", f"EV_KEY:{code}:0")
+    tell_remote(command="inject", events=[1, CODES[name], 0, 0, 0, 0])
 
 
 def words():

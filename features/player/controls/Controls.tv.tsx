@@ -79,6 +79,7 @@ import { SegmentSkippedNotice } from "./SegmentSkippedNotice";
 import { TechnicalInfoOverlay } from "./TechnicalInfoOverlay";
 import { TVPlayerTitle } from "./tv/TVPlayerTitle";
 import { TVScrubber } from "./tv/TVScrubber";
+import { seekFrameHeight } from "./tv/TVSeekPreview";
 import { TVStillWatching } from "./tv/TVStillWatching";
 import { useTVFocusKeeper } from "./tv/useTVFocusKeeper";
 import { useTVSeek } from "./tv/useTVSeek";
@@ -139,6 +140,8 @@ const AUTO_HIDE_MS = 5000;
 const EDGE = scaleSize(96);
 /** What can hold the focus, next to the actions by their own keys. */
 const SCRUBBER = "scrubber";
+/** The next-episode card reaches the middle, and long subtitles reach the card. */
+const NEXT_CARD_SHARE = 0.5;
 const CARD = "card";
 /** Holds it while the controls are away, so that no hidden button gets an OK. */
 const OVERLAY = "overlay";
@@ -594,9 +597,17 @@ export const Controls: FC<Props> = ({
   const titles = useFade(controlsShown && !seeking.showSeekBubble);
   const buttons = useFade(controlsShown);
 
+  // Over the frame of a seek as well. ExoPlayer can't take them off the picture.
+  const covering =
+    bottomHeight +
+    (seeking.showSeekBubble && trickPlayUrl
+      ? seekFrameHeight(trickplayInfo)
+      : 0);
   useRaisedSubtitles({
-    covered: scrubberShown ? bottomHeight / windowHeight : 0,
-    hidden: scrubberShown && seeking.showSeekBubble,
+    covered: Math.max(
+      scrubberShown ? covering / windowHeight : 0,
+      nextCard ? NEXT_CARD_SHARE : 0,
+    ),
   });
 
   const waiting = useSlowWait(isBuffering);

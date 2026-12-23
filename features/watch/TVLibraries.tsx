@@ -29,11 +29,11 @@ import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { writeErrorLog } from "@/utils/log";
 
 const COUNT_LABEL_KEYS: Partial<Record<CollectionType, string>> = {
-  movies: "library.item_types.movies",
-  tvshows: "library.item_types.series",
-  boxsets: "library.item_types.boxsets",
-  playlists: "library.item_types.playlists",
-  livetv: "live_tv.tabs.channels",
+  movies: "library.holds.movies",
+  tvshows: "library.holds.series",
+  boxsets: "library.holds.boxsets",
+  playlists: "library.holds.playlists",
+  livetv: "library.holds.channels",
 };
 
 interface LibraryWithPreview extends BaseItemDto {
@@ -161,12 +161,21 @@ export const TVLibraries: React.FC = () => {
   const countOf = ({ itemCount, CollectionType }: LibraryWithPreview) =>
     itemCount === undefined
       ? undefined
-      : `${itemCount} ${t(
+      : t(
           COUNT_LABEL_KEYS[CollectionType ?? "unknown"] ??
-            "library.item_types.items",
-        )}`;
+            "library.holds.items",
+          {
+            count: itemCount,
+          },
+        );
 
-  const shown: LibraryWithPreview[] = librariesWithData ?? libraries;
+  // The server lists its playlists even when there are none.
+  const shown = (
+    librariesWithData ?? (libraries as LibraryWithPreview[])
+  ).filter(
+    ({ CollectionType, itemCount }) =>
+      CollectionType !== "playlists" || itemCount,
+  );
   const isLoading = viewsLoading || (dataLoading && libraries.length === 0);
 
   return (

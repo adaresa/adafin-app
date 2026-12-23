@@ -814,12 +814,19 @@
       "playlists": "Playlists"
     },
     "play_all": "Play all",
-    "item_types": {
-      "movies": "Movies",
-      "series": "Series",
-      "boxsets": "Box sets",
-      "playlists": "Playlists",
-      "items": "Items"
+    "holds": {
+      "movies_one": "{{count}} movie",
+      "movies": "{{count}} movies",
+      "series_one": "{{count}} show",
+      "series": "{{count}} shows",
+      "boxsets_one": "{{count}} collection",
+      "boxsets": "{{count}} collections",
+      "playlists_one": "{{count}} playlist",
+      "playlists": "{{count}} playlists",
+      "channels_one": "{{count}} channel",
+      "channels": "{{count}} channels",
+      "items_one": "{{count}} item",
+      "items": "{{count}} items"
     },
     "filters": {
       "genres": "Genres",
@@ -1170,7 +1177,7 @@
     "requested_by": "Requested by {{user}}",
     "unknown_user": "Unknown user",
     "select": "Select",
-    "select_seasons": "Select seasons",
+    "select_seasons": "Choose a season",
     "select_all": "Select all",
     "clear_selection": "Clear",
     "whole_series_only": "This server takes whole series only, so every season not yet in the library is requested together.",

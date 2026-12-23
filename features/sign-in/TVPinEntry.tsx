@@ -4,11 +4,12 @@ import { useTranslation } from "react-i18next";
 import { Alert, Animated, StyleSheet, View } from "react-native";
 import { PIN_LENGTH, TVPinInput } from "@/components/inputs/TVPinInput";
 import { TVPill } from "@/components/tv/TVPill";
+import { TVText } from "@/components/tv/TVText";
 import { scaleSize } from "@/utils/scaleSize";
 import { verifyAccountPIN } from "@/utils/secureCredentials";
 import { createSubmission } from "@/utils/submission";
 
-/** How long a wrong PIN stays up. */
+/** How long the dots of a wrong PIN stay up. */
 const WRONG_MS = 300;
 
 interface TVPinEntryProps {
@@ -29,6 +30,8 @@ export const TVPinEntry: React.FC<TVPinEntryProps> = ({
   const { t } = useTranslation();
   const [pinCode, setPinCode] = useState("");
   const [wrong, setWrong] = useState(false);
+  /** Until the next key. */
+  const [refused, setRefused] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const submission = useRef(createSubmission()).current;
   const shake = useRef(new Animated.Value(0)).current;
@@ -62,6 +65,7 @@ export const TVPinEntry: React.FC<TVPinEntryProps> = ({
   const enter = async (pin: string) => {
     if (verifying || wrong) return;
     setPinCode(pin);
+    setRefused(false);
     if (pin.length < PIN_LENGTH || !submission.start()) return;
     setVerifying(true);
     const valid = await verifyAccountPIN(serverUrl, userId, pin).catch(
@@ -70,7 +74,10 @@ export const TVPinEntry: React.FC<TVPinEntryProps> = ({
     if (!submission.finish()) return;
     setVerifying(false);
     if (valid) onSuccess();
-    else setWrong(true);
+    else {
+      setWrong(true);
+      setRefused(true);
+    }
   };
 
   const askToForget = () =>
@@ -93,6 +100,10 @@ export const TVPinEntry: React.FC<TVPinEntryProps> = ({
           disabled={verifying}
         />
       </Animated.View>
+      {/* Always there, so that the keys stay where they are. */}
+      <TVText color='danger' accessibilityLiveRegion='assertive'>
+        {refused ? t("pin.invalid_pin") : " "}
+      </TVText>
       {onForgotPIN ? (
         <TVPill look='bare' label={t("pin.forgot_pin")} onPress={askToForget} />
       ) : null}

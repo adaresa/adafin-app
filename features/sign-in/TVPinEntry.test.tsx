@@ -95,6 +95,10 @@ test("keeps every key focusable through a wrong PIN, then clears it", async () =
   await advance(300);
   expect(wrongDots()).toBe(0);
   expectFocusable();
+  // The dots are gone; the words stay until the next try.
+  expect(screen.getByText("pin.invalid_pin")).toBeTruthy();
+  await enter("2");
+  expect(screen.queryByText("pin.invalid_pin")).toBeNull();
 });
 
 test("a check that answers after the panel closed signs nobody in", async () => {

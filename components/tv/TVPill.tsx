@@ -26,7 +26,7 @@ export interface TVPillProps {
    */
   look?: "filled" | "primary" | "chosen" | "bare";
   focusable?: boolean;
-  /** Dimmed, and passed over by the remote. */
+  /** Grey, and passed over by the remote. */
   disabled?: boolean;
   /** What it does is under way. It keeps the focus, and takes no press. */
   busy?: boolean;
@@ -45,6 +45,9 @@ const RESTING = {
   NonNullable<TVPillProps["look"]>,
   { fill: string; color: TideColor }
 >;
+
+/** Its words stay readable: they often say what is missing. */
+const DISABLED_FILL = withAlpha(tide.text, 0.08);
 
 /** The TV's named button: a capsule that turns white under the focus. */
 export const TVPill: FC<TVPillProps> = ({
@@ -70,7 +73,7 @@ export const TVPill: FC<TVPillProps> = ({
       onBlur,
     });
   const resting = RESTING[look];
-  const color = focused ? "bg" : resting.color;
+  const color = focused ? "bg" : disabled ? "text2" : resting.color;
   return (
     <Pressable
       ref={setView}
@@ -84,14 +87,19 @@ export const TVPill: FC<TVPillProps> = ({
       hasTVPreferredFocus={hasTVPreferredFocus && focusable}
       accessibilityRole='button'
       accessibilityState={{ busy }}
-      style={disabled && styles.disabled}
       accessibilityLabel={accessibilityLabel}
     >
       <Animated.View
         style={[
           styles.pill,
           animatedStyle,
-          { backgroundColor: focused ? tide.text : resting.fill },
+          {
+            backgroundColor: focused
+              ? tide.text
+              : disabled
+                ? DISABLED_FILL
+                : resting.fill,
+          },
         ]}
       >
         {busy ? (
@@ -108,7 +116,6 @@ export const TVPill: FC<TVPillProps> = ({
 };
 
 const styles = StyleSheet.create({
-  disabled: { opacity: 0.4 },
   pill: {
     flexDirection: "row",
     alignItems: "center",

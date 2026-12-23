@@ -27,6 +27,8 @@ export default function TVOptionModal() {
   // Android TV can deliver one remote select twice in the same JS batch: the
   // panel closes once, or the second router.back() pops the screen under it.
   const submission = useRef(createSubmission()).current;
+  /** A choice that opens another page. */
+  const afterClosing = useRef<(() => void) | null>(null);
 
   useEffect(() => keepTVFocusOpener(), []);
 
@@ -40,6 +42,10 @@ export default function TVOptionModal() {
       clearTimeout(timer);
       submission.dismiss();
       store.set(tvOptionModalAtom, null);
+      // The page under the panel hears that it is in front again in the same
+      // commit as this, and takes no push before that (see useAppRouter).
+      const open = afterClosing.current;
+      if (open) setTimeout(() => void deferToMicrotask(open), 0);
     };
   }, [submission]);
 
@@ -72,12 +78,11 @@ export default function TVOptionModal() {
     }
     if (!submission.dismiss()) return;
     if (modalState.deferApplyUntilDismissed) {
-      // onSelect navigates (the transcode audio switch replacing the player);
-      // a router.replace fired while this modal is the active route would be
-      // swallowed. Close FIRST, apply after dismissal.
+      // onSelect navigates, and a push or replace fired while this modal is
+      // the active route would be swallowed: it runs once the panel is gone.
+      afterClosing.current = () => onSelect(option.value);
       store.set(tvOptionModalAtom, null);
       router.back();
-      deferToMicrotask(() => onSelect(option.value));
       return;
     }
     // State-only callers run before closing, so the re-render happens while the

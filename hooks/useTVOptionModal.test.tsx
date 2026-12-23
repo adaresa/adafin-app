@@ -87,6 +87,14 @@ const openSheet = async (
   });
 };
 
+/** What the router does with the sheet's route after `back`. */
+const leave = async () => {
+  await screen.unmount();
+  await act(async () => {
+    jest.runAllTimers();
+  });
+};
+
 describe("TV option sheet", () => {
   beforeEach(() => {
     jest.useFakeTimers();
@@ -97,15 +105,15 @@ describe("TV option sheet", () => {
 
   // A choice that navigates (the player's audio or quality switch while
   // transcoding) fired while the sheet is the active route would be
-  // swallowed, so the sheet closes first and the choice lands right after the
-  // press, on the timing the player was tested with.
-  test("closes first and applies a navigating choice once the press has returned", async () => {
+  // swallowed, so the sheet closes first and the choice lands once it is gone.
+  // With real routes: tvOptionModalRoutes.test.tsx.
+  test("applies a navigating choice once the sheet is gone", async () => {
     await openSheet(true);
 
-    const pressed = fireEvent.press(screen.getByText("French"));
+    await fireEvent.press(screen.getByText("French"));
     expect(mockCalls).toEqual(["back"]);
 
-    await pressed;
+    await leave();
     expect(mockCalls).toEqual(["back", "select fre"]);
   });
 
@@ -126,6 +134,7 @@ describe("TV option sheet", () => {
     await openSheet(true);
 
     await fireEvent.press(screen.getByText("French"));
+    await leave();
     expect(mockCalls).toEqual(["back", "select fre"]);
   });
 

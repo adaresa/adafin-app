@@ -11,6 +11,7 @@ import { radii } from "@/design/space";
 import { scaleSize } from "@/utils/scaleSize";
 import { useRememberedFocus } from "./hooks/useRememberedFocus";
 import { useTVFocusAnimation } from "./hooks/useTVFocusAnimation";
+import { TVFocusEdge } from "./TVFocusEdge";
 
 export interface TVArtworkButtonProps {
   width: number;
@@ -33,6 +34,9 @@ export interface TVArtworkButtonProps {
   children?: ReactNode;
 }
 
+/** How far a focused card may grow into the gap on each side of it. */
+const MOST_GROWTH = scaleSize(8);
+
 /** Artwork the remote can stand on: it grows a little and gets a white edge. */
 export const TVArtworkButton: FC<TVArtworkButtonProps> = ({
   width,
@@ -52,7 +56,11 @@ export const TVArtworkButton: FC<TVArtworkButtonProps> = ({
 }) => {
   const { setView, reportFocus } = useRememberedFocus(refSetter, onFocus);
   const { focused, handleFocus, handleBlur, animatedStyle } =
-    useTVFocusAnimation({ scaleAmount, onFocus: reportFocus, onBlur });
+    useTVFocusAnimation({
+      scaleAmount: Math.min(scaleAmount, 1 + (2 * MOST_GROWTH) / width),
+      onFocus: reportFocus,
+      onBlur,
+    });
 
   return (
     <Pressable
@@ -71,10 +79,7 @@ export const TVArtworkButton: FC<TVArtworkButtonProps> = ({
         <View style={[styles.art, { width, aspectRatio }]}>
           {children}
           {focused ? focusedOverlay : null}
-          <View
-            pointerEvents='none'
-            style={[styles.edge, focused && styles.focusedEdge]}
-          />
+          <TVFocusEdge focused={focused} radius={radii.image} />
         </View>
       </Animated.View>
     </Pressable>
@@ -87,11 +92,4 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     backgroundColor: tide.surface,
   },
-  edge: {
-    ...StyleSheet.absoluteFill,
-    borderRadius: radii.image,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: tide.imageEdge,
-  },
-  focusedEdge: { borderWidth: scaleSize(5), borderColor: tide.text },
 });

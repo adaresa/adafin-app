@@ -25,9 +25,9 @@ jobs:
       matrix:
         include:
           - part: chain
-            areas: signin menus
+            areas: signin menus chain
           - part: held
-            areas: signin held back
+            areas: signin held
     env:
       GH_TOKEN: ${{ github.token }}
       IMAGE: system-images;android-34;android-tv;x86

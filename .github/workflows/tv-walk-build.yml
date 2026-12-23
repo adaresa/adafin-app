@@ -1,0 +1,50 @@
+name: TV walk build
+
+# A release build of the TV app for an emulator, for "TV walk" to install. No secrets, nothing published.
+# Again after main's certificate changes in the native layer.
+on:
+  push:
+    branches: [claude/project-thread-rahstn]
+    paths: [.github/workflows/tv-walk-build.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EXPO_TV: "1"
+  EXPO_PUBLIC_WRITE_DEBUG: "1"
+
+jobs:
+  android:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.4"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: bun install --frozen-lockfile
+      - run: bun run prebuild:tv
+      - name: What the launcher is told
+        run: grep -nE "leanback|banner|touchscreen|<activity|LAUNCHER" android/app/src/main/AndroidManifest.xml
+      - name: Build the release APK
+        working-directory: android
+        env:
+          NODE_ENV: production
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64,x86 -Pkotlin.jvm.target.validation.mode=warning --no-daemon
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-android-tv
+          path: android/app/build/outputs/apk/release/app-release.apk
+          retention-days: 14
