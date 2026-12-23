@@ -10,3 +10,15 @@
 13:48:05 play: after: Living room TV: S2E8 The Clampetts Are Overdrawn at 943 s, paused True, audio 1, subtitles -1, DirectPlay
 13:48:05 drag: before: Living room TV: S2E8 The Clampetts Are Overdrawn at 943 s, paused True, audio 1, subtitles -1, DirectPlay
 13:49:34 drag: after: Living room TV: S2E8 The Clampetts Are Overdrawn at 1286 s, paused True, audio 1, subtitles -1, DirectPlay
+13:49:48 music: before: Living room TV: S2E8 The Clampetts Are Overdrawn at 1286 s, paused True, audio 1, subtitles -1, DirectPlay
+13:53:48 music: after: Living room TV: S2E8 The Clampetts Are Overdrawn at 1286 s, paused True, audio 1, subtitles -1, DirectPlay
+13:53:48 off: before: Living room TV: S2E8 The Clampetts Are Overdrawn at 1286 s, paused True, audio 1, subtitles -1, DirectPlay
+13:55:10 off: after: Living room TV: S2E8 The Clampetts Are Overdrawn at 1286 s, paused True, audio 1, subtitles -1, DirectPlay
+13:55:10 gone: before: nothing plays
+13:56:11 gone: after: nothing plays
+13:56:11 none: before: nothing plays
+13:58:14 none: after: nothing plays
+13:58:14 large: before: nothing plays
+14:00:23 large: after: nothing plays
+14:00:23 stop: before: nothing plays
+14:01:34 stop: after: nothing plays
