@@ -1,0 +1,14 @@
+[0,0][874,402] "Adafin"
+[62,0][812,382] "Hide controls"
+[303,142][363,202] "Skip back 10 seconds"
+[303,142][363,202] "Go Backward 10 Seconds" #gobackward.10
+[69,9][113,53] "Close player" #xmark
+[121,4][290,58] "1925, Battleship Potemkin, alex's group · Paused"
+[121,4][150,17] "1925"
+[121,20][290,40] "Battleship Potemkin"
+[121,43][242,58] "alex's group · Paused"
+[82,308][111,323] "1:51"
+[125,294][722,338] "1:51 / 1:35:04 | Position"
+[182,332][321,380] "Audio & subtitles"
+[185,346][205,365] "Captions" #captions.bubble
+[215,348][321,363] "Audio & subtitles"
