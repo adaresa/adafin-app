@@ -1,5 +1,11 @@
 import type { BitrateRequest } from "@/utils/bitrate";
 
+/** Tracks the viewer picked by hand, and not the page's defaults. */
+export interface PickedTracks {
+  audio?: boolean;
+  subtitle?: boolean;
+}
+
 export interface PlayRequest {
   itemId: string;
   audioIndex?: number;
@@ -8,6 +14,8 @@ export interface PlayRequest {
   bitrateValue?: BitrateRequest;
   offline: boolean;
   playbackPositionTicks?: number;
+  /** The only tracks another device is told of: the rest it picks as it always does. */
+  picked?: PickedTracks;
 }
 
 // An empty position resumes; a 0 starts from the top and its stop report clears the resume point.

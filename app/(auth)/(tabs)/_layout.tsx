@@ -40,6 +40,9 @@ const MiniBarScrim = Platform.isTV
 const RemoteBar = Platform.isTV
   ? () => null
   : require("@/features/remote/RemoteBar").RemoteBar;
+const LeftVideoBar = Platform.isTV
+  ? () => null
+  : require("@/features/remote/LeftVideoBar").LeftVideoBar;
 const RemoteWatcher = Platform.isTV
   ? () => null
   : require("@/features/remote/RemoteWatcher").RemoteWatcher;
@@ -336,6 +339,7 @@ export default function TabLayout() {
         <RemoteWatcher />
         <MiniPlayerBar />
         <RemoteBar />
+        <LeftVideoBar />
         <MusicPlaybackEngine />
       </View>
     </TabBarTopProvider>

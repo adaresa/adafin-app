@@ -45,17 +45,6 @@ export const AppearanceSettings: React.FC = () => {
           }
         />
       </ListItem>
-      <ListItem
-        title={t("home.settings.appearance.hide_remote_session_button")}
-        subtitle={t("home.settings.appearance.hide_remote_session_button_hint")}
-      >
-        <SettingSwitch
-          value={settings.hideRemoteSessionButton}
-          onValueChange={(value) =>
-            updateSettings({ hideRemoteSessionButton: value })
-          }
-        />
-      </ListItem>
       {Platform.OS === "ios" && !Platform.isTV && (
         <ListItem
           title={t("home.settings.appearance.download_live_activity")}

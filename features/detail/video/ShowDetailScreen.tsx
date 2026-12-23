@@ -22,6 +22,7 @@ import { aspect, layout, sizes } from "@/design/space";
 import { ItemPeopleSections } from "@/features/detail/ItemPeopleSections";
 import { seasonIndexAtom } from "@/features/detail/SeasonPicker";
 import { useSeriesQueries } from "@/features/detail/useSeriesQueries";
+import { usePlaysOn } from "@/features/remote/usePlaysOn";
 import { useRequestSheet } from "@/features/search/useRequestSheet";
 import { useMiniBarsSpace } from "@/features/shell/miniBars";
 import useDefaultPlaySettings from "@/hooks/useDefaultPlaySettings";
@@ -181,6 +182,7 @@ function ShowDetail({
     return listed ? { ...listed, UserData: target.UserData } : target;
   }, [target, episodes]);
   const defaults = useDefaultPlaySettings(playItem ?? null, settings);
+  const playsOn = usePlaysOn();
   const selectedOptions = useMemo(
     () => ({
       bitrate: defaults.defaultBitrate,
@@ -322,6 +324,7 @@ function ShowDetail({
           label={primary?.label}
           icon='play'
           onPress={target ? play : undefined}
+          playsOn={playsOn}
           progressLine={progress.line}
           progressSide={primary?.side}
           fraction={progress.fraction}

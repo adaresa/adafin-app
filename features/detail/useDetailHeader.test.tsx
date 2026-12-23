@@ -3,6 +3,7 @@ import {
   type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  Platform,
   StyleSheet,
 } from "react-native";
 import { useDetailHeader } from "./useDetailHeader";
@@ -21,17 +22,17 @@ const TITLE = { y: 234, height: 104 };
 
 let handlers: ReturnType<typeof useDetailHeader>;
 
-function Page({ title }: { title?: string }) {
-  handlers = useDetailHeader(title);
+function Page({ title, buttons }: { title?: string; buttons?: number }) {
+  handlers = useDetailHeader(title, null, buttons);
   return null;
 }
 
 const layout = (rect: { y: number; height: number }) =>
   ({ nativeEvent: { layout: rect } }) as LayoutChangeEvent;
 
-const openPage = async (title?: string) => {
+const openPage = async (title?: string, buttons?: number) => {
   mockSetOptions.mockClear();
-  await render(<Page title={title} />);
+  await render(<Page title={title} buttons={buttons} />);
   return mockSetOptions.mock.lastCall[0];
 };
 
@@ -93,4 +94,16 @@ test("a page still loading has a clear bar with no name and no buttons", async (
     headerTransparent: true,
     headerRight: undefined,
   });
+});
+
+// iOS puts its own glass behind the buttons.
+test("Android gets a dark disc behind the buttons, for a bright picture", async () => {
+  const drawn = async (os: "ios" | "android") => {
+    jest.replaceProperty(Platform, "OS", os);
+    const options = await openPage("Charade", 1);
+    await render(options.headerBackground());
+    return screen.queryByTestId("header-buttons-disc") !== null;
+  };
+  expect(await drawn("android")).toBe(true);
+  expect(await drawn("ios")).toBe(false);
 });

@@ -239,7 +239,6 @@ export type Settings = {
   tvTypographyScale: TVTypographyScale;
   showSeriesPosterOnEpisode: boolean;
   tvThemeMusicEnabled: boolean;
-  hideRemoteSessionButton: boolean;
   hideWatchlistsTab: boolean;
   audioLookaheadEnabled: boolean;
   audioLookaheadCount: number;
@@ -357,7 +356,6 @@ export const defaultValues: Settings = {
   tvTypographyScale: TVTypographyScale.Default,
   showSeriesPosterOnEpisode: false,
   tvThemeMusicEnabled: true,
-  hideRemoteSessionButton: false,
   hideWatchlistsTab: false,
   audioLookaheadEnabled: true,
   audioLookaheadCount: 1,
