@@ -1,5 +1,4 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import * as ReactNative from "react-native";
 import { ComingUpLine } from "./ComingUpLine";
 
 jest.mock(
@@ -7,12 +6,14 @@ jest.mock(
   () => jest.requireActual("@/test-utils/reanimated").reanimatedModule,
 );
 
-const atFontScale = (fontScale: number) =>
-  jest
-    .spyOn(ReactNative, "useWindowDimensions")
-    .mockReturnValue({ width: 390, height: 844, scale: 3, fontScale });
-beforeEach(() => atFontScale(1));
-afterEach(() => jest.restoreAllMocks());
+const mockWindow = { width: 402, height: 874, scale: 3, fontScale: 1 };
+jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({
+  __esModule: true,
+  default: () => mockWindow,
+}));
+beforeEach(() => {
+  mockWindow.fontScale = 1;
+});
 
 const title = (name: string) => ({
   key: name,
@@ -37,7 +38,7 @@ test("names the first, counts the rest, and opens the requests", async () => {
 });
 
 test("gives the date the count's room at larger text, and still says it", async () => {
-  atFontScale(1.6);
+  mockWindow.fontScale = 1.6;
   await render(
     <ComingUpLine titles={[title("A Film"), title("B")]} onPress={jest.fn()} />,
   );
