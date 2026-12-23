@@ -54,7 +54,7 @@ def answers(run):
         return []
     folder = LOCAL / run
     folder.mkdir(parents=True, exist_ok=True)
-    archive = subprocess.run(["git", "-C", str(ROOT), "archive", ref], cwd=ROOT, capture_output=True, check=True).stdout
+    archive = subprocess.run(["git", "-C", str(ROOT.parent.parent), "archive", ref], cwd=ROOT.parent.parent, capture_output=True, check=True).stdout
     subprocess.run(["tar", "xf", "-", "-C", str(folder)], input=archive, check=True)
     return sorted(path.name for path in folder.iterdir() if path.is_dir())
 
