@@ -234,6 +234,9 @@ def pair_move():
     query = urllib.parse.urlencode({"apiUrl": state["server"], "username": state["user"], "password": state["password"]})
     phone("signin", ["- launchApp:\n    clearState: true\n    permissions:\n      all: allow"], pause(8), link(f"login?{query}"), pause(12),
           tap("Not now|Not Now"), tap("Save"), tap_id("intro-done"), pause(4), tap("Not now|Not Now"), ['- extendedWaitUntil:\n    visible: "Watch"\n    timeout: 30000'], s("home"))
+    if os.environ.get("LOOKS"):
+        phone("looks", start, link(FILM), pause(6), s("film"), link(FILM2), pause(6), s("film2"), link(SERIES), pause(6), s("show"), CAST, tap(TV_NAME, index=0), pause(6), s("chosen"), down(1), pause(1), s("scrolled"))
+        return
     phone("play", start, link(FILM), pause(6), s("film"), PLAY, pause(16), tap("Got it"), pause(2), now_("on-phone"), wait_for=1)
     phone("move", ["- pressKey: Remote Media Play Pause"], pause(2), point(50, 50), now_("controls"), tap("(?s)Continue on.*", index=0), pause(8), s("moved"), wait_for=6, tv_picture="moved")
     phone("second", link(FILM2), pause(6), CAST, s("play-on"), tap(TV_NAME, index=0), pause(3), PLAY, pause(10), s("second"), wait_for=8, tv_picture="second-title")

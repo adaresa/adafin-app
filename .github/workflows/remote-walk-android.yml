@@ -100,8 +100,8 @@ jobs:
           adb -s emulator-5556 shell cmd uimode night yes
           adb -s emulator-5554 install -r app-android-tv.apk
           adb -s emulator-5556 install -r app-android.apk
-          export WALK_KEEP=both-android
-          python3 e2e/walk/both.py android walk-out
+          export WALK_KEEP=looks-android
+          LOOKS=1 python3 e2e/walk/both.py android walk-out
           adb -s emulator-5554 logcat -d "*:S" ReactNativeJS:V AndroidRuntime:E | tail -2500 > walk-out/log-tv.txt
           adb -s emulator-5556 logcat -d "*:S" ReactNativeJS:V AndroidRuntime:E | tail -2500 > walk-out/log-phone.txt
           docker logs adafin-flows-jellyfin-1 2>&1 | grep -E "\[(WRN|ERR|FTL)\]" | tail -200 > walk-out/jellyfin.txt || true
@@ -110,5 +110,5 @@ jobs:
         run: tail -20 emulator-tv.log emulator-phone.log; free -m; uptime; sudo dmesg | grep -iE "oom|killed" | tail
       - name: Keep the screenshots on this branch
         if: always()
-        run: bash e2e/walk/keep.sh walk-out both-android
+        run: bash e2e/walk/keep.sh walk-out looks-android
 
