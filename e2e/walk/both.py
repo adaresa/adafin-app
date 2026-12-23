@@ -137,7 +137,32 @@ def limit(bits):
     flows.jellyfin(f"/Users/{state['userId']}/Policy", "POST", policy, token)
 
 
+def ios_short():
+    """What changed since the whole walk."""
+    fake = fake_tv()
+    phone("signin", area_signin)
+    phone("send", start, link(SERIES), pause(10), SEND, s("more"), TO_TV, s("devices"), tap(TV_NAME, index=0), pause(8), s("bar"), wait_for=2)
+    phone("watch", start, WATCH, pause(4), s("watch"), down(3), s("watch-lower"), HOME, pause(3), down(1), s("home"), down(4), s("home-end"))
+    phone("open", start, REMOTE, now_("remote"), tap("Pause", index=1), pause(3), s("paused"), wait_for=1)
+    phone("play", start, REMOTE, point(50, 75), pause(4), now_("playing"), wait_for=1)
+    phone("drag", ['- swipe:\n    start: "20%,67%"\n    end: "80%,67%"\n    duration: 900'], pause(4), now_("dragged"), wait_for=2)
+    keep()
+    phone("music", start, link(f"music/album/{state['music']['albums']['Paper Boats']}"), pause(4), tap("(?s).*Tangerine.*", index=0), pause(6), s("both-playing"),
+          point(77, 86), pause(2), s("just-paused"), pause(12), s("paused-gone"), WATCH, pause(3), s("one-bar"))
+    phone("off", start, REMOTE, now_("remote"))
+    fake.terminate()
+    phone("gone", pause(4), s("tv-off"), wait_for=1)
+    phone("none", start, link(FILM), pause(8), SEND, TO_TV, s("no-devices"))
+    large(True)
+    fake = fake_tv()
+    phone("large", start, link(FILM), pause(8), SEND, TO_TV, tap(TV_NAME, index=0), pause(8), REMOTE, now_("remote"))
+    phone("stop", tap("Stop playing.*"), pause(3), s("stopped"), wait_for=2)
+    fake.terminate()
+
+
 def main_walk():
+    if ios:
+        return ios_short()
     if ios:
         fake = fake_tv()
     else:
@@ -184,7 +209,7 @@ def main_walk():
     large(True)
     phone("large", start, HOME, pause(3), s("home"), REMOTE, now_("remote"), dismiss)
     large(False)
-    phone("stop", start, REMOTE, tap("Stop playing"), pause(3), s("stopped"), wait_for=3, tv_picture="stopped")
+    phone("stop", start, REMOTE, tap("Stop playing.*"), pause(3), s("stopped"), wait_for=3, tv_picture="stopped")
     keep()
     if ios:
         fake.terminate()
@@ -223,7 +248,7 @@ def transcoding():
     phone("panel", tap("(?s)Subtitles.*"), pause(1), tap("(?i)french.*"), pause(6), now_("french"), wait_for=6, tv_picture="panel-french")
     tv_shot("panel-french-later")
     phone("panelaudio", tap("(?s)Audio.*"), pause(1), tap("(?i)japanese.*"), pause(6), now_("japanese"), wait_for=6, tv_picture="panel-japanese")
-    phone("panelstop", tap("Stop playing"), pause(4), now_("stopped"), wait_for=3, tv_picture="panel-stopped")
+    phone("panelstop", tap("Stop playing.*"), pause(4), now_("stopped"), wait_for=3, tv_picture="panel-stopped")
     limit(0)
     # The TV goes to the home screen by itself: the phone's bar goes too.
     phone("again", start, link(FILM), pause(8 if ios else 3), SEND, TO_TV, tap(TV_NAME, index=0), pause(12), now_("bar"), wait_for=2)
