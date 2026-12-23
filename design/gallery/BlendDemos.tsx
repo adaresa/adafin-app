@@ -140,28 +140,37 @@ export function GlassDownloadsDemo({ t }: { t: TFunction }) {
           onPress={() => {}}
         />
       </View>
-      <StorageSummary
-        used='20.6 GB'
-        lines={["Video 20.0 GB · Chapters 578 MB", "41 GB free on this phone"]}
-        fraction={0.33}
-        accessibilityLabel='Downloads use 20.6 GB: video 20.0 GB, chapters 578 MB. 41 GB free.'
-      >
-        <View style={styles.setting}>
-          <View style={styles.settingText}>
-            <TideText variant='rowTitle'>Use cellular data</TideText>
-            <TideText variant='caption' color='text2' style={styles.settingSub}>
-              Episodes and chapters wait for Wi-Fi
-            </TideText>
+      <View style={styles.storage}>
+        <StorageSummary
+          used='20.6 GB'
+          lines={[
+            "Video 20.0 GB · Chapters 578 MB",
+            "41 GB free on this phone",
+          ]}
+          fraction={0.33}
+          accessibilityLabel='Downloads use 20.6 GB: video 20.0 GB, chapters 578 MB. 41 GB free.'
+        >
+          <View style={styles.setting}>
+            <View style={styles.settingText}>
+              <TideText variant='rowTitle'>Use cellular data</TideText>
+              <TideText
+                variant='caption'
+                color='text2'
+                style={styles.settingSub}
+              >
+                Episodes and chapters wait for Wi-Fi
+              </TideText>
+            </View>
+            <Switch
+              value={cellular}
+              onValueChange={setCellular}
+              trackColor={{ true: tide.accent, false: tide.switchOff }}
+              thumbColor={tide.text}
+              accessibilityLabel='Use cellular data'
+            />
           </View>
-          <Switch
-            value={cellular}
-            onValueChange={setCellular}
-            trackColor={{ true: tide.accent, false: tide.switchOff }}
-            thumbColor={tide.text}
-            accessibilityLabel='Use cellular data'
-          />
-        </View>
-      </StorageSummary>
+        </StorageSummary>
+      </View>
 
       <SectionHeader
         title='Downloading'
@@ -216,6 +225,7 @@ const GRID_CELL = 108;
 
 const styles = StyleSheet.create({
   scene: { paddingTop: 12, paddingBottom: 12 },
+  storage: { marginHorizontal: layout.screenMargin },
   titleRow: {
     flexDirection: "row",
     alignItems: "center",

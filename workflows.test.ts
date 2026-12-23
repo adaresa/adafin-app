@@ -107,6 +107,26 @@ describe.each([
   });
 });
 
+describe("eas-update.yml", () => {
+  // The iPhone publish pins a runtime in app.json, and the Android fingerprint
+  // hashes that file: publishing both once refused a commit the Android build
+  // could take.
+  test("restores app.json before it fingerprints the commit for Android", () => {
+    const steps = withoutComments(readWorkflow("eas-update.yml")).split(
+      /\n(?=[ \t]*- (?:name|uses): )/,
+    );
+    const pins = steps.findIndex((step) => step.includes("mv app.json.tmp"));
+    const checks = steps.findIndex((step) =>
+      step.includes("fingerprint:generate --platform android"),
+    );
+    expect(pins).toBeGreaterThan(-1);
+    expect(checks).toBeGreaterThan(pins);
+    expect(steps[checks]).toMatch(
+      /git checkout -- app\.json[\s\S]*fingerprint:generate --platform android/,
+    );
+  });
+});
+
 describe("linting.yml", () => {
   // CONTRIBUTING.md asks for `bun run test` before a pull request, and CI runs
   // the same commands as one job each. Both lists are kept by hand: CI gained

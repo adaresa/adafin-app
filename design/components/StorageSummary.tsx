@@ -11,7 +11,7 @@ import { clampFraction } from "@/utils/media/cardModel";
 import { tide } from "../colors";
 import { glass } from "../glass";
 import { duration, easing } from "../motion";
-import { hairline, layout } from "../space";
+import { hairline } from "../space";
 import { useReduceMotion } from "../useReduceMotion";
 import { useScreenFocused } from "./Entrance";
 import { GlassPanel } from "./GlassPanel";
@@ -35,7 +35,7 @@ export interface StorageSummaryProps {
   children?: ReactNode;
 }
 
-/** The top of Downloads. The ring is accent because it is progress. */
+/** The top of Downloads. The ring is accent because it is progress. The page gives the margins. */
 export function StorageSummary({
   used,
   lines,
@@ -45,7 +45,7 @@ export function StorageSummary({
 }: StorageSummaryProps) {
   const value = clampFraction(fraction);
   return (
-    <GlassPanel radius={glass.radiusLarge} style={styles.card}>
+    <GlassPanel radius={glass.radiusLarge}>
       <View style={styles.inner}>
         <View
           style={styles.top}
@@ -140,7 +140,6 @@ function UsageArc({ fraction }: { fraction: number }) {
 }
 
 const styles = StyleSheet.create({
-  card: { marginHorizontal: layout.screenMargin },
   inner: { padding: 18 },
   top: { flexDirection: "row", alignItems: "center", gap: 16 },
   text: { flex: 1, minWidth: 0 },
