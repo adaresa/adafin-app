@@ -6,6 +6,8 @@ import i18n from "@/i18n";
 import { useSettings } from "@/utils/atoms/settings";
 
 interface UseRemoteControlProps {
+  /** False while another screen or a prompt has the remote. */
+  enabled?: boolean;
   showControls: boolean;
   togglePlay?: () => void;
   onBack?: () => void;
@@ -27,6 +29,7 @@ interface UseRemoteControlProps {
 
 /** TV remote keys the native focus system does not handle: back, play/pause, seeks. */
 export function useRemoteControl({
+  enabled = true,
   showControls,
   togglePlay,
   onBack,
@@ -118,6 +121,11 @@ export function useRemoteControl({
 
   useTVEventHandler((evt) => {
     if (!evt) return;
+    // Let go in time, or a panel that opened mid-hold leaves the seek running.
+    if (!enabled) {
+      if (evt.eventKeyAction === 1) onLongSeekStop?.();
+      return;
+    }
 
     // Back/menu goes through useTVBackPress.
     if (evt.eventType === "menu") {

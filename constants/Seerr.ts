@@ -44,36 +44,8 @@ export const SEERR_SEASON_BAND_FADE = 24;
 /** Only while one of its downloads is under way, as Seerr's refreshIntervalHelper. */
 export const SEERR_DOWNLOAD_REFRESH_MS = 15_000;
 
-/**
- * A TV Discover row at 1080p, scaled with scaleSize: unscaled, Android TV (laid
- * out on 960 by 540) drew them twice as large as Apple TV.
- */
-export const SEERR_TV_ROW_PADDING = 32;
-export const SEERR_TV_ROW_CARD_GAP = 40;
-export const SEERR_TV_ROW_TITLE_GAP = 8;
-export const SEERR_TV_ROW_GAP = 8;
-
-/** At 1080p; the seasons count is how many it lists before a "+N". */
-export const SEERR_TV_REQUEST_CARD_WIDTH = 640;
-export const SEERR_TV_REQUEST_CARD_POSTER = {
-  width: 120,
-  height: 180,
-} as const;
-export const SEERR_TV_REQUEST_CARD_SEASONS = 5;
-
-export const SEERR_TV_SLIDE_CARD_WIDTH = 300;
-
-export const SEERR_TV_SECTION_GAP = 48;
-export const SEERR_TV_SEASON_CARD_WIDTH = 240;
-
 /** Every poster in the TV grid is mounted at once, so roles come in steps. */
 export const SEERR_TV_PERSON_ROLES_STEP = 40;
-
-export const SEERR_TV_PERSON_PHOTO = 200;
-export const SEERR_TV_BIOGRAPHY_LINES = 4;
-
-export const SEERR_TV_BADGE_SIZE = 36;
-export const SEERR_TV_BADGE_INSET = 10;
 
 /** A season row the quota leaves no room for, greyed as on Seerr's site. */
 export const SEERR_BLOCKED_OPACITY = 0.45;

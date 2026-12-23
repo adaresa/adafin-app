@@ -39,6 +39,7 @@ export const ContinueCard = memo(function ContinueCard({
   const press = useCardPress(card, onPress);
   const where = card.subtitle ?? card.progress?.where ?? card.mediaLabel;
   const left = card.progress?.left;
+  const fraction = card.progress?.fraction ?? 0;
   // With larger text the "left" label moves under the title.
   const stacked = fontScale > 1.3;
 
@@ -73,10 +74,13 @@ export const ContinueCard = memo(function ContinueCard({
           </TideText>
         ) : null}
       </View>
-      <ProgressBar
-        fraction={Math.max(card.progress?.fraction ?? 0, MIN_VISIBLE_FRACTION)}
-        style={styles.bar}
-      />
+      {/* The next episode, not started: an empty track would say nothing. */}
+      {fraction > 0 ? (
+        <ProgressBar
+          fraction={Math.max(fraction, MIN_VISIBLE_FRACTION)}
+          style={styles.bar}
+        />
+      ) : null}
     </>
   );
 

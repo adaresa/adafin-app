@@ -3,7 +3,8 @@ name: 🏗️ Start native builds
 # Starts EAS builds of one commit, with no computer of ours in the loop. Started by hand from the
 # Actions tab or `gh api`. iPhone builds the `production` profile and submits it to TestFlight;
 # Android builds the `preview` profile (an APK on the `preview` channel), as there is no Play
-# listing. The builds run on EAS: this job only queues them and links them in its summary.
+# listing. Android TV builds `production-apk-tv`, an APK that scripts/eas/tv-update-channel.sh
+# puts on the `tv` channel. The builds run on EAS: this job only queues them and links them in its summary.
 # Needs the EXPO_TOKEN repository secret.
 
 on:
@@ -22,6 +23,7 @@ on:
           - both
           - ios
           - android
+          - android-tv
 
 permissions:
   contents: read
@@ -63,15 +65,25 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: 🍎 iPhone, production, submitted to TestFlight
-        if: inputs.platforms != 'android'
+        if: inputs.platforms == 'both' || inputs.platforms == 'ios'
         run: |
           bunx eas-cli build --profile production --platform ios --non-interactive --no-wait \
             --auto-submit --json > ios.json
           echo "iPhone build: $(jq -r '.[0].id' ios.json)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: 🤖 Android, preview APK
-        if: inputs.platforms != 'ios'
+        if: inputs.platforms == 'both' || inputs.platforms == 'android'
         run: |
           bunx eas-cli build --profile preview --platform android --non-interactive --no-wait \
             --json > android.json
           echo "Android build: $(jq -r '.[0].id' android.json)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 📺 Android TV, production APK
+        if: inputs.platforms == 'android-tv'
+        env:
+          EXPO_TV: "1"
+        run: |
+          scripts/eas/tv-update-channel.sh
+          bunx eas-cli build --profile production-apk-tv --platform android --non-interactive \
+            --no-wait --json > android-tv.json
+          echo "Android TV build: $(jq -r '.[0].id' android-tv.json)" >> "$GITHUB_STEP_SUMMARY"

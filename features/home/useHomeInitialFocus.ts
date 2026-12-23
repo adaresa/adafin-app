@@ -1,4 +1,7 @@
 import { useEffect, useRef } from "react";
+import { TV_NAV_BAR_FOCUSED } from "@/utils/atoms/tvNavBar";
+import { eventBus } from "@/utils/eventBus";
+import { onTVFocusMove } from "@/utils/tvFocusReturn";
 
 let takenFor: string | null = null;
 
@@ -9,7 +12,8 @@ export const useHomeInitialFocus = (
   sessionKey: string | undefined,
 ): boolean => {
   const mountedFor = useRef(sessionKey);
-  // Claimed only once committed: a render that never commits keeps the turn.
+  // Used up only once something has the focus: a cold start can mount Home
+  // twice, and the first one goes before it could ask.
   const decided = useRef<boolean | null>(null);
   if (decided.current === null) {
     decided.current = !!sessionKey && takenFor !== sessionKey;
@@ -20,13 +24,22 @@ export const useHomeInitialFocus = (
   const takes = decided.current && !lost.current;
 
   useEffect(() => {
-    if (takes && sessionKey) takenFor = sessionKey;
+    if (!takes || !sessionKey) return;
+    const use = () => {
+      takenFor = sessionKey;
+    };
+    const stopCards = onTVFocusMove(use);
+    const stopBar = eventBus.on(TV_NAV_BAR_FOCUSED, use);
+    return () => {
+      stopCards();
+      stopBar();
+    };
   }, [takes, sessionKey]);
 
   return takes;
 };
 
-/** For tests. */
+/** The sign-in page calls it: a saved account can come back with the same key. */
 export const resetHomeInitialFocus = () => {
   takenFor = null;
 };

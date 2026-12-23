@@ -1,46 +1,41 @@
 import { useQuery } from "@tanstack/react-query";
 import { useIsFocused, useLocalSearchParams, useSegments } from "expo-router";
-import type React from "react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  ScrollView,
-  useWindowDimensions,
-  View,
-  type ViewInstance,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Loader } from "@/components/Loader";
+import { TVMessage } from "@/components/tv/TVMessage";
+import { TVPill } from "@/components/tv/TVPill";
 import { SEERR_BACKDROP_SIZE } from "@/constants/Seerr";
-import { TV_DETAIL_HEADER_MIN_HEIGHT_RATIO } from "@/constants/TVDetailLayout";
+import {
+  TVDetailPage,
+  TVDetailSkeleton,
+} from "@/features/detail/tv/TVDetailPage";
+import {
+  endedRequestState,
+  titleRequestState,
+} from "@/features/search/requestStatus";
 import { seerrTabGroupOrHome } from "@/features/seerr/navigation";
-import { hasPermission, Permission } from "@/features/seerr/permissions";
 import type { SeerrDetailRouteParams } from "@/features/seerr/seriesRequest";
+import { seerrFacts } from "@/features/seerr/titleFacts";
 import { TVSeerrSeasons } from "@/features/seerr/tv/TVSeerrSeasons";
-import type { MediaRequest, TvDetails } from "@/features/seerr/types";
-import { MediaRequestStatus, MediaType } from "@/features/seerr/types";
+import { MediaType, type TvDetails } from "@/features/seerr/types";
 import { useSeerr } from "@/features/seerr/useSeerr";
 import { useSeerrAutoRequest } from "@/features/seerr/useSeerrAutoRequest";
 import { useSeerrRequestOffer } from "@/features/seerr/useSeerrRequestOffer";
 import useRouter from "@/hooks/useAppRouter";
-import { useTVIssueModal } from "@/hooks/useTVIssueModal";
-import { TVSeerrActions } from "./TVSeerrActions";
-import { TVSeerrBackdrop } from "./TVSeerrBackdrop";
-import { TVSeerrCastRow, TVSeerrGuideLine } from "./TVSeerrCastRow";
-import { TVSeerrPendingRequest } from "./TVSeerrPendingRequest";
-import { TVSeerrPoster, TVSeerrSummary } from "./TVSeerrSummary";
+import { mediaLabel } from "@/utils/media/format";
+import { TVRequestStatus } from "./TVRequestStatus";
+import { TVSeerrCastRow } from "./TVSeerrCastRow";
 import { useModalCloseFocusEpoch } from "./useModalCloseFocusEpoch";
+import { useTVSeerrMore } from "./useTVSeerrMore";
 import { useTVSeerrRequestActions } from "./useTVSeerrRequestActions";
 
-export const TVSeerrPage: React.FC = () => {
-  const insets = useSafeAreaInsets();
-  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
-  const params = useLocalSearchParams();
+const CAST_SHOWN = 20;
+
+/** A film or show in Seerr on the TV: what it is, where its request stands, and asking for it. */
+export function TVSeerrPage() {
   const { t } = useTranslation();
   const router = useRouter();
-  const segments = useSegments();
-  const from = seerrTabGroupOrHome(segments as string[]);
-
+  const from = seerrTabGroupOrHome(useSegments() as string[]);
   const {
     mediaTitle: titleParam,
     releaseYear: yearParam,
@@ -48,42 +43,34 @@ export const TVSeerrPage: React.FC = () => {
     mediaType,
     autoRequest,
     ...result
-  } = params as unknown as SeerrDetailRouteParams;
+  } = useLocalSearchParams() as unknown as SeerrDetailRouteParams;
+  const isTv = mediaType === MediaType.TV;
+  // The route hands over text; a request's refresh finds this page's answer by number.
+  const tmdbId = Number(result.id);
 
   const seerr = useSeerr();
   const { seerrApi, seerrUser, getTitle, getYear } = seerr;
-  const { showIssueModal } = useTVIssueModal();
-
-  // TVFocusGuideView destinations; state, so setting one re-renders the guides
-  const [playButtonRef, setPlayButtonRef] = useState<ViewInstance | null>(null);
-  const [firstCastCardRef, setFirstCastCardRef] = useState<ViewInstance | null>(
-    null,
-  );
-  const [firstSeasonCardRef, setFirstSeasonCardRef] =
-    useState<ViewInstance | null>(null);
 
   const {
     data: details,
     isError,
     isFetching,
     isFetchedAfterMount,
-    isLoading,
     refetch,
   } = useQuery({
-    enabled: !!seerrApi && !!result && !!result.id,
-    queryKey: ["seerr", "detail", mediaType, result.id],
+    enabled: !!seerrApi && !!tmdbId,
+    queryKey: ["seerr", "detail", mediaType, tmdbId],
     staleTime: 0,
     refetchOnMount: true,
-    queryFn: async () => {
-      return mediaType === MediaType.MOVIE
-        ? seerrApi?.movieDetails(result.id!)
-        : seerrApi?.tvDetails(result.id!);
-    },
+    queryFn: async () =>
+      mediaType === MediaType.MOVIE
+        ? seerrApi?.movieDetails(tmdbId)
+        : seerrApi?.tvDetails(tmdbId),
   });
 
   // Only search passes them in the route; the details always have them.
-  const mediaTitle = getTitle(details) || titleParam;
-  const releaseYear = getYear(details) || yearParam;
+  const title = getTitle(details) || titleParam || "";
+  const year = getYear(details) || yearParam;
 
   const {
     hasAdvancedRequestPermission,
@@ -92,52 +79,26 @@ export const TVSeerrPage: React.FC = () => {
     isSettingsLoading,
   } = useSeerrRequestOffer(details, mediaType);
 
-  const canManageRequests = useMemo(() => {
-    if (!seerrUser) return false;
-    return hasPermission(Permission.MANAGE_REQUESTS, seerrUser.permissions);
-  }, [seerrUser]);
-
-  const pendingRequest = useMemo(() => {
-    return details?.mediaInfo?.requests?.find(
-      (r: MediaRequest) => r.status === MediaRequestStatus.PENDING,
-    );
-  }, [details]);
-
-  const cast = useMemo(() => {
-    return details?.credits?.cast?.slice(0, 10) ?? [];
-  }, [details]);
-
-  const backdropUrl = useMemo(() => {
-    const path = details?.backdropPath || result.backdropPath;
-    return path ? seerrApi?.imageProxy(path, SEERR_BACKDROP_SIZE) : null;
-  }, [details, result.backdropPath, seerrApi]);
-
-  const posterUrl = useMemo(() => {
-    if (posterSrc) return posterSrc;
-    const path = details?.posterPath;
-    return path ? seerrApi?.imageProxy(path, "w342") : null;
-  }, [posterSrc, details, seerrApi]);
-
-  const {
-    handleApproveRequest,
-    handleDeclineRequest,
-    handleRequest,
-    handleOpenSeasonSelectModal,
-    handleRequestSeason,
-  } = useTVSeerrRequestActions({
+  const { request, requestSeason } = useTVSeerrRequestActions({
     seerr,
-    id: result.id,
+    tmdbId,
     mediaType,
     details,
-    mediaTitle,
+    title,
     hasAdvancedRequestPermission,
-    pendingRequest,
     refetch,
+  });
+  const openMore = useTVSeerrMore({
+    seerr,
+    tmdbId,
+    mediaType,
+    details,
+    title,
   });
 
   const isFocused = useIsFocused();
   useSeerrAutoRequest({
-    enabled: autoRequest === "true" && mediaType === MediaType.TV,
+    enabled: autoRequest === "true" && isTv,
     isFocused,
     isFetchedAfterMount,
     // offersRequest reads the specials off until the public settings answer.
@@ -145,140 +106,128 @@ export const TVSeerrPage: React.FC = () => {
     isError,
     offersRequest,
     refetch,
-    onOpen: handleOpenSeasonSelectModal,
+    onOpen: request,
   });
-
   const focusEpoch = useModalCloseFocusEpoch(isFocused);
 
-  const handlePlay = useCallback(() => {
-    const jellyfinMediaId = details?.mediaInfo?.jellyfinMediaId;
-    if (!jellyfinMediaId) return;
-    router.push({
-      pathname:
-        mediaType === MediaType.MOVIE
-          ? `/(auth)/(tabs)/${from}/items/page`
-          : `/(auth)/(tabs)/${from}/series/[id]`,
-      params: { id: jellyfinMediaId },
-    });
-  }, [details, mediaType, router, from]);
-
-  const handleCastPress = useCallback(
+  const media = details?.mediaInfo;
+  const jellyfinMediaId = media?.jellyfinMediaId;
+  const ended = endedRequestState(media, seerrUser?.id);
+  const state = ended ?? titleRequestState(media);
+  const cast = useMemo(
+    () => details?.credits?.cast?.slice(0, CAST_SHOWN) ?? [],
+    [details],
+  );
+  const openPerson = useCallback(
     (personId: number) => {
       router.push(`/(auth)/(tabs)/${from}/seerr/person/${personId}` as any);
     },
     [router, from],
   );
 
-  const hasJellyfinMedia = !!details?.mediaInfo?.jellyfinMediaId;
-  const requestedByName =
-    pendingRequest?.requestedBy?.displayName ||
-    pendingRequest?.requestedBy?.username ||
-    pendingRequest?.requestedBy?.jellyfinUsername ||
-    t("seerr.unknown_user");
-
-  if (isLoading || isFetching) {
-    return (
-      <View
-        style={{
-          flex: 1,
-          backgroundColor: "#000",
-          justifyContent: "center",
-          alignItems: "center",
+  if (!details) {
+    return isError ? (
+      <TVMessage
+        title={t("item_card.could_not_load_item")}
+        message={t("adafin.detail.load_failed_message")}
+        action={{
+          label: t("home.retry"),
+          icon: "restart",
+          hasTVPreferredFocus: true,
+          onPress: () => void refetch(),
         }}
-      >
-        <Loader />
-      </View>
+      />
+    ) : (
+      <TVDetailSkeleton />
     );
   }
 
+  const open = () =>
+    router.push({
+      pathname: isTv
+        ? `/(auth)/(tabs)/${from}/series/[id]`
+        : `/(auth)/(tabs)/${from}/items/page`,
+      params: { id: jellyfinMediaId! },
+    });
+  const backdropPath = details.backdropPath || result.backdropPath;
+
   return (
-    <View style={{ flex: 1, backgroundColor: "#000" }}>
-      <TVSeerrBackdrop backdropUrl={backdropUrl} />
-
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{
-          paddingTop: insets.top + 140,
-          paddingBottom: insets.bottom + 60,
-          paddingHorizontal: insets.left + 80,
-        }}
-        showsVerticalScrollIndicator={false}
-      >
-        <View
-          style={{
-            flexDirection: "row",
-            minHeight: windowHeight * TV_DETAIL_HEADER_MIN_HEIGHT_RATIO,
-          }}
-        >
-          <TVSeerrPoster posterUrl={posterUrl} windowWidth={windowWidth} />
-
-          <View style={{ flex: 1, justifyContent: "center" }}>
-            <TVSeerrSummary
-              details={details}
-              mediaTitle={mediaTitle}
-              releaseYear={releaseYear}
-              overview={details?.overview || result.overview}
-              windowWidth={windowWidth}
+    <TVDetailPage
+      backdropUrl={
+        backdropPath
+          ? seerrApi?.imageProxy(backdropPath, SEERR_BACKDROP_SIZE)
+          : undefined
+      }
+      posterUrl={
+        posterSrc ||
+        (details.posterPath
+          ? seerrApi?.imageProxy(details.posterPath, "w342")
+          : undefined)
+      }
+      eyebrow={[mediaLabel(t, isTv ? "show" : "movie"), year]
+        .filter(Boolean)
+        .join(" · ")}
+      title={title}
+      meta={seerrFacts(t, details, isTv)}
+      status={state !== "none" ? <TVRequestStatus state={state} /> : undefined}
+      overview={details.overview || result.overview}
+      // Mounted again when a panel closes, and when what it offers changes: a
+      // button that goes while it is focused leaves the remote with nothing.
+      actionsKey={`${focusEpoch}:${Boolean(jellyfinMediaId)}:${offersRequest}`}
+      actions={
+        <>
+          {jellyfinMediaId ? (
+            <TVPill
+              look='primary'
+              icon='play'
+              label={t("common.play")}
+              onPress={open}
+              hasTVPreferredFocus
             />
-
-            {/* Keyed by focusEpoch so a closed modal can remount the row and
-                let preferred focus land natively. */}
-            <TVSeerrActions
-              key={focusEpoch}
-              mediaType={mediaType}
-              hasJellyfinMedia={hasJellyfinMedia}
-              offersRequest={offersRequest}
-              requestMore={requestMore}
-              issueMediaId={details?.mediaInfo?.id}
-              onPlay={handlePlay}
-              onRequest={handleRequest}
-              onOpenSeasonSelect={handleOpenSeasonSelectModal}
-              onReportIssue={(mediaId) =>
-                showIssueModal({ title: mediaTitle, mediaId })
+          ) : null}
+          {offersRequest ? (
+            <TVPill
+              look={jellyfinMediaId ? "filled" : "primary"}
+              icon='add'
+              label={
+                requestMore
+                  ? t("seerr.request_more")
+                  : ended
+                    ? t("adafin.search.request_again")
+                    : t("seerr.request_button")
               }
-              setPlayButtonRef={setPlayButtonRef}
+              // While the answer is read again the button stays, but a press waits for it.
+              onPress={() => {
+                if (!isFetching) request();
+              }}
+              hasTVPreferredFocus={!jellyfinMediaId}
             />
-
-            {canManageRequests && pendingRequest && (
-              <TVSeerrPendingRequest
-                requestedByName={requestedByName}
-                onApprove={handleApproveRequest}
-                onDecline={handleDeclineRequest}
-              />
-            )}
-          </View>
-        </View>
-
-        {/* The seasons start under the poster, left of the buttons, where
-            tvOS looks for nothing going down. */}
-        {mediaType === MediaType.TV && firstSeasonCardRef && (
-          <TVSeerrGuideLine destination={firstSeasonCardRef} />
-        )}
-        {mediaType === MediaType.TV && firstSeasonCardRef && playButtonRef && (
-          <TVSeerrGuideLine destination={playButtonRef} />
-        )}
-
-        {mediaType === MediaType.TV && details && (
-          <TVSeerrSeasons
-            details={details as TvDetails}
-            offersRequest={offersRequest}
-            onRequestSeason={handleRequestSeason}
-            firstCardRef={setFirstSeasonCardRef}
-          />
-        )}
-
-        {cast.length > 0 && seerrApi && (
-          <TVSeerrCastRow
-            cast={cast}
-            seerrApi={seerrApi}
-            firstSeasonCardRef={firstSeasonCardRef}
-            firstCastCardRef={firstCastCardRef}
-            playButtonRef={playButtonRef}
-            setFirstCastCardRef={setFirstCastCardRef}
-            onCastPress={handleCastPress}
-          />
-        )}
-      </ScrollView>
-    </View>
+          ) : null}
+          {openMore ? (
+            <TVPill
+              icon='more'
+              label={t("adafin.detail.more_action")}
+              onPress={openMore}
+              hasTVPreferredFocus={!jellyfinMediaId && !offersRequest}
+            />
+          ) : null}
+        </>
+      }
+    >
+      {isTv ? (
+        <TVSeerrSeasons
+          details={details as TvDetails}
+          offersRequest={offersRequest}
+          onRequestSeason={requestSeason}
+        />
+      ) : null}
+      {cast.length > 0 && seerrApi ? (
+        <TVSeerrCastRow
+          cast={cast}
+          seerrApi={seerrApi}
+          onCastPress={openPerson}
+        />
+      ) : null}
+    </TVDetailPage>
   );
-};
+}

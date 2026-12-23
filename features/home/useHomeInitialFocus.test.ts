@@ -1,4 +1,5 @@
 import { renderHook } from "@testing-library/react-native";
+import { rememberTVFocus } from "@/utils/tvFocusReturn";
 import {
   resetHomeInitialFocus,
   useHomeInitialFocus,
@@ -15,9 +16,17 @@ describe("useHomeInitialFocus", () => {
     const first = await renderHook(() => useHomeInitialFocus("sign-in-1"));
     expect(first.result.current).toBe(true);
 
+    rememberTVFocus(null);
     await first.unmount();
     const again = await renderHook(() => useHomeInitialFocus("sign-in-1"));
     expect(again.result.current).toBe(false);
+  });
+
+  test("leaves the turn to the next Home when nothing got the focus", async () => {
+    const first = await renderHook(() => useHomeInitialFocus("sign-in-1"));
+    await first.unmount();
+    const again = await renderHook(() => useHomeInitialFocus("sign-in-1"));
+    expect(again.result.current).toBe(true);
   });
 
   test("keeps its answer for the whole life of a Home", async () => {

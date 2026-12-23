@@ -80,6 +80,7 @@ export const continueCard = (
     api: context.api,
     t: context.t,
     nextUp: entry.nextUp,
+    newCount: entry.newCount,
     downloaded: context.downloadedItems.has(entry.item.Id ?? ""),
     wideWidth: sizes.continueWidth,
   });
@@ -161,6 +162,8 @@ export interface HeroModel {
   action: { label: string; icon: TideIconName; run: HomeAction };
   open?: Href;
   entry: HomeEntry;
+  /** Its Continue entry, for the menu a Continue card has. */
+  continuing?: HomeEntry;
 }
 
 const unitWhere = (t: TFunction, item: BaseItemDto) =>
@@ -181,6 +184,7 @@ const videoHero = (
     api: context.api,
     t,
     posterWidth: context.heroWidth,
+    nextUp: entry.nextUp,
   });
   if (!card) return undefined;
   const title =
@@ -196,7 +200,11 @@ const videoHero = (
       : t("adafin.home.hero_continue_watching");
   const newest = entry.item.Type === "Episode" ? entry.item : undefined;
   const newestWhere = newest ? unitWhere(t, newest) : undefined;
-  const play = entry.play;
+  // What its Continue card would play: a hero that stands alone takes that
+  // card's place, and New for you may know an older half-watched episode.
+  const continuing =
+    hero.continuing?.source === "jellyfin" ? hero.continuing : undefined;
+  const play = continuing?.play ?? continuing?.item ?? entry.play;
   const playWhere = play ? unitWhere(t, play) : undefined;
   const meta =
     hero.reason === "new"
@@ -233,6 +241,7 @@ const videoHero = (
     action,
     open: titleHref(entry),
     entry,
+    continuing: hero.continuing,
   };
 };
 
@@ -291,6 +300,7 @@ const manhwaHero = (
     action,
     open: manhwaSeriesHref(series.id),
     entry,
+    continuing: hero.continuing,
   };
 };
 

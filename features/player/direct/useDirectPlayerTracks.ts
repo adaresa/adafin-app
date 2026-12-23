@@ -70,8 +70,6 @@ export const useDirectPlayerTracks = ({
   isVideoLoaded,
   isMounted,
   isPlaybackStopped,
-  previousItem,
-  nextItem,
   windowWidth,
   windowHeight,
 }: {
@@ -100,8 +98,6 @@ export const useDirectPlayerTracks = ({
   isVideoLoaded: boolean;
   isMounted: boolean;
   isPlaybackStopped: boolean;
-  previousItem: BaseItemDto | null | undefined;
-  nextItem: BaseItemDto | null | undefined;
   windowWidth: number;
   windowHeight: number;
 }) => {
@@ -257,9 +253,9 @@ export const useDirectPlayerTracks = ({
       onSelect: handleSubtitleIndexChange,
     });
 
-  const goToAdjacentItem = useCallback(
-    (target: BaseItemDto | null | undefined) => {
-      if (!target || !settings) return;
+  const goToItem = useCallback(
+    (target: BaseItemDto) => {
+      if (isPlaybackStopped || !settings) return;
       const {
         mediaSource,
         audioIndex: targetAudio,
@@ -288,6 +284,7 @@ export const useDirectPlayerTracks = ({
       });
     },
     [
+      isPlaybackStopped,
       settings,
       currentSubtitleIndex,
       currentAudioIndex,
@@ -298,14 +295,6 @@ export const useDirectPlayerTracks = ({
       serverVersion,
     ],
   );
-  const goToPreviousItem = useCallback(
-    () => goToAdjacentItem(previousItem),
-    [goToAdjacentItem, previousItem],
-  );
-  const goToNextItem = useCallback(() => {
-    if (!isPlaybackStopped) goToAdjacentItem(nextItem);
-  }, [goToAdjacentItem, nextItem, isPlaybackStopped]);
-
   const addSubtitleFile = useCallback(
     async (path: string) => {
       // Set before the add: the onTracksReady re-apply resolves it to notFound and leaves it.
@@ -345,6 +334,11 @@ export const useDirectPlayerTracks = ({
       settings.subtitleMarginY === undefined
         ? undefined
         : getEffectiveSubtitleMarginY(settings.subtitleMarginY);
+    const subtitleStream = stream?.mediaSource?.MediaStreams?.find(
+      (mediaStream) =>
+        mediaStream.Type === "Subtitle" &&
+        mediaStream.Index === currentSubtitleIndex,
+    );
     const effectiveScale = getEffectiveSubtitleScale(
       subtitleSize,
       videoStream?.Width,
@@ -352,6 +346,7 @@ export const useDirectPlayerTracks = ({
       windowWidth * PixelRatio.get(),
       windowHeight * PixelRatio.get(),
       getActivePlayerType(settings),
+      !!subtitleStream && isImageBasedSubtitle(subtitleStream),
     );
     void applySubtitleStyle(
       videoRef.current,
@@ -366,6 +361,7 @@ export const useDirectPlayerTracks = ({
     tracksReady,
     settings,
     subtitleSize,
+    currentSubtitleIndex,
     stream?.mediaSource,
     windowWidth,
     windowHeight,
@@ -390,8 +386,7 @@ export const useDirectPlayerTracks = ({
     handleBitrateChange,
     autoSubtitleNotice,
     clearAutoSubtitleNotice,
-    goToPreviousItem,
-    goToNextItem,
+    goToItem,
     addSubtitleFile,
     handleRefreshSubtitleTracks,
   };

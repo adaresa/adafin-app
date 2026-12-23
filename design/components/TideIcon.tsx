@@ -56,6 +56,7 @@ const ICONS = {
   showPassword: { ios: "eye", android: "visibility" },
   hidePassword: { ios: "eye.slash", android: "visibility_off" },
   lock: { ios: "lock", android: "lock" },
+  backspace: { ios: "delete.left", android: "backspace" },
   keypad: { ios: "circle.grid.3x3", android: "dialpad" },
   copy: { ios: "doc.on.doc", android: "content_copy" },
   key: { ios: "key", android: "key" },
@@ -89,6 +90,7 @@ const ICONS = {
   },
   sort: { ios: "arrow.up.arrow.down", android: "swap_vert" },
   trash: { ios: "trash", android: "delete" },
+  calendar: { ios: "calendar", android: "calendar_month" },
   // A title to request.
   trailer: { ios: "play.rectangle", android: "smart_display" },
   bell: { ios: "bell", android: "notifications" },

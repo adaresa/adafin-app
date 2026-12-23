@@ -8,11 +8,13 @@ import {
 } from "@/constants/Manhwa";
 import { applyHides } from "@/features/home/continueHides";
 import {
+  continueUnder,
   type HeroEntry,
   type HomeEntry,
   mergeContinue,
   mergeNewForYou,
   pickHero,
+  titlesInSight,
   type VideoSources,
 } from "@/features/home/feed";
 import { useContinueHides } from "@/features/home/useContinueHides";
@@ -48,6 +50,8 @@ export interface ReadFeed {
   hero: HeroEntry[];
   continueReading: HomeEntry[];
   newChapters: NewChapterGroup[];
+  /** Series whose new chapters the page already shows above New chapters. */
+  newInSight: ReadonlySet<string>;
   datingNewChapters: boolean;
 }
 
@@ -59,16 +63,32 @@ export const useReadFeed = (): ReadFeed => {
 
   const rows = useMemo(() => {
     if (!series) {
-      return { hero: [], continueReading: [], newForYou: [] as HomeEntry[] };
+      return {
+        hero: [],
+        continueReading: [],
+        newForYou: [] as HomeEntry[],
+        newInSight: new Set<string>(),
+      };
     }
     const sources = { series };
-    const continueReading = applyHides(mergeContinue(NO_VIDEO, sources), hides);
+    const all = applyHides(mergeContinue(NO_VIDEO, sources), hides);
     // Its "now" only ages video.
     const newForYou = mergeNewForYou(NO_VIDEO, sources, Date.now());
+    // One page: New chapters, right below, lists the rest of what is new.
+    const hero = pickHero(newForYou, all, 1);
+    const continueReading = continueUnder(hero, all, newForYou);
+    const inSight = titlesInSight(hero, continueReading);
     return {
-      hero: pickHero(newForYou, continueReading),
+      hero,
       continueReading,
       newForYou,
+      newInSight: new Set(
+        newForYou.flatMap((entry) =>
+          entry.source === "manhwa" && inSight.has(entry.titleKey)
+            ? [entry.series.id]
+            : [],
+        ),
+      ),
     };
   }, [series, hides]);
 
@@ -120,6 +140,7 @@ export const useReadFeed = (): ReadFeed => {
     hero: rows.hero,
     continueReading: rows.continueReading,
     newChapters,
+    newInSight: rows.newInSight,
     datingNewChapters,
   };
 };

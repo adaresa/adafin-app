@@ -1,6 +1,7 @@
 // Manhwa access as atoms. Only whether this profile was last allowed in is
 // persisted: it decides whether the tab is drawn before access first settles.
 import { atom } from "jotai";
+import { Platform } from "react-native";
 import {
   MANHWA_ACCESS_STORAGE_KEY,
   MANHWA_CONCURRENCY_DEFAULT,
@@ -17,8 +18,9 @@ import type { ManhwaAccess, ManhwaTransport } from "./transport";
 /** Every manhwa request of this app shares it; capabilities set its size. */
 export const manhwaLimiter = new Limiter(MANHWA_CONCURRENCY_DEFAULT);
 
-export const manhwaFeatureAtom = atom(
-  (get) => get(currentCapabilitiesAtom)?.manhwa,
+/** Nothing on a TV: it has no reader. */
+export const manhwaFeatureAtom = atom((get) =>
+  Platform.isTV ? undefined : get(currentCapabilitiesAtom)?.manhwa,
 );
 
 // The same source object while its key stays the same: a capabilities refresh

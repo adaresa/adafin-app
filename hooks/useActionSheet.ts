@@ -4,7 +4,9 @@ import {
   useActionSheet as useLibraryActionSheet,
 } from "@expo/react-native-action-sheet";
 import { useCallback } from "react";
+import { Platform } from "react-native";
 import { tide } from "@/design/colors";
+import { useTVOptionModal } from "./useTVOptionModal";
 
 // The app is dark whatever mode the phone is in, and the library's own colours
 // are a white sheet. iOS draws the system sheet: it reads only the first line.
@@ -35,8 +37,37 @@ export const setActionSheetPresenter = (next: Presenter | null) => {
   presenter = next;
 };
 
+/** On a TV the sheet's choices are the side panel's rows; Back cancels. */
+const useTVActionSheet = () => {
+  const { showOptions } = useTVOptionModal();
+  const show = useCallback(
+    (sheet: AppActionSheetOptions, callback: Callback) =>
+      showOptions({
+        title: sheet.title ?? "",
+        options: sheet.options.flatMap((label, index) =>
+          index === sheet.cancelButtonIndex ||
+          (Array.isArray(sheet.disabledButtonIndices) &&
+            sheet.disabledButtonIndices.includes(index))
+            ? []
+            : [
+                {
+                  label,
+                  value: index,
+                  selected: index === sheet.checkedButtonIndex,
+                },
+              ],
+        ),
+        onSelect: callback,
+        // A choice may open a page, which the panel's own route would swallow.
+        deferApplyUntilDismissed: true,
+      }),
+    [showOptions],
+  );
+  return { showActionSheetWithOptions: show };
+};
+
 /** The library's hook, in the app's dark look; on an Android phone, the app's own menu sheet. */
-export const useActionSheet = () => {
+const usePhoneActionSheet = () => {
   const { showActionSheetWithOptions } = useLibraryActionSheet();
 
   const show = useCallback(
@@ -63,3 +94,7 @@ export const useActionSheet = () => {
 
   return { showActionSheetWithOptions: show };
 };
+
+export const useActionSheet = Platform.isTV
+  ? useTVActionSheet
+  : usePhoneActionSheet;

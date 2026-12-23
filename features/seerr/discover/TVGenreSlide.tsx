@@ -13,8 +13,7 @@ import useRouter from "@/hooks/useAppRouter";
 
 export const TVGenreSlide: React.FC<{
   slide: DiscoverSlider;
-  isFirstSlide?: boolean;
-}> = ({ slide, isFirstSlide = false }) => {
+}> = ({ slide }) => {
   const { t } = useTranslation();
   const router = useRouter();
   const { seerrApi } = useSeerr();
@@ -30,11 +29,9 @@ export const TVGenreSlide: React.FC<{
       )}
       data={data}
       keyExtractor={(item) => item.id.toString()}
-      renderItem={(genre, index) => (
+      renderItem={(genre) => (
         <TVSeerrSlideCard
-          title={genre.name}
-          contentFit='cover'
-          hasTVPreferredFocus={isFirstSlide && index === 0}
+          name={genre.name}
           imageUrl={seerrApi?.imageProxy(
             genre.backdrops?.[0],
             `w780_filter(duotone,${genreColorMap[genre.id] ?? genreColorMap[0]})`,

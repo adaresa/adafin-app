@@ -113,6 +113,8 @@ export const seerrShelfCards = (
   t: TFunction,
   api: Parameters<typeof fromSeerr>[1]["api"],
   mixed = false,
+  /** Where one name can stand for many: the year too, first. */
+  dated = !mixed,
 ) => {
   const byKey = new Map<string, SeerrTitle>();
   const cards = titles.map((entry) => {
@@ -124,12 +126,12 @@ export const seerrShelfCards = (
       subtitle:
         state === "none"
           ? [
-              mixed
-                ? mediaLabel(
-                    t,
-                    entry.mediaType === MediaType.MOVIE ? "movie" : "show",
-                  )
-                : seerrYear(entry),
+              dated && seerrYear(entry),
+              mixed &&
+                mediaLabel(
+                  t,
+                  entry.mediaType === MediaType.MOVIE ? "movie" : "show",
+                ),
               ratingOf(entry),
             ]
               .filter(Boolean)

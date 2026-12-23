@@ -1,158 +1,102 @@
-import { BlurView } from "expo-blur";
 import { useAtomValue } from "jotai";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Animated,
-  ScrollView,
-  StyleSheet,
-  TVFocusGuideView,
-  type ViewInstance,
-} from "react-native";
-import { Text } from "@/components/common/Text";
-import { TVUserCard } from "@/components/tv/TVUserCard";
-import { animateTVSheetIn, tvSheetStyles } from "@/components/tv/tvSheet";
-import { TVSheetTiming } from "@/constants/TVSheet";
-import useRouter from "@/hooks/useAppRouter";
+import { TVOptionList } from "@/components/tv/TVOptionList";
+import { TVSidePanel } from "@/components/tv/TVSidePanel";
+import type { TideIconName } from "@/design/components/TideIcon";
+import { TVPasswordEntry } from "@/features/sign-in/TVPasswordEntry";
+import { TVPinEntry } from "@/features/sign-in/TVPinEntry";
+import { useTVPanelRoute } from "@/hooks/useTVPanelRoute";
+import { userAtom } from "@/utils/atoms/api";
 import { tvUserSwitchModalAtom } from "@/utils/atoms/tvUserSwitchModal";
-import { requestTVFocus } from "@/utils/requestTVFocus";
-import type { SavedServerAccount } from "@/utils/secureCredentials";
-import { store } from "@/utils/store";
-import { createSubmission } from "@/utils/submission";
+import type {
+  AccountSecurityType,
+  SavedServerAccount,
+} from "@/utils/secureCredentials";
+
+const ICONS: Record<AccountSecurityType, TideIconName> = {
+  none: "person",
+  pin: "keypad",
+  password: "lock",
+};
 
 // Spec: hooks/useTVUserSwitchModal.test.tsx. It cannot sit next to this file,
 // Expo Router turns everything under app/ into a route.
 export default function TVUserSwitchModalPage() {
   const { t } = useTranslation();
-  const router = useRouter();
   const modalState = useAtomValue(tvUserSwitchModalAtom);
+  const userId = useAtomValue(userAtom)?.Id;
+  /** The account whose PIN or password is asked for. */
+  const [asking, setAsking] = useState<SavedServerAccount | null>(null);
 
-  const [isReady, setIsReady] = useState(false);
-  const firstCardRef = useRef<ViewInstance>(null);
+  const stopAsking = useCallback(() => {
+    if (!asking) return false;
+    setAsking(null);
+    return true;
+  }, [asking]);
+  const { submission, close } = useTVPanelRoute(
+    tvUserSwitchModalAtom,
+    stopAsking,
+  );
 
-  const overlayOpacity = useRef(new Animated.Value(0)).current;
-  const sheetTranslateY = useRef(new Animated.Value(200)).current;
-  // Android TV can deliver one remote select twice in the same JS batch: the
-  // sheet closes once, or the second router.back() pops the screen under it.
-  const submission = useRef(createSubmission()).current;
-
+  // Back can return to the list while a password login is still in flight.
   useEffect(() => {
-    submission.show();
-    overlayOpacity.setValue(0);
-    sheetTranslateY.setValue(200);
+    if (modalState && userId && userId !== modalState.currentUserId) close();
+  }, [modalState, userId, close]);
 
-    animateTVSheetIn(overlayOpacity, sheetTranslateY);
+  if (!modalState) return null;
 
-    const timer = setTimeout(
-      () => setIsReady(true),
-      TVSheetTiming.contentDelayMs,
-    );
-    return () => {
-      clearTimeout(timer);
-      submission.dismiss();
-      store.set(tvUserSwitchModalAtom, null);
-    };
-  }, [overlayOpacity, sheetTranslateY, submission]);
-
-  useEffect(() => {
-    if (isReady && firstCardRef.current) {
-      const timer = setTimeout(() => {
-        requestTVFocus(firstCardRef.current);
-      }, TVSheetTiming.focusDelayMs);
-      return () => clearTimeout(timer);
-    }
-  }, [isReady]);
-
-  const handleSelect = (account: SavedServerAccount) => {
-    if (!modalState || !submission.dismiss()) return;
+  const { accounts, currentUserId, serverUrl, serverName } = modalState;
+  const switchTo = (account: SavedServerAccount) => {
+    if (!submission.start()) return;
     modalState.onAccountSelect(account);
-    store.set(tvUserSwitchModalAtom, null);
-    router.back();
+    close();
   };
 
-  if (!modalState) {
-    return null;
+  if (asking) {
+    const pin = asking.securityType === "pin";
+    return (
+      <TVSidePanel
+        title={pin ? t("pin.enter_pin") : t("password.enter_password")}
+        subtitle={asking.username}
+      >
+        {pin ? (
+          <TVPinEntry
+            serverUrl={serverUrl}
+            userId={asking.userId}
+            onSuccess={() => switchTo(asking)}
+          />
+        ) : (
+          <TVPasswordEntry
+            onSubmit={async (password) => {
+              await modalState.onPasswordSubmit(asking.username, password);
+              close();
+            }}
+          />
+        )}
+      </TVSidePanel>
+    );
   }
 
   return (
-    <Animated.View style={[styles.overlay, { opacity: overlayOpacity }]}>
-      <Animated.View
-        style={[
-          styles.sheetContainer,
-          { transform: [{ translateY: sheetTranslateY }] },
-        ]}
-      >
-        <BlurView intensity={80} tint='dark' style={styles.blurContainer}>
-          <TVFocusGuideView
-            autoFocus
-            trapFocusUp
-            trapFocusDown
-            trapFocusLeft
-            trapFocusRight
-            style={styles.content}
-          >
-            <Text style={styles.title}>
-              {t("home.settings.switch_user.title")}
-            </Text>
-            <Text style={styles.subtitle}>{modalState.serverName}</Text>
-            {isReady && (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                style={styles.scrollView}
-                contentContainerStyle={styles.scrollContent}
-              >
-                {modalState.accounts.map((account, index) => {
-                  const isCurrent = account.userId === modalState.currentUserId;
-                  return (
-                    <TVUserCard
-                      key={account.userId}
-                      ref={index === 0 ? firstCardRef : undefined}
-                      username={account.username}
-                      securityType={account.securityType}
-                      hasTVPreferredFocus={index === 0}
-                      isCurrent={isCurrent}
-                      onPress={() => handleSelect(account)}
-                    />
-                  );
-                })}
-              </ScrollView>
-            )}
-          </TVFocusGuideView>
-        </BlurView>
-      </Animated.View>
-    </Animated.View>
+    <TVSidePanel
+      title={t("home.settings.switch_user.title")}
+      subtitle={serverName}
+    >
+      <TVOptionList
+        options={accounts.map((account) => ({
+          label: account.username,
+          value: account,
+          icon: ICONS[account.securityType],
+          selected: account.userId === currentUserId,
+        }))}
+        startAt={accounts.findIndex(({ userId: id }) => id !== currentUserId)}
+        onPick={({ value }) => {
+          if (value.userId === currentUserId) close();
+          else if (value.securityType === "none") switchTo(value);
+          else setAsking(value);
+        }}
+      />
+    </TVSidePanel>
   );
 }
-
-const styles = StyleSheet.create({
-  ...tvSheetStyles,
-  content: {
-    paddingTop: 24,
-    paddingBottom: 50,
-    overflow: "visible",
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: "500",
-    color: "rgba(255,255,255,0.6)",
-    marginBottom: 4,
-    paddingHorizontal: 48,
-    textTransform: "uppercase",
-    letterSpacing: 1,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: "rgba(255,255,255,0.4)",
-    marginBottom: 16,
-    paddingHorizontal: 48,
-  },
-  scrollView: {
-    overflow: "visible",
-  },
-  scrollContent: {
-    paddingHorizontal: 48,
-    paddingVertical: 20,
-    gap: 16,
-  },
-});

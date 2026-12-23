@@ -1,35 +1,16 @@
 import { useAtomValue } from "jotai";
-import { useCallback, useEffect } from "react";
-import { Platform } from "react-native";
-import { tvLibrarySheetPlacement } from "@/features/watch/library/librarySheet";
+import { useEffect } from "react";
 import { TVLibrarySheet } from "@/features/watch/TVLibrarySheet";
-import useRouter from "@/hooks/useAppRouter";
+import { useTVPanelRoute } from "@/hooks/useTVPanelRoute";
 import { tvLibrarySheetAtom } from "@/utils/atoms/tvLibrarySheet";
 import { store } from "@/utils/store";
 
 // Covered by features/watch/TVLibrarySheet.test.tsx.
 export default function TVLibrarySheetModal() {
-  const router = useRouter();
+  // However the route goes away, the page is told: it keeps the sheet current while it is open.
+  // Read on opening, because closing empties the atom.
+  useEffect(() => store.get(tvLibrarySheetAtom)?.onClose, []);
+  const { close } = useTVPanelRoute(tvLibrarySheetAtom);
   const sheet = useAtomValue(tvLibrarySheetAtom);
-
-  // However the route goes away, the page is told and the callbacks are let go.
-  useEffect(
-    () => () => {
-      store.get(tvLibrarySheetAtom)?.onClose?.();
-      store.set(tvLibrarySheetAtom, null);
-    },
-    [],
-  );
-
-  const close = useCallback(() => router.back(), [router]);
-
-  if (!sheet) return null;
-
-  return (
-    <TVLibrarySheet
-      sheet={sheet}
-      placement={tvLibrarySheetPlacement(Platform.OS)}
-      onClose={close}
-    />
-  );
+  return sheet ? <TVLibrarySheet sheet={sheet} onClose={close} /> : null;
 }

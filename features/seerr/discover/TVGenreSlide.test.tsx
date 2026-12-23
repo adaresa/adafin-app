@@ -14,6 +14,15 @@ jest.mock(
   () => jest.requireActual("@/test-utils/stubModules").appRouterModule,
 );
 
+jest.mock("@/components/tv/hooks/useTVFocusAnimation", () => ({
+  useTVFocusAnimation: () => ({
+    focused: false,
+    handleFocus: () => {},
+    handleBlur: () => {},
+    animatedStyle: {},
+  }),
+}));
+
 // Ships as ES modules, which Jest does not load, and nothing here toasts.
 // The settings atom imports the screens that edit it. The TV row only reads
 // the typography scale, and the Seerr client nothing.

@@ -1,6 +1,6 @@
-import type { TVOptionItem } from "@/components/tv";
 import { TVSettingsOptionButton } from "@/components/tv";
 import { useTVOptionModal } from "@/hooks/useTVOptionModal";
+import type { TVOptionItem } from "@/utils/atoms/tvOptionModal";
 
 export const choices = <T,>(
   current: T,

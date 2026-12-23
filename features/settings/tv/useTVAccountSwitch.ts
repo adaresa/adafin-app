@@ -1,13 +1,14 @@
-import { useAtom } from "jotai";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useIsFocused } from "expo-router";
+import { useAtom, useAtomValue } from "jotai";
+import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, type ViewInstance } from "react-native";
 import { useTVUserSwitchModal } from "@/hooks/useTVUserSwitchModal";
 import { apiAtom, useJellyfin, userAtom } from "@/providers/JellyfinProvider";
+import { tvUserSwitchModalAtom } from "@/utils/atoms/tvUserSwitchModal";
 import { requestTVFocus } from "@/utils/requestTVFocus";
 import {
   getPreviousServers,
-  type SavedServer,
   type SavedServerAccount,
 } from "@/utils/secureCredentials";
 
@@ -18,26 +19,24 @@ export function useTVAccountSwitch() {
   const [api] = useAtom(apiAtom);
   const { showUserSwitchModal } = useTVUserSwitchModal();
 
-  const [pinModalVisible, setPinModalVisible] = useState(false);
-  const [passwordModalVisible, setPasswordModalVisible] = useState(false);
-  const [selectedServer, setSelectedServer] = useState<SavedServer | null>(
-    null,
-  );
-  const [selectedAccount, setSelectedAccount] =
-    useState<SavedServerAccount | null>(null);
-
-  const isAnyModalOpen = pinModalVisible || passwordModalVisible;
-
-  // The prompts are overlays that leave the focus nowhere when closed: hand it
-  // back to the row. A tab root must not set hasTVPreferredFocus.
+  const switchOpen = useAtomValue(tvUserSwitchModalAtom) !== null;
+  const isFocused = useIsFocused();
   const switchUserRowRef = useRef<ViewInstance>(null);
-  const promptWasOpen = useRef(false);
+  const switchWasOpen = useRef(false);
   useEffect(() => {
-    if (promptWasOpen.current && !isAnyModalOpen) {
-      requestTVFocus(switchUserRowRef.current);
+    if (switchOpen) {
+      switchWasOpen.current = true;
+      return;
     }
-    promptWasOpen.current = isAnyModalOpen;
-  }, [isAnyModalOpen]);
+    // The atom clears before the route pops: wait for the page, and for its
+    // focus guide to be on again, before handing the focus back to the row.
+    if (!switchWasOpen.current || !isFocused) return;
+    const frame = requestAnimationFrame(() => {
+      switchWasOpen.current = false;
+      requestTVFocus(switchUserRowRef.current);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [switchOpen, isFocused]);
 
   const currentServer = useMemo(() => {
     if (!api?.basePath) return null;
@@ -54,9 +53,10 @@ export function useTVAccountSwitch() {
 
   const hasOtherAccounts = otherAccounts.length > 0;
 
-  const loginSaved = async (serverUrl: string, userId: string) => {
+  const handleAccountSelect = async (account: SavedServerAccount) => {
+    if (!currentServer) return;
     try {
-      await loginWithSavedCredential(serverUrl, userId);
+      await loginWithSavedCredential(currentServer.address, account.userId);
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : t("server.session_expired");
@@ -72,77 +72,15 @@ export function useTVAccountSwitch() {
     }
   };
 
-  const handleAccountSelect = async (account: SavedServerAccount) => {
-    if (!currentServer) return;
-
-    if (account.securityType === "none") {
-      await loginSaved(currentServer.address, account.userId);
-    } else if (account.securityType === "pin") {
-      setSelectedServer(currentServer);
-      setSelectedAccount(account);
-      setPinModalVisible(true);
-    } else if (account.securityType === "password") {
-      setSelectedServer(currentServer);
-      setSelectedAccount(account);
-      setPasswordModalVisible(true);
-    }
-  };
-
-  const handlePinSuccess = async () => {
-    setPinModalVisible(false);
-    if (selectedServer && selectedAccount) {
-      await loginSaved(selectedServer.address, selectedAccount.userId);
-    }
-    setSelectedServer(null);
-    setSelectedAccount(null);
-  };
-
-  const handlePasswordSubmit = async (password: string) => {
-    if (selectedServer && selectedAccount) {
-      await loginWithPassword(
-        selectedServer.address,
-        selectedAccount.username,
-        password,
-      );
-    }
-    setPasswordModalVisible(false);
-    setSelectedServer(null);
-    setSelectedAccount(null);
-  };
-
   const handleSwitchUser = () => {
     if (!currentServer || !user?.Id) return;
     showUserSwitchModal(currentServer, user.Id, {
       onAccountSelect: handleAccountSelect,
+      // A sign-in once submitted completes, also when the user backs out of the wait.
+      onPasswordSubmit: (username, password) =>
+        loginWithPassword(currentServer.address, username, password),
     });
   };
 
-  const closePinPrompt = () => {
-    setPinModalVisible(false);
-    setSelectedAccount(null);
-    setSelectedServer(null);
-  };
-
-  const closePasswordPrompt = () => {
-    setPasswordModalVisible(false);
-    setSelectedAccount(null);
-    setSelectedServer(null);
-  };
-
-  return {
-    switchUserRowRef,
-    hasOtherAccounts,
-    isAnyModalOpen,
-    handleSwitchUser,
-    pinModalVisible,
-    passwordModalVisible,
-    selectedServer,
-    selectedAccount,
-    handlePinSuccess,
-    handlePasswordSubmit,
-    closePinPrompt,
-    closePasswordPrompt,
-  };
+  return { switchUserRowRef, hasOtherAccounts, switchOpen, handleSwitchUser };
 }
-
-export type TVAccountSwitch = ReturnType<typeof useTVAccountSwitch>;

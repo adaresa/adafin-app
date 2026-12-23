@@ -1,11 +1,5 @@
 import type { TVLibrarySheetOption } from "@/utils/atoms/tvLibrarySheet";
 
-export type TVLibrarySheetPlacement = "bottom" | "right";
-
-// Android TV's own panels slide in from the right.
-export const tvLibrarySheetPlacement = (os: string): TVLibrarySheetPlacement =>
-  os === "android" ? "right" : "bottom";
-
 export const ALL_OPTION = "__all__";
 
 export const filterSummary = (

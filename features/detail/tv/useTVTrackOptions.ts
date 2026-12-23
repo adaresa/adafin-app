@@ -12,7 +12,6 @@ import {
   type SetStateAction,
   useCallback,
   useMemo,
-  useRef,
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
@@ -25,13 +24,32 @@ import {
   buildSubtitleMenu,
   type TrackMenuRow,
 } from "@/features/player/trackMenu";
+import type { TVSubtitleSearchRequest } from "@/features/player/tv/useTVSubtitleSearch";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { getSubtitlesForItem } from "@/utils/atoms/downloadedSubtitles";
 import type { Settings } from "@/utils/atoms/settings";
 import type { TVOptionItem } from "@/utils/atoms/tvOptionModal";
 import { bitrateLabel } from "@/utils/bitrate";
-import { streamLanguageName } from "@/utils/jellyfin/trackLabel";
+import { simpleTrackLabels } from "@/utils/jellyfin/trackLabel";
 import { rememberSeriesTrackFromRow } from "@/utils/seriesTrackMemory";
+
+/** Client-side downloads that still exist on disk (the cache may be cleared). */
+const subtitleFiles = (itemId: string | undefined) =>
+  (itemId ? getSubtitlesForItem(itemId) : [])
+    .filter(({ filePath }) => new File(filePath).exists)
+    .map(({ name, filePath }) => ({ name, filePath }));
+
+/** Track names as in the player: codec and channels stay in File details. */
+const labelOf = (
+  source: MediaSourceInfo | null | undefined,
+  type: "Audio" | "Subtitle",
+) => {
+  const labels = simpleTrackLabels(
+    source?.MediaStreams?.filter((stream) => stream.Type === type) ?? [],
+  );
+  return (stream: MediaStream) =>
+    labels.get(stream.Index ?? -1) ?? `#${stream.Index}`;
+};
 
 interface Options {
   item: BaseItemDto | null | undefined;
@@ -53,42 +71,32 @@ export function useTVTrackOptions({
   const [api] = useAtom(apiAtom);
   const queryClient = useQueryClient();
 
-  const tvTrackLabel = useCallback(
-    (s: MediaStream) =>
-      s.DisplayTitle || `${streamLanguageName(s) || "Unknown"} (${s.Codec})`,
-    [],
-  );
-
-  // Selection carries the whole row: the refreshed list comes from a freshly fetched
-  // item, so an index into the stale list would resolve to the wrong stream.
-  const handleSubtitleChangeRef = useRef<((row: TrackMenuRow) => void) | null>(
-    null,
+  const audioRowsLabel = useMemo(
+    () => labelOf(selectedOptions?.mediaSource, "Audio"),
+    [selectedOptions?.mediaSource],
   );
 
   // Bumped when a client-side subtitle download lands
   const [localSubtitlesRefreshKey, setLocalSubtitlesRefreshKey] = useState(0);
 
-  /** Client-side downloads that still exist on disk (the cache may be cleared). */
-  const localSubFiles = useMemo(() => {
-    if (!item?.Id) return [];
-    return getSubtitlesForItem(item.Id)
-      .filter((s) => new File(s.filePath).exists)
-      .map((s) => ({ name: s.name, filePath: s.filePath }));
+  const localSubFiles = useMemo(
+    () => subtitleFiles(item?.Id),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [item?.Id, localSubtitlesRefreshKey]);
+    [item?.Id, localSubtitlesRefreshKey],
+  );
 
   const audioRows = useMemo(
     () =>
       buildAudioMenu(selectedOptions?.mediaSource?.MediaStreams, {
         selectedIndex: selectedOptions?.audioIndex,
         isTranscoding: Boolean(selectedOptions?.mediaSource?.TranscodingUrl),
-        formatLabel: tvTrackLabel,
+        formatLabel: audioRowsLabel,
         originalLabel: t("common.original_audio"),
       }),
     [
       selectedOptions?.mediaSource,
       selectedOptions?.audioIndex,
-      tvTrackLabel,
+      audioRowsLabel,
       t,
     ],
   );
@@ -97,38 +105,17 @@ export function useTVTrackOptions({
     () =>
       buildSubtitleMenu(selectedOptions?.mediaSource?.MediaStreams, {
         selectedIndex: selectedOptions?.subtitleIndex ?? SUBTITLES_OFF,
-        offLabel: t("item_card.subtitles.none"),
+        offLabel: t("player.subtitles_off"),
         isTranscoding: Boolean(selectedOptions?.mediaSource?.TranscodingUrl),
         localSubs: localSubFiles,
-        formatLabel: tvTrackLabel,
+        formatLabel: labelOf(selectedOptions?.mediaSource, "Subtitle"),
       }),
     [
       selectedOptions?.mediaSource,
       selectedOptions?.subtitleIndex,
       localSubFiles,
-      tvTrackLabel,
       t,
     ],
-  );
-
-  /** The modal supplies its own "None", so the off row is dropped here. */
-  const rowsToTracks = useCallback(
-    (rows: TrackMenuRow[]): Track[] =>
-      rows
-        .filter((row) => row.kind !== "off")
-        .map((row) => ({
-          name: row.label,
-          index: row.index,
-          isLocal: row.kind === "sidecar",
-          localPath: row.localPath,
-          setTrack: () => handleSubtitleChangeRef.current?.(row),
-        })),
-    [],
-  );
-
-  const subtitleTracksForModal = useMemo(
-    () => rowsToTracks(subtitleRows),
-    [subtitleRows, rowsToTracks],
   );
 
   const mediaSources = useMemo(() => {
@@ -195,8 +182,6 @@ export function useTVTrackOptions({
     [item, itemWithSources, settings, setSelectedOptions],
   );
 
-  handleSubtitleChangeRef.current = handleSubtitleChange;
-
   const handleMediaSourceChange = useCallback(
     (mediaSource: MediaSourceInfo) => {
       const defaultAudio = mediaSource.MediaStreams?.find(
@@ -226,59 +211,53 @@ export function useTVTrackOptions({
     [setSelectedOptions],
   );
 
-  // A server-side download shows up in the item's refetched media streams
-  const handleServerSubtitleDownloaded = useCallback(() => {
-    if (item?.Id) {
-      queryClient.invalidateQueries({ queryKey: ["item", item.Id] });
-    }
-  }, [item?.Id, queryClient]);
+  /** The subtitle rows of a file as it is now, a new subtitle's among them. */
+  const rowsOf = (
+    mediaSource: MediaSourceInfo | null | undefined,
+    localSubs: ReturnType<typeof subtitleFiles>,
+  ) =>
+    buildSubtitleMenu(mediaSource?.MediaStreams, {
+      selectedIndex: SUBTITLES_OFF,
+      offLabel: "",
+      isTranscoding: Boolean(mediaSource?.TranscodingUrl),
+      localSubs,
+      formatLabel: labelOf(mediaSource, "Subtitle"),
+    });
 
-  const handleLocalSubtitleDownloaded = useCallback((_path: string) => {
-    setLocalSubtitlesRefreshKey((prev) => prev + 1);
-  }, []);
-
-  const refreshSubtitleTracks = useCallback(async (): Promise<Track[]> => {
+  const refreshTracks = async (): Promise<Track[]> => {
     if (!api || !item?.Id) return [];
+    const { data } = await getLibraryApi(api).getItem({ itemId: item.Id });
+    const mediaSource =
+      data.MediaSources?.find(
+        ({ Id }) => Id === selectedOptions?.mediaSource?.Id,
+      ) ?? data.MediaSources?.[0];
+    return rowsOf(mediaSource, localSubFiles).map((row) => ({
+      name: row.label,
+      index: row.index,
+      setTrack: () => {
+        // With the file it is in: the page's own copy does not have it yet.
+        setSelectedOptions((prev) => prev && { ...prev, mediaSource });
+        handleSubtitleChange(row);
+        void queryClient.invalidateQueries({ queryKey: ["item", item.Id] });
+      },
+    }));
+  };
 
-    try {
-      const response = await getLibraryApi(api).getItem({
-        itemId: item.Id,
-      });
+  const addFile = (path: string) => {
+    setLocalSubtitlesRefreshKey((prev) => prev + 1);
+    const row = rowsOf(
+      selectedOptions?.mediaSource,
+      subtitleFiles(item?.Id),
+    ).find(({ localPath }) => localPath === path);
+    if (row) handleSubtitleChange(row);
+  };
 
-      const freshItem = response.data;
-      const mediaSourceId = selectedOptions?.mediaSource?.Id;
-
-      const mediaSource = mediaSourceId
-        ? freshItem.MediaSources?.find(
-            (s: MediaSourceInfo) => s.Id === mediaSourceId,
-          )
-        : freshItem.MediaSources?.[0];
-
-      // Same builder as the initial list, so a track only in this fetch still
-      // remembers its own language.
-      return rowsToTracks(
-        buildSubtitleMenu(mediaSource?.MediaStreams, {
-          selectedIndex: selectedOptions?.subtitleIndex ?? SUBTITLES_OFF,
-          offLabel: t("item_card.subtitles.none"),
-          isTranscoding: Boolean(mediaSource?.TranscodingUrl),
-          localSubs: localSubFiles,
-          formatLabel: tvTrackLabel,
-        }),
-      );
-    } catch (error) {
-      console.error("Failed to refresh subtitle tracks:", error);
-      return [];
-    }
-  }, [
-    api,
-    item?.Id,
-    selectedOptions?.mediaSource?.Id,
-    selectedOptions?.subtitleIndex,
-    localSubFiles,
-    rowsToTracks,
-    tvTrackLabel,
-    t,
-  ]);
+  const subtitleSearch: Omit<TVSubtitleSearchRequest, "item"> = {
+    mediaSourceId: selectedOptions?.mediaSource?.Id,
+    knownTracks: subtitleRows.map(({ index }) => index),
+    refreshTracks,
+    addFile,
+  };
 
   const selectedAudioLabel = useMemo(
     () => audioRows.find((row) => row.selected)?.label ?? t("item_card.audio"),
@@ -310,7 +289,6 @@ export function useTVTrackOptions({
   return {
     audioRows,
     subtitleRows,
-    subtitleTracksForModal,
     mediaSources,
     audioOptions,
     mediaSourceOptions,
@@ -319,9 +297,7 @@ export function useTVTrackOptions({
     handleSubtitleChange,
     handleMediaSourceChange,
     handleQualityChange,
-    handleServerSubtitleDownloaded,
-    handleLocalSubtitleDownloaded,
-    refreshSubtitleTracks,
+    subtitleSearch,
     selectedAudioLabel,
     selectedSubtitleLabel,
     selectedMediaSourceLabel,

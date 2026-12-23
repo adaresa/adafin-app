@@ -17,6 +17,26 @@ import { closestLanguageMatches } from "@/utils/jellyfin/languageMatch";
 import { getSeriesTrackMemory } from "@/utils/seriesTrackMemory";
 
 /**
+ * With no language chosen, whether the app itself started `playing` without
+ * subtitles: because its audio is in a language the device uses, say. The next
+ * episode's audio may not be. A server that left them off made that choice.
+ */
+const offByDefault = (
+  item: BaseItemDto,
+  settings: Settings,
+  playing: MediaSourceInfo,
+): boolean => {
+  const byMode =
+    (settings.subtitleMode ?? SubtitlePlaybackMode.Default) !==
+    SubtitlePlaybackMode.Default;
+  if (!byMode && (playing.DefaultSubtitleStreamIndex ?? -1) < 0) return false;
+  return (
+    getDefaultPlaySettings({ ...item, MediaSources: [playing] }, settings)
+      .subtitleIndex === SUBTITLES_OFF
+  );
+};
+
+/**
  * Whether subtitles are off only because the file playing has none in the
  * language this viewer watches the show with. Carried on as a choice, that
  * would leave them off for every episode after it.
@@ -36,7 +56,8 @@ const offForWantOfTrack = (
   }
   const wanted =
     remembered ?? settings.defaultSubtitleLanguage?.ThreeLetterISOLanguageName;
-  if (!wanted || !playing) return false;
+  if (!playing) return false;
+  if (!wanted) return offByDefault(item, settings, playing);
   const subtitles = (playing.MediaStreams ?? []).filter(
     (stream) => stream.Type === "Subtitle",
   );

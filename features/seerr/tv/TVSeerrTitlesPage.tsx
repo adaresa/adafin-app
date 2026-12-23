@@ -1,61 +1,49 @@
 import type React from "react";
-import { ScrollView, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Loader } from "@/components/Loader";
+import { useTranslation } from "react-i18next";
+import { ActivityIndicator } from "react-native";
+import { TVMessage } from "@/components/tv/TVMessage";
+import { TVGrid, TVPage, useTVGridCards } from "@/components/tv/TVPage";
 import { TVSeerrPosterCard } from "@/components/tv/TVSeerrPosterCard";
-import { SEERR_TV_ROW_CARD_GAP } from "@/constants/Seerr";
-import {
-  TV_GRID_LOAD_MORE_DISTANCE,
-  useScaledTVSizes,
-} from "@/constants/TVSizes";
+import { tide } from "@/design/colors";
 import {
   type SeerrTitlesSource,
   useSeerrDiscoverTitles,
 } from "@/features/seerr/useSeerrDiscoverTitles";
 import useRouter from "@/hooks/useAppRouter";
-import { scaleSize } from "@/utils/scaleSize";
 
 export const TVSeerrTitlesPage: React.FC<{
   source: SeerrTitlesSource;
   heading: React.ReactNode;
 }> = ({ source, heading }) => {
-  const insets = useSafeAreaInsets();
-  const sizes = useScaledTVSizes();
+  const { t } = useTranslation();
   const router = useRouter();
-  const { titles, loadMore, isLoading } = useSeerrDiscoverTitles(source);
+  const { columns, width } = useTVGridCards();
+  const { titles, loadMore, isLoading, failed, refetch } =
+    useSeerrDiscoverTitles(source);
+
+  if (failed && titles.length === 0)
+    return (
+      <TVMessage
+        title={t("adafin.search.titles_failed")}
+        message={t("adafin.detail.load_failed_message")}
+        action={{
+          label: t("home.retry"),
+          icon: "restart",
+          onPress: () => void refetch(),
+        }}
+      />
+    );
 
   return (
-    <ScrollView
-      contentContainerStyle={{
-        paddingTop: insets.top + 100,
-        paddingBottom: insets.bottom + 60,
-        paddingHorizontal: sizes.padding.horizontal,
-      }}
-      scrollEventThrottle={64}
-      onScroll={({
-        nativeEvent: { layoutMeasurement, contentOffset, contentSize },
-      }) => {
-        if (
-          layoutMeasurement.height + contentOffset.y >=
-          contentSize.height - scaleSize(TV_GRID_LOAD_MORE_DISTANCE)
-        )
-          loadMore();
-      }}
-    >
-      <View style={{ marginBottom: 40 }}>{heading}</View>
+    <TVPage onEndReached={loadMore}>
+      {heading}
       {isLoading ? (
-        <Loader />
+        <ActivityIndicator size='large' color={tide.text2} />
       ) : (
-        <View
-          style={{
-            flexDirection: "row",
-            flexWrap: "wrap",
-            justifyContent: "center",
-            gap: scaleSize(SEERR_TV_ROW_CARD_GAP),
-          }}
-        >
+        <TVGrid columns={columns}>
           {titles.map((item, index) => (
             <TVSeerrPosterCard
+              width={width}
               key={item.id}
               item={item}
               hasTVPreferredFocus={index === 0}
@@ -67,8 +55,8 @@ export const TVSeerrTitlesPage: React.FC<{
               }
             />
           ))}
-        </View>
+        </TVGrid>
       )}
-    </ScrollView>
+    </TVPage>
   );
 };

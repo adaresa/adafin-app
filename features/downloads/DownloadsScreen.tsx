@@ -27,14 +27,12 @@ import { useTideHaptic } from "@/design/haptics";
 import { layout, radii, sizes } from "@/design/space";
 import { useGridLayout } from "@/design/useGrid";
 import { savedCoverUri } from "@/features/manhwa/downloads/downloads";
-import {
-  manhwaSessionAtom,
-  manhwaTabVisibleAtom,
-} from "@/features/manhwa/session/state";
+import { manhwaSessionAtom } from "@/features/manhwa/session/state";
 import { MiniPlayerSpace } from "@/features/music/MiniPlayerSpace";
 import { MusicTile } from "@/features/music/MusicTile";
 import { musicCover } from "@/features/music/musicCover";
 import { FLOATING_BAR_CLEARANCE } from "@/features/shell/floatingTabBarLayout";
+import { WATCH_HREF } from "@/features/shell/routes";
 import { useTabBarTop } from "@/features/shell/TabBarTop";
 import {
   StatusBackdrop,
@@ -44,6 +42,7 @@ import {
 import { useActionSheet } from "@/hooks/useActionSheet";
 import { useAppActive } from "@/hooks/useAppActive";
 import useRouter from "@/hooks/useAppRouter";
+import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { OfflineModeProvider } from "@/providers/OfflineModeProvider";
 import { apiAtom } from "@/utils/atoms/api";
 import {
@@ -73,6 +72,8 @@ import { type JobRate, useDownloadRates } from "./useDownloadRates";
 
 /** The floating tab bar (iOS's, and Android's `FloatingTabBar`) draws over the page. */
 const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 96 : FLOATING_BAR_CLEARANCE;
+/** On top of the header's own few points, so the storage card doesn't crowd the title. */
+const STORAGE_GAP = 10;
 /** Image widths: the queue's thumbnail, a grid poster, an album's cover. */
 const WIDE_WIDTH = 104;
 const POSTER_WIDTH = 130;
@@ -355,12 +356,12 @@ function RemoveBar({
 export function DownloadsScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const { isConnected } = useNetworkStatus();
   const insets = useSafeAreaInsets();
   const { scrollY, onScroll } = useTabRootScroll();
   const { showActionSheetWithOptions } = useActionSheet();
   const hub = useDownloadsHub();
   const images = useDownloadImages();
-  const manhwa = useAtomValue(manhwaTabVisibleAtom);
   const grid = useGridLayout();
   const coverGrid = useGridLayout(layout.landscapeGap, MUSIC_GRID_MIN_CELL);
   const [editing, setEditing] = useState(false);
@@ -382,7 +383,7 @@ export function DownloadsScreen() {
   const rates = useDownloadRates(hub.jobs);
   // Nothing here or on its way: the page says only that. Settings stay in the menu.
   const empty = rows.length === 0 && hub.titles.length === 0;
-  const storageLines = storageText(t, hub.storage, manhwa);
+  const storageLines = storageText(t, hub.storage);
   const allPaused =
     hub.settings.paused ||
     (hub.jobs.length > 0 && hub.jobs.every((job) => job.state === "paused"));
@@ -604,18 +605,29 @@ export function DownloadsScreen() {
               <EmptyState
                 title={t("adafin.hub.empty_title")}
                 message={t("adafin.hub.empty_message")}
+                // Offline there is nothing to find.
+                action={
+                  isConnected
+                    ? {
+                        label: t("adafin.hub.empty_action"),
+                        onPress: () => router.push(WATCH_HREF),
+                      }
+                    : undefined
+                }
                 // A calm swell while someone is looking at it.
                 drift={focused && appActive}
               />
             ) : (
-              <StorageSummary
-                used={storageLines.used}
-                lines={storageLines.lines}
-                fraction={hub.storage.fraction}
-                accessibilityLabel={storageLines.accessibilityLabel}
-              >
-                <CellularSwitch hub={hub} />
-              </StorageSummary>
+              <View style={styles.storage}>
+                <StorageSummary
+                  used={storageLines.used}
+                  lines={storageLines.lines}
+                  fraction={hub.storage.fraction}
+                  accessibilityLabel={storageLines.accessibilityLabel}
+                >
+                  <CellularSwitch hub={hub} />
+                </StorageSummary>
+              </View>
             )}
           </EntranceScreen>
 
@@ -742,6 +754,7 @@ export function DownloadsScreen() {
 const styles = StyleSheet.create({
   scene: { backgroundColor: tide.bg },
   canvas: { flex: 1, backgroundColor: tide.bg },
+  storage: { marginTop: STORAGE_GAP, marginHorizontal: layout.screenMargin },
   setting: { flexDirection: "row", alignItems: "center", gap: 12 },
   settingText: { flex: 1 },
   grid: {

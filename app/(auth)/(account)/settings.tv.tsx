@@ -1,159 +1,118 @@
-import { useAtom } from "jotai";
+import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
-import { Platform, ScrollView, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Text } from "@/components/common/Text";
+import { StyleSheet, TVFocusGuideView } from "react-native";
 import {
   TVBelowTabBar,
-  TVCustomHeadersSection,
-  TVLogoutButton,
   TVSectionHeader,
   TVSettingsOptionButton,
   TVSettingsRow,
-  TVSettingsToggle,
-  useTVBelowTabBarContentTop,
 } from "@/components/tv";
-import { useScaledTVTypography } from "@/constants/TVTypography";
-import { TVAccountSwitchPrompts } from "@/features/settings/tv/TVAccountSwitchPrompts";
+import { tide } from "@/design/colors";
+import { TVAdvancedList } from "@/features/settings/tv/TVAdvancedPage";
 import { TVAppearanceSettings } from "@/features/settings/tv/TVAppearanceSettings";
-import { TVAudioSettings } from "@/features/settings/tv/TVAudioSettings";
-import { TVMpvSettings } from "@/features/settings/tv/TVMpvSettings";
-import { TVOpenSubtitlesSettings } from "@/features/settings/tv/TVOpenSubtitlesSettings";
+import { TVAudioLanguage } from "@/features/settings/tv/TVAudioLanguage";
 import { TVPlaybackSettings } from "@/features/settings/tv/TVPlaybackSettings";
-import { TVSecuritySettings } from "@/features/settings/tv/TVSecuritySettings";
-import { TVSegmentSkipSettings } from "@/features/settings/tv/TVSegmentSkipSettings";
+import { TVSegmentSkipSetting } from "@/features/settings/tv/TVSegmentSkipSettings";
+import {
+  type TVSettingsSection,
+  TVSettingsSections,
+} from "@/features/settings/tv/TVSettingsSections";
 import { TVSubtitleSettings } from "@/features/settings/tv/TVSubtitleSettings";
 import { useTVAccountSwitch } from "@/features/settings/tv/useTVAccountSwitch";
-import { useTVClearCache } from "@/features/settings/tv/useTVClearCache";
+import { useTVConfirmLogOut } from "@/features/settings/tv/useTVConfirmLogOut";
 import { useMediaPreferences } from "@/hooks/useMediaPreferences";
-import { apiAtom, useJellyfin, userAtom } from "@/providers/JellyfinProvider";
-import { useSyncPlay } from "@/providers/SyncPlayProvider";
-import {
-  getActiveVideoPlayerEngine,
-  useSettings,
-  VideoPlayer,
-} from "@/utils/atoms/settings";
-import { storage } from "@/utils/mmkv";
+import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 
 // Spec: components/tv/settings/settingsTabRoot.test.tsx (one under app/ would be a route).
 export default function SettingsTV() {
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
-  const contentTop = useTVBelowTabBarContentTop(120);
-  const { settings, updateSettings } = useSettings();
-  const { available: syncPlayAvailable } = useSyncPlay();
-  const { logout } = useJellyfin();
-  const [user] = useAtom(userAtom);
-  const [api] = useAtom(apiAtom);
+  const user = useAtomValue(userAtom);
+  const api = useAtomValue(apiAtom);
   // One owner: it seeds the local copy from the server on mount.
   const media = useMediaPreferences();
-  const typography = useScaledTVTypography();
   const accountSwitch = useTVAccountSwitch();
-  const handleClearCache = useTVClearCache();
+  const confirmLogOut = useTVConfirmLogOut();
 
-  // ExoPlayer is opt-in on Android TV only. This reads the engine, not the renderer.
-  const isAndroidTv = Platform.OS === "android" && Platform.isTV;
-  const currentVideoPlayer = getActiveVideoPlayerEngine(settings);
-  const isMpv = currentVideoPlayer !== VideoPlayer.ExoPlayer;
-
-  return (
-    <View style={{ flex: 1, backgroundColor: "#000000" }}>
-      <TVBelowTabBar>
-        <ScrollView
-          style={{ flex: 1 }}
-          contentContainerStyle={{
-            paddingTop: contentTop,
-            paddingBottom: insets.bottom + 60,
-            paddingHorizontal: insets.left + 80,
-          }}
-          showsVerticalScrollIndicator={false}
-        >
-          <Text
-            style={{
-              fontSize: typography.title,
-              fontWeight: "bold",
-              color: "#FFFFFF",
-              marginBottom: 8,
-            }}
-          >
-            {t("home.settings.settings_title")}
-          </Text>
-
-          <TVSectionHeader title={t("home.settings.switch_user.account")} />
-          <TVSettingsOptionButton
-            ref={accountSwitch.switchUserRowRef}
-            label={t("home.settings.switch_user.switch_user")}
-            value={user?.Name || "-"}
-            onPress={accountSwitch.handleSwitchUser}
-            disabled={
-              !accountSwitch.hasOtherAccounts || accountSwitch.isAnyModalOpen
-            }
-          />
-
-          {syncPlayAvailable && (
-            <>
-              <TVSectionHeader title={t("syncplay.title")} />
-              <TVSettingsToggle
-                label={t("syncplay.ignore_wait")}
-                value={settings.syncPlayIgnoreWait}
-                onToggle={(value) =>
-                  updateSettings({ syncPlayIgnoreWait: value })
-                }
-              />
-            </>
-          )}
-
-          <TVSecuritySettings />
-
-          <TVPlaybackSettings
-            isAndroidTv={isAndroidTv}
-            currentVideoPlayer={currentVideoPlayer}
-            isMpv={isMpv}
-          />
-
-          <TVAudioSettings media={media} />
-
-          <TVSubtitleSettings media={media} isMpv={isMpv} />
-
-          <TVOpenSubtitlesSettings />
-
-          {/* mpv-only knobs; ExoPlayer derives its LoadControl itself. */}
-          {isMpv && <TVMpvSettings />}
-
-          <TVSegmentSkipSettings />
-
-          <TVAppearanceSettings />
-
-          <TVCustomHeadersSection serverUrl={storage.getString("serverUrl")} />
-
-          <TVSectionHeader title={t("home.settings.storage.storage_title")} />
-          <TVSettingsOptionButton
-            label={t("home.settings.storage.clear_all_cache")}
-            value=''
-            onPress={handleClearCache}
-          />
-
-          <TVSectionHeader
-            title={t("home.settings.user_info.user_info_title")}
-          />
-          <TVSettingsRow
-            label={t("home.settings.user_info.user")}
-            value={user?.Name || "-"}
-            showChevron={false}
-          />
+  const sections: TVSettingsSection[] = [
+    {
+      key: "account",
+      icon: "person",
+      title: t("home.settings.switch_user.account"),
+      render: () => (
+        <>
+          <TVSectionHeader title={user?.Name ?? ""} />
           <TVSettingsRow
             label={t("home.settings.user_info.server")}
-            value={api?.basePath || "-"}
-            showChevron={false}
+            value={api?.basePath}
           />
+          {accountSwitch.hasOtherAccounts ? (
+            <TVSettingsOptionButton
+              ref={accountSwitch.switchUserRowRef}
+              label={t("home.settings.switch_user.switch_user")}
+              onPress={accountSwitch.handleSwitchUser}
+              disabled={accountSwitch.switchOpen}
+            />
+          ) : null}
+          <TVSettingsOptionButton
+            label={t("home.settings.log_out_button")}
+            onPress={confirmLogOut}
+          />
+        </>
+      ),
+    },
+    {
+      key: "playback",
+      icon: "playback",
+      title: t("home.settings.playback_controls.title"),
+      render: () => (
+        <>
+          <TVPlaybackSettings />
+          <TVSegmentSkipSetting />
+        </>
+      ),
+    },
+    {
+      key: "languages",
+      icon: "subtitles",
+      title: t("home.settings.audio_subtitles.title"),
+      render: () => (
+        <>
+          <TVAudioLanguage media={media} />
+          <TVSubtitleSettings media={media} />
+        </>
+      ),
+    },
+    {
+      key: "appearance",
+      icon: "show",
+      title: t("home.settings.appearance.title"),
+      render: () => <TVAppearanceSettings />,
+    },
+    {
+      key: "advanced",
+      icon: "advanced",
+      title: t("home.settings.advanced.title"),
+      render: () => <TVAdvancedList />,
+    },
+  ];
 
-          <View style={{ marginTop: 48, alignItems: "center" }}>
-            <TVLogoutButton onPress={logout} />
-          </View>
-        </ScrollView>
+  return (
+    <TVFocusGuideView
+      // Under the switch-user sheet the page takes no focus.
+      focusable={!accountSwitch.switchOpen}
+      pointerEvents={accountSwitch.switchOpen ? "none" : "auto"}
+      style={styles.page}
+    >
+      <TVBelowTabBar>
+        <TVSettingsSections
+          title={t("home.settings.settings_title")}
+          sections={sections}
+        />
       </TVBelowTabBar>
-
-      <TVAccountSwitchPrompts state={accountSwitch} />
-    </View>
+    </TVFocusGuideView>
   );
 }
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: tide.bg },
+});

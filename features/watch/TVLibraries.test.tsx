@@ -21,6 +21,12 @@ jest.mock("@/utils/atoms/settings", () =>
 const LIVE_TV = { Id: "livetv-1", Name: "Live TV", CollectionType: "livetv" };
 const MOVIES = { Id: "movies-1", Name: "Movies", CollectionType: "movies" };
 
+const PLAYLISTS = {
+  Id: "playlists-1",
+  Name: "Playlists",
+  CollectionType: "playlists",
+};
+
 type Node = ReturnType<typeof screen.toJSON>;
 const preferredFocusNodes = (node: Node | string): unknown[] => {
   if (!node || typeof node === "string") return [];
@@ -35,11 +41,14 @@ const preferredFocusNodes = (node: Node | string): unknown[] => {
 const renderLibraries = async (
   views: object[],
   channels: [number, object] = [200, { Items: [], TotalRecordCount: 42 }],
+  count = 12,
 ) => {
   const api = makeApi();
   api.mock.onGet(/\/UserViews\?/).reply(200, { Items: views });
   api.mock.onGet(/\/LiveTv\/Channels\?/).reply(...channels);
-  api.mock.onGet(/\/Items\?/).reply(200, { Items: [], TotalRecordCount: 12 });
+  api.mock
+    .onGet(/\/Items\?/)
+    .reply(200, { Items: [], TotalRecordCount: count });
   const store = createStore();
   store.set(apiAtom, api);
   const client = new QueryClient({
@@ -63,10 +72,36 @@ describe("TVLibraries", () => {
     const api = await renderLibraries([LIVE_TV]);
 
     await waitFor(() =>
-      expect(screen.getByText("42 live_tv.tabs.channels")).toBeTruthy(),
+      expect(screen.getByText("library.holds.channels")).toBeTruthy(),
     );
     const urls = api.mock.history.get.map((request) => request.url ?? "");
     expect(urls.filter((url) => url.includes("/Items?"))).toEqual([]);
+  });
+
+  test("leaves out playlists when there are none", async () => {
+    await renderLibraries([PLAYLISTS, MOVIES]);
+    await waitFor(() => expect(screen.getByText("Playlists")).toBeTruthy());
+
+    await screen.unmount();
+    await renderLibraries([PLAYLISTS, MOVIES], undefined, 0);
+    await waitFor(() =>
+      expect(screen.getByText("library.holds.movies")).toBeTruthy(),
+    );
+    expect(screen.queryByText("Playlists")).toBeNull();
+  });
+
+  test("films and shows come before collections and playlists", async () => {
+    await renderLibraries([
+      { Id: "b", Name: "Collections", CollectionType: "boxsets" },
+      PLAYLISTS,
+      MOVIES,
+      { Id: "s", Name: "Shows", CollectionType: "tvshows" },
+    ]);
+    await waitFor(() => expect(screen.getByText("Shows")).toBeTruthy());
+    const names = screen
+      .getAllByText(/^(Collections|Playlists|Movies|Shows)$/)
+      .map(({ children }) => children[0]);
+    expect(names).toEqual(["Movies", "Shows", "Collections", "Playlists"]);
   });
 
   // The channel count is its own request: when it fails, the other rows keep
@@ -75,10 +110,10 @@ describe("TVLibraries", () => {
     await renderLibraries([LIVE_TV, MOVIES], [500, {}]);
 
     await waitFor(() =>
-      expect(screen.getByText("12 library.item_types.movies")).toBeTruthy(),
+      expect(screen.getByText("library.holds.movies")).toBeTruthy(),
     );
     expect(screen.getByText("Live TV")).toBeTruthy();
-    expect(screen.queryByText(/live_tv\.tabs\.channels/)).toBeNull();
+    expect(screen.queryByText("library.holds.channels")).toBeNull();
     expect(writeErrorLog).toHaveBeenCalledWith(
       "Failed to count the Live TV channels",
       expect.anything(),
@@ -92,7 +127,7 @@ describe("TVLibraries", () => {
     await renderLibraries([MOVIES, LIVE_TV]);
 
     await waitFor(() =>
-      expect(screen.getByText("12 library.item_types.movies")).toBeTruthy(),
+      expect(screen.getByText("library.holds.movies")).toBeTruthy(),
     );
     expect(preferredFocusNodes(screen.toJSON())).toHaveLength(0);
   });

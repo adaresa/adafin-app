@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { canSeeRecentlyAdded } from "@/features/seerr/permissions";
 import { genresOf } from "@/features/seerr/sliders";
 import {
   type DiscoverSlider,
@@ -17,19 +16,6 @@ export const useSeerrRecentRequests = () => {
     refetchOnMount: true,
     staleTime: 0,
   });
-};
-
-export const useSeerrRecentlyAdded = () => {
-  const { seerrApi, seerrUser } = useSeerr();
-  const visible = canSeeRecentlyAdded(seerrUser?.permissions ?? 0);
-  const { data: media } = useQuery({
-    queryKey: ["seerr", "recently_added"],
-    queryFn: async () => seerrApi?.recentlyAdded(),
-    enabled: !!seerrApi && visible,
-    refetchOnMount: true,
-    staleTime: 0,
-  });
-  return { visible, media };
 };
 
 export const useSeerrTitleDetails = (

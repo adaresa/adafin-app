@@ -9,14 +9,17 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { Text } from "@/components/common/Text";
 import { DetailLoadFailed } from "@/features/detail/DetailLoadFailed";
 import { DetailItemContent } from "@/features/detail/video/DetailItemContent";
 import { useItemQuery } from "@/hooks/useItemQuery";
 import { OfflineModeProvider } from "@/providers/OfflineModeProvider";
 
-const ItemContentSkeletonTV = Platform.isTV
-  ? require("@/components/ItemContentSkeleton.tv").ItemContentSkeletonTV
+// Only there on a TV: phones don't load its focus handling.
+const TVMessage = Platform.isTV
+  ? require("@/components/tv/TVMessage").TVMessage
+  : null;
+const TVDetailSkeleton = Platform.isTV
+  ? require("@/features/detail/tv/TVDetailPage").TVDetailSkeleton
   : null;
 
 const Page: React.FC = () => {
@@ -73,9 +76,16 @@ const Page: React.FC = () => {
       return <DetailLoadFailed onRetry={() => void refetch()} />;
     }
     return (
-      <View className='flex flex-col items-center justify-center h-screen w-screen'>
-        <Text>{t("item_card.could_not_load_item")}</Text>
-      </View>
+      <TVMessage
+        title={t("item_card.could_not_load_item")}
+        message={t("adafin.detail.load_failed_message")}
+        action={{
+          label: t("home.retry"),
+          icon: "restart",
+          hasTVPreferredFocus: true,
+          onPress: () => void refetch(),
+        }}
+      />
     );
   }
 
@@ -94,8 +104,8 @@ const Page: React.FC = () => {
             style={[animatedStyle]}
             className='absolute top-0 left-0 flex flex-col items-start h-screen w-screen z-50 bg-black'
           >
-            {Platform.isTV && ItemContentSkeletonTV ? (
-              <ItemContentSkeletonTV />
+            {TVDetailSkeleton ? (
+              <TVDetailSkeleton />
             ) : (
               <View style={{ paddingHorizontal: 16, width: "100%" }}>
                 <View

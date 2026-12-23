@@ -1,625 +1,284 @@
-import { Ionicons } from "@expo/vector-icons";
-import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { LinearGradient } from "expo-linear-gradient";
 import { useAtomValue } from "jotai";
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import {
-  Animated,
-  Easing,
-  FlatList,
-  Pressable,
-  useWindowDimensions,
-  View,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ProgressBar } from "@/components/common/ProgressBar";
-import { Image, prefetchServerImage } from "@/components/common/ServerImage";
-import { Text } from "@/components/common/Text";
-import { getItemNavigation } from "@/components/common/TouchableItemRouter";
-import {
-  type ScaledTVSizes,
-  TV_BACKDROP_DEBOUNCE_MS,
-  useScaledTVSizes,
-} from "@/constants/TVSizes";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FlatList, StyleSheet, useWindowDimensions, View } from "react-native";
+import { TVFadingBackdrop } from "@/components/tv/TVFadingBackdrop";
+import { TVFocusRow } from "@/components/tv/TVFocusRow";
+import { TVMediaCard } from "@/components/tv/TVMediaCard";
+import { TVText } from "@/components/tv/TVText";
+import { TV_SNAP_TOP } from "@/constants/TVScroll";
+import { TV_BACKDROP_DEBOUNCE_MS, useScaledTVSizes } from "@/constants/TVSizes";
 import { useScaledTVTypography } from "@/constants/TVTypography";
-import useRouter from "@/hooks/useAppRouter";
+import { tide, withAlpha } from "@/design/colors";
+import { radii } from "@/design/space";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
+import type { CardModel } from "@/utils/media/cardModel";
 import { scaleSize } from "@/utils/scaleSize";
-import { runtimeTicksToMinutes } from "@/utils/time";
+import { useTVHeroFocus } from "./useTVHeroFocus";
+import type { TVHeroEntry } from "./useTVHomeHero";
+
+/** Leaves the next row's name and the tops of its posters on screen. */
+export const TV_HERO_HEIGHT = scaleSize(880);
+const SKELETON_CARDS = 5;
 
 interface TVHeroCarouselProps {
-  items: BaseItemDto[];
-  onItemFocus?: (item: BaseItemDto) => void;
-  onItemLongPress?: (item: BaseItemDto) => void;
+  entries: TVHeroEntry[];
+  onPress: (card: CardModel) => void;
+  onLongPress: (card: CardModel) => void;
   /** Whether the first card asks for the initial focus (Home's first mount). */
   takesInitialFocus?: boolean;
 }
 
-interface HeroCardProps {
-  item: BaseItemDto;
-  isFirst: boolean;
-  sizes: ScaledTVSizes;
-  onFocus: (item: BaseItemDto) => void;
-  onPress: (item: BaseItemDto) => void;
-  onLongPress?: (item: BaseItemDto) => void;
-}
+/** What to continue, large: the focused card's picture, name and place over the row. */
+export const TVHeroCarousel = memo(function TVHeroCarousel({
+  entries,
+  onPress,
+  onLongPress,
+  takesInitialFocus = true,
+}: TVHeroCarouselProps) {
+  const api = useAtomValue(apiAtom);
+  const sizes = useScaledTVSizes();
+  const typography = useScaledTVTypography();
+  const { width } = useWindowDimensions();
+  const [activeId, setActiveId] = useState<string | undefined>();
+  const active = entries.find(({ card }) => card.id === activeId) ?? entries[0];
 
-const HeroCard: React.FC<HeroCardProps> = React.memo(
-  ({ item, isFirst, sizes, onFocus, onPress, onLongPress }) => {
-    const api = useAtomValue(apiAtom);
-    const [focused, setFocused] = useState(false);
-    const scale = useRef(new Animated.Value(1)).current;
+  // The text follows the focus at once, the picture once it rests.
+  const [pictured, setPictured] = useState(active?.item);
+  const item = active?.item;
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    const timer = setTimeout(() => setPictured(item), TV_BACKDROP_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [item]);
 
-    const posterUrl = useMemo(
-      () =>
-        getItemImageUrl(api, item, "wide", {
-          width: sizes.posters.episode,
-          height: (sizes.posters.episode * 9) / 16,
-        }),
-      [api, item, sizes.posters.episode],
-    );
+  const url = pictured
+    ? getItemImageUrl(api, pictured, "backdrop", {
+        width,
+        height: TV_HERO_HEIGHT,
+      })
+    : null;
 
-    const animateTo = useCallback(
-      (value: number) =>
-        Animated.timing(scale, {
-          toValue: value,
-          duration: 150,
-          easing: Easing.out(Easing.quad),
-          useNativeDriver: true,
-        }).start(),
-      [scale],
-    );
+  const ids = useMemo(() => entries.map(({ card }) => card.id), [entries]);
+  const { refSetterOf, onCardFocus, onCardBlur, onCardPlay } = useTVHeroFocus(
+    ids,
+    takesInitialFocus,
+  );
+  const handleFocus = useCallback(
+    (card: CardModel) => {
+      setActiveId(card.id);
+      onCardFocus(card.id);
+    },
+    [onCardFocus],
+  );
+  const handleBlur = useCallback(
+    (card: CardModel) => onCardBlur(card.id),
+    [onCardBlur],
+  );
+  const handlePress = useCallback(
+    (card: CardModel) => {
+      onCardPlay(card.id);
+      onPress(card);
+    },
+    [onCardPlay, onPress],
+  );
 
-    const handleFocus = useCallback(() => {
-      setFocused(true);
-      animateTo(sizes.animation.focusScale);
-      onFocus(item);
-    }, [animateTo, onFocus, item, sizes.animation.focusScale]);
-
-    const handleBlur = useCallback(() => {
-      setFocused(false);
-      animateTo(1);
-    }, [animateTo]);
-
-    const handlePress = useCallback(() => {
-      onPress(item);
-    }, [onPress, item]);
-
-    const handleLongPress = useCallback(() => {
-      onLongPress?.(item);
-    }, [onLongPress, item]);
-
-    return (
-      <Pressable
+  const renderItem = useCallback(
+    ({ item: entry, index }: { item: TVHeroEntry; index: number }) => (
+      <TVMediaCard
+        card={entry.card}
+        shape='wide'
+        width={sizes.posters.episode}
+        plays
+        showText={false}
+        hasTVPreferredFocus={takesInitialFocus && index === 0}
+        refSetter={refSetterOf(entry.card.id)}
         onPress={handlePress}
-        onLongPress={handleLongPress}
+        onLongPress={onLongPress}
         onFocus={handleFocus}
         onBlur={handleBlur}
-        hasTVPreferredFocus={isFirst}
-        style={{ marginRight: sizes.gaps.item }}
-      >
-        <Animated.View
-          style={{
-            width: sizes.posters.episode,
-            aspectRatio: 16 / 9,
-            borderRadius: scaleSize(24),
-            overflow: "hidden",
-            transform: [{ scale }],
-            borderWidth: scaleSize(2),
-            borderColor: focused ? "#FFFFFF" : "transparent",
-            shadowColor: "#FFFFFF",
-            shadowOffset: { width: 0, height: 0 },
-            shadowOpacity: focused ? 0.6 : 0,
-            shadowRadius: focused ? scaleSize(20) : 0,
-          }}
-        >
-          {posterUrl ? (
-            <Image
-              source={{ uri: posterUrl }}
-              style={{ width: "100%", height: "100%" }}
-              contentFit='cover'
-            />
-          ) : (
-            <View
-              style={{
-                width: "100%",
-                height: "100%",
-                backgroundColor: "rgba(255,255,255,0.1)",
-                justifyContent: "center",
-                alignItems: "center",
-              }}
-            >
-              <Ionicons
-                name='film-outline'
-                size={scaleSize(48)}
-                color='rgba(255,255,255,0.3)'
-              />
-            </View>
-          )}
-          <ProgressBar item={item} />
-        </Animated.View>
-      </Pressable>
-    );
-  },
-);
-
-const TVHeroCarouselComponent: React.FC<TVHeroCarouselProps> = ({
-  items,
-  onItemFocus,
-  onItemLongPress,
-  takesInitialFocus = true,
-}) => {
-  const typography = useScaledTVTypography();
-  const sizes = useScaledTVSizes();
-  const api = useAtomValue(apiAtom);
-  const insets = useSafeAreaInsets();
-  const router = useRouter();
-  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
-
-  const [activeItem, setActiveItem] = useState<BaseItemDto | null>(
-    items[0] || null,
-  );
-  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
-      }
-    };
-  }, []);
-
-  const [activeLayer, setActiveLayer] = useState<0 | 1>(0);
-  const [layer0Url, setLayer0Url] = useState<string | null>(null);
-  const [layer1Url, setLayer1Url] = useState<string | null>(null);
-  const layer0Opacity = useRef(new Animated.Value(0)).current;
-  const layer1Opacity = useRef(new Animated.Value(0)).current;
-
-  // Extra top padding for tvOS to clear the menu bar
-  const tvosTopPadding = scaleSize(145);
-  const heroHeight = windowHeight * sizes.padding.heroHeight;
-  // The backdrop fills the whole hero, padding included.
-  const heroBoxHeight = heroHeight + insets.top + tvosTopPadding;
-  const logoHeight = scaleSize(100);
-
-  const backdropUrl = useMemo(() => {
-    if (!activeItem) return null;
-    return getItemImageUrl(api, activeItem, "backdrop", {
-      width: windowWidth,
-      height: heroBoxHeight,
-    });
-  }, [api, activeItem, windowWidth, heroBoxHeight]);
-
-  const logoUrl = useMemo(() => {
-    if (!activeItem) return null;
-    return getItemImageUrl(api, activeItem, "logo", {
-      height: logoHeight,
-    });
-  }, [api, activeItem, logoHeight]);
-
-  useEffect(() => {
-    let isCancelled = false;
-
-    // An item with no image takes the previous item's backdrop away with it,
-    // as jellyfin-web clears its backdrop.
-    if (!backdropUrl) {
-      Animated.parallel([
-        Animated.timing(layer0Opacity, {
-          toValue: 0,
-          duration: 500,
-          easing: Easing.inOut(Easing.quad),
-          useNativeDriver: true,
-        }),
-        Animated.timing(layer1Opacity, {
-          toValue: 0,
-          duration: 500,
-          easing: Easing.inOut(Easing.quad),
-          useNativeDriver: true,
-        }),
-      ]).start(() => {
-        if (isCancelled) return;
-        setLayer0Url(null);
-        setLayer1Url(null);
-      });
-      return () => {
-        isCancelled = true;
-      };
-    }
-
-    const performCrossfade = async () => {
-      // Disk only: a decoded backdrop is ~8MB, too much for the memory cache.
-      try {
-        await prefetchServerImage(backdropUrl, api?.basePath, "disk");
-      } catch {
-        // Crossfade anyway.
-      }
-
-      if (isCancelled) return;
-
-      const incomingLayer = activeLayer === 0 ? 1 : 0;
-      const incomingOpacity =
-        incomingLayer === 0 ? layer0Opacity : layer1Opacity;
-      const outgoingOpacity =
-        incomingLayer === 0 ? layer1Opacity : layer0Opacity;
-
-      if (incomingLayer === 0) {
-        setLayer0Url(backdropUrl);
-      } else {
-        setLayer1Url(backdropUrl);
-      }
-
-      await new Promise((resolve) => setTimeout(resolve, 50));
-
-      if (isCancelled) return;
-
-      Animated.parallel([
-        Animated.timing(incomingOpacity, {
-          toValue: 1,
-          duration: 500,
-          easing: Easing.inOut(Easing.quad),
-          useNativeDriver: true,
-        }),
-        Animated.timing(outgoingOpacity, {
-          toValue: 0,
-          duration: 500,
-          easing: Easing.inOut(Easing.quad),
-          useNativeDriver: true,
-        }),
-      ]).start(() => {
-        if (!isCancelled) {
-          setActiveLayer(incomingLayer);
-        }
-      });
-    };
-
-    performCrossfade();
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [backdropUrl, api?.basePath]);
-
-  const handleCardFocus = useCallback(
-    (item: BaseItemDto) => {
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
-      }
-      debounceTimerRef.current = setTimeout(() => {
-        setActiveItem(item);
-        onItemFocus?.(item);
-      }, TV_BACKDROP_DEBOUNCE_MS);
-    },
-    [onItemFocus],
-  );
-
-  const handleCardPress = useCallback(
-    (item: BaseItemDto) => {
-      const navigation = getItemNavigation(item, "(home)");
-      router.push(navigation as any);
-    },
-    [router],
-  );
-
-  const year = activeItem?.ProductionYear;
-  const duration = activeItem?.RunTimeTicks
-    ? runtimeTicksToMinutes(activeItem.RunTimeTicks)
-    : null;
-  const hasProgress = (activeItem?.UserData?.PlaybackPositionTicks ?? 0) > 0;
-  const playedPercent = activeItem?.UserData?.PlayedPercentage ?? 0;
-
-  const displayTitle = useMemo(() => {
-    if (!activeItem) return "";
-    if (activeItem.Type === "Episode") {
-      return activeItem.SeriesName || activeItem.Name || "";
-    }
-    return activeItem.Name || "";
-  }, [activeItem]);
-
-  const episodeSubtitle = useMemo(() => {
-    if (activeItem?.Type !== "Episode") return null;
-    return `S${activeItem.ParentIndexNumber} E${activeItem.IndexNumber} · ${activeItem.Name}`;
-  }, [activeItem]);
-
-  const heroItems = useMemo(() => items.slice(0, 8), [items]);
-
-  const renderHeroCard = useCallback(
-    ({ item, index }: { item: BaseItemDto; index: number }) => (
-      <HeroCard
-        item={item}
-        isFirst={takesInitialFocus && index === 0}
-        sizes={sizes}
-        onFocus={handleCardFocus}
-        onPress={handleCardPress}
-        onLongPress={onItemLongPress}
       />
     ),
     [
-      handleCardFocus,
-      handleCardPress,
-      onItemLongPress,
-      sizes,
+      sizes.posters.episode,
       takesInitialFocus,
+      refSetterOf,
+      handlePress,
+      onLongPress,
+      handleFocus,
+      handleBlur,
     ],
   );
 
-  const keyExtractor = useCallback((item: BaseItemDto) => item.Id!, []);
-
-  if (items.length === 0) return null;
+  if (!active) return null;
 
   return (
-    <View
-      style={{
-        height: heroBoxHeight,
-        width: "100%",
-        paddingTop: insets.top + tvosTopPadding,
-      }}
-    >
-      <View
-        style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-        }}
-      >
-        <Animated.View
-          style={{
-            position: "absolute",
-            width: "100%",
-            height: "100%",
-            opacity: layer0Opacity,
-          }}
-        >
-          {layer0Url && (
-            <Image
-              source={{ uri: layer0Url }}
-              style={{ width: "100%", height: "100%" }}
-              contentFit='cover'
-            />
-          )}
-        </Animated.View>
-        <Animated.View
-          style={{
-            position: "absolute",
-            width: "100%",
-            height: "100%",
-            opacity: layer1Opacity,
-          }}
-        >
-          {layer1Url && (
-            <Image
-              source={{ uri: layer1Url }}
-              style={{ width: "100%", height: "100%" }}
-              contentFit='cover'
-            />
-          )}
-        </Animated.View>
-
-        <LinearGradient
-          colors={["transparent", "rgba(0,0,0,0.5)", "rgba(0,0,0,0.95)"]}
-          locations={[0, 0.5, 1]}
-          style={{
-            position: "absolute",
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: "70%",
-          }}
-        />
-        <LinearGradient
-          colors={["rgba(0,0,0,0.4)", "transparent"]}
-          locations={[0, 1]}
-          style={{
-            position: "absolute",
-            left: 0,
-            right: 0,
-            top: 0,
-            height: "40%",
-          }}
-        />
-        {/* Horizontal gradient for left side text contrast */}
-        <LinearGradient
-          colors={["rgba(0,0,0,0.9)", "rgba(0,0,0,0.6)", "transparent"]}
-          locations={[0, 0.5, 0.85]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={{
-            position: "absolute",
-            left: 0,
-            top: 0,
-            bottom: 0,
-            width: "70%",
-          }}
-        />
+    <View {...TV_SNAP_TOP} style={styles.hero}>
+      <View style={StyleSheet.absoluteFill} pointerEvents='none'>
+        <TVFadingBackdrop url={url ?? null} basePath={api?.basePath} />
+        <HeroScrim />
       </View>
-
-      <View
-        style={{
-          position: "absolute",
-          left: sizes.padding.horizontal,
-          right: sizes.padding.horizontal,
-          bottom:
-            scaleSize(40) +
-            sizes.posters.episode * (9 / 16) +
-            sizes.gaps.small * 2 +
-            scaleSize(20),
-        }}
-      >
-        {logoUrl ? (
-          <Image
-            source={{ uri: logoUrl }}
-            style={{
-              height: logoHeight,
-              width: windowWidth * 0.35,
-              marginBottom: scaleSize(16),
-            }}
-            contentFit='contain'
-            contentPosition='left'
-          />
-        ) : (
-          <Text
-            style={{
-              fontSize: typography.display,
-              fontWeight: "bold",
-              color: "#FFFFFF",
-              marginBottom: scaleSize(12),
-            }}
-            numberOfLines={1}
-          >
-            {displayTitle}
-          </Text>
-        )}
-
-        {episodeSubtitle && (
-          <Text
-            style={{
-              fontSize: typography.body,
-              color: "rgba(255,255,255,0.9)",
-              marginBottom: scaleSize(12),
-            }}
-            numberOfLines={1}
-          >
-            {episodeSubtitle}
-          </Text>
-        )}
-
-        {activeItem?.Overview && (
-          <Text
-            style={{
-              fontSize: typography.body,
-              color: "rgba(255,255,255,0.8)",
-              marginBottom: scaleSize(16),
-              maxWidth: windowWidth * 0.5,
-              lineHeight: typography.body * 1.4,
-            }}
+      <View style={[styles.text, { marginLeft: sizes.padding.horizontal }]}>
+        <TVText variant='caption' color='accentText' style={styles.eyebrow}>
+          {active.eyebrow}
+        </TVText>
+        <TVText variant='display' numberOfLines={2}>
+          {active.card.title}
+        </TVText>
+        {active.meta ? (
+          <TVText color='textBody' numberOfLines={1} tabular>
+            {active.meta}
+          </TVText>
+        ) : null}
+        {active.overview ? (
+          <TVText
+            color='text2'
             numberOfLines={2}
+            style={{ lineHeight: Math.round(typography.body * 1.4) }}
           >
-            {activeItem.Overview}
-          </Text>
-        )}
-
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            gap: scaleSize(16),
-          }}
-        >
-          {year && (
-            <Text
-              style={{
-                fontSize: typography.callout,
-                color: "rgba(255,255,255,0.8)",
-              }}
-            >
-              {year}
-            </Text>
-          )}
-          {duration && (
-            <Text
-              style={{
-                fontSize: typography.callout,
-                color: "rgba(255,255,255,0.8)",
-              }}
-            >
-              {duration}
-            </Text>
-          )}
-          {activeItem?.OfficialRating && (
-            <View
-              style={{
-                paddingHorizontal: scaleSize(8),
-                paddingVertical: scaleSize(2),
-                borderRadius: scaleSize(4),
-                borderWidth: scaleSize(1),
-                borderColor: "rgba(255,255,255,0.5)",
-              }}
-            >
-              <Text
-                style={{
-                  fontSize: typography.callout,
-                  color: "rgba(255,255,255,0.8)",
-                }}
-              >
-                {activeItem.OfficialRating}
-              </Text>
-            </View>
-          )}
-          {hasProgress && (
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: scaleSize(6),
-              }}
-            >
-              <View
-                style={{
-                  width: scaleSize(60),
-                  height: scaleSize(4),
-                  backgroundColor: "rgba(255,255,255,0.3)",
-                  borderRadius: scaleSize(2),
-                  overflow: "hidden",
-                }}
-              >
-                <View
-                  style={{
-                    width: `${playedPercent}%`,
-                    height: "100%",
-                    backgroundColor: "#FFFFFF",
-                    borderRadius: 2,
-                  }}
-                />
-              </View>
-              <Text
-                style={{
-                  fontSize: typography.callout,
-                  color: "rgba(255,255,255,0.8)",
-                }}
-              >
-                {Math.round(playedPercent)}%
-              </Text>
-            </View>
-          )}
-        </View>
+            {active.overview}
+          </TVText>
+        ) : null}
       </View>
-
-      <View
-        style={{
-          position: "absolute",
-          left: 0,
-          right: 0,
-          bottom: scaleSize(40),
-        }}
-      >
+      <TVFocusRow>
         <FlatList
           horizontal
-          data={heroItems}
-          keyExtractor={keyExtractor}
+          data={entries}
+          keyExtractor={keyOf}
+          renderItem={renderItem}
           showsHorizontalScrollIndicator={false}
-          style={{ overflow: "visible" }}
+          style={styles.row}
           contentContainerStyle={{
+            paddingHorizontal: sizes.padding.horizontal,
             paddingVertical: sizes.gaps.small,
-            paddingLeft: sizes.padding.horizontal,
-            paddingRight: sizes.padding.horizontal,
+            gap: sizes.gaps.item,
           }}
-          renderItem={renderHeroCard}
           removeClippedSubviews={false}
-          initialNumToRender={8}
-          maxToRenderPerBatch={8}
+          initialNumToRender={6}
+          maxToRenderPerBatch={6}
           windowSize={3}
         />
+      </TVFocusRow>
+    </View>
+  );
+});
+
+const keyOf = ({ card }: TVHeroEntry) => card.id;
+
+/** Dark where the text stands and under the tabs, and down into the page. */
+function HeroScrim() {
+  return (
+    <>
+      <LinearGradient
+        colors={[
+          withAlpha(tide.bg, 0.86),
+          withAlpha(tide.bg, 0.5),
+          withAlpha(tide.bg, 0),
+        ]}
+        style={styles.topScrim}
+      />
+      <LinearGradient
+        colors={[
+          withAlpha(tide.bg, 0.86),
+          withAlpha(tide.bg, 0.6),
+          withAlpha(tide.bg, 0),
+        ]}
+        locations={[0, 0.45, 1]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={styles.sideScrim}
+      />
+      <LinearGradient
+        colors={[withAlpha(tide.bg, 0), withAlpha(tide.bg, 0.8), tide.bg]}
+        locations={[0, 0.6, 1]}
+        style={styles.bottomScrim}
+      />
+    </>
+  );
+}
+
+/** The hero's own layout while its feed loads. */
+export function TVHeroSkeleton() {
+  const sizes = useScaledTVSizes();
+  return (
+    <View
+      style={styles.hero}
+      accessibilityElementsHidden
+      importantForAccessibility='no-hide-descendants'
+    >
+      <View style={[styles.text, { marginLeft: sizes.padding.horizontal }]}>
+        <View style={[styles.line, { width: scaleSize(220) }]} />
+        <View style={styles.titleLine} />
+        <View style={[styles.line, { width: scaleSize(420) }]} />
+      </View>
+      <View
+        style={[
+          styles.row,
+          styles.skeletonRow,
+          {
+            paddingHorizontal: sizes.padding.horizontal,
+            paddingVertical: sizes.gaps.small,
+            gap: sizes.gaps.item,
+          },
+        ]}
+      >
+        {Array.from({ length: SKELETON_CARDS }, (_, index) => (
+          <View
+            key={index}
+            style={[styles.skeletonCard, { width: sizes.posters.episode }]}
+          />
+        ))}
       </View>
     </View>
   );
-};
+}
 
-export const TVHeroCarousel = React.memo(TVHeroCarouselComponent);
+const styles = StyleSheet.create({
+  hero: { height: TV_HERO_HEIGHT, justifyContent: "flex-end" },
+  text: { width: scaleSize(980), gap: scaleSize(12) },
+  eyebrow: { fontWeight: "600" },
+  row: { flexGrow: 0, marginTop: scaleSize(28), overflow: "visible" },
+  topScrim: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: 0,
+    height: scaleSize(280),
+  },
+  sideScrim: {
+    position: "absolute",
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: "75%",
+  },
+  bottomScrim: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: "60%",
+  },
+  line: {
+    height: scaleSize(26),
+    borderRadius: scaleSize(8),
+    backgroundColor: tide.surface2,
+  },
+  titleLine: {
+    width: scaleSize(620),
+    height: scaleSize(64),
+    borderRadius: scaleSize(12),
+    backgroundColor: tide.surface2,
+  },
+  skeletonRow: { flexDirection: "row", overflow: "hidden" },
+  skeletonCard: {
+    aspectRatio: 16 / 9,
+    borderRadius: radii.image,
+    backgroundColor: tide.surface,
+  },
+});

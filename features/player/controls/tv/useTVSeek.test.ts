@@ -17,6 +17,7 @@ const setup = async ({
 } = {}) => {
   const progress = { value: startMs };
   const max = { value: maxMs };
+  const isSeeking = { value: false };
   const seek = jest.fn();
   const calculateTrickplayUrl = jest.fn();
   const interaction = jest.fn();
@@ -26,6 +27,7 @@ const setup = async ({
         progress: progress as never,
         max: max as never,
         seek,
+        isSeeking: isSeeking as never,
         isLiveTV,
         showControls: props.showControls,
         calculateTrickplayUrl,
@@ -33,7 +35,14 @@ const setup = async ({
       }),
     { initialProps: { showControls } },
   );
-  return { view, progress, seek, calculateTrickplayUrl, interaction };
+  return {
+    view,
+    progress,
+    isSeeking,
+    seek,
+    calculateTrickplayUrl,
+    interaction,
+  };
 };
 
 beforeEach(() => jest.useFakeTimers());
@@ -49,11 +58,7 @@ describe("D-pad steps on the focused bar", () => {
     expect(seek).toHaveBeenLastCalledWith(70_000);
     expect(calculateTrickplayUrl).toHaveBeenLastCalledWith(70_000 * 10_000);
     expect(view.result.current.showSeekBubble).toBe(true);
-    expect(view.result.current.seekBubbleTime).toEqual({
-      hours: 0,
-      minutes: 1,
-      seconds: 10,
-    });
+    expect(view.result.current.seekTargetMs).toBe(70000);
 
     await act(() => view.result.current.progressSeekLeft());
     expect(progress.value).toBe(60_000);
@@ -64,12 +69,26 @@ describe("D-pad steps on the focused bar", () => {
     expect(view.result.current.showSeekBubble).toBe(false);
   });
 
+  it("counts quick presses from the last one, not from a late position", async () => {
+    const { view, progress, seek } = await setup();
+    await act(() => view.result.current.progressSeekRight());
+    progress.value = 60_400;
+    await act(() => view.result.current.progressSeekRight());
+    expect(seek).toHaveBeenLastCalledWith(80_000);
+
+    await act(() => jest.advanceTimersByTime(3000));
+    progress.value = 83_000;
+    await act(() => view.result.current.progressSeekRight());
+    expect(seek).toHaveBeenLastCalledWith(93_000);
+  });
+
   it("stops at the start and at the end", async () => {
     const { view, progress } = await setup({ startMs: 4000, maxMs: 65_000 });
 
     await act(() => view.result.current.progressSeekLeft());
     expect(progress.value).toBe(0);
 
+    await act(() => jest.advanceTimersByTime(3000));
     progress.value = 60_000;
     await act(() => view.result.current.progressSeekRight());
     expect(progress.value).toBe(65_000);
@@ -89,6 +108,26 @@ describe("with the controls hidden", () => {
 
     await act(() => jest.advanceTimersByTime(2500));
     expect(view.result.current.showMinimalSeekBar).toBe(false);
+  });
+
+  // A seek redraws no subtitle until its new frame is there.
+  it("lifts the subtitles before it seeks, and only for the first press", async () => {
+    const { view, seek } = await setup({ showControls: false });
+    await act(() => view.result.current.minimalSeekRight());
+    expect(seek).not.toHaveBeenCalled();
+    await act(() => jest.advanceTimersByTime(60));
+    expect(seek.mock.calls).toEqual([[70_000]]);
+
+    await act(() => view.result.current.minimalSeekRight());
+    expect(seek.mock.calls).toEqual([[70_000], [80_000]]);
+  });
+
+  it("sends only the last of two quick presses", async () => {
+    const { view, seek } = await setup({ showControls: false });
+    await act(() => view.result.current.minimalSeekRight());
+    await act(() => view.result.current.minimalSeekRight());
+    await act(() => jest.advanceTimersByTime(200));
+    expect(seek.mock.calls).toEqual([[80_000]]);
   });
 
   it("drops the minimal bar as soon as the controls show", async () => {
@@ -154,6 +193,33 @@ describe("a long press", () => {
     await act(() => jest.advanceTimersByTime(2500));
     expect(view.result.current.showMinimalSeekBar).toBe(false);
     expect(view.result.current.showSeekBubble).toBe(false);
+  });
+
+  it("moves the bar alone, and the video once the key is let go", async () => {
+    const { view, progress, isSeeking, seek } = await setup({ startMs: 0 });
+    await act(() => view.result.current.dpadLongSeekForward());
+    expect(isSeeking.value).toBe(true);
+    // What the player still reports does not pull the bar back.
+    progress.value = 500;
+    await act(() =>
+      jest.advanceTimersByTime(CONTROLS_CONSTANTS.LONG_PRESS_INTERVAL),
+    );
+    expect(progress.value).toBe(60_000);
+    expect(seek).not.toHaveBeenCalled();
+
+    await act(() => view.result.current.stopContinuousSeeking());
+    await act(() => view.result.current.stopContinuousSeeking());
+    expect(seek).toHaveBeenCalledTimes(1);
+    expect(seek).toHaveBeenCalledWith(60_000);
+    expect(isSeeking.value).toBe(false);
+  });
+
+  it("stops short of the end", async () => {
+    const { view, progress } = await setup({ startMs: HOUR_MS - 80_000 });
+    await act(() => view.result.current.dpadLongSeekForward());
+    await act(() => jest.advanceTimersByTime(3000));
+    expect(progress.value).toBe(HOUR_MS - 30_000);
+    await act(() => view.result.current.stopContinuousSeeking());
   });
 
   it("seeks back the same way", async () => {

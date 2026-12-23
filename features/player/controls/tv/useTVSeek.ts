@@ -9,7 +9,6 @@ import {
   Easing,
   type SharedValue,
   useAnimatedReaction,
-  useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
@@ -22,38 +21,38 @@ const BUTTON_SEEK_MS = 30 * 1000;
 const DPAD_SEEK_MS = 10 * 1000;
 const BUBBLE_HIDE_MS = 2000;
 const MINIMAL_BAR_HIDE_MS = 2500;
+/** After a seek the player goes on reporting where it was for about this long. */
+const SETTLE_MS = 1500;
+/** The bar lifts the subtitles first: a seek redraws none of them until its new frame is there. */
+const LIFT_FIRST_MS = 60;
+/** A held key stops this short of the end, or it would run into the next episode. */
+const HOLD_END_MS = 30 * 1000;
 
 interface Params {
   progress: SharedValue<number>;
   max: SharedValue<number>;
   seek: (ms: number) => void;
+  /** Holds back the player's own position while a key is held. */
+  isSeeking: SharedValue<boolean>;
   isLiveTV: boolean;
   showControls: boolean;
   calculateTrickplayUrl: (ticks: number) => void;
   interactionRef: MutableRefObject<() => void>;
 }
 
-const toBubbleTime = (ms: number) => {
-  const totalSeconds = Math.floor(ms / 1000);
-  return {
-    hours: Math.floor(totalSeconds / 3600),
-    minutes: Math.floor((totalSeconds % 3600) / 60),
-    seconds: totalSeconds % 60,
-  };
-};
-
 /** TV remote seeking: D-pad steps, accelerating long presses, the minimal bar. Live TV stops at its edge. */
 export function useTVSeek({
   progress,
   max,
   seek,
+  isSeeking,
   isLiveTV,
   showControls,
   calculateTrickplayUrl,
   interactionRef,
 }: Params) {
   const [showSeekBubble, setShowSeekBubble] = useState(false);
-  const [seekBubbleTime, setSeekBubbleTime] = useState(toBubbleTime(0));
+  const [seekTargetMs, setSeekTargetMs] = useState(0);
   const [showMinimalSeekBar, setShowMinimalSeekBar] = useState(false);
   const seekBubbleTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
@@ -63,17 +62,16 @@ export function useTVSeek({
   );
   const continuousSeekRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const seekAccelerationRef = useRef(1);
-
-  const minimalSeekBarOpacity = useSharedValue(0);
-  useEffect(() => {
-    minimalSeekBarOpacity.value = withTiming(showMinimalSeekBar ? 1 : 0, {
-      duration: 200,
-      easing: Easing.out(Easing.quad),
-    });
-  }, [showMinimalSeekBar, minimalSeekBarOpacity]);
-  const minimalSeekBarAnimatedStyle = useAnimatedStyle(() => ({
-    opacity: minimalSeekBarOpacity.value,
-  }));
+  // Where the last press went: the next one counts from there, not from a
+  // position the player reports late.
+  const aimRef = useRef<{ ms: number; at: number } | null>(null);
+  const here = useCallback(() => {
+    const aim = aimRef.current;
+    const holds = continuousSeekRef.current !== null;
+    return aim && (holds || Date.now() - aim.at < SETTLE_MS)
+      ? aim.ms
+      : progress.value;
+  }, [progress]);
 
   // The full controls replace the minimal bar at once.
   useEffect(() => {
@@ -122,22 +120,49 @@ export function useTVSeek({
   }, []);
 
   const atLiveEdge = useCallback(
-    () => isLiveTV && max.value - progress.value < LIVE_EDGE_THRESHOLD_MS,
-    [isLiveTV, max, progress],
+    () => isLiveTV && max.value - here() < LIVE_EDGE_THRESHOLD_MS,
+    [isLiveTV, max, here],
   );
 
+  const waitingSeek = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sendSeek = useCallback(
+    (ms: number, afterLift = false) => {
+      if (waitingSeek.current) clearTimeout(waitingSeek.current);
+      waitingSeek.current = null;
+      if (!afterLift) {
+        seek(ms);
+        return;
+      }
+      waitingSeek.current = setTimeout(() => {
+        waitingSeek.current = null;
+        seek(ms);
+      }, LIFT_FIRST_MS);
+    },
+    [seek],
+  );
+  useEffect(
+    () => () => {
+      if (waitingSeek.current) clearTimeout(waitingSeek.current);
+    },
+    [],
+  );
+
+  /** `held` moves the bar alone; the video follows when the key is let go. */
   const moveBy = useCallback(
-    (deltaMs: number) => {
+    (deltaMs: number, { held = false, afterLift = false } = {}) => {
+      const from = here();
+      const end = held && !isLiveTV ? max.value - HOLD_END_MS : max.value;
       const newPosition =
         deltaMs > 0
-          ? Math.min(max.value, progress.value + deltaMs)
-          : Math.max(0, progress.value + deltaMs);
+          ? Math.max(from, Math.min(end, from + deltaMs))
+          : Math.max(0, from + deltaMs);
+      aimRef.current = { ms: newPosition, at: Date.now() };
       progress.value = newPosition;
-      seek(newPosition);
+      if (!held) sendSeek(newPosition, afterLift);
       calculateTrickplayUrl(msToTicks(newPosition));
-      setSeekBubbleTime(toBubbleTime(newPosition));
+      setSeekTargetMs(newPosition);
     },
-    [max, progress, seek, calculateTrickplayUrl],
+    [here, isLiveTV, max, progress, sendSeek, calculateTrickplayUrl],
   );
 
   /** One step; `minimal` is the D-pad with the controls hidden. */
@@ -147,7 +172,7 @@ export function useTVSeek({
         if (!minimal) interactionRef.current();
         return;
       }
-      moveBy(deltaMs);
+      moveBy(deltaMs, { afterLift: minimal && !showMinimalSeekBar });
       setShowSeekBubble(true);
       if (minimal) {
         setShowMinimalSeekBar(true);
@@ -156,7 +181,14 @@ export function useTVSeek({
       hideBubbleLater();
       if (!minimal) interactionRef.current();
     },
-    [atLiveEdge, moveBy, hideMinimalBarLater, hideBubbleLater, interactionRef],
+    [
+      atLiveEdge,
+      moveBy,
+      showMinimalSeekBar,
+      hideMinimalBarLater,
+      hideBubbleLater,
+      interactionRef,
+    ],
   );
 
   const progressSeekRight = useCallback(
@@ -172,19 +204,37 @@ export function useTVSeek({
 
   const stopContinuousSeeking = useCallback(() => {
     if (continuousSeekRef.current) {
+      const target = here();
       clearInterval(continuousSeekRef.current);
       continuousSeekRef.current = null;
+      aimRef.current = { ms: target, at: Date.now() };
+      sendSeek(target);
+      isSeeking.value = false;
     }
     seekAccelerationRef.current = 1;
     hideBubbleLater();
     hideMinimalBarLater();
-  }, [hideBubbleLater, hideMinimalBarLater]);
+  }, [here, sendSeek, isSeeking, hideBubbleLater, hideMinimalBarLater]);
+  useEffect(
+    () => () => {
+      if (!continuousSeekRef.current) return;
+      clearInterval(continuousSeekRef.current);
+      isSeeking.value = false;
+    },
+    [isSeeking],
+  );
 
   const startContinuousSeek = useCallback(
     (direction: 1 | -1) => {
-      if (direction > 0 && atLiveEdge()) return;
+      if (continuousSeekRef.current || (direction > 0 && atLiveEdge())) return;
       seekAccelerationRef.current = 1;
-      step(direction * BUTTON_SEEK_MS, false);
+      isSeeking.value = true;
+      moveBy(direction * BUTTON_SEEK_MS, { held: true });
+      if (seekBubbleTimeoutRef.current) {
+        clearTimeout(seekBubbleTimeoutRef.current);
+      }
+      setShowSeekBubble(true);
+      interactionRef.current();
 
       continuousSeekRef.current = setInterval(() => {
         if (direction > 0 && atLiveEdge()) {
@@ -196,6 +246,7 @@ export function useTVSeek({
             CONTROLS_CONSTANTS.LONG_PRESS_INITIAL_SEEK *
             seekAccelerationRef.current *
             1000,
+          { held: true },
         );
         seekAccelerationRef.current = Math.min(
           seekAccelerationRef.current *
@@ -205,7 +256,7 @@ export function useTVSeek({
         interactionRef.current();
       }, CONTROLS_CONSTANTS.LONG_PRESS_INTERVAL);
     },
-    [atLiveEdge, step, moveBy, stopContinuousSeeking, interactionRef],
+    [atLiveEdge, isSeeking, moveBy, stopContinuousSeeking, interactionRef],
   );
 
   const longSeek = useCallback(
@@ -227,9 +278,8 @@ export function useTVSeek({
   return {
     effectiveProgress,
     showSeekBubble,
-    seekBubbleTime,
+    seekTargetMs,
     showMinimalSeekBar,
-    minimalSeekBarAnimatedStyle,
     progressSeekLeft,
     progressSeekRight,
     minimalSeekLeft,

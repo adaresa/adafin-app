@@ -1,25 +1,23 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FlatList, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Text } from "@/components/common/Text";
+import { ActivityIndicator, FlatList, StyleSheet, View } from "react-native";
 import { getItemNavigation } from "@/components/common/TouchableItemRouter";
-import { Loader } from "@/components/Loader";
 import { TVHorizontalList } from "@/components/tv/TVHorizontalList";
+import { TVPageNote } from "@/components/tv/TVPageNote";
 import { TVPosterCard } from "@/components/tv/TVPosterCard";
 import { TVPosterPill } from "@/components/tv/TVPosterPill";
+import { TVSectionTitle } from "@/components/tv/TVSectionTitle";
+import { TVText } from "@/components/tv/TVText";
+import { TV_SNAP_ROW, TV_SNAPS } from "@/constants/TVScroll";
 import { useScaledTVSizes } from "@/constants/TVSizes";
-import { useScaledTVTypography } from "@/constants/TVTypography";
+import { tide } from "@/design/colors";
 import useRouter from "@/hooks/useAppRouter";
 import { useEpisodeAirLabels } from "@/hooks/useEpisodeAirLabels";
 import { useTVItemActionModal } from "@/hooks/useTVItemActionModal";
 import { useUpcomingEpisodes } from "@/hooks/useUpcomingEpisodes";
 import { scaleSize } from "@/utils/scaleSize";
 import type { AirDayGroup } from "@/utils/upcomingEpisodes";
-
-// Clears the tab bar drawn over the top of every TV screen.
-const TOP_PADDING = scaleSize(100);
 
 type Props = {
   /** Every library when left out. */
@@ -28,32 +26,24 @@ type Props = {
 
 export const TVUpcoming: React.FC<Props> = ({ parentId }) => {
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
-  const typography = useScaledTVTypography();
   const sizes = useScaledTVSizes();
   const router = useRouter();
   const { showItemActions } = useTVItemActionModal();
   const { groups, isLoading, isError, isFetchingNextPage, loadMore } =
     useUpcomingEpisodes(parentId);
   const { dayLabel, timeLabel } = useEpisodeAirLabels();
-  const padding = insets.left + sizes.padding.horizontal;
-  const headingSize = typography.heading;
+  const padding = sizes.padding.horizontal;
   // The first card takes the focus once: rows far from view unmount and a
   // refetch can change the first day, and neither may pull the focus back.
   const [focusGiven, setFocusGiven] = useState(false);
 
   const renderGroup = useCallback(
     ({ item: group, index: row }: { item: AirDayGroup; index: number }) => (
-      <View style={{ paddingHorizontal: padding, overflow: "visible" }}>
-        <Text
-          style={{
-            fontSize: headingSize,
-            fontWeight: "700",
-            marginBottom: scaleSize(12),
-          }}
-        >
-          {dayLabel(group.day)}
-        </Text>
+      <View
+        {...TV_SNAP_ROW}
+        style={{ paddingHorizontal: padding, overflow: "visible" }}
+      >
+        <TVSectionTitle>{dayLabel(group.day)}</TVSectionTitle>
         <TVHorizontalList
           data={group.items}
           keyExtractor={(episode: BaseItemDto) => episode.Id!}
@@ -80,62 +70,53 @@ export const TVUpcoming: React.FC<Props> = ({ parentId }) => {
         />
       </View>
     ),
-    [
-      padding,
-      headingSize,
-      focusGiven,
-      dayLabel,
-      timeLabel,
-      router,
-      showItemActions,
-    ],
+    [padding, focusGiven, dayLabel, timeLabel, router, showItemActions],
   );
 
   return (
-    <View style={{ flex: 1, paddingTop: insets.top + TOP_PADDING }}>
+    <View style={styles.page}>
       {/* A sibling of the list, not its header. */}
-      <Text
-        style={{
-          fontSize: typography.title,
-          fontWeight: "700",
-          marginLeft: padding,
-          marginBottom: scaleSize(24),
-        }}
+      <TVText
+        variant='title'
+        numberOfLines={1}
+        style={[styles.title, { marginHorizontal: padding }]}
       >
         {t("upcoming.title")}
-      </Text>
+      </TVText>
       {isLoading ? (
-        <View style={{ flex: 1, justifyContent: "center" }}>
-          <Loader />
-        </View>
+        <ActivityIndicator size='large' color={tide.text2} />
       ) : groups.length === 0 ? (
-        <Text
-          style={{
-            fontSize: typography.body,
-            color: "#737373",
-            marginLeft: padding,
-          }}
-        >
-          {isError
-            ? t("common.something_went_wrong")
-            : t("upcoming.no_episodes")}
-        </Text>
+        <TVPageNote
+          title={
+            isError
+              ? t("common.something_went_wrong")
+              : t("upcoming.no_episodes")
+          }
+        />
       ) : (
         <FlatList
+          {...TV_SNAPS}
           data={groups}
           keyExtractor={(group) => group.day}
           renderItem={renderGroup}
           removeClippedSubviews={false}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{
-            gap: sizes.gaps.section,
-            paddingBottom: insets.bottom + scaleSize(60),
-          }}
+          contentContainerStyle={styles.days}
           onEndReached={loadMore}
           onEndReachedThreshold={1}
-          ListFooterComponent={isFetchingNextPage ? <Loader /> : undefined}
+          ListFooterComponent={
+            isFetchingNextPage ? (
+              <ActivityIndicator size='large' color={tide.text2} />
+            ) : undefined
+          }
         />
       )}
     </View>
   );
 };
+
+const styles = StyleSheet.create({
+  page: { flex: 1, paddingTop: scaleSize(96), backgroundColor: tide.bg },
+  title: { marginBottom: scaleSize(32) },
+  days: { gap: scaleSize(40), paddingBottom: scaleSize(120) },
+});

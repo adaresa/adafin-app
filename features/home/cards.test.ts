@@ -59,6 +59,28 @@ const tidebound: LibrarySeries = {
 };
 
 describe("the hero", () => {
+  test("something new plays what Continue would, not an older half-watched episode", () => {
+    const fresh: HomeEntry = {
+      source: "jellyfin",
+      key: "jellyfin:new:s1",
+      titleKey: "jellyfin:s1",
+      item: episode("e9", 9),
+      play: episode("e2", 2, 30 * MINUTE),
+      newCount: 1,
+      started: true,
+    };
+    const continuing: HomeEntry = {
+      source: "jellyfin",
+      key: "jellyfin:e6",
+      titleKey: "jellyfin:s1",
+      item: episode("e6", 6),
+    };
+    expect(
+      heroModel({ entry: fresh, reason: "new", continuing }, context)?.action
+        .run,
+    ).toMatchObject({ kind: "play", item: { Id: "e6" } });
+  });
+
   test("a new episode of a show in progress resumes the episode you were in", () => {
     const entry: HomeEntry = {
       source: "jellyfin",
@@ -119,6 +141,19 @@ describe("the hero", () => {
         },
       },
     });
+  });
+
+  test("the next episode of a show says which one it is", () => {
+    const entry: HomeEntry = {
+      source: "jellyfin",
+      key: "jellyfin:e5",
+      titleKey: "jellyfin:s1",
+      item: episode("e5", 5),
+      play: episode("e5", 5),
+      nextUp: true,
+    };
+    const model = heroModel({ entry, reason: "continue" }, context);
+    expect(model?.meta).toBe("S2 · E5 · Next up");
   });
 
   test("a chapter not started says Read and opens at its start", () => {

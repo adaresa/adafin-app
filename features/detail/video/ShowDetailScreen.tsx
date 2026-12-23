@@ -1,6 +1,4 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import { getShowApi } from "@jellyfin/sdk/lib/utils/api";
-import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { useAtom, useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -31,10 +29,9 @@ import { useFavorite } from "@/hooks/useFavorite";
 import { useLeaveWhenGone } from "@/hooks/useLeaveWhenGone";
 import { useMarkAsPlayed } from "@/hooks/useMarkAsPlayed";
 import { OfflineModeProvider } from "@/providers/OfflineModeProvider";
-import { apiAtom, userAtom } from "@/utils/atoms/api";
+import { apiAtom } from "@/utils/atoms/api";
 import { useSettings } from "@/utils/atoms/settings";
 import { seasonLabel } from "@/utils/seasonLabel";
-import { getSeriesPlaybackTarget } from "@/utils/seriesPlaybackTarget";
 import { type DetailAction, DetailActions } from "../DetailActions";
 import { DetailHero } from "../DetailHero";
 import { DetailLoadFailed } from "../DetailLoadFailed";
@@ -52,9 +49,10 @@ import {
   videoEyebrow,
   videoMeta,
 } from "./presentation";
-import { showPlayTarget } from "./seasons";
+import { useHeldPress } from "./useHeldPress";
 import { useSeasonEpisodes } from "./useSeasonEpisodes";
 import { useSeriesRequest } from "./useSeriesRequest";
+import { useShowPlayTarget } from "./useShowPlayTarget";
 import { useVideoHeaderActions } from "./useVideoHeaderActions";
 import { useVideoMore } from "./useVideoMore";
 import { VideoBatchDownloadControl } from "./VideoDownload";
@@ -71,10 +69,8 @@ export function ShowDetailScreen() {
     offline?: string;
   }>();
   const isOffline = offlineParam === "true";
-  const { item, allEpisodes, failed, retry } = useSeriesQueries(
-    seriesId,
-    isOffline,
-  );
+  const { item, allEpisodes, episodesWithFiles, filesSettled, failed, retry } =
+    useSeriesQueries(seriesId, isOffline);
 
   // Offline, the show is only its downloaded episodes: with none left, go back.
   useLeaveWhenGone(isOffline && item === null);
@@ -91,6 +87,8 @@ export function ShowDetailScreen() {
         <ShowDetail
           item={item}
           allEpisodes={allEpisodes}
+          episodesWithFiles={episodesWithFiles}
+          filesSettled={filesSettled}
           requestedSeason={requested}
           offline={isOffline}
         />
@@ -121,17 +119,20 @@ function ShowPending({
 function ShowDetail({
   item,
   allEpisodes,
+  episodesWithFiles,
+  filesSettled,
   requestedSeason,
   offline,
 }: {
   item: BaseItemDto;
   allEpisodes: BaseItemDto[] | undefined;
+  episodesWithFiles: BaseItemDto[] | undefined;
+  filesSettled: boolean;
   requestedSeason?: number;
   offline: boolean;
 }) {
   const { t } = useTranslation();
   const api = useAtomValue(apiAtom);
-  const user = useAtomValue(userAtom);
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const { settings } = useSettings();
@@ -160,42 +161,24 @@ function ShowDetail({
     );
   }, [allEpisodes, requestedSeason, item.Id, setRemembered]);
 
-  // Next Up, under the Next up row's key: the episode after the last one
-  // watched, which the first unwatched is not once a season is skipped.
-  const nextUp = useQuery({
-    queryKey: ["nextUp", item.Id],
-    queryFn: async () => {
-      if (!api || !item.Id) return null;
-      return (
-        await getShowApi(api).getNextUp({
-          userId: user?.Id,
-          seriesId: item.Id,
-          fields: ["MediaSourceCount"],
-          limit: 10,
-        })
-      ).data.Items;
-    },
-    enabled: !offline && !!api && !!item.Id && !!user?.Id,
-    staleTime: 0,
-  });
-  const nextUpId = offline ? undefined : nextUp.data?.[0]?.Id;
-  const target = useMemo(
-    () => showPlayTarget(allEpisodes ?? [], nextUpId, getSeriesPlaybackTarget),
-    [allEpisodes, nextUpId],
-  );
+  const { target, settled } = useShowPlayTarget(item, allEpisodes, offline);
   const { seasons, season, select, episodes, state, refetch } =
     useSeasonEpisodes(item, {
       isOffline: offline,
       allEpisodes,
       wantedSeason: requestedSeason ?? target?.ParentIndexNumber ?? undefined,
       // Waits for Next Up too, so the page opens on the season Play is in.
-      ready:
-        requestedSeason !== undefined ||
-        (allEpisodes !== undefined && (offline || !nextUp.isPending)),
+      ready: requestedSeason !== undefined || settled,
     });
 
   // Same resume, downloaded-copy and Chromecast questions as the episode's page.
-  const defaults = useDefaultPlaySettings(target ?? null, settings);
+  // The season's list usually has the target's file and tracks before the whole show's does.
+  const playItem = useMemo(() => {
+    if (!target || target.MediaSources) return target;
+    const listed = episodes?.find((e) => e.Id === target.Id && e.MediaSources);
+    return listed ? { ...listed, UserData: target.UserData } : target;
+  }, [target, episodes]);
+  const defaults = useDefaultPlaySettings(playItem ?? null, settings);
   const selectedOptions = useMemo(
     () => ({
       bitrate: defaults.defaultBitrate,
@@ -205,7 +188,10 @@ function ShowDetail({
     }),
     [defaults],
   );
-  const play = usePlayButtonPress(target, selectedOptions);
+  const play = useHeldPress(
+    usePlayButtonPress(playItem, selectedOptions),
+    Boolean(playItem?.MediaSources) || filesSettled,
+  );
 
   const seasonName = season
     ? seasonLabel(t, season.Name, season.IndexNumber ?? season.Name)
@@ -223,7 +209,7 @@ function ShowDetail({
       seasonName && episodes?.length
         ? { name: seasonName, episodes }
         : undefined,
-    allEpisodes,
+    allEpisodes: episodesWithFiles,
     groupItems: allEpisodes,
     onRequestMore: requestTarget ? requestMore : undefined,
   });

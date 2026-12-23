@@ -306,22 +306,28 @@ describe("the storage summary", () => {
     fraction: 0.3,
   };
 
-  test("leaves chapters out where the server has no manhwa", () => {
-    expect(storageText(t, storage, false).lines[0]).toBe(
-      'adafin.hub.storage_video\u00a0{"size":"20.0\u00a0GB"}',
+  test("names only what takes space", () => {
+    const video = 'adafin.hub.storage_video\u00a0{"size":"20.0\u00a0GB"}';
+    const music = 'adafin.hub.storage_music\u00a0{"size":"98\u00a0MB"}';
+    const musicBytes = 98 * 1024 ** 2;
+    expect(storageText(t, storage).lines[0]).toBe(video);
+    expect(storageText(t, { ...storage, musicBytes }).lines[0]).toBe(
+      `${video} · ${music}`,
     );
-    expect(storageText(t, storage, true).lines[0]).toBe(
-      'adafin.hub.storage_video\u00a0{"size":"20.0\u00a0GB"} · adafin.hub.storage_chapters\u00a0{"size":"0\u00a0KB"}',
-    );
+    expect(
+      storageText(t, { ...storage, videoBytes: 0, musicBytes }).lines[0],
+    ).toBe(music);
   });
 
-  test("names music once there is some, and then only what takes space", () => {
-    const music = { ...storage, musicBytes: 98 * 1024 ** 2 };
-    expect(storageText(t, music, true).lines[0]).toBe(
-      'adafin.hub.storage_video\u00a0{"size":"20.0\u00a0GB"} · adafin.hub.storage_music\u00a0{"size":"98\u00a0MB"}',
-    );
-    expect(storageText(t, { ...music, videoBytes: 0 }, true).lines[0]).toBe(
-      'adafin.hub.storage_music\u00a0{"size":"98\u00a0MB"}',
+  test("with nothing downloaded, says only what is free", () => {
+    const { lines, accessibilityLabel } = storageText(t, {
+      ...storage,
+      videoBytes: 0,
+      usedBytes: 0,
+    });
+    expect(lines).toEqual(['adafin.downloads.space_free {"size":"41.0 GB"}']);
+    expect(accessibilityLabel).toBe(
+      'adafin.hub.storage_spoken_empty {"used":"0 KB","free":"41.0 GB"}',
     );
   });
 });

@@ -1,96 +1,94 @@
-import React, { useRef, useState } from "react";
+import type React from "react";
+import { useEffect, useRef } from "react";
 import {
   Animated,
-  Easing,
+  Platform,
   Pressable,
+  StyleSheet,
   TextInput,
   type TextInputInstance,
   type TextInputProps,
 } from "react-native";
+import { useTVFocusAnimation } from "@/components/tv/hooks/useTVFocusAnimation";
+import { TVSheetTiming } from "@/constants/TVSheet";
 import { useScaledTVTypography } from "@/constants/TVTypography";
+import { tide, withAlpha } from "@/design/colors";
 import { scaleSize } from "@/utils/scaleSize";
 
 interface TVInputProps extends TextInputProps {
-  label?: string;
+  placeholder: string;
   hasTVPreferredFocus?: boolean;
   disabled?: boolean;
 }
 
 export const TVInput: React.FC<TVInputProps> = ({
-  label,
   placeholder,
-  hasTVPreferredFocus,
+  hasTVPreferredFocus = false,
   disabled = false,
-  style,
   ...props
 }) => {
   const typography = useScaledTVTypography();
-  const [isFocused, setIsFocused] = useState(false);
   const inputRef = useRef<TextInputInstance>(null);
-  const scale = useRef(new Animated.Value(1)).current;
+  const { focused, handleFocus, handleBlur, animatedStyle } =
+    useTVFocusAnimation({ scaleAmount: 1.02, duration: 120 });
 
-  const animateFocus = (focused: boolean) => {
-    Animated.timing(scale, {
-      toValue: focused ? 1.02 : 1,
-      duration: 200,
-      easing: Easing.out(Easing.quad),
-      useNativeDriver: true,
-    }).start();
-  };
+  // Android's field takes the remote itself; around it, a button would be a second stop.
+  const standsOnBox = Platform.OS === "ios" && !disabled;
+  const starts = hasTVPreferredFocus && !disabled;
 
-  const handleFocus = () => {
-    setIsFocused(true);
-    animateFocus(true);
-  };
-
-  const handleBlur = () => {
-    setIsFocused(false);
-    animateFocus(false);
-  };
-
-  const displayPlaceholder = placeholder || label;
+  // Android gives a preferred focus to views only, never to a field.
+  useEffect(() => {
+    if (!starts || Platform.OS === "ios") return;
+    const timer = setTimeout(
+      () => inputRef.current?.focus(),
+      TVSheetTiming.focusDelayMs,
+    );
+    return () => clearTimeout(timer);
+  }, [starts]);
 
   return (
     <Pressable
       onPress={() => inputRef.current?.focus()}
       onFocus={handleFocus}
       onBlur={handleBlur}
-      hasTVPreferredFocus={hasTVPreferredFocus && !disabled}
+      hasTVPreferredFocus={standsOnBox && starts}
       disabled={disabled}
-      focusable={!disabled}
+      focusable={standsOnBox}
+      accessible={standsOnBox}
+      accessibilityLabel={placeholder}
     >
       <Animated.View
-        style={{
-          transform: [{ scale }],
-          borderRadius: scaleSize(12),
-          backgroundColor: isFocused
-            ? "rgba(255,255,255,0.15)"
-            : "rgba(255,255,255,0.08)",
-          borderWidth: 2,
-          borderColor: isFocused ? "#FFFFFF" : "transparent",
-        }}
+        style={[styles.field, animatedStyle, focused && styles.focused]}
       >
         <TextInput
           ref={inputRef}
-          placeholder={displayPlaceholder}
-          placeholderTextColor='rgba(255,255,255,0.35)'
+          placeholder={placeholder}
+          placeholderTextColor={tide.text2}
           allowFontScaling={false}
-          style={[
-            {
-              // A floor, not a fixed height: Android pads a TextInput inside
-              // its height, which cut the top off the larger text sizes.
-              minHeight: scaleSize(64),
-              fontSize: typography.heading,
-              color: "#FFFFFF",
-              paddingHorizontal: scaleSize(20),
-            },
-            style,
-          ]}
+          style={[styles.input, { fontSize: typography.body }]}
           onFocus={handleFocus}
           onBlur={handleBlur}
+          editable={!disabled}
           {...props}
         />
       </Animated.View>
     </Pressable>
   );
 };
+
+const styles = StyleSheet.create({
+  field: {
+    borderRadius: scaleSize(22),
+    borderWidth: scaleSize(4),
+    borderColor: "transparent",
+    backgroundColor: withAlpha(tide.text, 0.1),
+  },
+  focused: { borderColor: tide.text },
+  input: {
+    // A floor, not a fixed height: Android pads a TextInput inside its height,
+    // which cut the top off the larger text sizes.
+    minHeight: scaleSize(84),
+    paddingHorizontal: scaleSize(28),
+    color: tide.text,
+  },
+});

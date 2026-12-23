@@ -1,6 +1,5 @@
 // Values from Tide's tokens (design/colors.ts).
 import { tide, withAlpha } from "@/design/colors";
-import type { SeerrStatusTone } from "@/features/seerr/statusBadge";
 
 export const Colors = {
   primary: tide.accent,
@@ -13,9 +12,6 @@ export const Colors = {
   live: "#EF4444",
 };
 
-/** Android TV's BlurView only tints, so a TV sheet needs its own backing. */
-export const TV_PANEL_BACKING = "rgba(18, 18, 20, 0.96)";
-
 export const TV_SKELETON = "#262626";
 
 /** Requested means approved and on its way. */
@@ -23,38 +19,6 @@ export const SeerrStatusColors = {
   available: tide.positive,
   pending: tide.waiting,
   requested: tide.accentText,
-} as const;
-
-export const SeerrBadgeColors = {
-  primary: {
-    background: tide.accentSoft,
-    border: withAlpha(tide.accent, 0.5),
-    text: tide.accentText,
-  },
-  success: {
-    background: withAlpha(tide.positive, 0.16),
-    border: withAlpha(tide.positive, 0.5),
-    text: tide.positive,
-  },
-  warning: {
-    background: withAlpha(tide.waiting, 0.16),
-    border: withAlpha(tide.waiting, 0.5),
-    text: tide.waiting,
-  },
-  danger: {
-    background: withAlpha(tide.danger, 0.16),
-    border: withAlpha(tide.danger, 0.5),
-    text: tide.danger,
-  },
-} as const;
-
-export const SeerrCardColors = {
-  surface: tide.surface2,
-  fadeFrom: withAlpha(tide.surface, 0.47),
-  fadeTo: withAlpha(tide.surface, 1),
-  clear: withAlpha(tide.surface, 0),
-  requester: tide.textBody,
-  label: tide.text2,
 } as const;
 
 /** Seerr's warning yellow. */
@@ -75,21 +39,4 @@ export const SheetColors = {
 export const ParallaxPageColors = {
   background: tide.bg,
   clear: withAlpha(tide.bg, 0),
-} as const;
-
-/** For the TV, which draws with styles; the phone's SeerrStatusIcon uses classes. */
-export const SeerrStatusBadgeColors: Record<SeerrStatusTone, string> = {
-  pending: "#eab308",
-  processing: "#6366f1",
-  partial: "#22c55e",
-  available: "#16a34a",
-  blocklisted: "#ef4444",
-  // An action, not a state.
-  request: tide.accent,
-};
-
-/** The film or show glyph on a poster: neutral, as its kind is not an action or a status. */
-export const SeerrMediaBadgeColors = {
-  background: withAlpha(tide.surface, 0.8),
-  border: "rgba(255, 255, 255, 0.2)",
 } as const;

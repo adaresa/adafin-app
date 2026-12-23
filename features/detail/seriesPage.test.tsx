@@ -5,14 +5,20 @@
 // Adafin (M11): on the phone the route draws the detail template
 // (features/detail/video/ShowDetailScreen.tsx); the same two cases hold for it.
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import { render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 import { JotaiQueryWrapper } from "@/test-utils/queryWrapper";
 
+const mockPlay = jest.fn();
+const mockEpisodes: { light: BaseItemDto[]; full?: BaseItemDto[] } = {
+  light: [],
+  full: [],
+};
 const mockItem: { current: BaseItemDto | null } = { current: null };
 
 jest.mock("expo-router", () => ({
   useLocalSearchParams: () => ({ id: "series-1" }),
   useNavigation: () => ({ setOptions: () => {} }),
+  useIsFocused: () => true,
 }));
 jest.mock(
   "@/providers/JellyfinProvider",
@@ -28,7 +34,9 @@ jest.mock(
 jest.mock("@/features/detail/useSeriesQueries", () => ({
   useSeriesQueries: () => ({
     item: mockItem.current,
-    allEpisodes: [],
+    allEpisodes: mockEpisodes.light,
+    episodesWithFiles: mockEpisodes.full,
+    filesSettled: Boolean(mockEpisodes.full),
     isLoading: false,
   }),
 }));
@@ -46,7 +54,10 @@ jest.mock("@/providers/DownloadProvider", () => ({
   }),
 }));
 jest.mock("@/components/PlayButton", () => ({
-  usePlayButtonPress: () => () => {},
+  usePlayButtonPress: (item: unknown, options: unknown) =>
+    jest
+      .requireActual("react")
+      .useCallback(() => mockPlay(item, options), [item, options]),
 }));
 jest.mock("@/features/detail/video/useVideoHeaderActions", () => ({
   useVideoHeaderActions: () => ({
@@ -76,6 +87,13 @@ jest.mock("@jellyfin/sdk/lib/utils/api", () => ({
     getEpisodes: async () => ({ data: { Items: [] } }),
   }),
 }));
+jest.mock("@/features/detail/video/VideoDownload", () => ({
+  VideoDownloadControl: () => null,
+  VideoBatchDownloadControl: () => null,
+}));
+jest.mock("@/features/detail/video/EpisodeRow", () => ({
+  EpisodeRow: () => null,
+}));
 jest.mock("@/hooks/useMarkAsPlayed", () => ({
   useMarkAsPlayed: () => () => {},
 }));
@@ -91,44 +109,14 @@ jest.mock("@/hooks/useShuffleQueue", () => ({
   playableQueueItems: () => [],
   useShuffleQueue: () => ({ startShuffle: () => {} }),
 }));
-jest.mock("@/components/ParallaxPage", () => {
-  const { View: MockView } = jest.requireActual("react-native");
-  return {
-    ParallaxScrollView: ({
-      headerImage,
-      children,
-    }: {
-      headerImage: React.ReactNode;
-      children: React.ReactNode;
-    }) => (
-      <MockView>
-        <MockView testID='header'>{headerImage}</MockView>
-        {children}
-      </MockView>
-    ),
-  };
-});
-jest.mock("@/features/detail/SeriesHeader", () => {
-  const { Text: MockText } = jest.requireActual("react-native");
-  return {
-    SeriesHeader: ({ item }: { item: BaseItemDto }) => (
-      <MockText>{item.Name}</MockText>
-    ),
-  };
-});
-jest.mock("@/features/detail/NextUp", () => ({ NextUp: () => null }));
 jest.mock("@/features/detail/SeasonPicker", () => ({
   SeasonPicker: () => null,
   seasonIndexAtom: jest.requireActual("jotai").atom({}),
 }));
 jest.mock("@/components/SimilarItems", () => ({ SimilarItems: () => null }));
-jest.mock("@/features/detail/TVSeriesPage", () => ({
-  TVSeriesPage: () => null,
+jest.mock("@/features/detail/tv/TVShowScreen", () => ({
+  TVShowScreen: () => null,
 }));
-jest.mock("@/components/AddToFavorites", () => ({
-  AddToFavorites: () => null,
-}));
-jest.mock("@/components/DownloadItem", () => ({ DownloadItems: () => null }));
 jest.mock("@/features/syncplay/SyncPlayButton", () => ({
   SyncPlayButton: () => null,
 }));
@@ -138,11 +126,18 @@ const renderPage = async (item: BaseItemDto) => {
   const Page =
     require("@/app/(auth)/(tabs)/(home,libraries,search,more,tv-favorites,tv-watchlists)/series/[id]").default;
   await render(<Page />, { wrapper: JotaiQueryWrapper });
+  return Page;
 };
 
 // The first render requires the whole page, the template's imports with it,
 // which takes longer than the default 5 s while the full suite runs.
 jest.setTimeout(20_000);
+
+beforeEach(() => {
+  mockEpisodes.light = [];
+  mockEpisodes.full = [];
+  mockPlay.mockClear();
+});
 
 describe("series page", () => {
   // getItemImageUrl answers null for a series without artwork, where the old
@@ -151,6 +146,41 @@ describe("series page", () => {
     await renderPage({ Id: "series-1", Name: "A Show", Type: "Series" });
 
     expect(await screen.findByText("A Show")).toBeTruthy();
+  });
+
+  // Pressed as it appears, Play has no tracks to ask for: subtitles would be off.
+  test("holds an early press on Play until the episode's file is listed", async () => {
+    const light: BaseItemDto = {
+      Id: "episode-1",
+      Type: "Episode",
+      Name: "Pilot",
+      ParentIndexNumber: 1,
+      IndexNumber: 1,
+    };
+    const source = {
+      Id: "source-1",
+      DefaultSubtitleStreamIndex: 3,
+      MediaStreams: [],
+    };
+    mockEpisodes.light = [light];
+    mockEpisodes.full = undefined;
+    const Page = await renderPage({
+      Id: "series-1",
+      Name: "A Show",
+      Type: "Series",
+    });
+    await fireEvent.press(await screen.findByText(/play/i));
+    expect(mockPlay).not.toHaveBeenCalled();
+
+    mockEpisodes.light = [{ ...light, MediaSources: [source] }];
+    mockEpisodes.full = mockEpisodes.light;
+    await screen.rerender(<Page />);
+
+    expect(mockPlay).toHaveBeenCalledTimes(1);
+    expect(mockPlay).toHaveBeenCalledWith(
+      expect.objectContaining({ Id: "episode-1" }),
+      expect.objectContaining({ mediaSource: source, subtitleIndex: 3 }),
+    );
   });
 
   test("draws a series' backdrop in the header", async () => {

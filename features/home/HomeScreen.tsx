@@ -23,6 +23,7 @@ import {
   FEATURED_HERO_TEXT_REACH,
 } from "@/design/components/FeaturedHero";
 import { FLOATING_BAR_CLEARANCE } from "@/features/shell/floatingTabBarLayout";
+import { WATCH_HREF } from "@/features/shell/routes";
 import {
   StatusBackdrop,
   useTabRootScroll,
@@ -39,7 +40,7 @@ import {
   newCard,
   recentCard,
 } from "./cards";
-import type { HomeEntry } from "./feed";
+import { type HomeEntry, layOutFeed } from "./feed";
 import { HomeHeader, HomeHero } from "./HomeHero";
 import { HomeRow, HomeRowSkeleton } from "./HomeRow";
 import { OfflineHome } from "./OfflineHome";
@@ -49,8 +50,6 @@ import { useHomeCardContext } from "./useHomeCardContext";
 import { useHomeFeed } from "./useHomeFeed";
 import { useHomeLifecycle } from "./useHomeLifecycle";
 import { useSharedModels } from "./useSharedModels";
-
-const WATCH_HREF = "/(auth)/(tabs)/(libraries)" as const;
 
 // The floating tab bar (iOS's, and Android's `FloatingTabBar`) draws over the page.
 const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 96 : FLOATING_BAR_CLEARANCE;
@@ -68,7 +67,7 @@ export function HomeScreen() {
   const context = useHomeCardContext();
   const actions = useHomeActions();
   const [refreshing, setRefreshing] = useState(false);
-  const { feed } = home;
+  const feed = useMemo(() => layOutFeed(home.feed), [home.feed]);
   const focused = useIsFocused();
   const firstLoad = useFirstLoad(!home.loading && focused);
   useEffect(() => {
@@ -158,6 +157,7 @@ export function HomeScreen() {
 
   const empty =
     !home.loading &&
+    hero.length === 0 &&
     continueCards.length === 0 &&
     newCards.length === 0 &&
     recentCards.length === 0;
@@ -194,6 +194,7 @@ export function HomeScreen() {
               pages={hero}
               favoriteSeriesIds={home.favoriteSeriesIds}
               onAction={actions.run}
+              onMenu={continueMenu}
             />
           ) : (
             <HomeHeader />
@@ -261,7 +262,15 @@ export function HomeScreen() {
             />
           ) : null}
 
-          {home.loading || empty ? null : <FeedEnd endGap={endGap} />}
+          {home.loading || empty ? null : (
+            <FeedEnd
+              endGap={endGap}
+              action={{
+                label: t("adafin.home.empty_action"),
+                onPress: () => actions.open(WATCH_HREF),
+              }}
+            />
+          )}
         </Animated.ScrollView>
         <StatusBackdrop
           scrollY={scrollY}

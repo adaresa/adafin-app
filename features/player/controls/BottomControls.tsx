@@ -14,11 +14,7 @@ import { TideText } from "@/design/components/TideText";
 import { useTideHaptic } from "@/design/haptics";
 import { layout } from "@/design/space";
 import { useControlsSafeAreaInsets } from "@/hooks/useControlsSafeAreaInsets";
-import {
-  chapterMarkers,
-  chapterNameAt,
-  formatChapterTime,
-} from "@/utils/chapters";
+import { chapterAt, chapterMarkers, formatChapterTime } from "@/utils/chapters";
 import { formatClock } from "@/utils/time";
 import { PLAYER_CHROME } from "./constants";
 import { type PlayerAction, PlayerActions } from "./PlayerActions";
@@ -93,10 +89,14 @@ export const BottomControls: FC<BottomControlsProps> = ({
   );
   const hasChapters = markers.length > 1;
   const shownMs = isSliding ? scrubMs : currentTime;
-  const chapterName = useMemo(
-    () => (hasChapters ? chapterNameAt(shownMs, chapters) : null),
-    [hasChapters, shownMs, chapters],
-  );
+  const chapterName = useMemo(() => {
+    const chapter = hasChapters ? chapterAt(shownMs, chapters) : null;
+    return (
+      chapter &&
+      (chapter.name ??
+        t("chapters.chapter_number", { number: chapter.index + 1 }))
+    );
+  }, [hasChapters, shownMs, chapters, t]);
   const leftMs = isSliding ? durationMs - scrubMs : remainingTime;
 
   // One identity: a new handler rebuilds the scrubber's gesture.

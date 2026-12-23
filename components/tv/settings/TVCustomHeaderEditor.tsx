@@ -1,8 +1,6 @@
 import type React from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
-import { Text } from "@/components/common/Text";
-import { useScaledTVTypography } from "@/constants/TVTypography";
+import { StyleSheet, View } from "react-native";
 import { useCustomHeaderRows } from "@/hooks/useCustomHeaderRows";
 import { useTVOptionModal } from "@/hooks/useTVOptionModal";
 import {
@@ -11,6 +9,7 @@ import {
   presetRows,
 } from "@/utils/customHeaders";
 import { scaleSize } from "@/utils/scaleSize";
+import { TVText } from "../TVText";
 import { TVSettingsOptionButton } from "./TVSettingsOptionButton";
 import { TVSettingsRow } from "./TVSettingsRow";
 import { TVSettingsTextInput } from "./TVSettingsTextInput";
@@ -36,7 +35,6 @@ export function TVCustomHeaderEditor({
 }: TVCustomHeaderEditorProps): React.ReactElement {
   const { t } = useTranslation();
   const { showOptions } = useTVOptionModal();
-  const typography = useScaledTVTypography();
   const {
     rowIds,
     updateRow,
@@ -67,24 +65,12 @@ export function TVCustomHeaderEditor({
 
   return (
     <View style={{ marginBottom: scaleSize(24), opacity: disabled ? 0.4 : 1 }}>
-      <Text
-        style={{
-          color: "#FFFFFF",
-          fontSize: typography.body,
-          fontWeight: "600",
-          marginBottom: scaleSize(8),
-          marginLeft: scaleSize(8),
-        }}
-      >
+      <TVText variant='label' style={styles.service}>
         {serviceLabel}
-      </Text>
+      </TVText>
 
       {headers.length === 0 ? (
-        <TVSettingsRow
-          label={t("custom_headers.no_headers")}
-          value=''
-          showChevron={false}
-        />
+        <TVSettingsRow label={t("custom_headers.no_headers")} />
       ) : (
         headers.map((header, index) => (
           <View key={rowIds[index]} style={{ marginBottom: scaleSize(12) }}>
@@ -113,7 +99,6 @@ export function TVCustomHeaderEditor({
             />
             <TVSettingsOptionButton
               label={t("common.remove")}
-              value=''
               disabled={disabled}
               onPress={() => removeRow(index)}
             />
@@ -123,20 +108,17 @@ export function TVCustomHeaderEditor({
 
       <TVSettingsOptionButton
         label={t("custom_headers.add_preset")}
-        value=''
         disabled={disabled}
         onPress={addPreset}
       />
       <TVSettingsOptionButton
         label={t("custom_headers.add_custom")}
-        value=''
         disabled={disabled}
         onPress={() => appendRows([{ key: "", value: "", enabled: true }])}
       />
       {headers.length > 0 ? (
         <TVSettingsOptionButton
           label={t("custom_headers.clear_headers")}
-          value=''
           disabled={disabled}
           onPress={() => replaceRows([])}
         />
@@ -144,3 +126,11 @@ export function TVCustomHeaderEditor({
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  service: {
+    marginTop: scaleSize(16),
+    marginBottom: scaleSize(8),
+    marginLeft: scaleSize(28),
+  },
+});

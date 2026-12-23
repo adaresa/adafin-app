@@ -9,7 +9,6 @@ import { Button } from "@/components/Button";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
 import { watchlistTypeLabel } from "@/components/watchlists/watchlistOptions";
-import { useScaledTVTypography } from "@/constants/TVTypography";
 import useRouter from "@/hooks/useAppRouter";
 import {
   useStreamystatsEnabled,
@@ -131,36 +130,18 @@ const LoadFailedState: React.FC<{
   retrying: boolean;
 }> = ({ onRetry, retrying }) => {
   const { t } = useTranslation();
-  const typography = useScaledTVTypography();
-  const isTV = Platform.isTV;
 
   return (
     <View className='flex-1 items-center justify-center px-8'>
       <Ionicons name='cloud-offline-outline' size={64} color='#4b5563' />
-      <Text
-        className='text-xl font-semibold mt-4 text-center'
-        style={isTV ? { fontSize: typography.title } : undefined}
-      >
+      <Text className='text-xl font-semibold mt-4 text-center'>
         {t("watchlists.load_failed_title")}
       </Text>
-      <Text
-        className='text-neutral-400 text-center mt-2 mb-6'
-        style={isTV ? { fontSize: typography.body } : undefined}
-      >
+      <Text className='text-neutral-400 text-center mt-2 mb-6'>
         {t("watchlists.load_failed_description")}
       </Text>
-      {/* Stays mounted during the retry, so a TV keeps its focus on it. */}
-      <Button
-        onPress={onRetry}
-        loading={retrying}
-        color={isTV ? "black" : undefined}
-        className='px-6'
-      >
-        {isTV && retrying ? (
-          <Loader />
-        ) : (
-          <Text className='font-semibold'>{t("home.retry")}</Text>
-        )}
+      <Button onPress={onRetry} loading={retrying} className='px-6'>
+        <Text className='font-semibold'>{t("home.retry")}</Text>
       </Button>
     </View>
   );
@@ -179,7 +160,7 @@ export default function WatchlistsScreen() {
     errorUpdateCount,
     refetch,
   } = useWatchlistsQuery();
-  // Pending during a retry would swap the page for the loader and unmount the Retry a TV focused.
+  // Pending again during a retry, which would swap the failure for the loader.
   const failed = !watchlists && errorUpdateCount > 0;
   const [refreshing, setRefreshing] = useState(false);
 

@@ -7,6 +7,8 @@ import {
   WITHOUT_PUSH_ROUTE_KEY,
 } from "./pushRegistration";
 
+const DEVICE_PATH = "/adafin/v1/notifications/device";
+
 describe("pushRegistrationKey", () => {
   test("is null while any of the three parts is missing", () => {
     expect(pushRegistrationKey(undefined, "u", "t")).toBeNull();
@@ -124,27 +126,33 @@ describe("hasNoPushRoute", () => {
   beforeEach(() => storage.remove(WITHOUT_PUSH_ROUTE_KEY));
 
   test("holds a server for a day after its 404, then lets it be asked again", () => {
-    markNoPushRoute("https://a.example.com", 1_000);
+    markNoPushRoute("https://a.example.com", DEVICE_PATH, 1_000);
 
-    expect(hasNoPushRoute("https://a.example.com", 1_000 + DAY - 1)).toBe(true);
-    expect(hasNoPushRoute("https://a.example.com", 1_000 + DAY)).toBe(false);
+    expect(
+      hasNoPushRoute("https://a.example.com", DEVICE_PATH, 1_000 + DAY - 1),
+    ).toBe(true);
+    expect(
+      hasNoPushRoute("https://a.example.com", DEVICE_PATH, 1_000 + DAY),
+    ).toBe(false);
   });
 
   test("keeps each server apart and drops entries past their time", () => {
-    markNoPushRoute("https://a.example.com", 1_000);
-    markNoPushRoute("https://b.example.com", 1_000 + DAY + 1);
+    markNoPushRoute("https://a.example.com", DEVICE_PATH, 1_000);
+    markNoPushRoute("https://b.example.com", DEVICE_PATH, 1_000 + DAY + 1);
 
-    expect(hasNoPushRoute("https://b.example.com", 1_000 + DAY + 1)).toBe(true);
+    expect(
+      hasNoPushRoute("https://b.example.com", DEVICE_PATH, 1_000 + DAY + 1),
+    ).toBe(true);
     expect(
       JSON.parse(storage.getString(WITHOUT_PUSH_ROUTE_KEY) ?? "{}"),
     ).toEqual({
-      "https://b.example.com": 1_000 + 2 * DAY + 1,
+      [`https://b.example.com${DEVICE_PATH}`]: 1_000 + 2 * DAY + 1,
     });
   });
 
   test("reads a damaged entry as no entry", () => {
     storage.set(WITHOUT_PUSH_ROUTE_KEY, "not json");
 
-    expect(hasNoPushRoute("https://a.example.com")).toBe(false);
+    expect(hasNoPushRoute("https://a.example.com", DEVICE_PATH)).toBe(false);
   });
 });

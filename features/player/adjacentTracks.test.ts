@@ -90,6 +90,46 @@ describe("subtitles off on the episode before", () => {
   });
 });
 
+describe("subtitles the app left off because the audio was understood", () => {
+  const dubbed: MediaSourceInfo = {
+    ...source("ep1", "est", "eng"),
+    DefaultSubtitleStreamIndex: 2,
+  };
+  dubbed.MediaStreams = dubbed.MediaStreams?.map((stream) =>
+    stream.Type === "Audio" ? { ...stream, Language: "eng" } : stream,
+  );
+  const next = (settings: Partial<Settings>, playing = dubbed) => {
+    const item = episode("ep2", "est", "eng");
+    item.MediaSources![0].DefaultSubtitleStreamIndex = 2;
+    return adjacentTracks({
+      item,
+      settings: { ...defaultValues, ...settings },
+      previous: { audioIndex: 1, subtitleIndex: -1 },
+      playing,
+      offline: false,
+    }).subtitleIndex;
+  };
+
+  test("come on for the next episode in another language", () => {
+    expect(next({})).toBe(3);
+    expect(next({ subtitleMode: SubtitlePlaybackMode.Smart })).toBe(3);
+  });
+
+  test("come back after a file without any, with Always and no language", () => {
+    expect(
+      next({ subtitleMode: SubtitlePlaybackMode.Always }, source("ep1")),
+    ).toBe(3);
+  });
+
+  test("stay off when the viewer turned off ones that had started", () => {
+    const japanese = {
+      ...source("ep1", "est", "eng"),
+      DefaultSubtitleStreamIndex: 2,
+    };
+    expect(next({}, japanese)).toBe(-1);
+  });
+});
+
 describe("the native player's next episode", () => {
   const session = (over: Partial<NativeSession>) =>
     ({
