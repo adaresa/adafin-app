@@ -1,0 +1,7 @@
+{
+  "name": "shell-b5d6c7f7",
+  "kind": "shell",
+  "text": "uptime; ls -la ~/.maestro/tests/* | head; F=$(ls -t $(find ~/.maestro -name \"*.log\" -size +20k) | head -1); echo $F; ls $RUNNER_TEMP | head -20; cat $F | grep -vE \"hierarchy|Hierarchy\" | cut -c1-170 | awk \"{t=substr(\\$0,1,8); if(t!=p||n<3){print; n=(t==p)?n+1:0}; p=t}\" | head -150",
+  "device": "",
+  "run": "51460690436"
+}
