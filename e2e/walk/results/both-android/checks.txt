@@ -1,12 +1,2 @@
-18:08:39 signin: before: nothing plays
-18:10:32 signin: after: nothing plays
-18:10:36 play: before: nothing plays
-18:12:31 play: after: sdk_gphone64_x86_64: Night of the Living Dead at 2424 s, paused False, audio 1, subtitles 3, DirectStream
-18:12:36 move: before: sdk_gphone64_x86_64: Night of the Living Dead at 2429 s, paused False, audio 1, subtitles 3, DirectStream
-18:14:06 move: after: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 2483 s, paused False, audio 1, subtitles 3, DirectStream
-18:14:11 second: before: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 2488 s, paused False, audio 1, subtitles 3, DirectStream
-18:16:30 second: after: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 2600 s, paused False, audio 1, subtitles 3, DirectStream
-18:16:46 after Back on the TV: sdk_gphone64_x86_64: Charade at 50 s, paused False, audio 1, subtitles 3, DirectStream
-18:16:49 third: before: sdk_gphone64_x86_64: Charade at 52 s, paused False, audio 1, subtitles 3, DirectStream
-18:18:54 third: after: sdk_google_atv64_amati_x86_64: S2E8 The Clampetts Are Overdrawn at 554 s, paused False, audio 1, subtitles 2, DirectStream
-18:19:00 here: before: sdk_google_atv64_amati_x86_64: S2E8 The Clampetts Are Overdrawn at 560 s, paused False, audio 1, subtitles 2, DirectStream
+18:37:31 signin: before: nothing plays
+18:38:57 signin: after: nothing plays
