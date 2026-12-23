@@ -142,6 +142,19 @@ test("a twenty-minute outage keeps capped slow retries and recovers without rela
   expect(TestSocket.instances).toHaveLength(27);
 });
 
+// Jellyfin forgets them when it restarts, and a TV left open was then missing
+// from the phone's remote until the app was started again.
+test("tells the server what the device takes each time the socket opens", async () => {
+  await renderHook(useWebSocketContext, { wrapper });
+  expect(mockCapabilities).not.toHaveBeenCalled();
+  await act(async () => latestSocket().open());
+  expect(mockCapabilities).toHaveBeenCalledTimes(1);
+  await failLatest();
+  await advance(10000);
+  await act(async () => latestSocket().open());
+  expect(mockCapabilities).toHaveBeenCalledTimes(2);
+});
+
 test("HTTP Retry recovery cancels a slow deadline and opens immediately with a fresh retry window", async () => {
   const view = await renderHook(useWebSocketContext, { wrapper });
   await exhaustFastRetries();
