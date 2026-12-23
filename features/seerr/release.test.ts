@@ -3,11 +3,14 @@ import {
   nextRelease,
   type Release,
   releaseLabel,
+  releaseLine,
   requestedSeasons,
+  waitsForRelease,
 } from "./release";
 import {
   type MediaRequest,
   MediaRequestStatus,
+  MediaStatus,
   MediaType,
   type MovieDetails,
   type TvDetails,
@@ -151,5 +154,47 @@ describe("releaseLabel", () => {
     const episode = { kind: "episode", day: "2026-12-25", season: 3 } as const;
     expect(label({ ...episode, episode: 1 })).toBe("season_on Friday 3");
     expect(label({ ...episode, episode: 2 })).toBe("episode_on Friday 3");
+  });
+});
+
+describe("waitsForRelease", () => {
+  const start = {
+    kind: "episode",
+    day: "2026-12-25",
+    season: 2,
+    episode: 1,
+  } as const;
+  const media = (first: MediaStatus) =>
+    ({
+      requests: [
+        {
+          status: MediaRequestStatus.APPROVED,
+          seasons: [{ seasonNumber: 1 }, { seasonNumber: 2 }],
+        },
+      ],
+      seasons: [{ seasonNumber: 1, status: first }],
+    }) as never;
+
+  test("not while an earlier season is still on its way", () => {
+    expect(waitsForRelease(start, media(MediaStatus.PROCESSING))).toBe(false);
+    expect(waitsForRelease(start, media(MediaStatus.AVAILABLE))).toBe(true);
+  });
+
+  test("not for a later episode, nor without a date", () => {
+    expect(
+      waitsForRelease({ ...start, episode: 2 }, media(MediaStatus.AVAILABLE)),
+    ).toBe(false);
+    expect(waitsForRelease(undefined, undefined)).toBe(false);
+    expect(
+      waitsForRelease({ kind: "movie", day: "2027-01-14" }, undefined),
+    ).toBe(true);
+  });
+
+  test("on the day itself the server is already looking", () => {
+    const t = ((key: string) => key) as never;
+    const line = (day: string) =>
+      releaseLine(t, { kind: "movie", day }, { now });
+    expect(line("2026-12-23")).toBe("adafin.coming_up.fetched_today");
+    expect(line("2026-12-24")).toBe("adafin.coming_up.fetched_then");
   });
 });

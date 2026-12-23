@@ -94,30 +94,92 @@ test("soonest keeps today to two weeks on, in order", () => {
   expect(soonest(undefined, now)).toEqual([]);
 });
 
-test("one title Seerr can't tell about doesn't hide the others", async () => {
-  const day = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
-  mockGet.mockResolvedValue({
-    data: { results: [ask(MOVIE, 1), ask(TV, 2, { seasons: [1] })] },
-  });
-  mockMovie.mockRejectedValue(new Error("500"));
-  mockTv.mockResolvedValue({
-    name: "A Show",
-    nextEpisodeToAir: { airDate: day, seasonNumber: 1, episodeNumber: 4 },
-  });
-  const client = new QueryClient({
-    defaultOptions: { queries: { gcTime: Infinity } },
-  });
-  const { result } = await renderHook(() => useComingUp(true), {
+const inDays = (days: number) =>
+  new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+const episodeOn = (day: string) => ({
+  name: "A Show",
+  nextEpisodeToAir: { airDate: day, seasonNumber: 1, episodeNumber: 4 },
+});
+const newClient = () =>
+  new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
+const KEY = ["coming-up", "seerr", "https://seerr.example.com", 3, "US"];
+const renderLine = (client: QueryClient) =>
+  renderHook(() => useComingUp(true), {
     wrapper: ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     ),
   });
-  await waitFor(() => expect(result.current).toHaveLength(1));
-  expect(result.current[0]).toEqual({
-    key: "tv:2",
-    title: "A Show",
-    release: { kind: "episode", day, season: 1, episode: 4 },
+const complete = (client: QueryClient) =>
+  client.getQueryData<{ complete: boolean }>(KEY)?.complete;
+
+describe("useComingUp", () => {
+  const day = inDays(3);
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockGet.mockResolvedValue({
+      data: { results: [ask(MOVIE, 1), ask(TV, 2, { seasons: [1] })] },
+    });
+    mockMovie.mockRejectedValue(new Error("500"));
+    mockTv.mockResolvedValue(episodeOn(day));
   });
-  expect(mockGet.mock.calls[0][1].params.requestedBy).toBe(3);
-  client.clear();
+
+  test("one title Seerr can't tell about doesn't hide the others", async () => {
+    const client = newClient();
+    const { result } = await renderLine(client);
+    await waitFor(() => expect(result.current).toHaveLength(1));
+    expect(result.current[0]).toEqual({
+      key: "tv:2",
+      title: "A Show",
+      release: { kind: "episode", day, season: 1, episode: 4 },
+    });
+    expect(mockGet.mock.calls[0][1].params.requestedBy).toBe(3);
+    expect(complete(client)).toBe(false);
+  });
+
+  // It is on disk for the next launch: a hiccup must not empty Home's line.
+  test("what Seerr said before stays while it can't tell", async () => {
+    const client = newClient();
+    const before = {
+      key: "tv:2",
+      title: "A Show",
+      release: { kind: "episode", day, season: 1, episode: 4 },
+    };
+    client.setQueryData(
+      KEY,
+      { titles: [before], complete: true },
+      { updatedAt: 1 },
+    );
+    mockTv.mockRejectedValue(new Error("500"));
+    const { result } = await renderLine(client);
+    await waitFor(() => expect(complete(client)).toBe(false));
+    expect(result.current).toEqual([before]);
+  });
+
+  test("a complete answer isn't asked for again", async () => {
+    mockMovie.mockResolvedValue({ title: "A Film" });
+    const client = newClient();
+    const first = await renderLine(client);
+    await waitFor(() => expect(first.result.current).toHaveLength(1));
+    expect(complete(client)).toBe(true);
+    await renderLine(client);
+    expect(mockGet).toHaveBeenCalledTimes(1);
+  });
+
+  test("coming back after midnight reads the day anew", async () => {
+    const film = (days: number) => ({
+      key: `movie:${days}`,
+      title: "A Film",
+      release: { kind: "movie", day: inDays(days) },
+    });
+    const client = newClient();
+    client.setQueryData(KEY, { titles: [film(1), film(15)], complete: true });
+    const { result, rerender } = await renderLine(client);
+    expect(result.current).toEqual([film(1)]);
+    const tomorrow = Date.now() + 86_400_000;
+    const later = [film(1), film(15)];
+    jest.useFakeTimers({ now: tomorrow, advanceTimers: true });
+    await rerender(undefined);
+    jest.useRealTimers();
+    expect(result.current).toEqual(later);
+  });
 });

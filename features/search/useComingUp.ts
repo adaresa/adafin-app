@@ -4,6 +4,7 @@ import {
   COMING_UP_DAYS,
   COMING_UP_PARALLEL,
   COMING_UP_REQUESTS,
+  COMING_UP_RETRY_MS,
   COMING_UP_STALE_MS,
 } from "@/constants/ComingUp";
 import { titleOf } from "@/features/seerr/media";
@@ -19,6 +20,7 @@ import {
   type RequestResultsResponse,
 } from "@/features/seerr/types";
 import { Endpoints, type SeerrApi, useSeerr } from "@/features/seerr/useSeerr";
+import { useAppActive } from "@/hooks/useAppActive";
 import { airDayOffset, localDayKey } from "@/utils/upcomingEpisodes";
 import { requestTitle } from "./myRequests";
 import { requestRowState } from "./requestStatus";
@@ -28,6 +30,12 @@ export interface ComingUpTitle {
   key: string;
   title: string;
   release: Release;
+}
+
+interface ComingUpAnswer {
+  titles: ComingUpTitle[];
+  /** False when Seerr could not tell about some of them. */
+  complete: boolean;
 }
 
 export interface AskedTitle {
@@ -114,28 +122,35 @@ export const useComingUp = (enabled: boolean): ComingUpTitle[] => {
   const { seerrApi, seerrUser, seerrRegion } = useSeerr();
   const queryClient = useQueryClient();
   const userId = seerrUser?.id;
-  const { data } = useQuery({
+  const active = useAppActive();
+  const queryKey = [
     // Its own family, kept on disk: the line is there at launch rather than
     // pushing the page down later, and playback, which refreshes Home's, says
     // nothing about release dates.
-    queryKey: [
-      "coming-up",
-      "seerr",
-      seerrApi?.axios.defaults.baseURL,
-      userId,
-      seerrRegion,
-    ],
+    "coming-up",
+    "seerr",
+    seerrApi?.axios.defaults.baseURL,
+    userId,
+    seerrRegion,
+  ];
+  const { data } = useQuery<ComingUpAnswer>({
+    queryKey,
     queryFn: async ({ signal }) => {
       const requests = await fetchNewestRequests(seerrApi!, userId!, signal);
+      const earlier = queryClient.getQueryData<ComingUpAnswer>(queryKey);
+      const asked = titlesToAsk(requests);
+      let missed = 0;
       const found = await inTurns(
-        titlesToAsk(requests),
+        asked,
         COMING_UP_PARALLEL,
         async ({
           mediaType,
           tmdbId,
           seasons,
         }): Promise<ComingUpTitle | undefined> => {
-          // One title Seerr can't tell about never hides the others.
+          const key = `${mediaType}:${tmdbId}`;
+          // One title Seerr can't tell about never hides the others, and keeps
+          // what it said before.
           const details = await queryClient
             .fetchQuery({
               queryKey: seerrDetailsKey(mediaType, tmdbId),
@@ -144,27 +159,36 @@ export const useComingUp = (enabled: boolean): ComingUpTitle[] => {
               retry: false,
             })
             .catch(() => undefined);
+          if (!details) {
+            missed++;
+            return earlier?.titles.find((title) => title.key === key);
+          }
           const release = nextRelease(details, mediaType, {
             region: seerrRegion,
             seasons,
           });
           const title = titleOf(details);
-          return release && title
-            ? { key: `${mediaType}:${tmdbId}`, title, release }
-            : undefined;
+          return release && title ? { key, title, release } : undefined;
         },
       );
-      return found.filter((title) => title !== undefined);
+      return {
+        titles: found.filter((title) => title !== undefined),
+        complete: missed === 0,
+      };
     },
-    enabled: enabled && Boolean(seerrApi) && userId !== undefined,
-    staleTime: COMING_UP_STALE_MS,
+    // Back in the app, an answer gone stale is asked again and the day read anew.
+    enabled: enabled && active && Boolean(seerrApi) && userId !== undefined,
+    staleTime: (query) =>
+      query.state.data?.complete === false
+        ? COMING_UP_RETRY_MS
+        : COMING_UP_STALE_MS,
     retry: 1,
   });
   const signedIn = Boolean(seerrApi);
   const today = localDayKey(new Date());
   // Sorted again when the day turns.
   return useMemo(
-    () => (signedIn ? soonest(data, new Date()) : []),
+    () => (signedIn ? soonest(data?.titles, new Date()) : []),
     [data, signedIn, today],
   );
 };

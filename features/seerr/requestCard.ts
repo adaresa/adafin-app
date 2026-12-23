@@ -1,7 +1,20 @@
-import { type DownloadingItem, type MediaRequest, MediaType } from "./types";
+import {
+  type DownloadingItem,
+  type MediaInfo,
+  type MediaRequest,
+  MediaType,
+} from "./types";
 
 export const downloadProgress = (item: DownloadingItem): number =>
   item.size ? Math.round(((item.size - item.sizeLeft) / item.size) * 100) : 0;
+
+/** Every download of a title, 4K included. */
+export const titleDownloads = (
+  media: Pick<MediaInfo, "downloadStatus" | "downloadStatus4k"> | undefined,
+): DownloadingItem[] => [
+  ...(media?.downloadStatus ?? []),
+  ...(media?.downloadStatus4k ?? []),
+];
 
 // For a series, only the seasons it asked for.
 export const requestDownloads = (request: MediaRequest): DownloadingItem[] => {

@@ -19,7 +19,6 @@ import {
   DISCOVER_STALE_MS,
   GENRES_STALE_MS,
   MY_REQUESTS_PAGE_SIZE,
-  REQUESTS_WAITING_REFRESH_MS,
   SEARCH_ADD_LIMIT,
   SEARCH_MORE_LIMIT,
   SEARCH_STALE_MS,
@@ -27,7 +26,7 @@ import {
 } from "@/constants/Search";
 import { SEERR_DOWNLOAD_REFRESH_MS } from "@/constants/Seerr";
 import { useManhwaLibrary } from "@/features/manhwa/library/queries";
-import { requestDownloads } from "@/features/seerr/requestCard";
+import { titleDownloads } from "@/features/seerr/requestCard";
 import { seerrQueryString } from "@/features/seerr/search";
 import { genresOf } from "@/features/seerr/sliders";
 import {
@@ -53,7 +52,7 @@ import {
   type SeerrTitle,
   searchSeries,
 } from "./model";
-import { requestRowState } from "./requestStatus";
+import { requestsPoll } from "./requestsPoll";
 
 const WATCH_KINDS: { name: string; types: BaseItemKind[] }[] = [
   { name: "movies", types: ["Movie"] },
@@ -313,20 +312,6 @@ export const useGenres = (enabled: boolean): GenreRow[] => {
   }));
 };
 
-/** Often while something downloads, now and then while something may start to. */
-const requestsPoll = (requests: readonly MediaRequest[]): number | false => {
-  const states = requests.map(requestRowState);
-  if (
-    requests.some(
-      (request, index) =>
-        states[index] !== "available" && requestDownloads(request).length > 0,
-    )
-  ) {
-    return SEERR_DOWNLOAD_REFRESH_MS;
-  }
-  return states.includes("approved") ? REQUESTS_WAITING_REFRESH_MS : false;
-};
-
 /** `follow`: keep them fresh while a screen in front shows them. */
 export const useMyRequests = (enabled: boolean, follow = false) => {
   const { seerrApi, seerrUser } = useSeerr();
@@ -407,8 +392,7 @@ export const useSeerrDetails = (
     enabled: Boolean(seerrApi) && Boolean(mediaType) && tmdbId !== undefined,
     staleTime: SEARCH_STALE_MS,
     refetchInterval: (query) =>
-      followDownloads &&
-      (query.state.data?.mediaInfo?.downloadStatus ?? []).length > 0
+      followDownloads && titleDownloads(query.state.data?.mediaInfo).length > 0
         ? SEERR_DOWNLOAD_REFRESH_MS
         : false,
   });

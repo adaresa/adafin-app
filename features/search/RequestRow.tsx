@@ -12,7 +12,11 @@ import {
   type TvDetails,
 } from "@/features/seerr/types";
 import { useSeerr } from "@/features/seerr/useSeerr";
-import { mediaLabel, spoken } from "@/utils/media/format";
+import {
+  episodePositionSpoken,
+  mediaLabel,
+  spoken,
+} from "@/utils/media/format";
 import { SEERR_POSTER_SIZE } from "@/utils/media/fromSeerr";
 import { requestTitle } from "./myRequests";
 import type { RequestTarget } from "./RequestSheet";
@@ -115,7 +119,15 @@ export function RequestRow({
       accessibilityLabel={spoken(
         name,
         kind,
-        isTv && seasons.length > 0 ? asked : undefined,
+        download?.episode
+          ? episodePositionSpoken(
+              t,
+              download.episode.season,
+              download.episode.episode,
+            )
+          : isTv && seasons.length > 0
+            ? asked
+            : undefined,
         download
           ? t("adafin.search.percent_downloaded", { percent: download.percent })
           : t(`adafin.search.status.${state}`),

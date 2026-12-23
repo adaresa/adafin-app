@@ -8,3 +8,5 @@ export const COMING_UP_REQUESTS = 50;
 export const COMING_UP_PARALLEL = 4;
 /** Release dates seldom move. */
 export const COMING_UP_STALE_MS = 3 * 60 * 60_000;
+/** Sooner when Seerr could not tell about some of the titles. */
+export const COMING_UP_RETRY_MS = 5 * 60_000;

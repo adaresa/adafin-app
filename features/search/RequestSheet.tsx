@@ -16,10 +16,14 @@ import { RequestButton } from "@/features/seerr/RequestButton";
 import {
   isLiveRequest,
   nextRelease,
-  releaseLabel,
+  releaseLine,
   requestedSeasons,
+  waitsForRelease,
 } from "@/features/seerr/release";
-import { summarizeDownloads } from "@/features/seerr/requestCard";
+import {
+  summarizeDownloads,
+  titleDownloads,
+} from "@/features/seerr/requestCard";
 import {
   type RequestOutcome,
   sendSeerrRequest,
@@ -133,8 +137,9 @@ export function RequestSheet({
       : "requested"
     : state;
 
+  const downloads = titleDownloads(media);
   const download = followsDownload(shownState)
-    ? summarizeDownloads(media?.downloadStatus ?? [])
+    ? summarizeDownloads(downloads)
     : undefined;
   const release =
     shownState === "approved" && media?.requests?.some(isLiveRequest)
@@ -143,9 +148,7 @@ export function RequestSheet({
           seasons: requestedSeasons(media.requests),
         })
       : undefined;
-  // A new episode of a season under way leaves earlier ones to fetch now.
-  const waitsForRelease =
-    release && (release.kind === "movie" || release.episode === 1);
+  const coming = waitsForRelease(release, media) ? release : undefined;
 
   const send = useCallback(() => {
     if (!seerrApi || !details.data) return;
@@ -218,11 +221,11 @@ export function RequestSheet({
           !details.data && !details.isError && !justSent ? undefined : state ===
               "none" && !justSent ? null : (
             <StatusPill
-              state={waitsForRelease ? "none" : shownState}
+              state={coming ? "none" : shownState}
               label={
                 download
                   ? t("adafin.search.downloading")
-                  : waitsForRelease
+                  : coming
                     ? t("adafin.search.coming")
                     : undefined
               }
@@ -315,7 +318,7 @@ export function RequestSheet({
             roomForOneMore={seasons.roomForOneMore || !seasons.limited}
             downloading={
               download
-                ? media?.downloadStatus?.flatMap(({ episode }) =>
+                ? downloads.flatMap(({ episode }) =>
                     episode ? [episode.seasonNumber] : [],
                   )
                 : undefined
@@ -375,12 +378,8 @@ export function RequestSheet({
             text={
               shownState === "none"
                 ? t("adafin.search.cannot_request")
-                : waitsForRelease
-                  ? t("adafin.coming_up.fetched_then", {
-                      release: releaseLabel(t, release, {
-                        locale: i18n?.language,
-                      }),
-                    })
+                : coming
+                  ? releaseLine(t, coming, { locale: i18n?.language })
                   : t(`adafin.search.status_line.${shownState}`)
             }
           />

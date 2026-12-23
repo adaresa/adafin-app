@@ -2242,7 +2242,8 @@
       "hint": "Opens your requests",
       "fetched_then": "{{release}} · your server fetches it then",
       "more_short_one": "+{{count}} more",
-      "more_short": "+{{count}} more"
+      "more_short": "+{{count}} more",
+      "fetched_today": "{{release}} · your server is looking for it"
     }
   }
 }

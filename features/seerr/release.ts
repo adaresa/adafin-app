@@ -1,11 +1,16 @@
 import type { TFunction } from "i18next";
 import { COMING_UP_DAYS, WEEKDAY_DAYS } from "@/constants/ComingUp";
 import type {
+  MediaInfo,
   MediaRequest,
   MovieDetails,
   TvDetails,
 } from "@/features/seerr/types";
-import { MediaRequestStatus, MediaType } from "@/features/seerr/types";
+import {
+  MediaRequestStatus,
+  MediaStatus,
+  MediaType,
+} from "@/features/seerr/types";
 import { unbroken } from "@/utils/media/format";
 import { airDayOffset, localDayKey } from "@/utils/upcomingEpisodes";
 
@@ -97,6 +102,25 @@ export const requestedSeasons = (
   ),
 ];
 
+/**
+ * Whether the server has nothing to fetch before this date: a season's start
+ * says nothing about an earlier season still on its way.
+ */
+export const waitsForRelease = (
+  release: Release | undefined,
+  media: Pick<MediaInfo, "requests" | "seasons"> | undefined,
+): boolean => {
+  if (!release) return false;
+  if (release.kind === "movie") return true;
+  if (release.episode !== 1) return false;
+  return requestedSeasons(media?.requests).every(
+    (season) =>
+      season >= release.season ||
+      media?.seasons?.find((row) => row.seasonNumber === season)?.status ===
+        MediaStatus.AVAILABLE,
+  );
+};
+
 /** "Friday" within the week, then "Jan 14", with the year once it isn't this one's. */
 const dayLabel = (day: string, now: Date, locale?: string): string => {
   const near = airDayOffset(day, now) < WEEKDAY_DAYS;
@@ -133,4 +157,16 @@ export const releaseLabel = (
     day: unbroken(dayLabel(release.day, now, locale)),
     ...(release.kind === "episode" ? { season: release.season } : {}),
   });
+};
+
+/** "Out Jan 14 · your server fetches it then". */
+export const releaseLine = (
+  t: TFunction,
+  release: Release,
+  { now = new Date(), locale }: { now?: Date; locale?: string } = {},
+): string => {
+  const label = releaseLabel(t, release, { now, locale });
+  return airDayOffset(release.day, now) <= 0
+    ? t("adafin.coming_up.fetched_today", { release: label })
+    : t("adafin.coming_up.fetched_then", { release: label });
 };
