@@ -1,0 +1,18 @@
+13:22:17 play-episode: before: nothing plays
+13:22:38 play-episode: after: sdk_google_atv64_amati_x86_64: S1E5 Enter Mark Twain at 13 s, paused False, audio None, subtitles -1, DirectStream
+13:22:41 pause: before: sdk_google_atv64_amati_x86_64: S1E5 Enter Mark Twain at 17 s, paused False, audio None, subtitles -1, DirectStream
+13:22:50 pause: after: sdk_google_atv64_amati_x86_64: S1E5 Enter Mark Twain at 19 s, paused True, audio None, subtitles -1, DirectStream
+13:22:50 seek-paused: before: sdk_google_atv64_amati_x86_64: S1E5 Enter Mark Twain at 19 s, paused True, audio None, subtitles -1, DirectStream
+13:22:59 seek-paused: after: sdk_google_atv64_amati_x86_64: S1E5 Enter Mark Twain at 600 s, paused True, audio None, subtitles -1, DirectStream
+13:23:00 unpause: before: sdk_google_atv64_amati_x86_64: S1E5 Enter Mark Twain at 600 s, paused True, audio None, subtitles -1, DirectStream
+13:23:10 unpause: after: sdk_google_atv64_amati_x86_64: S1E5 Enter Mark Twain at 606 s, paused False, audio None, subtitles -1, DirectStream
+13:23:13 seek: before: sdk_google_atv64_amati_x86_64: S1E5 Enter Mark Twain at 609 s, paused False, audio None, subtitles -1, DirectStream
+13:23:25 seek: after: sdk_google_atv64_amati_x86_64: S1E5 Enter Mark Twain at 906 s, paused False, audio None, subtitles -1, DirectStream
+13:23:28 subtitles-french: before: sdk_google_atv64_amati_x86_64: S1E5 Enter Mark Twain at 910 s, paused False, audio None, subtitles -1, DirectStream
+13:23:41 subtitles-french: after: sdk_google_atv64_amati_x86_64: S1E5 Enter Mark Twain at 921 s, paused False, audio None, subtitles 3, DirectStream
+13:23:44 subtitles-off: before: sdk_google_atv64_amati_x86_64: S1E5 Enter Mark Twain at 924 s, paused False, audio None, subtitles 3, DirectStream
+13:23:56 subtitles-off: after: sdk_google_atv64_amati_x86_64: S1E5 Enter Mark Twain at 937 s, paused False, audio None, subtitles -1, DirectStream
+13:23:59 next: before: sdk_google_atv64_amati_x86_64: S1E5 Enter Mark Twain at 940 s, paused False, audio None, subtitles -1, DirectStream
+13:24:17 next: after: sdk_google_atv64_amati_x86_64: S1E6 The Julia Bulette Story at 11 s, paused False, audio 1, subtitles -1, DirectStream
+13:24:20 previous: before: sdk_google_atv64_amati_x86_64: S1E6 The Julia Bulette Story at 14 s, paused False, audio 1, subtitles -1, DirectStream
+13:24:38 previous: after: sdk_google_atv64_amati_x86_64: S1E5 Enter Mark Twain at 949 s, paused False, audio 1, subtitles -1, DirectStream
