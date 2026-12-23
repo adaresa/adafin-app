@@ -1,0 +1,70 @@
+worked, 1 s at 23:41:23 UTC
+23:41  up 13 mins, 1 user, load averages: 64.34 151.64 126.34
+/Users/runner/walk/Adafin.app: replacing existing signature
+001-signed-in: worked, 108 s
+2 steps done
+002-tabs: worked, 54 s
+passed
+003-pages: worked, 45 s
+passed
+004-player: worked, 61 s
+passed
+
+        96 Dec 23 23:29:01 2026 _github_workflow
+      2304 Dec 23 23:31:54 2026 _runner_file_commands
+       230 Dec 23 23:29:22 2026 23fc4312-1687-4998-9d10-4747d3d30fff.sh
+        64 Dec 23 23:29:43 2026 2aa48dd2-d6d6-43d0-b580-c59db2dc74c9
+       186 Dec 23 23:29:11 2026 2c9d18ca-6a77-4702-bd67-c4dda74b12fd.sh
+        64 Dec 23 23:29:10 2026 34b20d4b-e6c6-418d-a5b7-e0976281c0de
+        30 Dec 23 23:29:43 2026 5b76b0cf-afcb-4920-a509-2c0b2e5888de.sh
+       517 Dec 23 23:29:50 2026 7eaf064a-6cd2-419d-8060-e709dd4c777a.sh
+       198 Dec 23 23:29:04 2026 c8240c14-e452-4768-849b-fa6e343a76ed.sh
+ 186220273 Dec 23 23:29:06 2026 d92086ca-c09d-47c6-9094-baee3f8a3c08
+        94 Dec 23 23:30:39 2026 device.log
+        48 Dec 23 23:29:58 2026 devices
+       170 Dec 23 23:32:14 2026 f596c533-7d74-47f3-b1d7-f6b4bc03b417.sh
+         0 Dec 23 23:32:15 2026 ready
+       195 Dec 23 23:41:21 2026 walk.log
+drwxr-xr-x  3 runner  staff  96 Dec 23 23:33:20 2026 /Users/runner/.maestro/tests/2026-12-23_233317
+2026-12-23 23:34:18.419 xcodebuild[4610:19242] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty
+2026-12-23 23:34:18.805 xcodebuild[4610:19242] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty
+Test Suite 'Selected tests' started at 2026-12-23 23:35:22.672.
+Test Suite 'maestro-driver-iosUITests.xctest' started at 2026-12-23 23:35:22.673.
+Test Suite 'SwipeRouteHandlerV2ClassificationTests' started at 2026-12-23 23:35:22.673.
+Test Suite 'maestro_driver_iosUITests' started at 2026-12-23 23:35:23.319.
+2026-12-23 23:35:23.874739+0000 maestro-driver-iosUITests-Runner[7060:27408] [FlyingFox] <127.0.0.1> request: GET /status
+2026-12-23 23:35:26.147252+0000 maestro-driver-iosUITests-Runner[7060:27413] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+2026-12-23 23:35:26.876517+0000 maestro-driver-iosUITests-Runner[7060:27408] [FlyingFox] <127.0.0.1> request: GET /screenshot
+2026-12-23 23:35:27.960033+0000 maestro-driver-iosUITests-Runner[7060:27415] [FlyingFox] <127.0.0.1> request: GET /screenshot
+2026-12-23 23:36:41.781373+0000 maestro-driver-iosUITests-Runner[7060:27411] [FlyingFox] <127.0.0.1> request: POST /setPermissions
+2026-12-23 23:36:42.190754+0000 maestro-driver-iosUITests-Runner[7060:27413] [FlyingFox] <127.0.0.1> request: POST /terminateApp
+2026-12-23 23:36:45.913156+0000 maestro-driver-iosUITests-Runner[7060:27407] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+2026-12-23 23:36:52.463000+0000 maestro-driver-iosUITests-Runner[7060:27411] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2026-12-23 23:36:53.500726+0000 maestro-driver-iosUITests-Runner[7060:37387] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+2026-12-23 23:36:53.533643+0000 maestro-driver-iosUITests-Runner[7060:27413] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2026-12-23 23:36:54.012123+0000 maestro-driver-iosUITests-Runner[7060:27407] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+2026-12-23 23:36:54.040173+0000 maestro-driver-iosUITests-Runner[7060:27413] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2026-12-23 23:36:54.413520+0000 maestro-driver-iosUITests-Runner[7060:27408] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+2026-12-23 23:36:54.441891+0000 maestro-driver-iosUITests-Runner[7060:27413] [FlyingFox] <127.0.0.1> request: POST /viewHierarchy
+2026-12-23 23:36:59.125335+0000 maestro-driver-iosUITests-Runner[7060:27407] [FlyingFox] <127.0.0.1> request: GET /isScreenStatic
+2026-12-23 23:36:59.900257+0000 maestro-driver-iosUITests-Runner[7060:27413] [FlyingFox] <127.0.0.1> request: GET /isScreenStatic
+2026-12-23 23:37:00.397002+0000 maestro-driver-iosUITests-Runner[7060:27407] [FlyingFox] <127.0.0.1> request: GET /isScreenStatic
+2026-12-23 23:37:00.848634+0000 maestro-driver-iosUITests-Runner[7060:27413] [FlyingFox] <127.0.0.1> request: GET /isScreenStatic
+An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=2):
+The operation couldn’t be completed. No such file or directory
+No such file or directory
+  1:41.98 Wed Dec 23 23:29:51 2026     /usr/libexec/diskimagesiod
+  1:16.44 Wed Dec 23 23:29:56 2026     SIM/usr/libexec/diagnosticd
+  1:05.79 Wed Dec 23 23:29:54 2026     SIM/System/Library/CoreServices/SpringBoard.app/SpringBoard
+  0:43.49 Wed Dec 23 23:29:43 2026     /Users/runner/walk/server/jellyfin/jellyfin
+  0:37.41 Wed Dec 23 23:28:55 2026     /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/provjobd209091798
+  0:36.86 Wed Dec 23 23:29:07 2026     /Library/Developer/PrivateFrameworks/CoreSimulator.framework/Resources/bin/simdiskimaged
+  0:30.69 Wed Dec 23 23:31:12 2026     SIM/System/Library/PrivateFrameworks/StreamingExtractor.framework/XPCServices/STExtractionService.xpc/STExtractionService
+  0:27.79 Wed Dec 23 23:29:54 2026     SIM/usr/libexec/backboardd
+  0:25.39 Wed Dec 23 23:32:40 2026     /Users/runner/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-100000002/aarch64/Contents/Home/bin/java
+  0:23.11 Wed Dec 23 23:40:20 2026     /Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/Containers/Bundle/Application/ED35F98F-D546-4CE7-B407-87198F03C753/Adafin.app/Adafin
+  0:22.07 Wed Dec 23 23:29:53 2026     /Library/Developer/PrivateFrameworks/CoreSimulator.framework/Versions/A/Resources/SimRenderingServices.simdeviceio/Contents/XPCServices/SimMetalHost.xpc/Contents/MacOS/SimMetalHost
+  0:20.46 Wed Dec 23 23:34:30 2026     SIM/usr/libexec/testmanagerd
+  0:18.47 Wed Dec 23 23:29:57 2026     SIM/usr/libexec/lsd
+  0:17.69 Wed Dec 23 23:35:10 2026     /Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/Containers/Bundle/Application/AD39E081-545A-4338-8162-B34E3DCCCF64/maestro-driver-iosUITests-Runner.app/maestro-driver-iosUITests-Runner
+
