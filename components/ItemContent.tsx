@@ -26,6 +26,7 @@ import { CurrentSeries } from "@/features/detail/CurrentSeries";
 import { ItemCredits } from "@/features/detail/ItemCredits";
 import { ItemPeopleSections } from "@/features/detail/ItemPeopleSections";
 import { SeasonEpisodesCarousel } from "@/features/detail/SeasonEpisodesCarousel";
+import type { PickedTracks } from "@/features/player/playRequest";
 import { SyncPlayButton } from "@/features/syncplay/SyncPlayButton";
 import { SyncPlayQueueButton } from "@/features/syncplay/SyncPlayQueueButton";
 import useDefaultPlaySettings from "@/hooks/useDefaultPlaySettings";
@@ -63,6 +64,7 @@ export type SelectedOptions = {
   mediaSource: MediaSourceInfo | undefined;
   audioIndex: number | undefined;
   subtitleIndex: number;
+  picked?: PickedTracks;
 };
 
 interface ItemContentProps {

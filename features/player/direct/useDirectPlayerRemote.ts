@@ -117,13 +117,15 @@ export const useDirectPlayerRemote = ({
 
   // Another video, asked for from another device: this screen gives way to it.
   useEffect(() =>
-    registerOpenPlayer((req) =>
+    registerOpenPlayer((req) => {
+      if (isPlaybackStoppedRef.current) return false;
       inPlayer(() =>
         router.replace(
           `/(auth)/player/direct-player?${toDirectPlayerQuery(req)}` as any,
         ),
-      ),
-    ),
+      );
+      return true;
+    }),
   );
 
   const playItem = (target: BaseItemDto | null | undefined) => {

@@ -26,8 +26,8 @@ const BAR_INTERVAL_MS = 5000;
 const OPEN_INTERVAL_MS = 1500;
 /** Between two episodes a player reports nothing: the bar holds on this long. */
 const BETWEEN_MS = 10_000;
-/** Away longer than this, Play is for this phone again: nobody remembers the TV they chose. */
-const CHOICE_MS = 30 * 60_000;
+/** With nothing played there this long, Play is for this phone again: nobody remembers the TV they chose. */
+const CHOICE_MS = 60 * 60_000;
 
 /** Follows what this person's other devices play. The server reports a session only when it changes. */
 export function RemoteWatcher() {
@@ -51,18 +51,10 @@ export function RemoteWatcher() {
       if (AppState.currentState !== "active") return;
       leaving ??= setTimeout(forget, BETWEEN_MS);
     };
-    let awaySince: number | undefined;
     const appState = AppState.addEventListener("change", (state) => {
       clearTimeout(leaving);
       leaving = undefined;
       const shown = store.get(remoteSnapshotAtom);
-      if (state === "active") {
-        if (!shown && awaySince && Date.now() - awaySince > CHOICE_MS)
-          store.set(chosenDeviceIdAtom, null);
-        awaySince = undefined;
-      } else {
-        awaySince ??= Date.now();
-      }
       if (state === "active" && shown && (shown.between || !isConnected))
         leaveSoon();
     });
@@ -145,6 +137,25 @@ export function RemoteWatcher() {
       clearTimeout(leaving);
     };
   }, [api, userId, isConnected, subscribe, store]);
+
+  const chosenId = useAtomValue(chosenDeviceIdAtom);
+  const playsThere = useAtomValue(remoteSnapshotAtom) !== null;
+  useEffect(() => {
+    if (!chosenId || playsThere) return;
+    const since = Date.now();
+    const forgetOld = () => {
+      if (Date.now() - since >= CHOICE_MS) store.set(chosenDeviceIdAtom, null);
+    };
+    const timer = setTimeout(forgetOld, CHOICE_MS);
+    // A phone in a pocket runs no timers.
+    const appState = AppState.addEventListener("change", (state) => {
+      if (state === "active") forgetOld();
+    });
+    return () => {
+      clearTimeout(timer);
+      appState.remove();
+    };
+  }, [chosenId, playsThere, store]);
 
   // Another account, or none.
   useEffect(

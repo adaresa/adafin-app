@@ -1,11 +1,13 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { createStore, Provider } from "jotai";
 import type { PropsWithChildren, ReactElement } from "react";
+import { AppState } from "react-native";
 import {
   type CastDoubleState,
   createCastDoubleState,
   setCastSession,
 } from "@/test-utils/cast";
+import { store as appStore } from "@/utils/store";
 import { LeftVideoBar } from "./LeftVideoBar";
 import { enterLocalPlayback } from "./localPlayback";
 import { PlayOnButton } from "./PlayOnButton";
@@ -74,6 +76,7 @@ const wait = (ms: number) =>
 
 beforeEach(() => {
   jest.useFakeTimers();
+  AppState.currentState = "active";
   store = createStore();
   store.set(playDevicesAtom, [shield]);
   mockCast = createCastDoubleState();
@@ -136,6 +139,15 @@ describe("the list", () => {
     leave();
   });
 
+  test("this phone lets a Chromecast go too", async () => {
+    mockCast.castState = "connected";
+    setCastSession(mockCast, "Bedroom");
+    store.set(chosenDeviceIdAtom, "shield");
+    await show(<PlayOnSheet />);
+    await fireEvent.press(screen.getByText("play_on.this_device"));
+    expect(mockCast.disconnectCalls).toEqual([true]);
+  });
+
   test("has one line for a TV that is a Chromecast too", async () => {
     const receiver = (friendlyName: string, videoOut = true) => ({
       deviceId: friendlyName,
@@ -169,6 +181,32 @@ describe("a video just closed here", () => {
     );
     expect(store.get(sentToSessionAtom)).toBe("tv");
     expect(offer()).toBeNull();
+  });
+
+  test("is sent once, however quick the taps", async () => {
+    store.set(leftVideoAtom, { ...video, at: Date.now() });
+    await show(<LeftVideoBar />);
+    const bar = screen.getByLabelText(/play_on.continue/);
+    await act(async () => {
+      bar.props.onClick?.({ stopPropagation: () => {} });
+      bar.props.onClick?.({ stopPropagation: () => {} });
+    });
+    await wait(0);
+    expect(mockPlay).toHaveBeenCalledTimes(1);
+  });
+
+  test("comes back when the TV app was closed just then", async () => {
+    store = appStore;
+    enterLocalPlayback({ read: () => null, close: () => {} })();
+    store.set(playDevicesAtom, [shield]);
+    store.set(leftVideoAtom, { ...video, at: Date.now() });
+    await show(<LeftVideoBar />);
+    await fireEvent.press(screen.getByLabelText(/play_on.continue/));
+    await wait(0);
+    expect(offer()).toBeNull();
+    await wait(21_000);
+    expect(offer()).toBeTruthy();
+    await act(async () => store.set(leftVideoAtom, null));
   });
 
   test("is offered for a minute", async () => {

@@ -361,6 +361,14 @@ describe("usePlayMedia", () => {
       expect(mockPush).not.toHaveBeenCalled();
     });
 
+    test("tells it of the tracks picked by hand, and only those", async () => {
+      await run({ ...request, audioIndex: 2, picked: { audio: true } });
+      expect(mockSend).toHaveBeenCalledWith(
+        tv,
+        expect.objectContaining({ audioIndex: 2, subtitleIndex: undefined }),
+      );
+    });
+
     test("plays here a download without a server, and what was brought back", async () => {
       await run({ ...request, offline: true });
       await run(request, { here: true });

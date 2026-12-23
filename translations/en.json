@@ -887,7 +887,9 @@
     "chosen": "Videos now play on {{device}}",
     "continue": "Continue on {{device}}",
     "continue_here": "Continue on this {{device}}",
-    "move": "Play on another device"
+    "move": "Play on another device",
+    "not_shuffled": "After this one, {{device}} plays the episodes in order",
+    "not_started": "{{device}} didn't start playing"
   },
   "remote": {
     "playing_on": "Playing on {{device}}",

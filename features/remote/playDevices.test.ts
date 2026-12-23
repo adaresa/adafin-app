@@ -1,4 +1,6 @@
 import type { SessionInfoDto } from "@jellyfin/sdk/lib/generated-client/models";
+import type { PrimitiveAtom } from "jotai";
+import { userAtom } from "@/utils/atoms/api";
 import { store } from "@/utils/store";
 import {
   closeMovedPlayback,
@@ -7,6 +9,12 @@ import {
   readLocalPlayback,
 } from "./localPlayback";
 import { leftVideoAtom, playDevicesFrom } from "./playDevices";
+
+jest.mock("@/utils/atoms/api", () =>
+  jest
+    .requireActual("@/test-utils/jellyfinProvider")
+    .makeJellyfinAtomsModule({}, { Id: "me" }),
+);
 
 const session = (change: Partial<SessionInfoDto>): SessionInfoDto => ({
   Id: "tv",
@@ -47,6 +55,8 @@ describe("a video closed on this phone", () => {
     positionTicks,
   });
   const offered = () => store.get(leftVideoAtom)?.positionTicks;
+  // One played here before.
+  beforeEach(() => enterLocalPlayback({ read: () => null, close: () => {} })());
   afterEach(() => store.set(leftVideoAtom, null));
 
   test("is offered to other devices unless it was over or hadn't begun", () => {
@@ -73,6 +83,19 @@ describe("a video closed on this phone", () => {
 
     leaveVideo(video(500));
     expect(offered()).toBe(500);
+  });
+
+  test("is not offered to the next person who signs in", () => {
+    const user = userAtom as unknown as PrimitiveAtom<{ Id: string } | null>;
+    const leave = enterLocalPlayback({
+      read: () => video(400),
+      close: () => {},
+    });
+    store.set(user, { Id: "other" });
+    leaveVideo(video(400));
+    expect(offered()).toBeUndefined();
+    store.set(user, { Id: "me" });
+    leave();
   });
 
   test("a new video here takes the offer back", () => {

@@ -7,8 +7,11 @@ import { MenuRow, MenuTitle } from "@/components/menu/MenuSheet";
 import { TideText } from "@/design/components/TideText";
 import { space } from "@/design/space";
 import {
+  CastState,
   connectToCastDevice,
+  disconnectRemoteTarget,
   useCastDevices,
+  useCastState,
 } from "@/modules/mpv-player/src/cast";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
 import { readLocalPlayback } from "./localPlayback";
@@ -28,6 +31,7 @@ export function PlayOnSheet() {
   const devices = useAtomValue(playDevicesAtom);
   const chosen = useAtomValue(chosenDeviceAtom);
   const setChosen = useSetAtom(chosenDeviceIdAtom);
+  const casting = useCastState() === CastState.CONNECTED;
   const move = useMoveToDevice();
   // The app on a TV does more than its Chromecast: one line for both.
   const receivers = useCastDevices().filter(
@@ -58,6 +62,8 @@ export function PlayOnSheet() {
         selected={chosen === null}
         onPress={() => {
           setChosen(null);
+          // Play would still go to the Chromecast.
+          if (casting) void disconnectRemoteTarget();
           hideModal();
         }}
       />

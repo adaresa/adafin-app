@@ -229,25 +229,42 @@ test("the chosen TV counts only while its app is open", async () => {
   expect(store.get(chosenDeviceAtom)).toBeNull();
 });
 
-test("a phone away for long plays on itself again", async () => {
-  const listeners: ((state: "active" | "background") => void)[] = [];
+test("a TV chosen long ago is let go, also by a phone that slept", async () => {
+  const listeners = new Set<(state: string) => void>();
   jest.spyOn(AppState, "addEventListener").mockImplementation(((
     _type: string,
-    listener: (state: "active" | "background") => void,
+    listener: (state: string) => void,
   ) => {
-    listeners.push(listener);
-    return { remove: () => {} };
+    listeners.add(listener);
+    return { remove: () => listeners.delete(listener) };
   }) as never);
-  await render(ui());
-  await report(tv(null));
-  store.set(chosenDeviceIdAtom, "shield");
-  const away = async (ms: number) => {
-    await act(async () => listeners.at(-1)?.("background"));
-    await wait(ms);
-    await act(async () => listeners.at(-1)?.("active"));
+  const tell = (state: string) =>
+    act(async () => {
+      for (const listener of [...listeners]) listener(state);
+    });
+  const view = await render(ui());
+  // Asleep: the connection closes and no timer runs.
+  const sleep = async (minutes: number) => {
+    await tell("background");
+    mockConnected = false;
+    await view.rerender(ui());
+    jest.setSystemTime(Date.now() + minutes * 60_000);
+    await tell("active");
+    mockConnected = true;
+    await view.rerender(ui());
   };
-  await away(10 * 60_000);
+  await act(async () => store.set(chosenDeviceIdAtom, "shield"));
+  await sleep(30);
   expect(store.get(chosenDeviceIdAtom)).toBe("shield");
-  await away(40 * 60_000);
+  await sleep(31);
+  expect(store.get(chosenDeviceIdAtom)).toBeNull();
+
+  // What plays there keeps it.
+  await act(async () => store.set(chosenDeviceIdAtom, "shield"));
+  await report(tv("film"));
+  await wait(3 * 60 * 60_000);
+  expect(store.get(chosenDeviceIdAtom)).toBe("shield");
+  await report();
+  await wait(60 * 60_000);
   expect(store.get(chosenDeviceIdAtom)).toBeNull();
 });

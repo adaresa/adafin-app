@@ -258,6 +258,7 @@ export const usePlayButtonPress = (
         bitrateValue,
         offline: isOffline,
         playbackPositionTicks: positionTicks,
+        picked: selectedOptions.picked,
       };
       castOrDevice({ item, playRequest, positionTicks });
     },

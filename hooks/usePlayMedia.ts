@@ -3,6 +3,7 @@ import { useSetAtom, useStore } from "jotai";
 import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert } from "react-native";
+import { toast } from "sonner-native";
 import {
   type PlayRequest,
   toDirectPlayerQuery,
@@ -101,12 +102,16 @@ export const usePlayMedia = () => {
       const device = store.get(chosenDeviceAtom);
       if (device && !req.offline && !options?.here) {
         setShuffleQueue(null);
-        // No tracks: the other device picks them as it always does.
-        await sendToDevice(device, {
+        const sent = await sendToDevice(device, {
           itemId: req.itemId,
           positionTicks: req.playbackPositionTicks,
           mediaSourceId: req.mediaSourceId,
+          audioIndex: req.picked?.audio ? req.audioIndex : undefined,
+          subtitleIndex: req.picked?.subtitle ? req.subtitleIndex : undefined,
         });
+        // It takes one video, and goes on with the episode after it.
+        if (sent && options?.preserveShuffleQueue)
+          toast.info(t("play_on.not_shuffled", { device: device.name }));
         return;
       }
 

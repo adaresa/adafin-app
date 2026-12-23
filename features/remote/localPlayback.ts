@@ -1,3 +1,4 @@
+import { userAtom } from "@/utils/atoms/api";
 import { store } from "@/utils/store";
 import { type LeftVideo, leftVideoAtom } from "./playDevices";
 
@@ -12,10 +13,14 @@ interface LocalPlayback {
 
 let current: LocalPlayback | null = null;
 let movedItemId: string | undefined;
+/** Whose video it is. A sign-out closes the player, and the report of that comes late. */
+let ownerId: string | undefined;
 
 /** The player on this phone, while one is open. Returns its way out. */
 export const enterLocalPlayback = (playback: LocalPlayback) => {
   current = playback;
+  movedItemId = undefined;
+  ownerId = store.get(userAtom)?.Id;
   store.set(leftVideoAtom, null);
   return () => {
     if (current === playback) current = null;
@@ -41,6 +46,7 @@ export const leaveVideo = (video: LeftVideo | null) => {
     leftVideoAtom,
     video &&
       !moved &&
+      store.get(userAtom)?.Id === ownerId &&
       video.positionTicks > 0 &&
       duration &&
       video.positionTicks < duration * NEARLY_OVER

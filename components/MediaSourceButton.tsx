@@ -137,7 +137,8 @@ export const useMediaOptionGroups = ({
           selected: source.Id === selectedOptions.mediaSource?.Id,
           onPress: () =>
             setSelectedOptions(
-              (prev) => prev && { ...prev, mediaSource: source },
+              (prev) =>
+                prev && { ...prev, mediaSource: source, picked: undefined },
             ),
         })),
       });
@@ -155,7 +156,12 @@ export const useMediaOptionGroups = ({
           selected: row.selected,
           onPress: () => {
             setSelectedOptions(
-              (prev) => prev && { ...prev, audioIndex: row.index },
+              (prev) =>
+                prev && {
+                  ...prev,
+                  audioIndex: row.index,
+                  picked: { ...prev.picked, audio: true },
+                },
             );
             rememberSeriesTrackFromRow({
               item,
@@ -176,7 +182,12 @@ export const useMediaOptionGroups = ({
         selected: row.selected,
         onPress: () => {
           setSelectedOptions(
-            (prev) => prev && { ...prev, subtitleIndex: row.index },
+            (prev) =>
+              prev && {
+                ...prev,
+                subtitleIndex: row.index,
+                picked: { ...prev.picked, subtitle: true },
+              },
           );
           rememberSeriesTrackFromRow({
             item,

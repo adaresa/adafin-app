@@ -3,12 +3,27 @@ import { getSessionApi } from "@jellyfin/sdk/lib/utils/api/session-api";
 import { useAtomValue, useStore } from "jotai";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
+import { AppState } from "react-native";
 import { toast } from "sonner-native";
 import { apiAtom } from "@/utils/atoms/api";
 import { writeErrorLog } from "@/utils/log";
-import { closeMovedPlayback, readLocalPlayback } from "./localPlayback";
+import {
+  closeMovedPlayback,
+  leaveVideo,
+  readLocalPlayback,
+} from "./localPlayback";
 import { type LeftVideo, leftVideoAtom, type PlayDevice } from "./playDevices";
-import { sentToSessionAtom, stoppedSessionAtom } from "./remoteAtoms";
+import {
+  remoteSnapshotAtom,
+  sentToSessionAtom,
+  stoppedSessionAtom,
+} from "./remoteAtoms";
+
+/** The server takes a video for an app that was just closed: by now one that plays would show. */
+const START_MS = 20_000;
+
+/** One at a time: a second tap would start it over. */
+let moving = false;
 
 interface SentVideo {
   itemId: string;
@@ -59,11 +74,14 @@ export const useSendToDevice = () => {
 
 /** Moves a video to another device: the one playing here, or one just closed. */
 export const useMoveToDevice = () => {
+  const { t } = useTranslation();
+  const store = useStore();
   const send = useSendToDevice();
   return useCallback(
     async (device: PlayDevice, video: LeftVideo | null) => {
       const itemId = video?.item.Id;
-      if (!itemId) return false;
+      if (!itemId || moving) return false;
+      moving = true;
       const moved = await send(device, {
         itemId,
         positionTicks: Math.round(video.positionTicks),
@@ -71,11 +89,27 @@ export const useMoveToDevice = () => {
         audioIndex: video.audioIndex,
         subtitleIndex: video.subtitleIndex,
       });
+      moving = false;
       // Only now: when it doesn't get there, it goes on here.
       if (moved && readLocalPlayback()?.item.Id === itemId)
         closeMovedPlayback(itemId);
+      if (moved)
+        setTimeout(() => {
+          const shown = store.get(remoteSnapshotAtom)?.session.Id;
+          const stopped = store.get(stoppedSessionAtom)?.id;
+          if (
+            shown === device.sessionId ||
+            stopped === device.sessionId ||
+            store.get(sentToSessionAtom) !== device.sessionId ||
+            readLocalPlayback() ||
+            AppState.currentState !== "active"
+          )
+            return;
+          toast.error(t("play_on.not_started", { device: device.name }));
+          leaveVideo(video);
+        }, START_MS);
       return moved;
     },
-    [send],
+    [send, store, t],
   );
 };
