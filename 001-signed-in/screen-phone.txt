@@ -1,0 +1,8 @@
+[41,388][361,514] "Open in “Adafin”?"
+[71,409][331,430] "Open in “Adafin”?"
+[57,450][197,498] "Cancel"
+[205,450][345,498] "Open"
+[51,22][97,42] "10:39 PM"
+[288,26][307,38] "No signal | Cellular"
+[315,26][332,38] "SSID, 3 of 3 Wi-Fi bars" #3 of 3 Wi-Fi bars
+[339,26][366,39] "Not charging | 100% battery power"
