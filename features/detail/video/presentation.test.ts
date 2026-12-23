@@ -155,6 +155,19 @@ describe("playText", () => {
       playText(t, { Type: "Movie", UserData: { Key: "", Played: true } }),
     ).toEqual({ label: "Play", side: "Watched", fraction: 1 });
   });
+  test("offers to resume a watched film that was started again", () => {
+    expect(
+      playText(t, {
+        Type: "Movie",
+        RunTimeTicks: 100 * MINUTE,
+        UserData: {
+          Key: "",
+          Played: true,
+          PlaybackPositionTicks: 28 * MINUTE,
+        },
+      }),
+    ).toEqual({ label: "Resume", side: "1 h 12 min left", fraction: 0.28 });
+  });
   test("names the episode a show's button opens", () => {
     expect(
       playText(t, episode(2, 4, { PlaybackPositionTicks: 30 * MINUTE }), {
