@@ -1,5 +1,6 @@
 import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
+import { Platform } from "react-native";
 import { SettingSwitch } from "@/components/common/SettingSwitch";
 import { ListGroup } from "@/components/list/ListGroup";
 import { ListItem } from "@/components/list/ListItem";
@@ -34,7 +35,7 @@ export default function AdvancedSettingsPage() {
         <ListItem
           onPress={() => router.push("/settings/advanced/audio-subtitles/page")}
           showArrow
-          title={t("home.settings.audio_subtitles.title")}
+          title={t("home.settings.advanced.audio_subtitles")}
         />
         <ListItem
           onPress={() => router.push("/settings/music/page")}
@@ -43,7 +44,12 @@ export default function AdvancedSettingsPage() {
         />
         <ListItem
           title={t("home.settings.advanced.technical_details")}
-          subtitle={t("home.settings.advanced.technical_details_hint")}
+          subtitle={t(
+            // The iPhone's player draws its own menu, and shows the info in any case.
+            Platform.OS === "ios"
+              ? "home.settings.advanced.technical_details_hint_menu"
+              : "home.settings.advanced.technical_details_hint",
+          )}
           disabled={pluginSettings?.showTechnicalDetails?.locked}
         >
           <SettingSwitch
@@ -80,6 +86,11 @@ export default function AdvancedSettingsPage() {
           onPress={() => router.push("/settings/appearance/page")}
           showArrow
           title={t("home.settings.appearance.title")}
+        />
+        <ListItem
+          onPress={() => router.push("/settings/hide-libraries/page")}
+          showArrow
+          title={t("home.settings.other.hide_libraries")}
         />
         <ListItem
           onPress={() => router.push("/settings/plugins/page")}

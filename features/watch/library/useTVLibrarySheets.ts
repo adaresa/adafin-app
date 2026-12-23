@@ -144,6 +144,14 @@ export const useTVLibrarySheets = ({
       summary: filterSummary(options, labels),
     });
     return [
+      group(
+        "filterBy",
+        t("library.filters.filter_by"),
+        tvFilterByOptions,
+        // Through setFilter for "All" too, or the page restores the saved pick on focus.
+        (v) => setFilter(v === ALL_OPTION ? [] : [v as FilterByOption]),
+        false,
+      ),
       group("genres", t("library.filters.genres"), tvGenreFilterOptions, (v) =>
         setGenres(toggled(selectedGenres, v)),
       ),
@@ -176,14 +184,6 @@ export const useTVLibrarySheets = ({
           ],
           (v) => filter.set(toggled(filter.selected, v)),
         ),
-      ),
-      group(
-        "filterBy",
-        t("library.filters.filter_by"),
-        tvFilterByOptions,
-        // Through setFilter for "All" too, or the page restores the saved pick on focus.
-        (v) => setFilter(v === ALL_OPTION ? [] : [v as FilterByOption]),
-        false,
       ),
     ];
   }, [

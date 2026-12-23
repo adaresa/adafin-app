@@ -17,7 +17,6 @@ export enum SortByOption {
   DateLastContentAdded = "DateLastContentAdded",
   DatePlayed = "DatePlayed",
   PlayCount = "PlayCount",
-  ProductionYear = "ProductionYear",
   Runtime = "Runtime",
   OfficialRating = "OfficialRating",
   PremiereDate = "PremiereDate",
@@ -56,7 +55,6 @@ export const sortOptions: SortOption[] = [
   { key: SortByOption.DateCreated, value: "Date added" },
   { key: SortByOption.DatePlayed, value: "Date watched" },
   { key: SortByOption.PlayCount, value: "Times watched" },
-  { key: SortByOption.ProductionYear, value: "Year" },
   { key: SortByOption.Runtime, value: "Length" },
   { key: SortByOption.OfficialRating, value: "Age rating" },
   { key: SortByOption.PremiereDate, value: "Release date" },
@@ -66,24 +64,15 @@ export const sortOptions: SortOption[] = [
 
 // DateLastContentAdded exists on containers only and means a playlist's last
 // addition or a series' newest episode, so each gets its own label.
-const withDateLastContentAdded = (
-  label: string,
-  dateCreatedLabel?: string,
-): SortOption[] =>
+const withDateLastContentAdded = (label: string): SortOption[] =>
   sortOptions.flatMap((option) =>
     option.key === SortByOption.DateCreated
-      ? [
-          dateCreatedLabel ? { ...option, value: dateCreatedLabel } : option,
-          { key: SortByOption.DateLastContentAdded, value: label },
-        ]
+      ? [option, { key: SortByOption.DateLastContentAdded, value: label }]
       : [option],
   );
 
 const playlistSortOptions = withDateLastContentAdded("Date playlist updated");
-const tvShowSortOptions = withDateLastContentAdded(
-  "Latest episode added",
-  "Date show added",
-);
+const tvShowSortOptions = withDateLastContentAdded("New episodes");
 
 // Every list is built once, so the result is a stable hook dependency.
 export const sortOptionsFor = (

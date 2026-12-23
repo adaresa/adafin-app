@@ -166,7 +166,7 @@ describe("sort options", () => {
 
     expect(
       options.find((o) => o.key === SortByOption.DateLastContentAdded)?.value,
-    ).toBe("Latest episode added");
+    ).toBe("New episodes");
     // Sits right after the series' own added date, nothing else changes.
     expect(keysOf(options).indexOf(SortByOption.DateLastContentAdded)).toBe(
       keysOf(options).indexOf(SortByOption.DateCreated) + 1,
@@ -176,19 +176,6 @@ describe("sort options", () => {
         (key) => key !== SortByOption.DateLastContentAdded,
       ),
     ).toEqual(keysOf(sortOptions));
-  });
-
-  test("names the series' own added date next to the episode one", () => {
-    const labelOf = (collectionType: "tvshows" | "playlists" | "movies") =>
-      sortOptionsFor(collectionType).find(
-        (o) => o.key === SortByOption.DateCreated,
-      )?.value;
-
-    // Right above "Latest episode added", a bare "Date added" reads as an
-    // episode date too.
-    expect(labelOf("tvshows")).toBe("Date show added");
-    expect(labelOf("playlists")).toBe("Date added");
-    expect(labelOf("movies")).toBe("Date added");
   });
 
   // Movies and box sets hold no series. An unknown type (a mixed library, or

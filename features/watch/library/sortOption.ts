@@ -44,7 +44,6 @@ const ORDER_WORDS: Partial<Record<SortByOption, OrderWords>> = {
   [SortByOption.DateLastContentAdded]: "date",
   [SortByOption.DatePlayed]: "date",
   [SortByOption.PremiereDate]: "date",
-  [SortByOption.ProductionYear]: "date",
   [SortByOption.CommunityRating]: "amount",
   [SortByOption.CriticRating]: "amount",
   [SortByOption.PlayCount]: "amount",

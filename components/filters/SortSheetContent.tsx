@@ -49,30 +49,21 @@ export const SortSheetContent = ({
     setTimeout(onClose, FILTER_SINGLE_CHOICE_CLOSE_DELAY_MS);
   };
 
+  const sortRow = ({ key, value }: SortOption) => (
+    <MenuRow
+      key={key}
+      label={value}
+      selected={key === chosen.sortBy}
+      onPress={() =>
+        key === chosen.sortBy ? onClose() : choose(key, naturalSortOrder(key))
+      }
+    />
+  );
+
   return (
     <SheetScrollView>
       <MenuTitle>{t("library.filters.sort_by")}</MenuTitle>
-      {(showAll ? [...everyday, ...more] : everyday).map(({ key, value }) => (
-        <MenuRow
-          key={key}
-          label={value}
-          selected={key === chosen.sortBy}
-          onPress={() =>
-            key === chosen.sortBy
-              ? onClose()
-              : choose(key, naturalSortOrder(key))
-          }
-        />
-      ))}
-      {!showAll && more.length > 0 ? (
-        <MenuRow
-          label={t("library.filters.more_sorts")}
-          onPress={() => setShowAll(true)}
-          trailing={
-            <TideIcon name='chevronDown' size={20} color={tide.text3} />
-          }
-        />
-      ) : null}
+      {everyday.map(sortRow)}
       {orders.length > 0 ? (
         <>
           <MenuDivider />
@@ -87,6 +78,18 @@ export const SortSheetContent = ({
             />
           ))}
         </>
+      ) : null}
+      {more.length > 0 ? <MenuDivider /> : null}
+      {showAll ? (
+        more.map(sortRow)
+      ) : more.length > 0 ? (
+        <MenuRow
+          label={t("library.filters.more_sorts")}
+          onPress={() => setShowAll(true)}
+          trailing={
+            <TideIcon name='chevronDown' size={20} color={tide.text3} />
+          }
+        />
       ) : null}
     </SheetScrollView>
   );
