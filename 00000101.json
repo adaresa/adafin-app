@@ -1,0 +1,7 @@
+{
+  "name": "shell-17281a20",
+  "kind": "shell",
+  "text": "xcrun simctl ui booted content_size accessibility-large; sleep 3; xcrun simctl ui booted content_size",
+  "device": "",
+  "run": "51464227637"
+}
