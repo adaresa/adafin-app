@@ -1,0 +1,7 @@
+{
+  "name": "steps-387e8168",
+  "kind": "steps",
+  "text": "appId: com.kvaus.adafin\n---\n- launchApp\n- extendedWaitUntil:\n    visible: \"Watch\"\n    timeout: 30000\n- openLink: adafin://items/page?id=${CHARADE}\n- extendedWaitUntil:\n    visible: \"(?s)(Resume|Play).*\"\n    timeout: 30000\n- tapOn: \"More options\"\n- tapOn: \"Watch together\"\n- extendedWaitUntil:\n    visible: \"New group\"\n    timeout: 8000\n- tapOn: \"New group\"\n- extendedWaitUntil:\n    visible: \"never\"\n    timeout: 9000\n    optional: true\n- takeScreenshot: group\n",
+  "device": "",
+  "run": "51454581679"
+}
