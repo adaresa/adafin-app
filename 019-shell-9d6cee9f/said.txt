@@ -1,0 +1,55 @@
+worked, 42 s at 22:54:53 UTC
+== key 224
+opened
+  mWakefulness=Asleep
+12-23 22:54:18.248   808  1338 D AtvRemote.ConnectedClients: Client 10.0.2.2:38894 connecting
+12-23 22:54:18.252   808  2975 I AtvRemote.PacketReaderThread: Communication starting with 10.0.2.2:38894
+12-23 22:54:18.298   808  2975 I AtvRemote.ConnectedClients: Client 10.0.2.2:38894 connected
+12-23 22:54:18.301   808  2975 I AtvRemote.ConnectedClient: Build information received: device_model='' device_manufacturer= os=android os_version=1 app_name=atvremote app_version=1.0.0
+12-23 22:54:18.302   462  2898 I TvRemote-native-uiBridge: Registering uinput device virtual-remote: touch pad size 1x1, max pointers 1.
+12-23 22:54:18.305   462   533 D EventHub: No input device configuration file found for device 'virtual-remote'.
+12-23 22:54:18.306   462   533 W EventHub: Unable to disable kernel key repeat for /dev/input/event14: Function not implemented
+12-23 22:54:18.306   462   533 I EventHub: New device: id=21, fd=270, path='/dev/input/event14', name='virtual-remote', classes=0x61, configuration='', keyLayout='/system/usr/keylayout/Generic.kl', ke
+12-23 22:54:18.306   462   533 I InputReader: Device added: id=22, eventHubId=21, name='virtual-remote', descriptor='b23c82de567c9253846781e3d2ac114797172571',sources=0x00000701
+12-23 22:54:18.307   808  2975 D TvRemoteProvider: openRemoteInputBridge() for virtual-remote: success
+12-23 22:54:18.307   462   532 W InputReader: Device virtio_input_multi_touch_10 is associated with display ADISPLAY_ID_NONE.
+12-23 22:54:18.307   462   532 W InputReader: Device virtio_input_multi_touch_7 is associated with display ADISPLAY_ID_NONE.
+12-23 22:54:18.307   462   532 W InputReader: Device virtio_input_multi_touch_4 is associated with display ADISPLAY_ID_NONE.
+12-23 22:54:18.307   462   532 W InputReader: Device virtio_input_multi_touch_11 is associated with display ADISPLAY_ID_NONE.
+== key 26
+opened
+  mWakefulness=Awake
+12-23 22:54:29.103   808  1338 D AtvRemote.ConnectedClients: Client 10.0.2.2:37778 connecting
+12-23 22:54:29.103   808  3000 I AtvRemote.PacketReaderThread: Communication starting with 10.0.2.2:37778
+12-23 22:54:29.133   808  3000 I AtvRemote.ConnectedClients: Client 10.0.2.2:37778 connected
+12-23 22:54:29.137   808  3000 I AtvRemote.ConnectedClient: Build information received: device_model='' device_manufacturer= os=android os_version=1 app_name=atvremote app_version=1.0.0
+12-23 22:54:29.137   808  3000 D TvRemoteProvider: openRemoteInputBridge() for virtual-remote: success
+12-23 22:54:29.137   462   742 I TvRemote-native-uiBridge: Registering uinput device virtual-remote: touch pad size 1x1, max pointers 1.
+12-23 22:54:29.143   462   533 D EventHub: No input device configuration file found for device 'virtual-remote'.
+12-23 22:54:29.144   462   533 W EventHub: Unable to disable kernel key repeat for /dev/input/event14: Function not implemented
+12-23 22:54:29.144   462   533 I EventHub: New device: id=22, fd=270, path='/dev/input/event14', name='virtual-remote', classes=0x61, configuration='', keyLayout='/system/usr/keylayout/Generic.kl', ke
+12-23 22:54:29.144   462   533 I InputReader: Device added: id=23, eventHubId=22, name='virtual-remote', descriptor='b23c82de567c9253846781e3d2ac114797172571',sources=0x00000701
+12-23 22:54:29.144   462   532 W InputReader: Device virtio_input_multi_touch_10 is associated with display ADISPLAY_ID_NONE.
+12-23 22:54:29.144   462   532 W InputReader: Device virtio_input_multi_touch_7 is associated with display ADISPLAY_ID_NONE.
+12-23 22:54:29.144   462   532 W InputReader: Device virtio_input_multi_touch_4 is associated with display ADISPLAY_ID_NONE.
+12-23 22:54:29.144   462   532 W InputReader: Device virtio_input_multi_touch_11 is associated with display ADISPLAY_ID_NONE.
+== key 3
+opened
+  mWakefulness=Asleep
+12-23 22:54:40.563   808  1338 D AtvRemote.ConnectedClients: Client 10.0.2.2:41996 connecting
+12-23 22:54:40.564   808  3057 I AtvRemote.PacketReaderThread: Communication starting with 10.0.2.2:41996
+12-23 22:54:40.586   808  3057 I AtvRemote.ConnectedClients: Client 10.0.2.2:41996 connected
+12-23 22:54:40.591   808  3057 I AtvRemote.ConnectedClient: Build information received: device_model='' device_manufacturer= os=android os_version=1 app_name=atvremote app_version=1.0.0
+12-23 22:54:40.591   462  2834 I TvRemote-native-uiBridge: Registering uinput device virtual-remote: touch pad size 1x1, max pointers 1.
+12-23 22:54:40.597   462   533 D EventHub: No input device configuration file found for device 'virtual-remote'.
+12-23 22:54:40.598   808  3057 D TvRemoteProvider: openRemoteInputBridge() for virtual-remote: success
+12-23 22:54:40.599   462   533 W EventHub: Unable to disable kernel key repeat for /dev/input/event14: Function not implemented
+12-23 22:54:40.599   462   533 I EventHub: New device: id=23, fd=270, path='/dev/input/event14', name='virtual-remote', classes=0x61, configuration='', keyLayout='/system/usr/keylayout/Generic.kl', ke
+12-23 22:54:40.599   462   533 I InputReader: Device added: id=24, eventHubId=23, name='virtual-remote', descriptor='b23c82de567c9253846781e3d2ac114797172571',sources=0x00000701
+12-23 22:54:40.601   462   532 W InputReader: Device virtio_input_multi_touch_10 is associated with display ADISPLAY_ID_NONE.
+12-23 22:54:40.601   462   532 W InputReader: Device virtio_input_multi_touch_7 is associated with display ADISPLAY_ID_NONE.
+12-23 22:54:40.601   462   532 W InputReader: Device virtio_input_multi_touch_4 is associated with display ADISPLAY_ID_NONE.
+12-23 22:54:40.601   462   532 W InputReader: Device virtio_input_multi_touch_11 is associated with display ADISPLAY_ID_NONE.
+== plain
+  mWakefulness=Awake
+
