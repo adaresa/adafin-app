@@ -1,0 +1,9 @@
+FAILED, 0 s at 23:58:56 UTC
+23:54:58 6467 closed
+23:54:58 6466 tls ECONNRESET
+23:54:58 6466 connected Adafin
+23:54:58 key 26
+23:55:01 open adafin://
+23:55:02 6466 closed
+cat: /tmp/tv2.txt: No such file or directory
+
