@@ -3,8 +3,8 @@ import { useEffect, useRef } from "react";
 import { Platform } from "react-native";
 import {
   NOTIFICATION_CAPABILITIES,
-  PUSH_DEVICE_PATH,
   PUSH_REGISTRATION_TIMEOUT_MS,
+  STREAMYFIN_PUSH_DEVICE_PATH,
 } from "@/constants/Notifications";
 import {
   apiAtom,
@@ -18,6 +18,7 @@ import {
 } from "@/utils/customHeaders";
 import { getOrSetDeviceId } from "@/utils/device";
 import { writeErrorLog, writeInfoLog } from "@/utils/log";
+import { useNotificationPaths } from "@/utils/notificationPaths";
 import {
   hasNoPushRoute,
   inRegistrationOrder,
@@ -36,9 +37,12 @@ export const usePushRegistration = (
   // Bumped by an edit of the custom headers, which changes no api.
   const headersVersion = useAtomValue(customHeadersVersionAtom);
 
+  // Adafin's plugin may be found after the sign in, by the capabilities.
+  const { device: devicePath } = useNotificationPaths(api?.basePath);
+
   // After a burst of changes only the latest key goes out.
   const latest = useRef<string | null>(null);
-  // Posted once per server, user, token, language and poster address: the api
+  // Posted once per server, route, user, token, language and poster address: the api
   // and the user change identity on sign in, which posted the token twice.
   const sent = useRef<string | null>(null);
 
@@ -62,6 +66,7 @@ export const usePushRegistration = (
       language,
       posterServerUrl,
       NOTIFICATION_CAPABILITIES,
+      devicePath,
     );
     latest.current = key;
     if (!key || !serverUrl || !api || !user?.Id || !token) {
@@ -85,19 +90,21 @@ export const usePushRegistration = (
       if (latest.current !== key || sent.current === key) return;
       // Held as sent, so the next run posts nothing either.
       sent.current = key;
-      if (hasNoPushRoute(serverUrl)) return;
+      if (hasNoPushRoute(serverUrl, devicePath)) return;
       try {
-        await api.pluginPost(PUSH_DEVICE_PATH, registration, {
+        await api.pluginPost(devicePath, registration, {
           timeout: PUSH_REGISTRATION_TIMEOUT_MS,
         });
       } catch (error) {
         const status = statusOf(error);
         if (status === 404) {
           // No plugin on this server takes push devices: not an error.
-          markNoPushRoute(serverUrl);
-          writeInfoLog(
-            "This server takes no push devices; asking again tomorrow",
-          );
+          // Adafin's own route is only used while it is offered, so a 404 there
+          // is news that has not arrived yet, not a server to leave for a day.
+          if (devicePath === STREAMYFIN_PUSH_DEVICE_PATH) {
+            markNoPushRoute(serverUrl, devicePath);
+          }
+          writeInfoLog("This server takes no push devices; asking again later");
           return;
         }
         // Forgotten, so the next run posts again.
@@ -107,5 +114,5 @@ export const usePushRegistration = (
         );
       }
     });
-  }, [api, token, user, language, headersVersion]);
+  }, [api, token, user, language, headersVersion, devicePath]);
 };

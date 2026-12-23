@@ -27,7 +27,7 @@ const loadCache = (): CapabilitiesCache => {
   }
 };
 
-const capabilitiesCacheAtom = atom<CapabilitiesCache>(loadCache());
+export const capabilitiesCacheAtom = atom<CapabilitiesCache>(loadCache());
 
 /** A transient failure keeps the last answer, so a server restart never hides a tab. */
 export const applyCapabilitiesOutcome = (
@@ -54,12 +54,18 @@ export const recordCapabilitiesAtom = atom(
   },
 );
 
-export const currentCapabilitiesAtom = atom<Capabilities | undefined>((get) => {
-  const basePath = get(apiAtom)?.basePath;
+export const capabilitiesOf = (
+  cache: CapabilitiesCache,
+  basePath: string | undefined,
+): Capabilities | undefined => {
   if (!basePath) return undefined;
-  const entry = get(capabilitiesCacheAtom)[serverKey(basePath)];
+  const entry = cache[serverKey(basePath)];
   return entry?.kind === "document" ? entry.capabilities : undefined;
-});
+};
+
+export const currentCapabilitiesAtom = atom<Capabilities | undefined>((get) =>
+  capabilitiesOf(get(capabilitiesCacheAtom), get(apiAtom)?.basePath),
+);
 
 /** After a plugin lock and the user's own value in precedence. */
 export const capabilitySeerrUrlAtom = atom<string | undefined>(

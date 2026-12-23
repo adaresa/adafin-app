@@ -2,7 +2,6 @@ import type { Api } from "@jellyfin/sdk";
 import {
   AWAITED_TITLE_EVENT,
   LONGEST_AWAITED_TITLE,
-  MY_AWAITED_TITLES_PATH,
 } from "@/constants/Notifications";
 import {
   MediaRequestStatus,
@@ -11,6 +10,7 @@ import {
   type MovieDetails,
   type TvDetails,
 } from "@/features/seerr/types";
+import { notificationPaths } from "@/utils/notificationPaths";
 import type { MyEvent } from "@/utils/notificationPreferences";
 
 export type AwaitedMediaType = "movie" | "tv";
@@ -34,14 +34,17 @@ export type AwaitTitleRequest = {
   year?: number;
 };
 
+const awaitedPath = (api: Api): string =>
+  `${notificationPaths(api.basePath).mine}/awaited`;
+
 export const getAwaitedTitles = async (api: Api): Promise<AwaitedTitle[]> =>
-  (await api.pluginGet<AwaitedTitle[]>(MY_AWAITED_TITLES_PATH)).data;
+  (await api.pluginGet<AwaitedTitle[]>(awaitedPath(api))).data;
 
 export const awaitTitle = async (
   api: Api,
   request: AwaitTitleRequest,
 ): Promise<AwaitedTitle[]> =>
-  (await api.pluginPost<AwaitedTitle[]>(MY_AWAITED_TITLES_PATH, request)).data;
+  (await api.pluginPost<AwaitedTitle[]>(awaitedPath(api), request)).data;
 
 export const stopAwaitingTitle = async (
   api: Api,
@@ -50,7 +53,7 @@ export const stopAwaitingTitle = async (
 ): Promise<AwaitedTitle[]> =>
   (
     await api.pluginDelete<AwaitedTitle[]>(
-      `${MY_AWAITED_TITLES_PATH}/${mediaType}/${tmdbId}`,
+      `${awaitedPath(api)}/${mediaType}/${tmdbId}`,
     )
   ).data;
 

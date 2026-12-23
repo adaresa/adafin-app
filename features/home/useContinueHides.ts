@@ -4,7 +4,7 @@ import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { CONTINUE_HIDES_STORAGE_KEY } from "@/constants/Home";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { currentCapabilitiesAtom } from "@/utils/capabilities/atoms";
-import { serverKey } from "@/utils/capabilities/parse";
+import { pluginPath, serverKey } from "@/utils/capabilities/parse";
 import { writeInfoLog } from "@/utils/log";
 import { storage } from "@/utils/mmkv";
 import {
@@ -14,7 +14,6 @@ import {
   hideRequestBody,
 } from "./continueHides";
 import type { HomeEntry } from "./feed";
-import { pluginPath } from "./serverFeed";
 
 export const continueHides = new ContinueHideStore(
   storage,
