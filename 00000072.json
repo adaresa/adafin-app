@@ -1,0 +1,7 @@
+{
+  "name": "shell-8041d400",
+  "kind": "shell",
+  "text": "set +e\nunset ANDROID_SERIAL; G=\"adb -s emulator-5558\"\n$G reboot; sleep 8; for i in $(seq 60); do [ \"$($G shell getprop sys.boot_completed 2>/dev/null)\" = 1 ] && break; sleep 2; done; sleep 25\n$G forward tcp:6466 tcp:6466; $G shell \"cat /proc/net/tcp6\" | awk '{print $2,$4}' | grep -E \":194[23] 0A\"\n$G logcat -c; (cd /tmp/tvlink; timeout 15 node try.mjs open 'adafin://' 2>&1 | head -30)\n$G logcat -d | grep -iE \"remote|adafin|START u0\" | tail -12\necho SLEEPING; $G shell input keyevent SLEEP; sleep 5; (cd /tmp/tvlink; timeout 15 node try.mjs open 'adafin://' 2>&1 | head -30);$G shell dumpsys power | grep mWakefulness=",
+  "device": "",
+  "run": "51456269204"
+}
