@@ -1,0 +1,7 @@
+{
+  "name": "steps-3ffc7710",
+  "kind": "steps",
+  "text": "- openLink: \"adafin://items/page?id=${NIGHT}\"\n- extendedWaitUntil:\n    visible: \"Cast button\"\n    timeout: 20000\n- tapOn: \"Cast button\"\n- extendedWaitUntil:\n    visible: \".*Opens Adafin there.*\"\n    timeout: 10000\n- tapOn: \".*Opens Adafin there.*\"\n- extendedWaitUntil:\n    visible: \"Opening Adafin on.*\"\n    timeout: 5000\n- extendedWaitUntil:\n    notVisible: \"Opening Adafin on.*\"\n    timeout: 30000\n- takeScreenshot: opened\n- tapOn: \"(?s)Resume.*\"\n- extendedWaitUntil:\n    visible: \"(?s).*(Playing|Starting) on Living room TV.*\"\n    timeout: 15000\n- takeScreenshot: playing\n",
+  "device": "",
+  "run": "51468395152"
+}
