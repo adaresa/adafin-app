@@ -511,6 +511,161 @@ def area_creditslargest():
     return area_creditslarge()
 
 
+def lift(times=1, name=""):
+    """Half a page at a time, without running on; with a name, a picture after each."""
+    step = ['- swipe:\n    start: "50%,75%"\n    end: "50%,30%"\n    duration: 1000']
+    return [part for turn in range(1, times + 1) for part in (*step, *(shot_now(f"{name}-{turn}") if name else []))]
+
+
+def home_pages(screens):
+    """Home from the top to its end, then the big picture's menu."""
+    return [*start(), *HOME, *pause(4), *shot_now("top"), *lift(screens, "lower"), *down(3), *shot("end"),
+            *start(), *HOME, *pause(4), '- longPressOn:\n    point: "50%,28%"', *pause(2), *shot_now("picture-menu"), *dismiss()]
+
+
+def area_homenew():
+    """Home with something new in several started titles."""
+    return home_pages(4)
+
+
+def area_homeseen():
+    """Home when nothing is new: prepare() has marked it seen."""
+    return home_pages(4)
+
+
+def area_homeone():
+    """Home with two started titles left, so the big picture leaves one card in Continue."""
+    return home_pages(3)
+
+
+def area_homelargest():
+    """Home at the largest text size of the system."""
+    return home_pages(5)
+
+
+def area_readpolish():
+    """Read from the top through New chapters, its See all, and the end."""
+    return [*start(), *READ, *pause(4), *shot("top"), *lift(4, "lower"), *down(4), *shot("end"),
+            *start(), *READ, *pause(3), *lift(2), *tap("(?s)(New chapters.*)?See all.*", index=0), *pause(2), *shot("see-all"), *lift(2, "see-all"),
+            *start(), *READ, *pause(4), '- longPressOn:\n    point: "50%,28%"', *pause(2), *shot_now("picture-menu"), *dismiss()]
+
+
+def area_watchpolish():
+    """Watch's shelves to the end, a library's grid to its end, and Downloads while it is empty with its button."""
+    return [*start(), *WATCH, *pause(4), *shot("top"), *lift(2, "lower"), *down(3), *shot("end"),
+            *start(), *WATCH, *pause(3), *tap("(?s)Movies, .*"), *pause(4), *shot("movies"), *lift(1, "movies-lower"), *down(10), *shot("movies-end"),
+            *start(), *WATCH, *pause(3), *tap("(?s)Shows, .*"), *pause(4), *shot("shows"),
+            *start(), *DOWNLOADS, *pause(3), *shot("downloads-empty"), *tap("Find something"), *pause(3), *shot("find-something")]
+
+
+def area_searchmissing():
+    """Titles that the library doesn't have, and the page of one."""
+    steps = []
+    for name, text in (("show", "severance"), ("film", "interstellar")):
+        steps += [*start(), *SEARCH, *pause(4), *search_for(text), *pause(7), *shot(name), *close_keyboard(), *pause(1), *shot(f"{name}-no-keyboard"),
+                  *lift(1, f"{name}-lower"), *up(2), *point(30, 34), *pause(5), *shot(f"{name}-page")]
+    return steps
+
+
+def area_signinform():
+    """The sign-in form, with the keyboard and without."""
+    return ["- launchApp:\n    clearState: true\n    permissions:\n      all: allow", *pause(6), *shot("server"),
+            *fill("login-server-url", state["server"].removeprefix("http://")), *shot("server-keyboard"),
+            *tap_id("login-connect"), "- extendedWaitUntil:\n    visible: \"Username\"\n    timeout: 60000\n    optional: true",
+            *shot("form"), *lift(1, "form-lower"), *up(1), *tap("Username"), *type_("alex"), *pause(1), *shot("name-keyboard"),
+            *tap("Password"), *type_("secret"), *pause(1), *shot("password-keyboard"), *close_keyboard(), *pause(2), *shot("filled"), *lift(1, "filled-lower")]
+
+
+def area_signinformlargest():
+    """The same at the largest text size of the system."""
+    return area_signinform()
+
+
+def area_chapters():
+    """A film with chapters named "Chapitre 01" and default subtitles in Estonian. main() takes pictures while the finger scrubs."""
+    film = f"items/page?id={movie('His Girl Friday')}"
+    return [*start(), *link(film), *pause(4), *shot("page"), *tap("(?s)(Resume|Play).*", index=0), *pause(12), *tap("Got it"), *pause(5), *shot_now("playing"),
+            *pause(6), *shot_now("playing-later"), *point(50, 50), *shot_now("controls"), *point(12, 81), *pause(2), *shot_now("panel"), *lift(1, "panel-lower"), *dismiss(), *pause(5),
+            *point(50, 50), *tap("(?i).*chapters.*", index=0), *pause(2), *shot_now("panel-by-name"), *dismiss(), *pause(5),
+            *point(50, 50), *tap("Audio & subtitles"), *pause(2), *shot_now("tracks"), *dismiss(), *pause(5),
+            *point(50, 50), '- swipe:\n    start: "8%,85%"\n    end: "45%,85%"\n    duration: 7000']
+
+
+def adb_chapters():
+    visit_link(f"items/page?id={movie('His Girl Friday')}")
+    snap("page")
+    press("(Resume|Play).*", playing=False)
+    time.sleep(12)
+    press("Got it", playing=False)
+    for name in ("playing", "playing-later"):
+        time.sleep(4)
+        snap(name)
+    controls()
+    snap("controls")
+    press("Audio & subtitles", playing=False)
+    snap("tracks")
+    press("Close", playing=False)
+    press("Open chapters.*", playing=False)
+    snap("panel")
+    press("Chapter 3.*", playing=False)
+    snap("chapter-3")
+    press("Close", playing=False)
+    press("Show controls", playing=False)
+    snap("controls-chapter-3")
+    bar = find("(?i)(playback )?position.*|.*[0-9] of [0-9].*", playing=False)
+    print(f"scrubber: {bar[:1]}", flush=True)
+    if bar:
+        x1, y1, x2, y2 = bar[0]
+        y, width = (y1 + y2) // 2, x2 - x1
+        adb("shell", "input", "motionevent", "DOWN", str(x1 + width // 4), str(y))
+        for part in range(26, 62, 5):
+            adb("shell", "input", "motionevent", "MOVE", str(x1 + width * part // 100), str(y))
+        time.sleep(1)
+        snap("scrubbing")
+        adb("shell", "input", "motionevent", "UP", str(x1 + width * 61 // 100), str(y))
+        time.sleep(2)
+        snap("scrubbed")
+
+
+def jellyfin(path, method="GET", body=None):
+    """The server as alex, from outside the phone."""
+    request = urllib.request.Request(f"http://127.0.0.1:{state['server'].rsplit(':', 1)[1]}{path}", None if body is None else json.dumps(body).encode(),
+                                     {"Authorization": f'MediaBrowser Client="Walk", Device="Walk", DeviceId="walk-state", Version="1", Token="{state["token"]}"',
+                                      "Content-Type": "application/json"}, method=method)
+    with urllib.request.urlopen(request, timeout=30) as answer:
+        text = answer.read()
+    return json.loads(text) if text else None
+
+
+def prepare(area):
+    """What alex has watched and read, as the Home areas need it."""
+    if area not in ("homeseen", "homeone"):
+        return
+    me = state["userId"]
+    videos = lambda what: jellyfin(f"/Items?userId={me}&Recursive=true&IncludeItemTypes=Movie,Episode&Filters={what}&Limit=2000")["Items"]
+    if area == "homeseen":
+        # Whatever was watched or read after a chapter or an episode came makes that one old news.
+        now = time.time()
+        stamp = lambda minutes: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - minutes * 60))
+        shows = {}
+        for item in videos("IsPlayed") + videos("IsResumable"):
+            if item.get("SeriesId"):
+                shows[item["SeriesId"]] = item["Id"]
+        for turn, item in enumerate(shows.values()):
+            jellyfin(f"/UserItems/{item}/UserData?userId={me}", "POST", {"LastPlayedDate": stamp(30 + turn * 7)})
+        library = jellyfin("/adafin/v1/manhwa/library")["series"]
+        for turn, series in enumerate(entry for entry in library if entry.get("lastReadAt") and entry.get("resume")):
+            jellyfin(f"/UserItems/{series['resume']['bookId']}/UserData?userId={me}", "POST", {"PlaybackPositionTicks": 20_000, "LastPlayedDate": stamp(33 + turn * 7)})
+        return
+    keep = {movie("Night of the Living Dead"), show("The Beverly Hillbillies")}
+    for item in videos("IsPlayed") + videos("IsResumable"):
+        if item["Id"] not in keep and item.get("SeriesId") not in keep:
+            jellyfin(f"/UserPlayedItems/{item['Id']}?userId={me}", "DELETE")
+    for series in state["manhwa"].values():
+        for chapter in series["chapters"]:
+            jellyfin(f"/UserPlayedItems/{chapter}?userId={me}", "DELETE")
+
+
 def groups_log(area, stop):
     """Writes down each change of the server's groups and of what alex plays. In `member`, sam joins the first group."""
     server = f"http://127.0.0.1:{state['server'].rsplit(':', 1)[1]}"
@@ -1176,6 +1331,7 @@ def main():
     flows = out / "flows"
     flows.mkdir(parents=True, exist_ok=True)
     maestro = os.environ.get("MAESTRO", str(Path.home() / ".maestro/bin/maestro"))
+    larger = False
     for area in only or AREAS:
         area_name, shot_number = area, 0
         failed = False
@@ -1183,6 +1339,15 @@ def main():
             command = ["xcrun", "simctl", "ui", "booted", "content_size", "accessibility-medium"] if ios else \
                 ["adb", "shell", "settings", "put", "system", "font_scale", "2.0" if "largest" in area else "1.5"]
             subprocess.run(command, check=False)
+            larger = True
+        elif larger:
+            command = ["xcrun", "simctl", "ui", "booted", "content_size", "large"] if ios else ["adb", "shell", "settings", "put", "system", "font_scale", "1.0"]
+            subprocess.run(command, check=False)
+            larger = False
+        try:
+            prepare(area)
+        except Exception as error:  # the area is still worth its pictures
+            print(f"{area}: could not prepare the server: {error!r}", flush=True)
         if ios and area == "headfade":
             subprocess.run(["xcrun", "simctl", "spawn", "booted", "defaults", "write", "com.apple.Accessibility", "ReduceMotionEnabled", "-bool", "true"], check=False)
         by_hand = None if ios else globals().get(f"adb_{area}")
@@ -1197,7 +1362,7 @@ def main():
         flow.write_text(f"appId: {APP}\n---\n" + "\n".join(globals()[f"area_{area}"]()) + "\n")
         print(f"::group::{area}", flush=True)
         stop, strip = threading.Event(), out / "strip"
-        if ios and area == "heropull":
+        if ios and area in ("heropull", "chapters"):
             strip.mkdir(exist_ok=True)
             threading.Thread(target=film_strip, args=(strip, stop), daemon=True).start()
         if area in ("rejoin", "rejoinpaused", "member", "lone", "join", "pausedvideo"):
@@ -1214,9 +1379,9 @@ def main():
             if not failed:
                 break
         stop.set()
-        if ios and area == "heropull":
+        if ios and area in ("heropull", "chapters"):
             for number, picture in enumerate(sorted(strip.glob("*.png"))[-24:], 1):
-                picture.rename(out / f"heropull-{number:02d}-strip.png")
+                picture.rename(out / f"{area}-{number + shot_number:02d}-strip.png")
         if os.environ.get("WALK_KEEP"):
             # Each area is there to look at as soon as it is walked.
             subprocess.run(["bash", str(ROOT / "keep.sh"), str(out), os.environ["WALK_KEEP"], area], cwd=ROOT.parents[1])

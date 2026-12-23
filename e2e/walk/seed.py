@@ -48,6 +48,7 @@ SHOWS = [
     ("One Step Beyond", 1959, {1: 22, 2: 39}), ("The Lucy Show", 1962, {1: 30}),
     ("Dragnet", 1951, {1: 14}), ("The Adventures of Robin Hood", 1955, {1: 39}),
 ]
+ODD_FILM = "His Girl Friday"
 STRIPS = [("The Long Tower", 124, "Fantasy", "0xffffff"), ("Second Life Swordmaster", 61, "Action", "0x7a2430"),
           ("Office Moon", 18, "Romance", "0x1f5f74"), ("Ashen Regressor", 9, "Action", "0x4a4a52")]
 
@@ -120,8 +121,9 @@ def music(token, me):
     return {"library": library, "albums": albums, "artists": artists, "playlists": lists}
 
 
-def clip(target, minutes, languages):
-    """A long, small clip: one generated minute, repeated without encoding it again."""
+def clip(target, minutes, languages, chapters=None):
+    """A long, small clip: one generated minute, repeated without encoding it again. With a file of chapters, its Estonian subtitles
+    are the default."""
     if target.exists():
         return target
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -140,6 +142,9 @@ def clip(target, minutes, languages):
     for n, (sub, code) in enumerate(zip(subs, ("eng", "fre", "est"))):
         inputs += ["-i", str(sub)]
         maps += ["-map", f"{n + 1}:s", f"-metadata:s:s:{n}", f"language={code}"]
+    if chapters:
+        inputs += ["-f", "ffmetadata", "-i", str(chapters)]
+        maps += ["-map_chapters", str(len(subs) + 1), "-disposition:s:0", "0", "-disposition:s:1", "0", "-disposition:s:2", "default"]
     minute = target.with_name(f"{target.stem}-minute.mkv")
     flows.ffmpeg("-f", "lavfi", "-i", "testsrc2=size=640x360:rate=10:duration=60",
                  "-f", "lavfi", "-i", "sine=frequency=220:sample_rate=22050:duration=60",
@@ -148,6 +153,15 @@ def clip(target, minutes, languages):
     flows.ffmpeg("-stream_loop", str(minutes - 1), "-i", str(minute),
                  *inputs, *maps, "-c", "copy", str(target))
     return target
+
+
+def odd_film(folder):
+    """A film as some releases come: numbered chapters in French, and the Estonian subtitles marked as the default."""
+    names = folder / "chapters.txt"
+    folder.mkdir(parents=True, exist_ok=True)
+    names.write_text(";FFMETADATA1\n" + "".join(
+        f"[CHAPTER]\nTIMEBASE=1/1\nSTART={n * 600}\nEND={min((n + 1) * 600, 5700)}\ntitle=Chapitre {n + 1:02d}\n" for n in range(10)))
+    return clip(folder / "odd.mkv", 95, ["eng"], names)
 
 
 def link(source, target, age_days):
@@ -165,9 +179,10 @@ def videos():
     clips = flows.STATE / "clips"
     film = clip(clips / "film.mkv", 95, ["eng", "jpn"])
     episode = clip(clips / "episode.mkv", 25, ["eng"])
+    odd = odd_film(clips)
     for index, (title, year) in enumerate(MOVIES):
         name = f"{title} ({year})"
-        link(film, MEDIA / "movies" / name / f"{name}.mkv", index * 2 + 1)
+        link(odd if title == ODD_FILM else film, MEDIA / "movies" / name / f"{name}.mkv", index * 2 + 1)
     for index, (title, year, seasons) in enumerate(SHOWS):
         for season, count in seasons.items():
             for number in range(1, count + 1):
@@ -343,10 +358,11 @@ def seed():
         manhwa[series["title"]] = {"id": series["id"], "chapters": [chapter["id"] for chapter in chapters]}
     flows.log("manhwa: " + ", ".join(f"{title} {len(entry['chapters'])}" for title, entry in manhwa.items()))
     for title, read, page, when in (("Pepper&Carrot", 11, 4, {"hours": 8}), ("The Long Tower", 97, 3, {"days": 1}),
-                                    ("Office Moon", 16, None, {"days": 8})):
+                                    ("Office Moon", 16, None, {"days": 8}), ("Second Life Swordmaster", 40, 2, {"days": 14}),
+                                    ("Ashen Regressor", 4, 5, {"days": 20})):
         chapters = manhwa[title]["chapters"]
         for index in range(read):
-            set_data(chapters[index], token, me, Played=True, LastPlayedDate=ago(days=9, minutes=-index))
+            set_data(chapters[index], token, me, Played=True, LastPlayedDate=ago(days=21, minutes=-index) if page else ago(days=9, minutes=-index))
         if page:
             set_data(chapters[read], token, me, PlaybackPositionTicks=page * 10_000, LastPlayedDate=ago(**when))
 
@@ -368,6 +384,9 @@ def seerr():
     api.login(opener, flows.SEERR, USER, PASSWORD, jellyfin=("jellyfin", 8096))
     api.enable_named(opener, flows.SEERR, ("Movies", "Shows"))
     api.request(opener, flows.SEERR, "/api/v1/settings/initialize", "POST")
+    # Whoever comes after the administrator may look, not request.
+    api.request(opener, flows.SEERR, "/api/v1/settings/main", "POST", {"defaultPermissions": 0})
+    flows.log(f"Seerr lets new accounts do: {api.request(opener, flows.SEERR, '/api/v1/settings/main').get('defaultPermissions')}")
 
 
 def main():

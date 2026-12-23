@@ -24,9 +24,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - part: credits
-            areas: signin join pausedvideo creditslarge
-            app: 9afe325aaad21f6b183fa5ef54cd88a0669f07c1 # the code walked
+          - part: polish-home
+            areas: signinform signin homenew homelargest homeseen homeone signinformlargest
+            app: f6e773caeb54e1f4a953b7484b7d77257542ba70 # the code walked
+          - part: polish-pages
+            areas: signin readpolish watchpolish chapters join
+            app: f6e773caeb54e1f4a953b7484b7d77257542ba70 # the code walked
     env:
       GH_TOKEN: ${{ github.token }}
       MAESTRO_CLI_NO_ANALYTICS: "1"
