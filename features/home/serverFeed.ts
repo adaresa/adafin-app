@@ -5,7 +5,7 @@ import type { Api } from "@jellyfin/sdk";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { HOME_FEED_EXCLUDE_LIMIT } from "@/constants/Home";
 import { parseLibrary2 } from "@/features/manhwa/source/api2";
-import type { HomeFeature } from "@/utils/capabilities/parse";
+import { type HomeFeature, pluginPath } from "@/utils/capabilities/parse";
 import {
   type HomeEntry,
   jellyfinTitleKey,
@@ -80,17 +80,6 @@ export const parseServerFeed = (
     entries.push(entry);
   }
   return entries;
-};
-
-// pluginGet only reaches the signed-in server: undefined for a URL elsewhere.
-export const pluginPath = (
-  basePath: string,
-  url: string,
-): string | undefined => {
-  const base = basePath.replace(/\/+$/, "");
-  return url.toLowerCase().startsWith(`${base.toLowerCase()}/`)
-    ? url.slice(base.length)
-    : undefined;
 };
 
 export interface ServerFeedRoutes {

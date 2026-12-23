@@ -227,7 +227,9 @@ export function TVSyncPlaySheet({ seed, onClose }: Props) {
 
   return (
     <TVSidePanel
-      title={showingGroup ? group.GroupName : t("syncplay.title")}
+      title={
+        showingGroup ? group.GroupName : t("adafin.detail.menu.watch_together")
+      }
       subtitle={showingGroup ? memberLine(group, groupState) : undefined}
     >
       <View style={styles.words}>

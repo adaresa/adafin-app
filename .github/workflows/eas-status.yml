@@ -53,3 +53,6 @@ jobs:
             echo "|---|---|---|---|---|---|---|---|"
             jq -r '.[] | "| \(.id) | \(.platform) | \(.buildProfile) | \(.status) | \(.appVersion // "")(\(.appBuildVersion // "")) | \(.runtime.version // "" | .[0:8]) | \(.gitCommitHash // "" | .[0:8]) | \(.error.message // "" | gsub("\\|"; "/") | .[0:120]) |"' builds.json
           } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: 💳 Use of the plan this month
+        run: bunx eas-cli account:usage "$(jq -r .expo.owner app.json)" --non-interactive | tee -a "$GITHUB_STEP_SUMMARY"

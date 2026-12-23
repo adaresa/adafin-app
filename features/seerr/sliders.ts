@@ -1,15 +1,14 @@
 import isPlainObject from "lodash/isPlainObject";
 import sortBy from "lodash/sortBy";
 import type { SeerrApi } from "@/features/seerr/useSeerr";
-import { canSeeRecentlyAdded } from "./permissions";
 import {
   type DiscoverSlider,
   DiscoverSliderType,
   type GenreSliderItem,
 } from "./types";
 
+/** Not what was recently added: that is in the library, and Home shows it. */
 const DRAWN = new Set([
-  DiscoverSliderType.RECENTLY_ADDED,
   DiscoverSliderType.RECENT_REQUESTS,
   DiscoverSliderType.TRENDING,
   DiscoverSliderType.POPULAR_MOVIES,
@@ -45,17 +44,10 @@ export const loadDiscoverSliders = async (
 ): Promise<DiscoverSlider[]> => (api ? api.discoverSettings() : []);
 
 // slidersOf again: the persisted answer may predate the response check.
-export const discoverRows = (
-  sliders: unknown,
-  permissions: number,
-): DiscoverSlider[] =>
+export const discoverRows = (sliders: unknown): DiscoverSlider[] =>
   sortBy(
     slidersOf(sliders).filter(
-      (slider) =>
-        slider.enabled &&
-        DRAWN.has(slider.type) &&
-        (slider.type !== DiscoverSliderType.RECENTLY_ADDED ||
-          canSeeRecentlyAdded(permissions)),
+      (slider) => slider.enabled && DRAWN.has(slider.type),
     ),
     "order",
   );

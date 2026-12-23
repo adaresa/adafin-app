@@ -12,9 +12,7 @@ import { store } from "@/utils/store";
 
 jest.mock("@/components/tv", () => ({
   TVBelowTabBar: ({ children }: { children: React.ReactNode }) => children,
-  TVCustomHeadersSection: () => null,
   TVSectionHeader: () => null,
-  TVSettingsNote: () => null,
   // The rows render for real: a mock that returns null hides the native prop
   // `hasTVPreferredFocus` lands on, which is the whole point of the spec below.
   TVSettingsOptionButton: jest.requireActual(
@@ -22,22 +20,16 @@ jest.mock("@/components/tv", () => ({
   ).TVSettingsOptionButton,
   TVSettingsRow: jest.requireActual("@/components/tv/settings/TVSettingsRow")
     .TVSettingsRow,
-  TVSettingsStepper: jest.requireActual(
-    "@/components/tv/settings/TVSettingsStepper",
-  ).TVSettingsStepper,
-  TVSettingsTextInput: jest.requireActual(
-    "@/components/tv/settings/TVSettingsTextInput",
-  ).TVSettingsTextInput,
   TVSettingsToggle: jest.requireActual(
     "@/components/tv/settings/TVSettingsToggle",
   ).TVSettingsToggle,
 }));
 /** Saved servers the screen reads; the current one lists other accounts. */
 let mockServers: SavedServer[] = [];
-let mockSyncPlayAvailable = true;
 let mockFocused = true;
 const mockRequestTVFocus = jest.fn();
 const mockShowOptions = jest.fn();
+const mockUpdateSettings = jest.fn();
 const mockLogout = jest.fn();
 const mockSavedLogin = jest.fn();
 const mockPasswordLogin = jest.fn();
@@ -55,10 +47,19 @@ jest.mock(
 jest.mock("@/components/BitrateSelector", () => ({
   BITRATES: [{ key: "Max", value: undefined }],
 }));
-jest.mock("@/utils/atoms/settings", () => ({
-  ...jest.requireActual("@/utils/atoms/settings"),
-  ...jest.requireActual("@/test-utils/settings").makeSettingsModule(),
-}));
+jest.mock("@/utils/atoms/settings", () => {
+  const settings = jest
+    .requireActual("@/test-utils/settings")
+    .makeSettingsModule();
+  return {
+    ...jest.requireActual("@/utils/atoms/settings"),
+    ...settings,
+    useSettings: () => ({
+      ...settings.useSettings(),
+      updateSettings: mockUpdateSettings,
+    }),
+  };
+});
 jest.mock(
   "@/utils/atoms/api",
   () => jest.requireActual("@/test-utils/jellyfinProvider").apiAtomsModule,
@@ -77,7 +78,7 @@ jest.mock("@/providers/JellyfinProvider", () => {
   };
 });
 jest.mock("@/providers/SyncPlayProvider", () => ({
-  useSyncPlay: () => ({ available: mockSyncPlayAvailable }),
+  useSyncPlay: () => ({ available: true }),
 }));
 jest.mock("@/providers/AudioStorage", () => ({ clearCache: jest.fn() }));
 jest.mock("@/hooks/useMediaPreferences", () => ({
@@ -142,7 +143,6 @@ const textsOf = (node: unknown): string[] => {
 
 beforeEach(() => {
   mockServers = [];
-  mockSyncPlayAvailable = true;
   mockFocused = true;
   mockRequestTVFocus.mockReset();
 });
@@ -156,41 +156,65 @@ describe("TV settings tab", () => {
       wrapper: QueryWrapper,
     });
 
-    getByText("home.settings.security.inactivity_timeout.title");
+    getByText("home.settings.log_out_button");
 
     expect(preferredFocusNodes(container)).toHaveLength(0);
   });
 
-  // Each of the first rows set it in its own configuration: Switch user with a
-  // second account, inactivity without SyncPlay. One configuration only
-  // guarded the SyncPlay row.
-  test("leaves it there with another account and without SyncPlay", async () => {
+  // Each of the first rows set it in its own configuration.
+  test("leaves it there with another account", async () => {
     mockServers = [serverWithTwoAccounts()];
-    mockSyncPlayAvailable = false;
     const { container, getByText } = await render(<SettingsTV />, {
       wrapper: QueryWrapper,
     });
 
     getByText("home.settings.switch_user.switch_user");
-    getByText("home.settings.security.inactivity_timeout.title");
+    getByText("home.settings.log_out_button");
 
     expect(preferredFocusNodes(container)).toHaveLength(0);
   });
 
-  // Buffers and drivers are a section of their own, not something to scroll past.
-  test("shows the section the remote is on, and only that one", async () => {
+  // Buffers and drivers are pages of their own, not something to scroll past.
+  test("shows the section the remote is on, and Advanced as a list of pages", async () => {
     const { getByLabelText, getByText, queryByText } = await render(
       <SettingsTV />,
       { wrapper: QueryWrapper },
     );
     getByText("home.settings.log_out_button");
-    expect(queryByText("home.settings.buffer.cache_mode")).toBeNull();
+    expect(queryByText("home.settings.advanced.home")).toBeNull();
 
     await fireEvent(getByLabelText("home.settings.advanced.title"), "focus");
 
-    getByText("home.settings.buffer.cache_mode");
-    getByText("syncplay.ignore_wait");
+    getByText("home.settings.advanced.home");
+    getByText("home.settings.video_player.title");
     expect(queryByText("home.settings.log_out_button")).toBeNull();
+  });
+
+  test("answers for every kind of segment at once", async () => {
+    const { getByLabelText, getByText } = await render(<SettingsTV />, {
+      wrapper: QueryWrapper,
+    });
+    await fireEvent(
+      getByLabelText("home.settings.playback_controls.title"),
+      "focus",
+    );
+    await fireEvent.press(
+      getByText("home.settings.other.segment_skip_settings"),
+    );
+    const { options, onSelect } = mockShowOptions.mock.lastCall[0];
+    expect(options.map((o: { value: string }) => o.value)).toEqual([
+      "auto",
+      "ask",
+      "none",
+    ]);
+    onSelect("auto");
+    expect(mockUpdateSettings).toHaveBeenCalledWith({
+      skipIntro: "auto",
+      skipOutro: "auto",
+      skipRecap: "auto",
+      skipCommercial: "auto",
+      skipPreview: "auto",
+    });
   });
 
   test("logs out only once that is confirmed", async () => {

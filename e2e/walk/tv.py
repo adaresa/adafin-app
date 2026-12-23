@@ -42,8 +42,6 @@ def shell(command):
 
 def say(text):
     print(f"[{area_name}] {text}", flush=True)
-    with open(out / "said.txt", "a") as log:
-        log.write(f"[{area_name}] {text}\n")
 
 
 def snap(name, wait=0.0):
@@ -235,6 +233,38 @@ def area_home():
     snap("back-to-bar", 1)
 
 
+def area_place():
+    """Open a title from each row of Home and come back: is Home where it was, with the card in focus?"""
+    start()
+    for row in range(1, 7):
+        key("down", told=True)
+        key("right", "right", told=True)
+        snap(f"row-{row}-before", 1)
+        before = focus()
+        key("ok")
+        time.sleep(4)
+        key("back")
+        snap(f"row-{row}-first", 0.3)
+        time.sleep(2)
+        snap(f"row-{row}-after")
+        after = focus()
+        say(f"row {row}: {'SAME PLACE' if after == before else 'MOVED'}: {before} / {after}")
+    key("back", told=True)
+    snap("back-to-bar", 1)
+
+
+def area_seasons():
+    open_page(f"series/{show('Bonanza')}")
+    key("down", told=True)
+    for index in range(2):
+        key("right", told=True)
+        snap(f"passing-{index + 1}")
+        snap(f"season-{index + 1}", 2.5)
+    key("down", told=True)
+    snap("episode", 1)
+    key("up", told=True)
+
+
 def area_tabs():
     start()
     for name in ("search", "favorites", "libraries", "settings", "home"):
@@ -252,7 +282,11 @@ def area_library():
     key("ok", told=True)
     snap("grid", 5)
     say(focus())
-    key("down", told=True)
+    key("ok")
+    time.sleep(4)
+    key("back")
+    snap("grid-after-title", 2)
+    say(focus())
     key("down", "right", "right", told=True)
     snap("grid-along", 1)
     key("up", "up", "up", told=True)
@@ -381,14 +415,10 @@ def area_playerseries():
     say(focus())
     # To the last seconds, where the next episode is offered.
     key("up")
-    for _ in range(8):
+    for _ in range(10):
         hold("right", 12)
-        if seen("Watch the credits", 1):
-            break
-    snap("next-card", 1)
-    say(focus())
-    key("down", told=True)
-    time.sleep(12)
+    for i in range(12):
+        snap(f"next-card-{i}", 2)
     snap("next-by-itself", 6)
     say(focus())
     key("back", "back")
@@ -408,15 +438,36 @@ def area_search():
     for _ in range(4):
         key("down", told=True)
     snap("results", 1)
+    key("up", "up", "up", "up", told=True)
+    if go("right", "Sort by|Best match", 3):
+        key("ok")
+        snap("sort", 1.5)
+        key("down", "ok", told=True)
+        snap("sorted", 2)
+        say(focus())
+        key("down", told=True)
+        snap("sorted-down", 1)
+    start()
+    tab("search")
+    key("down", "ok", told=True)
+    type_("severance")
+    key("enter")
+    snap("not-in-library", 7)
+    key("down", told=True)
+    snap("not-in-library-down", 1)
+    start()
+    tab("search")
+    key("down", "ok", told=True)
+    type_("qqzzxx")
+    key("enter")
+    snap("nothing", 7)
 
 
 def area_requests():
     start()
     tab("search")
-    key("down", "down", told=True)
-    go("right", "Discover", 3)
-    key("ok", told=True)
     snap("discover", 6)
+    key("down", told=True)
     for index in range(4):
         key("down", told=True)
         snap(f"discover-{index + 1}", 1.5)
@@ -436,15 +487,11 @@ def area_requests():
     snap("ask-closed", 1)
     start()
     tab("search")
-    key("down", "down", told=True)
-    go("right", "Discover", 3)
-    key("ok")
-    key("up", told=True)
-    key("ok")
+    key("down", "ok", told=True)
     type_("severance")
     key("enter")
     snap("found", 7)
-    key("down", "down", "down", told=True)
+    key("down", told=True)
     key("ok", told=True)
     snap("show", 6)
     key("down", told=True)
@@ -462,165 +509,178 @@ def area_settings():
     key("down", told=True)
     for index in range(5):
         snap(f"section-{index + 1}", 0.7)
-        key("ok", told=True)
-        key("down", "down", "down", "down", told=True)
-        snap(f"section-{index + 1}-inside", 0.7)
-        go("left", "^(Account|Playback|Audio|Appearance|Advanced)", 4)
         key("down", told=True)
-    go("up", "^Account", 6)
     key("ok", told=True)
-    if go("down", "^Log out", 4):
+    for index, name in enumerate(("home", "player", "languages", "server")):
+        if index:
+            key("down", told=True)
         key("ok", told=True)
-        snap("log-out", 1.5)
+        snap(f"advanced-{name}", 2)
+        say(f"{name} page: {focus()}")
+        for _ in range(5):
+            key("down", told=True)
+        snap(f"advanced-{name}-down", 0.7)
         key("back", told=True)
-        key("ok", "down", "ok", told=True)
-        snap("whos-watching", 8)
-        say(focus())
-        key("ok", told=True)
-        snap("accounts", 2)
-        key("ok", told=True)
-        snap("pin", 1.5)
-        key("down", "ok", "ok", "ok", "ok", told=True)
-        snap("wrong-pin", 1)
-        key("up", "ok", "ok", "ok", "ok")
-        snap("right-pin", 10)
-        say(focus())
-
-
-# Linux's codes: right, left, and the OK of a remote.
-CODES = {"right": 106, "left": 105, "ok": 353}
-remote = None
-
-
-def tell_remote(**command):
-    remote.stdin.write(json.dumps({"id": 1, **command}).encode() + b"\n")
-    remote.stdin.flush()
-
-
-def real_hold(name, seconds):
-    """The key goes down on a keyboard of our own and comes up later, as a remote's does."""
-    global remote
-    if remote is None:
-        remote = subprocess.Popen(
-            ["adb", "shell", "uinput", "-"], stdin=subprocess.PIPE,
-            stdout=open(out / "remote.txt", "wb"), stderr=subprocess.STDOUT)
-        # Which events, then which keys it has.
-        tell_remote(command="register", name="Walk remote", vid=6353, pid=1, bus="usb",
-                    configuration=[{"type": 100, "data": [1]}, {"type": 101, "data": list(CODES.values())}])
-        time.sleep(4)
-        (out / "input-now.txt").write_text(shell("dumpsys input")[:20000])
-    tell_remote(command="inject", events=[1, CODES[name], 1, 0, 0, 0])
-    time.sleep(seconds)
-    tell_remote(command="inject", events=[1, CODES[name], 0, 0, 0, 0])
-
-
-def words():
-    return " / ".join(dict.fromkeys(label for label, *_ in nodes() if label))[:700]
-
-
-def chosen(name, row, most=14):
-    """In an open panel: down to a row, OK, and what is there afterwards."""
-    if not go("down", row, most):
-        snap(f"{name}-no-row")
-        key("back")
-        return
-    snap(f"{name}-row")
+        snap(f"advanced-{name}-back", 1.5)
+        say(f"back from {name}: {focus()}")
+    go("left", "^Advanced", 4)
+    go("up", "^Playback", 6)
+    key("ok", told=True)
+    go("down", "^Skip intros", 5)
     key("ok")
-    snap(f"{name}-after", 4)
-    say(f"{name}: focus {focus()}; screen: {words()}")
+    snap("skip-choice", 1.5)
+    key("up", "ok", told=True)
+    snap("skip-chosen", 1.5)
+    say(focus())
 
 
-def area_chain():
-    film = f"items/page?id={movie('Night of the Living Dead')}"
-    open_page(film)
-    if go("right", "Audio"):
-        key("ok", told=True)
-        time.sleep(1.5)
-        chosen("film-search-subtitles", "Search subtitles")
-    open_page(f"items/page?id={state['episode']}")
-    if go("right", "More"):
-        key("ok", told=True)
-        time.sleep(1.5)
-        say(words())
-        chosen("episode-series", "(?i)(go to|open).*(show|series)")
-    open_page(film)
-    if go("right", "More"):
-        key("ok", told=True)
-        time.sleep(1.5)
-        say(words())
-        chosen("film-watch-together", "(?i)watch together")
-    open_page(f"series/{show('The Beverly Hillbillies')}")
-    key("down", "down", told=True)
-    hold("ok", 1)
-    snap("episode-menu", 2)
-    say(words())
-    chosen("episode-page", "Go to episode")
-    start()
-    key("down", told=True)
-    hold("ok", 1)
-    snap("card-menu", 2)
-    say(words())
-    chosen("card-show", "(?i)go to")
+def area_skips():
+    """A skip with the controls hidden, many times: where is the subtitle in the first pictures?"""
+    play_from_page(f"items/page?id={movie('Night of the Living Dead')}")
+    time.sleep(5)
+    for index in range(10):
+        key("left" if index % 3 == 2 else "right", pause=0)
+        snap(f"skip-{index + 1}a")
+        snap(f"skip-{index + 1}b", 0.3)
+        time.sleep(6)
+
+
+def choose_from(path, button, row, name):
+    """A page's button, a row of its panel, and the page that row opens."""
+    open_page(path)
+    go("right", button)
+    key("ok")
+    time.sleep(2)
+    go("down", row, 14)
+    snap(f"{name}-menu", 0.5)
+    key("ok")
+    snap(f"{name}-opened", 5)
+    say(f"{name}: {focus()}")
+    key("back")
+    time.sleep(3)
+    snap(f"{name}-back")
+    say(f"{name} back: {focus()}")
 
 
 def area_menus():
-    """Menus behind a long press of OK, with a key that is really down, and a library's Play all."""
-    open_page(f"series/{show('The Beverly Hillbillies')}")
-    key("down", "down", told=True)
-    real_hold("ok", 1.2)
-    snap("episode-menu", 2)
-    say(words())
-    chosen("episode-page", "Go to episode")
-    start()
-    time.sleep(3)
-    say(focus())
-    real_hold("ok", 1.2)
-    snap("hero-menu", 2)
-    say(words())
-    chosen("hero-show", "(?i)go to")
+    film = f"items/page?id={movie('Night of the Living Dead')}"
+    choose_from(film, "^Audio", "Search subtitles", "search-subtitles")
+    choose_from(film, "^More", "Watch together", "watch-together")
+    choose_from(f"items/page?id={state['episode']}", "^More", "Go to show", "go-to-show")
 
 
-def area_held():
-    play_from_page(f"items/page?id={movie('Night of the Living Dead')}")
-    say(words())
-    real_hold("right", 0.05)
-    snap("tap", 0.3)
-    time.sleep(5)
-    real_hold("right", 3)
-    snap("held", 0.1)
-    snap("held-later", 4)
-    key("ok")
-    snap("paused", 1)
-    say(words())
-    real_hold("left", 2)
-    snap("held-left", 0.1)
-    snap("held-left-later", 4)
-    say(words())
-    real_hold("right", 1.2)
-    key("down", told=True)
-    snap("down-after-hold", 1)
-    key("back", "back")
-    time.sleep(3)
+def slow(ms):
+    """Every answer of the server comes this much later; adb is left alone."""
+    subprocess.run("sudo tc qdisc del dev lo root", shell=True, capture_output=True)
+    if ms:
+        for line in ("tc qdisc add dev lo root handle 1: prio bands 4", f"tc qdisc add dev lo parent 1:4 handle 40: netem delay {ms}ms limit 100000",
+                     "tc filter add dev lo protocol ip parent 1:0 prio 1 u32 match ip sport 18400 0xffff flowid 1:4"):
+            ran = subprocess.run("sudo " + line, shell=True, capture_output=True, text=True)
+            if ran.returncode:
+                say(f"{line}: {ran.stderr}")
+    took = subprocess.run("curl -s -o /dev/null -w '%{time_total}' http://127.0.0.1:18400/System/Info/Public", shell=True, capture_output=True, text=True).stdout
+    say(f"server answers after {took}s")
 
 
-def area_back():
-    """After a video from Home, the remote moves on before the row's new order comes."""
-    for wait in (0.6, 1.2, 2.0):
+def area_replay():
+    """A title further along Continue watching: where is the focus after the player?"""
+    for name, delay, steps in (("normal", 0, 3), ("slow", 1500, 2), ("again", 0, 4)):
         start()
-        time.sleep(4)
-        key("right", told=True)
+        time.sleep(3)
+        for _ in range(steps):
+            key("right")
+        say(f"{name} before: {focus()}")
+        snap(f"{name}-before")
+        slow(delay)
         key("ok")
-        time.sleep(20)
-        key("back")  # The controls are long gone, so one leaves the video.
-        time.sleep(wait)
-        key("right", pause=0.2)
-        snap(f"moved-{wait}")
-        say(f"after {wait}: {focus()}")
-        snap(f"settled-{wait}", 4)
-        say(f"settled {wait}: {focus()}")
+        time.sleep(22)
+        key("back")
+        snap(f"{name}-first", 0.8)
+        say(f"{name} first: {focus()}")
+        snap(f"{name}-later", 6)
+        say(f"{name} later: {focus()}")
+        slow(0)
+        key("left", told=True)
 
 
-AREAS = ["signin", "home", "tabs", "library", "show", "film", "player", "playerseries", "search", "requests", "settings"]
+def area_deeptabs():
+    """Back to the bar from deep in Home, another tab, and Home again: the focus belongs on the bar."""
+    start()
+    key("down", "down", "down", "right", told=True)
+    key("back", told=True)
+    tab("search")
+    tab("home")
+    snap("home-again", 2)
+    say(focus())
+    key("down", told=True)
+    snap("home-down", 1)
+
+
+def library(name, during):
+    tab("libraries")
+    key("down", told=True)
+    if not go("right", name, 6):
+        say(words_())
+        return
+    slow(2500)
+    key("ok", pause=1.0)
+    snap(f"{name}-loading")
+    during()
+    say(f"{name}, still loading?: {focus()}")
+    snap(f"{name}-soon")
+    time.sleep(9)
+    say(f"{name}, loaded: {focus()}")
+    snap(f"{name}-loaded")
+    slow(0)
+    key("back")
+    time.sleep(1)
+    key("back")
+    time.sleep(1)
+
+
+def words_():
+    return " / ".join(dict.fromkeys(label for label, *_ in nodes() if label))[:700]
+
+
+def area_slowlibrary():
+    start()
+    library("Movies", lambda: None)
+    library("Shows", lambda: key("right", "right", "right", pause=0.2))
+    library("Collections", lambda: key("ok", pause=0.2))
+    library("Music", lambda: key("right", pause=0.2))
+    start()
+
+
+def area_pace():
+    """Seasons passed quickly, and rested on with a slow server."""
+    open_page(f"series/{show('Bonanza')}", 9)
+    key("down", told=True)
+    key("left", "left", "left", pause=0.2)
+    time.sleep(3)
+    say(f"first season: {words_()}")
+    key("right", "right", pause=0.12)
+    snap("fast-now")
+    snap("fast-later", 3)
+    say(f"passed to the last: {focus()}; {words_()}")
+    open_page(f"series/{show('The Beverly Hillbillies')}", 9)
+    key("down", told=True)
+    slow(2500)
+    key("right", pause=0.6)
+    snap("slow-rested")
+    key("down", pause=0.2)
+    say(f"down while loading: {focus()}")
+    snap("slow-down")
+    time.sleep(6)
+    say(f"loaded: {focus()}; {words_()}")
+    snap("slow-loaded")
+    slow(0)
+    key("up", told=True)
+    key("left", "right", "left", "right", "left", pause=0.15)
+    snap("back-and-forth", 3)
+    say(f"back and forth: {focus()}; {words_()}")
+
+
+AREAS = ["signin", "home", "tabs", "library", "show", "film", "player", "playerseries", "search", "requests", "settings", "skips"]
 
 
 def main():

@@ -24,10 +24,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - part: chain
-            areas: signin menus chain
-          - part: held
-            areas: signin held
+          - part: r2home
+            areas: signin replay deeptabs place
+          - part: r2slow
+            areas: signin slowlibrary pace search tabs
     env:
       GH_TOKEN: ${{ github.token }}
       IMAGE: system-images;android-34;android-tv;x86

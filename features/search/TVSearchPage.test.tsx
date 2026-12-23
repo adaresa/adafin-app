@@ -1,6 +1,7 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { TVSearchPage } from "./TVSearchPage";
+import type { SeerrTitle } from "./model";
+import { TVSearchPage, type TVSearchPageProps } from "./TVSearchPage";
 
 jest.mock("@/providers/JellyfinProvider", () => {
   const { atom } = jest.requireActual("jotai");
@@ -24,17 +25,25 @@ jest.mock("@/components/tv/TVPosterCard", () => {
 });
 // The native search field and the Discover rows are not what is under test.
 jest.mock("@/modules/tv-search", () => ({ TvSearchView: () => null }));
-jest.mock("@/features/seerr/discover/TVDiscover", () => ({
-  TVDiscover: () => null,
-}));
-jest.mock("./TVSeerrSearchResults", () => ({
-  TVSeerrSearchResults: () => null,
-}));
+jest.mock("@/features/seerr/discover/TVDiscover", () => {
+  const { Text } = jest.requireActual("react-native");
+  return { TVDiscover: () => <Text>browse</Text> };
+});
+jest.mock("./TVSeerrSearchResults", () => {
+  const { Text } = jest.requireActual("react-native");
+  return {
+    TVSeerrSearchResults: ({ titles, persons }: any) =>
+      [...titles, ...persons].map((found: any) => (
+        <Text key={found.id}>{found.title ?? found.name}</Text>
+      )),
+  };
+});
 jest.mock("./TVSearchField", () => ({ TVSearchField: () => null }));
-jest.mock("./TVSearchTabBadges", () => ({ TVSearchTabBadges: () => null }));
 
 const studio: BaseItemDto = { Id: "studio-1", Type: "Studio", Name: "Pixar" };
 const actor: BaseItemDto = { Id: "person-1", Type: "Person", Name: "Tom" };
+
+const textOf = ({ children }: { children: unknown[] }) => children.join("");
 
 const renderPage = async (
   results: { studios?: BaseItemDto[]; actors?: BaseItemDto[] },
@@ -51,9 +60,7 @@ const renderPage = async (
       noResults={false}
       onItemPress={onItemPress}
       onItemLongPress={onItemLongPress}
-      searchType='Library'
-      setSearchType={() => {}}
-      showDiscover={false}
+      canRequest={false}
     />,
   );
   return { onItemPress, onItemLongPress };
@@ -87,5 +94,75 @@ describe("TV search studios", () => {
 
     await fireEvent(screen.getByText("Tom"), "longPress");
     expect(onItemLongPress).toHaveBeenCalledWith(actor);
+  });
+});
+
+describe("what can be requested", () => {
+  const page = (props: Partial<TVSearchPageProps>) => (
+    <TVSearchPage
+      search='dune'
+      setSearch={() => {}}
+      debouncedSearch='dune'
+      loading={false}
+      noResults
+      onItemPress={() => {}}
+      canRequest
+      {...props}
+    />
+  );
+  const dune = { id: 1, mediaType: "movie", title: "Dune" } as SeerrTitle;
+  const zendaya = { id: 2, mediaType: "person", name: "Zendaya" };
+  const empty = "adafin.search.no_results";
+
+  test("shows it where the library has no match, instead of the empty message", async () => {
+    const { rerender } = await render(page({ requestable: [dune] }));
+    expect(screen.getByText("Dune")).toBeTruthy();
+    expect(screen.queryByText(empty)).toBeNull();
+
+    // Not before both have answered.
+    await rerender(page({ seerrLoading: true }));
+    expect(screen.queryByText(empty)).toBeNull();
+    await rerender(page({}));
+    expect(screen.getByText(empty)).toBeTruthy();
+  });
+
+  test("comes after the library's titles and before its people", async () => {
+    await render(
+      page({
+        noResults: false,
+        movies: [{ Id: "m", Type: "Movie", Name: "Dune Drifter" }],
+        actors: [actor],
+        requestable: [dune],
+        seerrPersons: [zendaya] as TVSearchPageProps["seerrPersons"],
+      }),
+    );
+    expect(screen.getAllByText(/^(Dune.*|Tom|Zendaya)$/).map(textOf)).toEqual([
+      "Dune Drifter",
+      "Dune",
+      "Tom",
+    ]);
+  });
+
+  test("before a search there is something to browse", async () => {
+    const { rerender } = await render(
+      page({
+        debouncedSearch: "",
+        discoverSliders: [{}] as TVSearchPageProps["discoverSliders"],
+      }),
+    );
+    expect(screen.getByText("browse")).toBeTruthy();
+    expect(screen.queryByText("adafin.search.start_title")).toBeNull();
+
+    await rerender(page({ debouncedSearch: "", canRequest: false }));
+    expect(screen.getByText("adafin.search.start_title")).toBeTruthy();
+  });
+
+  test("the sort stands beside the field", async () => {
+    const onPress = jest.fn();
+    await render(page({ sort: { label: "A to Z", onPress } }));
+    await fireEvent.press(
+      screen.getByLabelText("library.filters.sort_by: A to Z"),
+    );
+    expect(onPress).toHaveBeenCalled();
   });
 });

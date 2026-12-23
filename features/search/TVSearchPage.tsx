@@ -4,27 +4,20 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, ScrollView, StyleSheet, View } from "react-native";
 import { TVPageNote } from "@/components/tv/TVPageNote";
-import { TV_SNAP_TOP, TV_SNAPS } from "@/constants/TVScroll";
+import { TVPill } from "@/components/tv/TVPill";
+import { TV_SNAPS } from "@/constants/TVScroll";
 import { useScaledTVSizes } from "@/constants/TVSizes";
 import { tide } from "@/design/colors";
 import { aspect, radii } from "@/design/space";
 import { TVDiscover } from "@/features/seerr/discover/TVDiscover";
-import type {
-  DiscoverSlider,
-  MovieResult,
-  PersonResult,
-  TvResult,
-} from "@/features/seerr/types";
+import type { DiscoverSlider, PersonResult } from "@/features/seerr/types";
 import { TvSearchView } from "@/modules/tv-search";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { scaleSize } from "@/utils/scaleSize";
+import type { SeerrTitle } from "./model";
 import { TVSearchField } from "./TVSearchField";
 import { TVSearchSection } from "./TVSearchSection";
-import {
-  type TVSearchSortButtons,
-  TVSearchTabBadges,
-} from "./TVSearchTabBadges";
 import { TVSeerrSearchResults } from "./TVSeerrSearchResults";
 
 // Under the TV's bar, which is drawn over the page.
@@ -52,9 +45,16 @@ const TVLoadingSkeleton: React.FC = () => {
   );
 };
 
-type SearchType = "Library" | "Discover";
+/** Whose rows come before what can be requested: a search is mostly for a title. */
+const TITLE_SECTIONS = new Set(["movies", "series", "episodes", "collections"]);
 
-interface TVSearchPageProps {
+export interface TVSearchSort {
+  /** The sort chosen now. */
+  label: string;
+  onPress: () => void;
+}
+
+export interface TVSearchPageProps {
   search: string;
   setSearch: (text: string) => void;
   debouncedSearch: string;
@@ -72,19 +72,17 @@ interface TVSearchPageProps {
   noResults: boolean;
   onItemPress: (item: BaseItemDto) => void;
   onItemLongPress?: (item: BaseItemDto) => void;
-  searchType: SearchType;
-  setSearchType: (type: SearchType) => void;
-  showDiscover: boolean;
-  sortButtons?: TVSearchSortButtons;
-  seerrMovies?: MovieResult[];
-  seerrTv?: TvResult[];
+  sort?: TVSearchSort;
+  /** Films and shows can be requested here. */
+  canRequest: boolean;
+  /** Found, but not in the library. */
+  requestable?: SeerrTitle[];
   seerrPersons?: PersonResult[];
   seerrLoading?: boolean;
-  seerrNoResults?: boolean;
-  onSeerrMoviePress?: (item: MovieResult) => void;
-  onSeerrTvPress?: (item: TvResult) => void;
+  onRequestablePress?: (item: SeerrTitle) => void;
   onSeerrPersonPress?: (item: PersonResult) => void;
   discoverSliders?: DiscoverSlider[];
+  discoverLoading?: boolean;
 }
 
 export const TVSearchPage: React.FC<TVSearchPageProps> = ({
@@ -104,19 +102,15 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
   noResults,
   onItemPress,
   onItemLongPress,
-  searchType,
-  setSearchType,
-  showDiscover,
-  sortButtons,
-  seerrMovies = [],
-  seerrTv = [],
+  sort,
+  canRequest,
+  requestable = [],
   seerrPersons = [],
   seerrLoading = false,
-  seerrNoResults = false,
-  onSeerrMoviePress,
-  onSeerrTvPress,
+  onRequestablePress,
   onSeerrPersonPress,
   discoverSliders,
+  discoverLoading = false,
 }) => {
   const sizes = useScaledTVSizes();
   const { t } = useTranslation();
@@ -181,10 +175,39 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
   ]);
 
   const asked = debouncedSearch.length > 0;
-  const isLibraryMode = searchType === "Library";
-  const isDiscoverMode = searchType === "Discover";
-  const currentLoading = isLibraryMode ? loading : seerrLoading;
-  const currentNoResults = isLibraryMode ? noResults : seerrNoResults;
+  // The library's own people come with what they are in.
+  const persons = actors?.length ? [] : seerrPersons;
+  const nothing = noResults && requestable.length === 0 && persons.length === 0;
+  const waiting = asked
+    ? loading || (seerrLoading && nothing)
+    : discoverLoading;
+  const sortPill = sort ? (
+    <TVPill
+      icon='sort'
+      label={sort.label}
+      accessibilityLabel={`${t("library.filters.sort_by")}: ${sort.label}`}
+      onPress={sort.onPress}
+    />
+  ) : null;
+  const rowsOf = (kept: typeof sections) =>
+    kept.map((section) => (
+      <TVSearchSection
+        key={section.key}
+        title={section.title}
+        items={section.items!}
+        orientation={section.orientation || "vertical"}
+        onItemPress={onItemPress}
+        // The long press marks an item played, which a studio is not.
+        onItemLongPress={
+          section.key === "studios" ? undefined : onItemLongPress
+        }
+        imageUrlGetter={
+          ["artists", "albums", "songs", "playlists"].includes(section.key)
+            ? getImageUrl
+            : undefined
+        }
+      />
+    ));
 
   return (
     <View style={styles.page}>
@@ -192,21 +215,40 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
         {/* The native module is Apple-only: a TextInput on Android TV. */}
         {Platform.OS === "ios" ? (
           // The native tvOS search bar centers itself: no horizontal margin.
-          <TvSearchView
-            style={styles.appleField}
-            placeholder={t("search.search")}
-            onChangeText={(e) => setSearch(e.nativeEvent.text)}
-          />
-        ) : (
-          <View style={{ paddingHorizontal: sizes.padding.horizontal }}>
-            <TVSearchField
-              placeholder={t(
-                showDiscover
-                  ? "adafin.search.placeholder_tv"
-                  : "adafin.search.placeholder",
-              )}
-              onChangeText={setSearch}
+          <>
+            <TvSearchView
+              style={styles.appleField}
+              placeholder={t("search.search")}
+              onChangeText={(e) => setSearch(e.nativeEvent.text)}
             />
+            <View
+              style={[
+                styles.appleSort,
+                { paddingHorizontal: sizes.padding.horizontal },
+              ]}
+            >
+              {sortPill}
+            </View>
+          </>
+        ) : (
+          // Beside the field, so that down goes straight to the results.
+          <View
+            style={[
+              styles.fieldRow,
+              { paddingHorizontal: sizes.padding.horizontal },
+            ]}
+          >
+            <View style={styles.field}>
+              <TVSearchField
+                placeholder={t(
+                  canRequest
+                    ? "adafin.search.placeholder_tv"
+                    : "adafin.search.placeholder",
+                )}
+                onChangeText={setSearch}
+              />
+            </View>
+            {sortPill}
           </View>
         )}
       </View>
@@ -218,69 +260,30 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
         keyboardDismissMode='on-drag'
         contentContainerStyle={styles.content}
       >
-        {showDiscover || sortButtons ? (
-          <View
-            {...TV_SNAP_TOP}
-            style={{ marginHorizontal: sizes.padding.horizontal }}
-          >
-            <TVSearchTabBadges
-              searchType={searchType}
-              setSearchType={setSearchType}
-              showDiscover={showDiscover}
-              sortButtons={sortButtons}
-            />
-          </View>
-        ) : null}
+        {waiting ? <TVLoadingSkeleton /> : null}
 
-        {currentLoading ? <TVLoadingSkeleton /> : null}
-
-        {isLibraryMode && !loading ? (
+        {asked && !loading ? (
           <View style={styles.sections}>
-            {sections.map((section) => (
-              <TVSearchSection
-                key={section.key}
-                title={section.title}
-                items={section.items!}
-                orientation={section.orientation || "vertical"}
-                onItemPress={onItemPress}
-                // The long press marks an item played, which a studio is not.
-                onItemLongPress={
-                  section.key === "studios" ? undefined : onItemLongPress
-                }
-                imageUrlGetter={
-                  ["artists", "albums", "songs", "playlists"].includes(
-                    section.key,
-                  )
-                    ? getImageUrl
-                    : undefined
-                }
-              />
-            ))}
-          </View>
-        ) : null}
-
-        {isDiscoverMode && !seerrLoading ? (
-          asked ? (
+            {rowsOf(sections.filter(({ key }) => TITLE_SECTIONS.has(key)))}
             <TVSeerrSearchResults
-              movieResults={seerrMovies}
-              tvResults={seerrTv}
-              personResults={seerrPersons}
-              onMoviePress={onSeerrMoviePress || (() => {})}
-              onTvPress={onSeerrTvPress || (() => {})}
+              titles={requestable}
+              persons={persons}
+              onTitlePress={onRequestablePress || (() => {})}
               onPersonPress={onSeerrPersonPress || (() => {})}
             />
-          ) : (
-            <TVDiscover sliders={discoverSliders} />
-          )
+            {rowsOf(sections.filter(({ key }) => !TITLE_SECTIONS.has(key)))}
+          </View>
         ) : null}
 
-        {isLibraryMode && !asked ? (
+        {asked || waiting ? null : canRequest && discoverSliders?.length ? (
+          <TVDiscover sliders={discoverSliders} />
+        ) : (
           <TVPageNote
             title={t("adafin.search.start_title")}
             message={t("adafin.search.start_message")}
           />
-        ) : null}
-        {!currentLoading && currentNoResults && asked ? (
+        )}
+        {asked && !waiting && nothing ? (
           <TVPageNote
             title={t("adafin.search.no_results", { query: debouncedSearch })}
             message={t("adafin.search.no_results_message")}
@@ -295,6 +298,13 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: tide.bg },
   top: { paddingTop: TOP_PADDING, paddingBottom: scaleSize(24) },
   appleField: { width: "100%", height: SEARCH_AREA_HEIGHT },
+  appleSort: { flexDirection: "row", justifyContent: "flex-end" },
+  fieldRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: scaleSize(24),
+  },
+  field: { flex: 1 },
   content: { paddingBottom: scaleSize(120) },
   sections: { gap: scaleSize(36) },
   skeleton: { flexDirection: "row", paddingTop: scaleSize(64) },
