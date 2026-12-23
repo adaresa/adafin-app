@@ -6,6 +6,10 @@ struct SyncPlayQueueView: View {
 	@ObservedObject var viewModel: PlayerViewModel
 	/// The order a drag left on screen, until the server's answer replaces it.
 	@State private var draggedOrder: [String]?
+	/// Only another app turns these on. Once seen on, a row stays while the sheet is open, so it
+	/// doesn't leave under the tap that turns it off.
+	@State private var repeatSeen = false
+	@State private var shuffleSeen = false
 
 	private func text(_ key: String, _ fallback: String) -> String {
 		viewModel.syncStr(key, fallback)
@@ -16,6 +20,16 @@ struct SyncPlayQueueView: View {
 
 	private func requestAction(_ action: String, _ fields: [String: Any] = [:]) {
 		viewModel.syncPlayAction(action, fields)
+	}
+
+	private func repeats(_ state: SyncPlayStateRecord?) -> Bool {
+		state.map { $0.repeatMode != "RepeatNone" } ?? false
+	}
+	private func shuffles(_ state: SyncPlayStateRecord?) -> Bool { state?.shuffleMode == "Shuffle" }
+
+	private func noteModes() {
+		if repeats(viewModel.syncPlay) { repeatSeen = true }
+		if shuffles(viewModel.syncPlay) { shuffleSeen = true }
 	}
 
 	var body: some View {
@@ -42,17 +56,21 @@ struct SyncPlayQueueView: View {
 					} header: { Text(text("title", "SyncPlay")) }
 
 					Section {
-						Picker(text("repeat", "Repeat"), selection: Binding(
-							get: { viewModel.syncPlay?.repeatMode ?? "RepeatNone" },
-							set: { requestAction("repeat", ["mode": $0]) })) {
-							ForEach(["RepeatNone", "RepeatAll", "RepeatOne"], id: \.self) { mode in
-								Text(text("repeat_modes_\(mode)", mode == "RepeatNone" ? "Off" : mode == "RepeatAll" ? "All" : "One")).tag(mode)
-							}
-						}.accessibilityIdentifier("syncplay-repeat")
-						Toggle(text("shuffle", "Shuffle"), isOn: Binding(
-							get: { viewModel.syncPlay?.shuffleMode == "Shuffle" },
-							set: { requestAction("shuffle", ["mode": $0 ? "Shuffle" : "Sorted"]) }))
-							.accessibilityIdentifier("syncplay-shuffle")
+						if repeatSeen || repeats(state) {
+							Picker(text("repeat", "Repeat"), selection: Binding(
+								get: { viewModel.syncPlay?.repeatMode ?? "RepeatNone" },
+								set: { requestAction("repeat", ["mode": $0]) })) {
+								ForEach(["RepeatNone", "RepeatAll", "RepeatOne"], id: \.self) { mode in
+									Text(text("repeat_modes_\(mode)", mode == "RepeatNone" ? "Off" : mode == "RepeatAll" ? "All" : "One")).tag(mode)
+								}
+							}.accessibilityIdentifier("syncplay-repeat")
+						}
+						if shuffleSeen || shuffles(state) {
+							Toggle(text("shuffle", "Shuffle"), isOn: Binding(
+								get: { viewModel.syncPlay?.shuffleMode == "Shuffle" },
+								set: { requestAction("shuffle", ["mode": $0 ? "Shuffle" : "Sorted"]) }))
+								.accessibilityIdentifier("syncplay-shuffle")
+						}
 						Toggle(text("ignore_wait", "Ignore waiting"), isOn: Binding(
 							get: { viewModel.syncPlay?.ignoreWait == true },
 							set: { requestAction("ignoreWait", ["value": $0]) }))
@@ -105,6 +123,9 @@ struct SyncPlayQueueView: View {
 			}
 		}
 		.onChange(of: viewModel.syncPlay?.playlist.map(\.playlistItemId) ?? []) { _ in draggedOrder = nil }
+		.onAppear { noteModes() }
+		.onChange(of: viewModel.syncPlay?.repeatMode) { _ in noteModes() }
+		.onChange(of: viewModel.syncPlay?.shuffleMode) { _ in noteModes() }
 		.preferredColorScheme(.dark)
 	}
 

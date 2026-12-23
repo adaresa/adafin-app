@@ -640,6 +640,7 @@ export async function buildNativePlayerConfig(params: {
       pinchToZoomEnabled: !Platform.isTV && settings.enablePinchToZoom,
       doubleTapToSeekEnabled: !Platform.isTV && settings.enableDoubleTapToSeek,
       confirmExitEnabled: settings.confirmBeforeStoppingPlayback,
+      technicalInfoEnabled: settings.showTechnicalDetails,
       subtitleSearchEnabled: !offline && !!api,
       subtitleSearchLanguages: COMMON_SUBTITLE_LANGUAGES.map((l) => ({
         code: l.code,

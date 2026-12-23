@@ -152,7 +152,6 @@
         "app": "App",
         "technical_details": "Show technical details",
         "technical_details_hint": "Quality and file details in a title's More menu, and technical info in the player",
-        "technical_details_hint_menu": "Quality and file details in a title's More menu",
         "audio_subtitles": "More audio & subtitles",
         "home": "Home screen",
         "account": "Account & server"
