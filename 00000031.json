@@ -1,0 +1,7 @@
+{
+  "name": "shell-9be50119",
+  "kind": "shell",
+  "text": "sysctl -n hw.ncpu; vm_stat | head -8; sysctl vm.swapusage; ps -Aro pcpu,rss,etime,comm | head -25",
+  "device": "",
+  "run": "51451391170"
+}
