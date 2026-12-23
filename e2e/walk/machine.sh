@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Sets a hosted runner up for a walk. machine.sh <what>:
-#   tools   Maestro, Jellyfin and the Adafin plugin, into ~/walk
-#   device  creates and boots the simulator or emulators of $WALK_ON, without waiting for them
+#   tools   Maestro, Jellyfin, its ffmpeg and the Adafin plugin, into ~/walk
+#   device  creates and boots the simulator or emulators of $WALK_ON, and writes which to
+#           $RUNNER_TEMP/devices; it runs beside the other steps, and run.py waits for it
 #   serve   starts the test server, and fills it first when it is empty; `serve seed` stops it
 #           again afterwards, so its files can be kept for the next walk
 #   app     puts the walked commit's JavaScript into the app and installs it
@@ -12,6 +13,7 @@ home="$HOME/walk"
 mkdir -p "$home"
 mac=$([ "$(uname)" = Darwin ] && echo 1 || echo 0)
 android_sdk="${ANDROID_HOME:-}"
+devices="$RUNNER_TEMP/devices"
 
 tools() {
   curl -fsSL -o "$home/maestro.zip" "https://github.com/mobile-dev-inc/Maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
@@ -21,6 +23,13 @@ tools() {
   file=$(curl -fsSL "$base/" | grep -oE "jellyfin_[^\"<>/]*\.tar\.(xz|gz)" | head -1)
   mkdir -p "$home/server"
   curl -fsSL -o "$home/jellyfin.tar" "$base/$file" && tar xf "$home/jellyfin.tar" -C "$home/server" && rm "$home/jellyfin.tar"
+  # Not the runner's own package manager: that once took over five minutes to answer.
+  if [ "$mac" = 1 ]; then kind=macos/latest-7.x/arm64; else kind=linux/latest-7.x/amd64; fi
+  base="https://repo.jellyfin.org/files/ffmpeg/$kind"
+  file=$(curl -fsSL "$base/" | grep -oE "jellyfin-ffmpeg_[^\"<>/]*portable[^\"<>/]*\.tar\.(xz|gz)" | head -1)
+  mkdir -p "$home/ffmpeg"
+  curl -fsSL -o "$home/ffmpeg.tar" "$base/$file" && tar xf "$home/ffmpeg.tar" -C "$home/ffmpeg" && rm "$home/ffmpeg.tar"
+  "$home/ffmpeg/ffmpeg" -version | head -1
   git clone -q --depth 1 https://github.com/adaresa/jellyfin-plugin-adafin "$home/plugin"
   dotnet publish "$home/plugin/Jellyfin.Plugin.Adafin/Jellyfin.Plugin.Adafin.csproj" -c Release -o "$home/data/plugins/Adafin" --nologo -v quiet
   echo '{"guid":"07f9d51f-020f-4b90-84b3-8e575fec0bea","name":"Adafin","version":"99.0.0.0","targetAbi":"12.0.0.0","status":"Active","autoUpdate":false,"category":"General","overview":"","description":"","owner":"walk","changelog":"","assemblies":[]}' > "$home/data/plugins/Adafin/meta.json"
@@ -32,7 +41,7 @@ emulator() { # <name> <system image> <model> <port> <memory> [more emulator opti
   shift 5
   echo no | "$android_sdk/cmdline-tools/latest/bin/avdmanager" create avd -n "$name" -k "$image" -d "$model" > /dev/null
   echo "hw.ramSize=$memory" >> "$ANDROID_AVD_HOME/$name.avd/config.ini"
-  nohup "$android_sdk/emulator/emulator" -avd "$name" -port "$port" -no-window -no-audio -no-boot-anim -no-snapshot -gpu swangle "$@" > "$home/emulator-$name.log" 2>&1 &
+  nohup "$android_sdk/emulator/emulator" -avd "$name" -port "$port" -no-window -no-audio -no-boot-anim -no-snapshot -gpu swangle "$@" > "$RUNNER_TEMP/emulator-$name.log" 2>&1 &
 }
 
 device() {
@@ -40,8 +49,8 @@ device() {
     local name id
     name=$(xcrun simctl list devices available | grep -oE "iPhone 1[78] Pro \(" | head -1 | sed 's/ ($//')
     id=$(xcrun simctl list devices available | grep -F "$name (" | tail -1 | grep -oE "[0-9A-F-]{36}")
-    echo "WALK_PHONE=$id" >> "$GITHUB_ENV"
     xcrun simctl boot "$id"
+    echo "WALK_PHONE=$id" > "$devices"
     return
   fi
   echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules > /dev/null
@@ -58,12 +67,12 @@ device() {
   "$android_sdk/platform-tools/adb" start-server
   if [ -n "$phone" ]; then
     emulator phone "$phone" pixel_7 5556 3584 -cores $cores
-    echo "WALK_PHONE=emulator-5556" >> "$GITHUB_ENV"
   fi
   if [ -n "$tv" ]; then
     emulator tv "$tv" tv_1080p 5554 3072 -skip-adb-auth -cores $cores
-    echo "WALK_TV=emulator-5554" >> "$GITHUB_ENV"
   fi
+  echo "${phone:+WALK_PHONE=emulator-5556 }${tv:+WALK_TV=emulator-5554}" | xargs -n 1 > "$devices.new"
+  mv "$devices.new" "$devices"
 }
 
 jellyfin() {

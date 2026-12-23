@@ -133,6 +133,19 @@ def variables():
             "HILLBILLIES": state["shows"]["The Beverly Hillbillies"], "EPISODE": state["episode"]}
 
 
+def started_devices():
+    """What machine.sh started beside the other steps, once it has."""
+    file = Path(os.environ["RUNNER_TEMP"]) / "devices"
+    for _ in range(300):
+        if file.is_file() and file.read_text().strip():
+            found = dict(line.split("=", 1) for line in file.read_text().split())
+            os.environ.update(found)
+            CLEAN.update(found)
+            return
+        time.sleep(1)
+    raise RuntimeError(f"No device started: {(file.parent / 'device.log').read_text()[-3000:]}")
+
+
 class Walk:
     def __init__(self, on, run):
         self.ios = on == "iphone"
@@ -309,6 +322,7 @@ class Walk:
 
 
 def main():
+    started_devices()
     walk = Walk(os.environ["WALK_ON"], os.environ["GITHUB_RUN_ID"])
     SHOTS.mkdir(parents=True, exist_ok=True)
     walk.open_branch()

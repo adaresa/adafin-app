@@ -217,10 +217,10 @@ def comics():
         cbz(MANGAS / "Pepper&Carrot" / f"Chapter {number:03d}.cbz", "Pepper&Carrot", number, title,
             "Fantasy, Comedy", "David Revoy", "A young witch and her cat in the magical world of Hereva.",
             files, (total - position) * 5)
-    # Homebrew's ffmpeg has no drawtext: the covers then go without their words.
-    writes = b" drawtext " in subprocess.run(["ffmpeg", "-hide_banner", "-filters"], capture_output=True).stdout
     font = next((f for f in ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
                              "/System/Library/Fonts/Supplemental/Arial Bold.ttf") if Path(f).exists()), None)
+    # Without a font, or an ffmpeg that writes, the covers go without their words.
+    writes = font and b" drawtext " in subprocess.run(["ffmpeg", "-hide_banner", "-filters"], capture_output=True).stdout
     text = lambda value, size, y: f"drawtext=fontfile='{font}':text='{value}':fontcolor=white:fontsize={size}:x=(w-tw)/2:y={y}"
     for index, (series, count, genre, color) in enumerate(STRIPS):
         folder = MANGAS / series

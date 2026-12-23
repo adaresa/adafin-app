@@ -179,7 +179,8 @@ jobs:
       - name: 📱 Start the device
         run: |
           [ "$RUNNER_OS" = macOS ] || echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          bash e2e/walk/machine.sh device
+          echo "$HOME/walk/ffmpeg" >> "$GITHUB_PATH"
+          nohup bash e2e/walk/machine.sh device > "$RUNNER_TEMP/device.log" 2>&1 &
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -198,11 +199,6 @@ jobs:
             ~/walk
             e2e/flows/.state
           key: ${{ steps.made.outputs.key }}
-      - name: 🎞️ ffmpeg
-        run: |
-          command -v ffmpeg && exit 0
-          if [ "$RUNNER_OS" = macOS ]; then HOMEBREW_NO_AUTO_UPDATE=1 brew install -q ffmpeg; exit 0; fi
-          (sudo apt-get update -q && sudo apt-get install -yq ffmpeg fonts-dejavu-core) > /dev/null
       - name: 🌱 Make and fill the server
         if: steps.kept.outputs.cache-hit != 'true'
         run: |
@@ -240,9 +236,9 @@ jobs:
         if: always()
         run: |
           uptime
-          tail -40 ~/walk/maestro.log ~/walk/emulator-*.log || true
+          tail -40 ~/walk/maestro.log "$RUNNER_TEMP"/device.log "$RUNNER_TEMP"/emulator-*.log || true
           grep -E "\[(WRN|ERR|FTL)\]" ~/walk/jellyfin.log | tail -40 || true
-          [ -z "$WALK_PHONE" ] || [ "$RUNNER_OS" = macOS ] || adb -s "$WALK_PHONE" logcat -d "*:S" ReactNativeJS:V AndroidRuntime:E | tail -200
+          [ "$RUNNER_OS" = macOS ] || for each in $(adb devices | grep -oE "^emulator-[0-9]+"); do adb -s "$each" logcat -d "*:S" ReactNativeJS:V AndroidRuntime:E | tail -200; done
       # Walks older than two days leave with the next one.
       - name: 🧹 Old answers
         if: always()
