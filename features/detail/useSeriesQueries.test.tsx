@@ -111,6 +111,8 @@ describe("useSeriesQueries online", () => {
       .mockResolvedValue({ data: { Items: [episode(1)] } });
     const { result } = await renderSeriesQueries(false);
     await waitFor(() => expect(result.current.allEpisodes).toHaveLength(1));
+    // The light one, then the full one once.
+    expect(mockGetEpisodes).toHaveBeenCalledTimes(2);
   });
 
   test("keeps the light list when the full episodes fail", async () => {
@@ -123,6 +125,7 @@ describe("useSeriesQueries online", () => {
     expect(result.current.allEpisodes).toHaveLength(1);
     // Shuffle waits for the files: its queue takes each episode's tracks from here.
     expect(result.current.episodesWithFiles).toBeUndefined();
+    await waitFor(() => expect(result.current.filesSettled).toBe(true));
   });
 });
 

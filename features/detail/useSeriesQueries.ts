@@ -103,7 +103,8 @@ export function useSeriesQueries(seriesId: string, isOffline: boolean) {
   const {
     data: fullEpisodes,
     isLoading,
-    isFetched: filesSettled,
+    isFetched,
+    isFetching,
   } = useQuery({
     queryKey: episodesKey,
     queryFn: async () => {
@@ -127,6 +128,8 @@ export function useSeriesQueries(seriesId: string, isOffline: boolean) {
         const before = queryClient.getQueryState(lightKey)?.dataUpdatedAt;
         full = await fetchFull();
         const light = queryClient.getQueryState(lightKey);
+        // Failed for good, it says nothing about marks.
+        if (light?.status === "error") break;
         if (!light?.isInvalidated && light?.dataUpdatedAt === before) break;
       }
       return full;
@@ -151,7 +154,7 @@ export function useSeriesQueries(seriesId: string, isOffline: boolean) {
     /** The same once their files are in: a play queue carries them from episode to episode. */
     episodesWithFiles: fullEpisodes,
     /** The files are in, or could not be loaded. */
-    filesSettled,
+    filesSettled: fullEpisodes !== undefined || (isFetched && !isFetching),
     isLoading,
     /** The show itself could not be loaded, and nothing is cached to show. */
     failed: isError && !item,
