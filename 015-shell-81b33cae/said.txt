@@ -1,0 +1,10 @@
+FAILED, 78 s at 22:49:04 UTC
+1
+== AWAKE
+  mWakefulness=Awake
+== ASLEEP
+  mWakefulness=Asleep
+12-23 22:48:13.217   474   951 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.google.android.apps.tv.launcherx/.coreservices.bootmode.DispatchActivity (has extras)} from uid 10052
+== REAL
+  mWakefulness=Asleep
+
