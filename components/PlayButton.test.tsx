@@ -16,7 +16,6 @@ import type { Bitrate } from "./BitrateSelector";
 import { PlayButton } from "./PlayButton";
 
 const mockCast = jest.fn(async (..._args: unknown[]) => ({ status: "loaded" }));
-const mockUserItem = jest.fn();
 const mockPlayMedia = jest.fn(async (..._args: unknown[]) => {});
 const mockDetectBitrate = jest.fn(
   async (_api: unknown, _force?: unknown, _options?: unknown) => 12_000_000,
@@ -98,9 +97,6 @@ jest.mock("@/features/casting/jellyfinReceiver", () => ({
   castToJellyfinReceiver: (...args: unknown[]) => mockCast(...args),
   currentReceiverName: async () => "Living Room TV",
   receiverNameFor: () => "Living Room TV",
-}));
-jest.mock("@/utils/jellyfin/user-library/getUserItemData", () => ({
-  getUserItemData: (...args: unknown[]) => mockUserItem(...args),
 }));
 jest.mock("@/utils/jellyfin/bitrateTest", () => ({
   detectBitrate: (api: unknown, force?: unknown, options?: unknown) =>
@@ -186,41 +182,6 @@ describe("casting from the item page", () => {
     await waitFor(() => expect(mockCast).toHaveBeenCalled());
     measured(12_000_000);
     expect(await castBitrate()).toBe(12_000_000);
-  });
-
-  // Pressed before the page listed the file: the receiver would pick tracks of its own.
-  test("works out the file and its tracks when the page has none yet", async () => {
-    mockUserItem.mockResolvedValue({
-      ...MOVIE,
-      MediaSources: [
-        {
-          Id: "source-1",
-          DefaultAudioStreamIndex: 2,
-          DefaultSubtitleStreamIndex: 5,
-          MediaStreams: [],
-        },
-      ],
-    });
-    mockChoice = 0;
-    await render(
-      <PlayButton
-        item={MOVIE}
-        selectedOptions={{
-          bitrate: AUTO,
-          mediaSource: undefined,
-          audioIndex: undefined,
-          subtitleIndex: -1,
-        }}
-      />,
-    );
-    await fireEvent.press(screen.getByLabelText("accessibility.play_button"));
-
-    await waitFor(() => expect(mockCast).toHaveBeenCalled());
-    expect(mockCast.mock.calls[0][2]).toMatchObject({
-      mediaSourceId: "source-1",
-      audioStreamIndex: 2,
-      subtitleStreamIndex: 5,
-    });
   });
 
   test("hands the receiver a fixed quality as it is", async () => {
@@ -350,29 +311,6 @@ describe("playing on the device from the item page", () => {
       ),
     );
     expect(mockDetectBitrate).not.toHaveBeenCalled();
-  });
-
-  // A page draws its Play button before the file is listed: "off" is then only the lack of one.
-  test.each([
-    ["keeps subtitles off for a listed file", SOURCE, -1],
-    ["leaves the tracks to the player without one", undefined, undefined],
-  ])("%s", async (_, mediaSource, subtitleIndex) => {
-    mockChoice = 1;
-    await render(
-      <PlayButton
-        item={MOVIE}
-        selectedOptions={{
-          bitrate: AUTO,
-          mediaSource,
-          audioIndex: undefined,
-          subtitleIndex: -1,
-        }}
-      />,
-    );
-    await fireEvent.press(screen.getByLabelText("accessibility.play_button"));
-
-    await waitFor(() => expect(mockPlayMedia).toHaveBeenCalled());
-    expect(mockPlayMedia.mock.calls[0][0]).toMatchObject({ subtitleIndex });
   });
 
   // Naming no quality would play at the default one.

@@ -28,7 +28,8 @@ const mockEpisodes = [1, 2].map((season) => ({
   ParentIndexNumber: season,
   IndexNumber: 1,
 }));
-let mockWatched = false;
+/** How many episodes, from the first, are watched. */
+let mockWatched = 0;
 const mockItem = jest.fn(() =>
   mockSlow({ ...show, Overview: "The full item" }),
 );
@@ -70,7 +71,7 @@ jest.mock("@jellyfin/sdk/lib/utils/api", () => ({
       fields: string[];
     }) => {
       const files = fields.includes("MediaSources");
-      const UserData = { Key: "", Played: mockWatched };
+      const watched = mockWatched;
       // Every episode's files at once is the show's slow answer.
       if (files && !seasonId) await mockSlow(null).then(() => mockSlow(null));
       return mockSlow({
@@ -79,7 +80,7 @@ jest.mock("@jellyfin/sdk/lib/utils/api", () => ({
             .filter((e) => !seasonId || e.SeasonId === seasonId)
             .map((e) => ({
               ...e,
-              UserData,
+              UserData: { Key: "", Played: e.ParentIndexNumber <= watched },
               ...(files && { MediaSources: [{ Id: e.Id }] }),
             })),
         },
@@ -141,7 +142,7 @@ const answers = (count: number) =>
 
 beforeEach(() => {
   jest.useFakeTimers();
-  mockWatched = false;
+  mockWatched = 0;
   // No garbage collection timer: it keeps Jest from exiting.
   client = new QueryClient({
     defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY } },
@@ -178,11 +179,17 @@ describe("Opening a show", () => {
     await open();
     // The light list is in and the full one is out, holding what was so before the mark.
     await answers(1);
-    mockWatched = true;
+    mockWatched = 1;
     await act(async () => {
       void client.invalidateQueries({ queryKey: ["AllEpisodes"] });
     });
-    await answers(8);
+    await answers(3);
+    // And another while they are asked for again.
+    mockWatched = 2;
+    await act(async () => {
+      void client.invalidateQueries({ queryKey: ["AllEpisodes"] });
+    });
+    await answers(12);
 
     const full = client.getQueryData<BaseItemDto[]>([
       "AllEpisodes",
@@ -190,7 +197,7 @@ describe("Opening a show", () => {
       false,
       null,
     ]);
-    expect(full?.[0].UserData?.Played).toBe(true);
+    expect(full?.map((e) => e.UserData?.Played)).toEqual([true, true]);
   });
 
   test("again draws the full list it kept, and asks for no light one", async () => {

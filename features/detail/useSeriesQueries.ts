@@ -18,6 +18,9 @@ import { isJellyfinItem, refetchUnlessItem } from "@/utils/jellyfin/jellyfin";
 import { getUserItemData } from "@/utils/jellyfin/user-library/getUserItemData";
 import { cachedListItem } from "@/utils/query/cachedListItem";
 
+/** How often the files are asked for again while watched marks keep coming. */
+const FIRST_FULL_FETCHES = 4;
+
 const inOrder = (episodes: BaseItemDto[] | undefined): BaseItemDto[] =>
   [...(episodes || [])].sort(
     (a, b) =>
@@ -97,7 +100,11 @@ export function useSeriesQueries(seriesId: string, isOffline: boolean) {
     staleTime: 60 * 1000,
     enabled: !isOffline && !hasFull && !!api && !!user?.Id,
   });
-  const { data: fullEpisodes, isLoading } = useQuery({
+  const {
+    data: fullEpisodes,
+    isLoading,
+    isFetched: filesSettled,
+  } = useQuery({
     queryKey: episodesKey,
     queryFn: async () => {
       if (isOffline) {
@@ -115,12 +122,14 @@ export function useSeriesQueries(seriesId: string, isOffline: boolean) {
       }
       // An invalidation doesn't restart a query's first fetch, so a watched mark made on the
       // light list meanwhile would be drawn over by this older answer: then ask again.
-      const before = queryClient.getQueryState(lightKey)?.dataUpdatedAt;
-      const full = await fetchFull();
-      const lightNow = queryClient.getQueryState(lightKey);
-      return lightNow?.isInvalidated || lightNow?.dataUpdatedAt !== before
-        ? fetchFull()
-        : full;
+      let full: BaseItemDto[] = [];
+      for (let turn = 0; turn < FIRST_FULL_FETCHES; turn++) {
+        const before = queryClient.getQueryState(lightKey)?.dataUpdatedAt;
+        full = await fetchFull();
+        const light = queryClient.getQueryState(lightKey);
+        if (!light?.isInvalidated && light?.dataUpdatedAt === before) break;
+      }
+      return full;
     },
     placeholderData: keepThroughDownloadRefresh(episodesKey),
     select: inOrder,
@@ -130,7 +139,9 @@ export function useSeriesQueries(seriesId: string, isOffline: boolean) {
       isOffline ||
       (!!api &&
         !!user?.Id &&
-        (hasFull || light.isFetched || light.failureCount > 0)),
+        (hasFull ||
+          (light.isFetched && !light.isFetching) ||
+          light.failureCount > 0)),
   });
   const allEpisodes = fullEpisodes ?? (isOffline ? undefined : light.data);
 
@@ -139,6 +150,8 @@ export function useSeriesQueries(seriesId: string, isOffline: boolean) {
     allEpisodes,
     /** The same once their files are in: a play queue carries them from episode to episode. */
     episodesWithFiles: fullEpisodes,
+    /** The files are in, or could not be loaded. */
+    filesSettled,
     isLoading,
     /** The show itself could not be loaded, and nothing is cached to show. */
     failed: isError && !item,

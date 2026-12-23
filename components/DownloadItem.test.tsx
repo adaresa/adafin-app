@@ -272,6 +272,26 @@ describe("DownloadSingleItem", () => {
     );
   });
 
+  test("does not carry a picked quality over to another item", async () => {
+    jest.mocked(getDownloadStreamUrl).mockResolvedValue({
+      url: "http://server/download",
+      sessionId: null,
+      mediaSource: MEDIA_SOURCE,
+    });
+    const page = await render(<DownloadSingleItem item={episode(1)} />);
+    await fireEvent.press(screen.getByText("2 Mb/s"));
+
+    await page.rerender(<DownloadSingleItem item={episode(2)} />);
+    await confirmDownload();
+
+    expect(getDownloadStreamUrl).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mediaSourceId: "source-2",
+        maxStreamingBitrate: undefined,
+      }),
+    );
+  });
+
   test("draws the ring of a download in progress filled to its progress", async () => {
     mockProcesses = [{ item: MOVIE, progress: 40 }];
     await render(<DownloadSingleItem item={MOVIE} />);

@@ -44,10 +44,7 @@ import {
   toBitrateRequest,
 } from "@/utils/bitrate";
 import { autoBitrateOptions } from "@/utils/jellyfin/autoBitrateOptions";
-import { getDefaultPlaySettings } from "@/utils/jellyfin/getDefaultPlaySettings";
 import { resolveMaxStreamingBitrate } from "@/utils/jellyfin/maxStreamingBitrate";
-import { isLiveTvItem } from "@/utils/jellyfin/media/isLiveTvItem";
-import { getUserItemData } from "@/utils/jellyfin/user-library/getUserItemData";
 import { writeErrorLog } from "@/utils/log";
 import { formatDuration, runtimeTicksToMinutes } from "@/utils/time";
 import { Button } from "./Button";
@@ -170,30 +167,15 @@ export const useCastOrDevicePlay = () => {
                             : bitrate,
                         )) ?? RECEIVER_UNCAPPED_BITRATE,
                     }))();
-                    // The receiver knows none of the app's track choices. Pressed before the
-                    // file was listed, the request has none either: work them out now.
-                    let { mediaSourceId, audioIndex, subtitleIndex } =
-                      playRequest;
-                    if (!mediaSourceId && !isLiveTvItem(item)) {
-                      const full = await getUserItemData({
-                        api,
-                        userId,
-                        itemId: item.Id,
-                      }).catch(() => null);
-                      const found = getDefaultPlaySettings(full, settings);
-                      mediaSourceId = found.mediaSource?.Id ?? undefined;
-                      audioIndex = found.audioIndex;
-                      subtitleIndex = found.subtitleIndex;
-                    }
                     const outcome = await castToJellyfinReceiver(
                       client,
                       session,
                       {
                         items: [item],
                         startPositionTicks: positionTicks,
-                        mediaSourceId,
-                        audioStreamIndex: audioIndex,
-                        subtitleStreamIndex: subtitleIndex,
+                        mediaSourceId: playRequest.mediaSourceId,
+                        audioStreamIndex: playRequest.audioIndex,
+                        subtitleStreamIndex: playRequest.subtitleIndex,
                       },
                       RECEIVER_LOAD_TIMEOUT_MS,
                     );
@@ -267,10 +249,7 @@ export const usePlayButtonPress = (
       const playRequest: PlayRequest = {
         itemId: item.Id!,
         audioIndex: selectedOptions.audioIndex,
-        // Without a file listed yet, "off" is no choice: the player works out the tracks.
-        subtitleIndex: selectedOptions.mediaSource
-          ? selectedOptions.subtitleIndex
-          : undefined,
+        subtitleIndex: selectedOptions.subtitleIndex,
         mediaSourceId: selectedOptions.mediaSource?.Id ?? undefined,
         bitrateValue,
         offline: isOffline,

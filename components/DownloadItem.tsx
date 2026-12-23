@@ -209,18 +209,21 @@ export const DownloadItems: React.FC<DownloadProps> = ({
     ],
   );
 
-  // Files listed after the sheet opened change the defaults: a picked quality stays.
-  const lastDefaultBitrate = useRef(defaultBitrate);
+  // Files listed after the sheet opened change the defaults: a quality picked for this item stays.
+  const optionsItemId = optionsItem?.Id;
+  const last = useRef({ itemId: optionsItemId, bitrate: defaultBitrate });
   useEffect(() => {
-    const previous = lastDefaultBitrate.current;
-    lastDefaultBitrate.current = defaultOptions.bitrate;
+    const previous = last.current;
+    last.current = { itemId: optionsItemId, bitrate: defaultOptions.bitrate };
     setSelectedOptions((selected) =>
-      selected && selected.bitrate.key !== previous.key
+      selected &&
+      previous.itemId === optionsItemId &&
+      selected.bitrate.key !== previous.bitrate.key
         ? { ...defaultOptions, bitrate: selected.bitrate }
         : defaultOptions,
     );
     setPicks({});
-  }, [defaultOptions]);
+  }, [defaultOptions, optionsItemId]);
 
   const itemsToDownload = useMemo(() => {
     if (downloadUnwatchedOnly) {
