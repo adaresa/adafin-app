@@ -1,10 +1,10 @@
 [signin] Add server  [830, 586, 1090, 844]
-[signin] ok -> your-server.com  [560, 244, 1360, 330]
-[signin] ok -> q  [560, 244, 1360, 330]
-[signin] back -> q  [560, 244, 1360, 330]
-[signin] down -> Connect  [731, 357, 900, 429]
-[signin] right -> Custom headers  [920, 357, 1190, 429]
-[signin] ok -> Custom headers  [920, 357, 1190, 429]
+[signin] ok -> Go to Shop com.google.android.tvlauncher:id/tutorial_positive_action [773, 636, 989, 700]
+[signin] ok -> Shop  [438, 63, 567, 104]
+[signin] back -> Home  [296, 63, 438, 104]
+[signin] down -> Start Watching | YouTube | Experience what the world’s watching with YouTube on your TV com.google.android.tvlauncher:id/content_view [60, 128, 1812, 528]
+[signin] right -> Download Your Apps | Google Play | Bring your favorite apps and games to your TV com.google.android.tvlauncher:id/content_view [60, 412, 1812, 812]
+[signin] ok -> (no words)  [0, 0, 1920, 1080]
 [signin] Username  [560, 294, 1360, 380]
 [signin] back down -> Password  [560, 410, 1360, 496]
 [signin] back down -> Save this account  [560, 523, 1360, 611]
@@ -15,11 +15,3 @@
 [signin] ok -> 1  [1384, 287, 1488, 391]
 [signin] ok ok ok ok -> Save  [1498, 811, 1623, 883]
 [signin] The Beverly Hillbillies, Show, Season 2, episode 8, The Clampetts Are Overdrawn, 17 min left  [160, 694, 476, 872]
-[menus] down down -> Season 2, episode 8, The Clampetts Are Overdrawn, 26 min, 17 min left  [160, 138, 600, 385]
-[menus] down: OK
-[menus] Season 1 / Season 2 / Season 2, episode 7, Chickadee Returns, 26 min, Watched /  / Season 2, episode 8, The Clampetts Are Overdrawn, 26 min, 17 min left /  / Season 2, episode 9, The Clampetts Go Hollywood, 26 min / Season 2, episode 10, Turkey Day, 26 min / Season 2, episode 11, The Garden Party, 26 min / 7. Chickadee Returns / 8. The Clampetts Are Overdrawn / 9. The Clampetts Go Hollywood / 10. Turkey Day / 11. The Garden Party / 26 min · Watched / 26 min · 17 min left / 26 min / An unemployed actor named J.D. Clampett and his wife benefit from a paperwork mixup at the bank, becoming $36 million richer. The Clampetts believe that Mr. Drysdale has forsaken them and taken the money. When M
-[menus] never reached Go to episode: The Lucy Show, 1962  [160, 591, 376, 915]
-[menus] The Beverly Hillbillies, Show, Season 2, episode 8, The Clampetts Are Overdrawn, 17 min left  [160, 694, 476, 872]
-[menus] down: OK
-[menus] Continue watching / The Beverly Hillbillies / S2 · E8 · The Clampetts Are Overdrawn · 17 min left / An unemployed actor named J.D. Clampett and his wife benefit from a paperwork mixup at the bank, becoming $36 million richer. The Clampetts believe that Mr. Drysdale has forsaken them and taken the money. When Miss Jane figures out what has happened, Jake Clampett is arrested. Jed wants Jake freed as he might be kinfolk. Jake tries to pass himself off as a long lost cousin. Gil Perkins appears as the pool man. / The Beverly Hillbillies, Show, Season 2, episode 8, The Clampetts Are Overdrawn, 17 min left /  / Night of the Living Dead, Movie, 56 min left / One Step Beyond, Show, Season 1, episo
-[menus] never reached (?i)go to: Tears of Steel, 2012  [160, 502, 376, 826]
