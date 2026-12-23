@@ -13,6 +13,16 @@ struct SubtitleLayout {
     var marginY: Double = 22
     var alignmentY: String = "bottom"
 
+    private static let pictureCodecs: Set = ["hdmv_pgs_subtitle", "dvd_subtitle", "dvb_subtitle", "xsub"]
+
+    /// Subtitles stored as pictures can't wrap: larger than drawn, their ends leave the screen.
+    func drawing(codec: String?) -> SubtitleLayout {
+        guard let codec, Self.pictureCodecs.contains(codec) else { return self }
+        var layout = self
+        layout.scale = min(scale, 1)
+        return layout
+    }
+
     /// `position` lifted so the text stays above the lowest `clearance` of the viewport, but
     /// never past the middle. The bar under a letterboxed picture counts towards it.
     func raised(by clearance: CGFloat, canvasHeight: CGFloat, viewportHeight: CGFloat) -> Double {
