@@ -1,0 +1,7 @@
+{
+  "name": "steps-a6d2e128",
+  "kind": "steps",
+  "text": "appId: com.kvaus.adafin\n---\n- tapOn:\n    id: syncplay-open-queue\n- takeScreenshot: queue-off\n",
+  "device": "",
+  "run": "51455216321"
+}
