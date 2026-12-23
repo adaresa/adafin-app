@@ -8,3 +8,6 @@
 18:41:38 move: after: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 2475 s, paused False, audio 1, subtitles 3, DirectStream
 18:41:44 second: before: sdk_google_atv64_amati_x86_64: Night of the Living Dead at 2481 s, paused False, audio 1, subtitles 3, DirectStream
 18:43:16 second: after: sdk_google_atv64_amati_x86_64: Charade at 27 s, paused False, audio 1, subtitles 3, DirectStream
+18:43:28 after Back on the TV: nothing plays
+18:43:30 third: before: nothing plays
+18:45:10 third: after: sdk_google_atv64_amati_x86_64: S2E8 The Clampetts Are Overdrawn at 554 s, paused False, audio 1, subtitles 2, DirectStream
