@@ -23,3 +23,12 @@
 [held] Show controls / 1968 / Night of the Living Dead / Ends at 07:32 /  / Position / -54:49 / Audio & subtitles /  / More / 
 [held] down: OK
 [held] down -> Audio & subtitles  [696, 960, 1022, 1032]
+[back] right -> The Beverly Hillbillies, Show, Season 2, episode 8, The Clampetts Are Overdrawn, 17 min left  [494, 694, 810, 872]
+[back] after 0.6: Add app to favorites com.google.android.tvlauncher:id/favorite_add_app_banner [109, 217, 357, 398]
+[back] settled 0.6: Add app to favorites com.google.android.tvlauncher:id/favorite_add_app_banner [109, 217, 357, 398]
+[back] right -> Night of the Living Dead, Movie, 55 min left  [494, 694, 810, 872]
+[back] after 1.2: Add app to favorites com.google.android.tvlauncher:id/favorite_add_app_banner [109, 217, 357, 398]
+[back] settled 1.2: Add app to favorites com.google.android.tvlauncher:id/favorite_add_app_banner [109, 217, 357, 398]
+[back] right -> The Beverly Hillbillies, Show, Season 2, episode 8, The Clampetts Are Overdrawn, 16 min left  [494, 694, 810, 872]
+[back] after 2.0: Add app to favorites com.google.android.tvlauncher:id/favorite_add_app_banner [109, 217, 357, 398]
+[back] settled 2.0: Add app to favorites com.google.android.tvlauncher:id/favorite_add_app_banner [109, 217, 357, 398]
