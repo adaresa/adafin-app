@@ -1,0 +1,62 @@
+[0,0][402,874] "Adafin"
+[0,62][402,116] "" #Night of the Living Dead
+[16,62][60,106] "Home" #BackButton
+[100,73][301,94] "Night of the Living Dead"
+[-120,-166][522,166] "" #AdditionalDimmingOverlay
+[-120,731][522,1017] "" #AdditionalDimmingOverlay
+[157,232][194,245] "MOVIE"
+[157,232][194,245] "MOVIE"
+[140,252][382,312] "Night of the Living Dead"
+[140,252][382,312] "Night of the Living Dead"
+[140,318][382,336] "1968 · Horror · NR · 1 h 36 min"
+[140,318][382,336] "1968 · Horror · NR · 1 h 36 min"
+[20,358][382,408] "Resume"
+[20,420][382,447] "56 min left"
+[12,465][106,527] "Download"
+[106,465][201,527] "Mark as watched"
+[201,465][295,527] "Add to favorites"
+[295,465][390,527] "More options"
+[20,547][382,613] "A ragtag group barricade themselves in an old Pennsylvania farmhouse to remain safe from a horde of flesh-eating ghouls ravaging the Northeast."
+[20,547][382,613] "A ragtag group barricade themselves in an old Pennsylvania farmhouse to remain safe from a horde of flesh-eating ghouls ravaging the Northeast."
+[30,626][44,640] ""
+[30,626][44,640] ""
+[48,625][64,641] "7.6"
+[48,625][64,641] "7.6"
+[110,625][126,641] "95"
+[110,625][126,641] "95"
+[20,669][116,686] "Director"
+[20,669][116,686] "Director"
+[124,669][382,686] "George A. Romero"
+[124,669][382,686] "George A. Romero"
+[20,690][116,707] "Writers"
+[20,690][116,707] "Writers"
+[124,690][382,707] "John A. Russo, George A. Romero"
+[124,690][382,707] "John A. Russo, George A. Romero"
+[124,690][215,707] "John A. Russo"
+[223,690][341,707] "George A. Romero"
+[20,727][137,752] "Cast & crew"
+[20,727][137,752] "Cast & crew"
+[20,766][138,987] "Judith O'Dea, Barbra"
+[150,766][268,987] "Duane Jones, Ben"
+[280,766][398,987] "Marilyn Eastman, Helen Cooper"
+[369,760][399,935] "0% | Vertical scroll bar, 6 pages"
+[369,760][399,935] "0% | Vertical scroll bar, 6 pages"
+[369,116][399,791] "0% | Vertical scroll bar, 2 pages"
+[62,758][340,788] "0% | Horizontal scroll bar, 1 page"
+[369,116][399,791] "0% | Vertical scroll bar, 2 pages"
+[62,758][340,788] "0% | Horizontal scroll bar, 1 page"
+[0,791][402,874] "Tab Bar"
+[25,795][99,849] "Home" (selected)
+[45,801][78,829] "home" #house
+[90,795][164,849] "Watch"
+[110,801][144,828] "tv" #tv
+[155,795][229,849] "Read"
+[176,802][207,827] "bookmark" #book
+[220,795][307,849] "Downloads"
+[250,801][278,828] "Arrow Down Circle" #arrow.down.circle
+[319,791][381,853] "Search"
+[336,808][364,835] "Search" #magnifyingglass
+[51,22][97,42] "10:00 PM"
+[288,26][307,38] "No signal | Cellular"
+[315,26][332,38] "SSID, 3 of 3 Wi-Fi bars" #3 of 3 Wi-Fi bars
+[339,26][366,39] "Not charging | 100% battery power"
