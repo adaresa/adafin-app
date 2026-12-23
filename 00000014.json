@@ -1,0 +1,7 @@
+{
+  "name": "steps-53d2c9a7",
+  "kind": "steps",
+  "text": "- tapOn: \"Close player\"\n- extendedWaitUntil:\n    notVisible: \"Close player|Show controls\"\n    timeout: 10000\n- takeScreenshot: closed\n",
+  "device": "",
+  "run": "51448048047"
+}
