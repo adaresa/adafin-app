@@ -1,0 +1,4 @@
+13:31:16 Living room TV: ready
+13:40:42 Living room TV: Play {"ItemIds":["20ab088f65e5f18cfc1f1730e9be3703","f09f20b96ebb34e3e1fcb0f93896964e","f369fe68f77c0e1e7a4e2e2f0c8a2e02","6da85c609350e0850ef61249e0d0a2b1","1e75a4ab467b30cd996a4c0481bd836c","a1576410d219eb38442c53c7d8763ce7","5803ca4d2d083f36bcbb6ef2b96d83a7","14939a3cb705c28b24d304ed61484bea","b8258ac
+13:47:41 Living room TV: Playstate {"Command":"Pause","ControllingUserId":"5c79cdc098ce45ecbebcf33267da8a58"}
+13:49:15 Living room TV: Playstate {"Command":"Seek","SeekPositionTicks":12860855301,"ControllingUserId":"5c79cdc098ce45ecbebcf33267da8a58"}
