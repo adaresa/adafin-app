@@ -1,0 +1,22 @@
+[0,0][402,874] "Adafin"
+[0,62][402,116] "" #Search
+[173,73][228,94] "Search"
+[352,72][376,96] "Account"
+[352,72][376,96] "Account" #account-button
+[20,64][126,103] "Search"
+[20,124][64,158] "All" (selected)
+[72,124][146,158] "Movies"
+[154,124][224,158] "Shows"
+[232,124][314,158] "Manhwa"
+[106,398][295,423] "Search your library"
+[40,433][362,477] "Films, shows, episodes and manhwa on your server."
+[-120,738][522,1010] "" #AdditionalDimmingOverlay
+[0,791][402,874] "Tab Bar"
+[28,798][76,846] "Collapsed | Read"
+[36,809][67,834] "bookmark" #book
+[88,798][374,846] "Films, shows and manhwa"
+[101,812][121,831] "Search" #magnifyingglass
+[52,22][96,42] "10:27 PM"
+[288,26][307,38] "No signal | Cellular"
+[315,26][332,38] "SSID, 3 of 3 Wi-Fi bars" #3 of 3 Wi-Fi bars
+[339,26][366,39] "Not charging | 100% battery power"
