@@ -248,9 +248,9 @@
         "mpv_note": "MPV shows HDR videos in standard colours. Choose ExoPlayer if your TV has HDR.",
         "native_tv": "Native player (experimental)",
         "native_tv_note": "Use the new fully-native Apple TV player. Turn it off to fall back to the previous player if you run into playback issues.",
-        "native_android_tv_note": "Adafin's new player. Turn it off if videos don't play well.",
-        "match_refresh_rate": "Match display refresh rate",
-        "match_refresh_rate_note": "Switch the TV to a refresh rate matching the video's frame rate, for example 50 Hz for 25 fps, so motion plays smoothly instead of juddering. The screen flashes briefly when the rate changes. Android TV only."
+        "native_android_tv_note": "Try Adafin's new player. Turn it off again if videos don't play well.",
+        "match_refresh_rate": "Match the video's frame rate",
+        "match_refresh_rate_note": "Slow camera moves look smoother. The screen goes black for a moment when a video starts and ends. Turn this off if that bothers you."
       },
       "buffer": {
         "title": "Buffer settings",

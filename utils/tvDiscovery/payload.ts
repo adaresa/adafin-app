@@ -9,6 +9,7 @@ import {
 } from "@/constants/TVDiscovery";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { isPlayableItem } from "@/utils/jellyfin/media/isPlayableItem";
+import { ticksToMs } from "@/utils/time";
 
 const TV_DISCOVERY_ITEM_LIMIT = 12;
 const TV_DISCOVERY_SECTION_LIMIT = 3;
@@ -22,6 +23,18 @@ export interface TVDiscoveryItem {
   route: string;
   /** Top Shelf's Play button, and the whole tile on Android TV (a single intent). */
   playRoute?: string;
+  /** Android TV's own "Play Next" row. */
+  watchNext?: TVWatchNext;
+}
+
+export interface TVWatchNext {
+  kind: "continue" | "next";
+  positionMs?: number;
+  durationMs?: number;
+  /** Missing for an episode that was never opened. */
+  lastPlayedMs?: number;
+  /** The TV sorts the row by this, newest first; it keeps Home's order. */
+  orderMs?: number;
 }
 
 /** Google TV ignores poster_art_aspect_ratio and crops to landscape; Apple TV shows 2:3. */
@@ -133,6 +146,37 @@ function getTVDiscoveryPlayRoute(item: BaseItemDto, route: string): string {
   return `${ADAFIN_URL_SCHEME}://topshelf/play?id=${encodeURIComponent(item.Id!)}`;
 }
 
+/** Only what the row is for: something begun, or a show's next episode. */
+function getTVWatchNext(item: BaseItemDto): TVWatchNext | undefined {
+  const position = item.UserData?.PlaybackPositionTicks ?? 0;
+  const begun = position > 0;
+  if (item.Type !== "Episode" && !(item.Type === "Movie" && begun)) {
+    return undefined;
+  }
+  const lastPlayed = Date.parse(item.UserData?.LastPlayedDate ?? "");
+  return {
+    kind: begun ? "continue" : "next",
+    positionMs: begun ? ticksToMs(position) : undefined,
+    durationMs: item.RunTimeTicks ? ticksToMs(item.RunTimeTicks) : undefined,
+    lastPlayedMs: Number.isNaN(lastPlayed) ? undefined : lastPlayed,
+  };
+}
+
+/** Home's order as times: what has none, or a later one than its neighbour, goes just after it. */
+function withWatchNextOrder(items: TVDiscoveryItem[]): TVDiscoveryItem[] {
+  let previous = items.reduce(
+    (latest, { watchNext }) => Math.max(latest, watchNext?.lastPlayedMs ?? 0),
+    0,
+  );
+  if (previous === 0) return items;
+  return items.map((item) => {
+    if (!item.watchNext) return item;
+    const own = item.watchNext.lastPlayedMs ?? previous;
+    previous = Math.min(own, previous) - 1;
+    return { ...item, watchNext: { ...item.watchNext, orderMs: previous } };
+  });
+}
+
 function sectionFromItems(
   title: string,
   items: BaseItemDto[] | undefined,
@@ -154,6 +198,7 @@ function sectionFromItems(
         imageUrl: image?.url,
         route,
         playRoute: getTVDiscoveryPlayRoute(item, route),
+        watchNext: getTVWatchNext(item),
       };
     });
 
@@ -161,7 +206,7 @@ function sectionFromItems(
 
   return {
     title,
-    items: payloadItems,
+    items: withWatchNextOrder(payloadItems),
   };
 }
 

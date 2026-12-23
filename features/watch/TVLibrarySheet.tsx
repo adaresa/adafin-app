@@ -83,6 +83,7 @@ export const TVLibrarySheet: React.FC<Props> = ({ sheet, onClose }) => {
         <TVOptionList
           key={group.key}
           options={group.options}
+          startAt={group.startAt}
           onPick={({ value }) => select(group, value)}
         />
       </TVSidePanel>

@@ -215,6 +215,8 @@ export interface HomeFeedState {
   loading: boolean;
   /** Every request failed and nothing is cached. */
   error: boolean;
+  /** Part of what to continue failed and nothing is cached for it. */
+  incomplete: boolean;
   source: "device" | "server";
   favoriteSeriesIds: ReadonlySet<string>;
   refetch: () => Promise<void>;
@@ -440,16 +442,14 @@ export const useHomeFeed = (): HomeFeedState => {
   const loading =
     !ready ||
     core.some((query) => query.isPending && query.fetchStatus !== "idle");
+  const failed = (query: { isError: boolean; data: unknown }) =>
+    query.isError && query.data === undefined;
   const empty =
     feed.continue.length === 0 &&
     feed.newForYou.length === 0 &&
     feed.latest.length === 0;
-  const error =
-    ready &&
-    empty &&
-    [...core, latest].every(
-      (query) => query.isError && query.data === undefined,
-    );
+  const error = ready && empty && [...core, latest].every(failed);
+  const incomplete = core.some(failed);
 
   // A disabled query's refetch still runs its function: only the ones in use.
   const refetch = async () => {
@@ -473,6 +473,7 @@ export const useHomeFeed = (): HomeFeedState => {
     feed,
     loading,
     error,
+    incomplete,
     source: deviceMerges ? "device" : "server",
     favoriteSeriesIds,
     refetch,

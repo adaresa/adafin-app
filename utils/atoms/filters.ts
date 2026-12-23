@@ -140,14 +140,6 @@ export const useFilterOptions = (selected: readonly FilterByOption[] = []) => {
   }, [settings?.useKefinTweaks, keepsLiked, t]);
 };
 
-export const sortOrderOptions: {
-  key: SortOrderOption;
-  value: string;
-}[] = [
-  { key: SortOrderOption.Ascending, value: "Ascending" },
-  { key: SortOrderOption.Descending, value: "Descending" },
-];
-
 export const genreFilterAtom = atom<string[]>([]);
 // Ratings as the server spells them ("PG-13", "TV-MA"), not a normalized scale.
 export const officialRatingFilterAtom = atom<string[]>([]);

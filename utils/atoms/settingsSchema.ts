@@ -350,7 +350,8 @@ export const defaultValues: Settings = {
   useEpisodeImagesForNextUp: false,
   nativeVideoPlayerTV: true,
   nativeVideoPlayerAndroidTV: false,
-  matchRefreshRate: false,
+  // Only a TV box can switch; phones read the setting too.
+  matchRefreshRate: Platform.isTV && Platform.OS === "android",
   showHomeBackdrop: true,
   showHeroCarousel: true,
   tvTypographyScale: TVTypographyScale.Default,

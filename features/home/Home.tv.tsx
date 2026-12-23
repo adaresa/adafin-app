@@ -117,6 +117,7 @@ export const Home = () => {
     hero,
     newForYou,
     loading: heroPending,
+    incomplete: heroIncomplete,
     play,
     open,
     openMenu,
@@ -124,6 +125,8 @@ export const Home = () => {
   const heroItems = useMemo(() => hero.map(({ item }) => item), [hero]);
 
   useEffect(() => {
+    // Not known is not empty: the TV would forget what the viewer took off its row.
+    if (heroPending || heroIncomplete) return;
     updateTVDiscovery({
       api,
       sections: [
@@ -134,7 +137,14 @@ export const Home = () => {
       ],
       useEpisodeImages: settings?.useEpisodeImagesForNextUp,
     });
-  }, [api, heroItems, t, settings?.useEpisodeImagesForNextUp]);
+  }, [
+    api,
+    heroItems,
+    heroPending,
+    heroIncomplete,
+    t,
+    settings?.useEpisodeImagesForNextUp,
+  ]);
 
   const userViews = useMemo(
     () => data?.filter((l) => !settings?.hiddenLibraries?.includes(l.Id!)),

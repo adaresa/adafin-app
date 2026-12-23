@@ -17,6 +17,8 @@ import {
 } from "./settingsOverrides";
 import type { Settings } from "./settingsSchema";
 
+const FRAME_RATE_DEFAULT_KEY = "matchRefreshRateDefaultsOn";
+
 /** The stored settings, migrated, and written back when a migration changed them. */
 export const loadSettings = (): Partial<Settings> => {
   const stored = readStoredSettings() as LegacySubtitleSettings & {
@@ -44,6 +46,16 @@ export const loadSettings = (): Partial<Settings> => {
   if ("autoPlayEpisodeCount" in stored) {
     delete (stored as Record<string, unknown>).autoPlayEpisodeCount;
     changed = true;
+  }
+
+  // Every save writes the defaults too, so the old one, off, looks like a choice. Nobody made it:
+  // no TV app before this offered the switch with its usual player.
+  if (!storage.getBoolean(FRAME_RATE_DEFAULT_KEY)) {
+    storage.set(FRAME_RATE_DEFAULT_KEY, true);
+    if (stored.matchRefreshRate === false) {
+      delete stored.matchRefreshRate;
+      changed = true;
+    }
   }
 
   // Seerr's settings were stored under their Jellyseerr names.

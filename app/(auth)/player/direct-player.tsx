@@ -66,6 +66,7 @@ import { useInactivity } from "@/providers/InactivityProvider";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { OfflineModeProvider } from "@/providers/OfflineModeProvider";
 import { getActivePlayerType, useSettings } from "@/utils/atoms/settings";
+import { useMatchDisplayRefreshRate } from "@/utils/displayRefreshRate";
 import {
   getPlayMethod,
   parseTranscodeReasons,
@@ -187,6 +188,12 @@ export default function DirectPlayerPage() {
       livePositionStreamRef.current = null;
     },
   });
+
+  useMatchDisplayRefreshRate(
+    stream?.mediaSource.MediaStreams?.find((s) => s.Type === "Video")
+      ?.RealFrameRate,
+    settings.matchRefreshRate === true,
+  );
 
   const playbackManager = usePlaybackManager({ item, isOffline: offline });
   const { nextItem, previousItem } = playbackManager;

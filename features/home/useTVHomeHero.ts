@@ -67,7 +67,7 @@ export const useTVHomeHero = () => {
   const userId = useAtomValue(userAtom)?.Id;
   const router = useRouter();
   const playMedia = usePlayMedia();
-  const { feed, loading: feedLoading } = useHomeFeed();
+  const { feed, loading: feedLoading, incomplete } = useHomeFeed();
   // At a cold start the kept answers are on their way and nothing is asked yet,
   // which would pass for an empty hero.
   const restoring = useIsRestoring();
@@ -167,5 +167,5 @@ export const useTVHomeHero = () => {
     [continueMenu],
   );
 
-  return { hero, newForYou, loading, play, open, openMenu };
+  return { hero, newForYou, loading, incomplete, play, open, openMenu };
 };
