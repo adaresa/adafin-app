@@ -10,7 +10,7 @@ import type { Remote } from "./useRemote";
 
 const noop = () => {};
 
-interface RemoteSkip {
+export interface RemoteSkip {
   /** This video has something to skip somewhere, so there is a place kept for the button. */
   expected: boolean;
   /** What the TV offers at this moment. */

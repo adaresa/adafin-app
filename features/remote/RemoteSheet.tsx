@@ -15,9 +15,7 @@ import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
 import { PRESS_SCALE_SMALL, popFrom } from "@/design/motion";
 import { space } from "@/design/space";
-import { PLAYER_CHROME } from "@/features/player/controls/constants";
 import { SeekButton } from "@/features/player/controls/SeekButton";
-import SkipButton from "@/features/player/controls/SkipButton";
 import { buildAudioMenu, buildSubtitleMenu } from "@/features/player/trackMenu";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
 import { useSettings } from "@/utils/atoms/settings";
@@ -32,7 +30,6 @@ import { useNeighbours } from "./useNeighbours";
 import { type Remote, useRemote } from "./useRemote";
 import { useRemoteSkip } from "./useRemoteSkip";
 
-const noop = () => {};
 const PLAY_SIZE = 70;
 const POSTER_HEIGHT = 84;
 
@@ -117,7 +114,6 @@ function Controls({ remote }: { remote: Remote }) {
           ) : null}
         </View>
       </View>
-      <RemoteTimeline remote={remote} />
       <Transport remote={remote} />
       {can.volume ? <Volume remote={remote} /> : null}
       {can.needsUpdate ? (
@@ -211,6 +207,7 @@ function Transport({ remote }: { remote: Remote }) {
 
   return (
     <>
+      <RemoteTimeline remote={remote} skip={skip} />
       <View style={styles.transport}>
         {can.episodes ? (
           <Episode
@@ -275,16 +272,6 @@ function Transport({ remote }: { remote: Remote }) {
           />
         ) : null}
       </View>
-      {/* Its place is kept: the rows under it must not move under a finger. */}
-      {skip.expected ? (
-        <View style={styles.skip}>
-          <SkipButton
-            showButton={skip.offer !== null}
-            buttonText={skip.offer?.label ?? ""}
-            onPress={skip.offer?.onPress ?? noop}
-          />
-        </View>
-      ) : null}
     </>
   );
 }
@@ -378,12 +365,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: space.m,
     marginTop: space.s,
-    marginBottom: space.l,
-  },
-  skip: {
-    height: PLAYER_CHROME.TARGET,
-    alignItems: "center",
-    justifyContent: "center",
     marginBottom: space.l,
   },
   play: {
