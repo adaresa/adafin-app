@@ -1,0 +1,9 @@
+worked, 88 s at 23:50:03 UTC
+/Users/runner/work/adafin-app/adafin-app/e2e/walk/faketv.mjs
+/Users/runner/work/adafin-app/adafin-app/e2e/walk
+name=__entitlements, segment=__TEXT, address=0x100003620, size=0x0160 offset=0x003620, align=0, type=REGULAR, reloc_offset=0, nb_reloc=0 reserved1=0, reserved2=0, reserved3=0, flags=[]
+com.kvaus.adafin: 26207
+bash: line 27: 25697 Terminated: 15          nohup node "$W" http://127.0.0.1:8096 "$WALK_USER" "$PASSWORD" > /tmp/tv0.txt 2>&1
+23:49:32 Living room TV: ready
+23:49:32 up as Living room TV
+
