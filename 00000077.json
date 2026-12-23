@@ -1,0 +1,7 @@
+{
+  "name": "shell-ea9782d3",
+  "kind": "shell",
+  "text": "set +e\nunset ANDROID_SERIAL; G=\"adb -s emulator-5558\"; cd /tmp/tvlink\ngrep -o \".\\{0,40\\}224.\\{0,60\\}\" open.mjs | head -3\nfor k in 224 26 3 23; do sed \"s/= 224/= $k/\" open.mjs > k.mjs; $G shell input keyevent SLEEP; sleep 5; $G logcat -c; echo \"== key $k\"; $G shell dumpsys power | grep mWakefulness=; timeout 12 node k.mjs open adafin:// 2>&1 | tail -1; $G shell dumpsys power | grep mWakefulness=; $G logcat -d | grep -iE \"PowerManagerService|AtvRemote|Waking\" | grep -v Caused | tail -5; done",
+  "device": "",
+  "run": "51457629183"
+}
