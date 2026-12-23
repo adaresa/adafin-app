@@ -55,6 +55,18 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       { receiverAppId: "F007D354" },
     ]);
 
+    // <iphone-only: fingerprint.config.js>
+    // iOS shows an app only the network services it names: Android TV's remote,
+    // for modules/tv-link. withCast adds its own.
+    config.ios = {
+      ...config.ios,
+      infoPlist: {
+        ...config.ios?.infoPlist,
+        NSBonjourServices: ["_androidtvremote2._tcp"],
+      },
+    };
+    // </iphone-only>
+
     // Only for the TV sign-in QR code, which is off. Turning it on also takes
     // expo-camera out of package.json's autolinking exclude.
     if (ADAFIN_FEATURES.tvQrSignIn) {
