@@ -1633,7 +1633,8 @@
   "adafin": {
     "player": {
       "episode_failed": "Couldn't start that episode. Try again.",
-      "change_failed": "Couldn't make that change. Playback continues as before."
+      "change_failed": "Couldn't make that change. Playback continues as before.",
+      "native": "Native"
     },
     "about": {
       "title": "About",
@@ -2055,6 +2056,7 @@
       "storage_chapters": "Chapters {{size}}",
       "storage_music": "Music {{size}}",
       "storage_spoken": "Downloads use {{used}}: {{parts}}. {{free}} free.",
+      "storage_spoken_empty": "Downloads use {{used}}. {{free}} free.",
       "bytes_progress": "{{done}} of {{total}}",
       "queued": "Queued",
       "queued_count": "{{count}} queued",
