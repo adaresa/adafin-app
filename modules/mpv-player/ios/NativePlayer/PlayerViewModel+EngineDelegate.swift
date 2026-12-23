@@ -164,6 +164,14 @@ extension PlayerViewModel: PlayerEngineDelegate {
 
 	func engineDidReachEnd(_ engine: TransportEngine) {
 		guard !isTearingDown else { return }
+		// Before anything that treats this as watched: no next episode, no closing.
+		if EndOfStream.isCutOff(position: position, duration: duration) {
+			self.engine(engine, didFailWithError: str(
+				"connectionLost",
+				"The connection to your server dropped. Go back and press play to go on from here."
+			))
+			return
+		}
 		if isSyncPlayActive {
 			// mpv still counts as playing at EOF; without this a Play button sends Pause.
 			syncPlayExpectsPlaying = false

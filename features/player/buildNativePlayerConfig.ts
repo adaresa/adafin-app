@@ -143,6 +143,7 @@ export const buildNativePlayerStrings = (
   back: t("common.back"),
   brightness: t("player.brightness"),
   closePlayer: t("player.close_player"),
+  connectionLost: t("player.connection_lost_go_back"),
   errorTitle: t("player.error_title"),
   hideControls: t("player.hide_controls"),
   keepWatching: t("player.keep_watching"),

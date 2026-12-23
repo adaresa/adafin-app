@@ -213,6 +213,7 @@ export type NativePlayerStrings = Partial<
     | "back"
     | "brightness"
     | "closePlayer"
+    | "connectionLost"
     | "errorTitle"
     | "hideControls"
     | "keepWatching"

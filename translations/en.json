@@ -911,6 +911,7 @@
     "volume": "Volume",
     "try_again": "Try again",
     "loading": "Loading the video",
+    "connection_lost_go_back": "The connection to your server dropped. Go back and press play to go on from here.",
     "error_title": "This video couldn't play",
     "error_message": "Something went wrong while playing it. Try again, or go back and pick something else.",
     "connection_lost_message": "The video goes on by itself when your server can be reached again.",
