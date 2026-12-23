@@ -1,0 +1,2 @@
+FAILED, 62 s at 23:26:45 UTC
+Assertion is false: "New group" is visible
