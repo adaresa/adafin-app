@@ -1,0 +1,258 @@
+name: 🚶 Walk
+run-name: Walk on ${{ inputs.on }} (${{ inputs.tag }})
+
+# The app on a simulator or emulator, against a throwaway server with a made-up library. It stays
+# open and takes steps from "Walk: ask" (walk-ask.yml), so a wrong step costs seconds and not another
+# run. Start it with `python3 e2e/walk/walk.py open`; how and when: e2e/walk/README.md.
+# Free runners only: a larger one costs money, and that is the owner's to decide.
+
+on:
+  workflow_dispatch:
+    inputs:
+      "on":
+        description: Where
+        type: choice
+        required: true
+        options: [iphone, android, android-tv, pair]
+      code:
+        description: The commit to walk
+        required: true
+        default: main
+      walks:
+        description: Names from e2e/walk/walks to do first
+        default: ""
+      idle:
+        description: Minutes to stay open without an ask (0 closes after the walks)
+        default: "10"
+      tag:
+        description: Any word, to find this run by
+        default: by hand
+
+permissions:
+  contents: read
+
+env:
+  MAESTRO_VERSION: "2.14.0"
+  JELLYFIN_VERSION: "12.4"
+  APPS: ${{ inputs.on == 'iphone' && 'ios' || inputs.on == 'pair' && 'android android-tv' || inputs.on }}
+
+jobs:
+  code:
+    name: 📦 Bundle
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      missing: ${{ steps.native.outputs.missing }}
+    steps:
+      - name: 📥 The walk's own files
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 📥 The walked commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.code }}
+          path: walked
+          persist-credentials: false
+      - name: 🍞 Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          # renovate: datasource=npm depName=bun
+          bun-version: "1.4.4"
+      - name: 📦 Bundle the JavaScript
+        working-directory: walked
+        run: |
+          bun install --frozen-lockfile > /dev/null
+          for app in $APPS; do bash ../e2e/walk/bundle.sh "$app" "$GITHUB_WORKSPACE/code/$app"; done
+      - name: 🔎 Look for a build of the same native code
+        id: native
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          missing=""
+          for app in $APPS; do
+            name="walk-$app-$(cat "code/$app/native")"
+            count=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$name&per_page=1" --jq '[.artifacts[] | select(.expired | not)] | length')
+            echo "$name: $count"
+            [ "$count" -gt 0 ] || missing="$missing \"$app\""
+          done
+          echo "missing=[$(echo $missing | tr ' ' ',')]" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: code
+          path: code
+          retention-days: 3
+
+  build:
+    name: 🏗️ Build ${{ matrix.app }}
+    needs: code
+    if: needs.code.outputs.missing != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.code.outputs.missing) }}
+    runs-on: ${{ matrix.app == 'ios' && 'macos-26' || 'ubuntu-26.04' }}
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      actions: read
+    env:
+      APP: ${{ matrix.app }}
+      EXPO_TV: ${{ matrix.app == 'android-tv' && '1' || '0' }}
+      EXPO_PUBLIC_WRITE_DEBUG: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.code }}
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          # renovate: datasource=npm depName=bun
+          bun-version: "1.4.4"
+      - if: matrix.app != 'ios'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: bun install --frozen-lockfile
+      - name: Build for the emulator
+        if: matrix.app != 'ios'
+        env:
+          NODE_ENV: production
+        run: |
+          mkdir -p "$RUNNER_TEMP/built"
+          if [ "$EXPO_TV" = 1 ]; then bun run prebuild:tv; else bun run prebuild; fi
+          cd android
+          ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 -Pkotlin.jvm.target.validation.mode=warning --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/built/"
+      - name: Build for the simulator
+        if: matrix.app == 'ios'
+        env:
+          NODE_ENV: production
+        run: |
+          mkdir -p "$RUNNER_TEMP/built"
+          bun x expo prebuild --platform ios --no-install
+          (cd ios && pod install)
+          workspace=$(ls -d ios/*.xcworkspace | head -1)
+          xcodebuild -workspace "$workspace" -scheme "$(basename "$workspace" .xcworkspace)" -configuration Release \
+            -sdk iphonesimulator -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO build > xcodebuild.log 2>&1 \
+            || { grep -E "error:|fatal" xcodebuild.log | sort -u | head -60; tail -60 xcodebuild.log; exit 1; }
+          cd build/Build/Products/Release-iphonesimulator && tar czf "$RUNNER_TEMP/built/app.tgz" ./Adafin.app
+      - name: Name it by its native code
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n code -D "$RUNNER_TEMP/code"
+          echo "NATIVE=$(cat "$RUNNER_TEMP/code/$APP/native")" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: walk-${{ matrix.app }}-${{ env.NATIVE }}
+          path: ${{ runner.temp }}/built
+          retention-days: 30
+
+  walk:
+    name: 🚶 Walk
+    needs: [code, build]
+    if: ${{ !cancelled() && needs.code.result == 'success' && needs.build.result != 'failure' }}
+    runs-on: ${{ inputs.on == 'iphone' && 'macos-26' || 'ubuntu-26.04' }}
+    timeout-minutes: 120
+    permissions:
+      # To put its answers on branches of its own, walk/<run>/said.
+      contents: write
+      actions: read
+    env:
+      WALK_ON: ${{ inputs.on }}
+      WALK_HOST: ${{ inputs.on == 'iphone' && '127.0.0.1' || '10.0.2.2' }}
+      FLOWS_PORT: "8096"
+      FLOWS_JELLYFIN_PORT: "8096"
+      MAESTRO_CLI_NO_ANALYTICS: "1"
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
+      ANDROID_AVD_HOME: /home/runner/avd
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 📱 Start the device
+        run: |
+          [ "$RUNNER_OS" = macOS ] || echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          bash e2e/walk/machine.sh device
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      # The filled server is the slowest part of a machine to make, and the same for every walk.
+      - name: 🔑 What the server is made of
+        id: made
+        run: |
+          plugin=$(git ls-remote https://github.com/adaresa/jellyfin-plugin-adafin HEAD | cut -c1-12)
+          echo "key=walk-$RUNNER_OS-$plugin-$(git rev-parse --short=12 HEAD:e2e/walk/seed.py)-$(git rev-parse --short=12 HEAD:e2e/walk/machine.sh)-$MAESTRO_VERSION-$JELLYFIN_VERSION" >> "$GITHUB_OUTPUT"
+      - name: 💾 Get the filled server
+        id: kept
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/walk
+            e2e/flows/.state
+          key: ${{ steps.made.outputs.key }}
+      - name: 🎞️ ffmpeg
+        run: |
+          command -v ffmpeg && exit 0
+          if [ "$RUNNER_OS" = macOS ]; then HOMEBREW_NO_AUTO_UPDATE=1 brew install -q ffmpeg; exit 0; fi
+          (sudo apt-get update -q && sudo apt-get install -yq ffmpeg fonts-dejavu-core) > /dev/null
+      - name: 🌱 Make and fill the server
+        if: steps.kept.outputs.cache-hit != 'true'
+        run: |
+          bash e2e/walk/machine.sh tools
+          bash e2e/walk/machine.sh serve seed
+          rm -rf ~/walk/*.log ~/walk/data/log ~/walk/cache
+      - name: 💾 Keep the filled server
+        if: steps.kept.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/walk
+            e2e/flows/.state
+          key: ${{ steps.made.outputs.key }}
+      - name: 🖥️ Start the server
+        run: bash e2e/walk/machine.sh serve
+      - name: 📲 Get the app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n code -D ~/walk/code
+          for app in $APPS; do
+            name="walk-$app-$(cat ~/walk/code/"$app"/native)"
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$name&per_page=1" --jq '.artifacts[0].workflow_run.id')
+            gh run download "$run" -R "$GITHUB_REPOSITORY" -n "$name" -D ~/walk/built/"$app"
+          done
+      - name: 🚶 Walk
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WALKS: ${{ inputs.walks }}
+          WALK_IDLE: ${{ inputs.idle }}
+          WALK_APPS: ${{ env.APPS }}
+        run: python3 e2e/walk/run.py
+      - name: 🩺 What the machine said
+        if: always()
+        run: |
+          uptime
+          tail -40 ~/walk/maestro.log ~/walk/emulator-*.log || true
+          grep -E "\[(WRN|ERR|FTL)\]" ~/walk/jellyfin.log | tail -40 || true
+          [ -z "$WALK_PHONE" ] || [ "$RUNNER_OS" = macOS ] || adb -s "$WALK_PHONE" logcat -d "*:S" ReactNativeJS:V AndroidRuntime:E | tail -200
+      # Walks older than two days leave with the next one.
+      - name: 🧹 Old answers
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          now=$(date +%s)
+          gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/heads/walk/" --paginate --jq '.[].ref' | while read -r ref; do
+            run=$(echo "$ref" | cut -d/ -f4)
+            case $run in "" | *[!0-9]*) continue ;; esac
+            made=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq '.created_at | fromdate' || echo "$now")
+            [ $((now - made)) -lt 172800 ] || gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/$ref"
+          done

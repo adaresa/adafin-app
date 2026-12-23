@@ -1,0 +1,94 @@
+name: "🚶 Walk: ask"
+run-name: Ask walk ${{ inputs.walk }} for ${{ inputs.kind }} (${{ inputs.tag }})
+
+# Hands an open walk (walk.yml) its next steps, by a branch of the walk's own. Used through
+# `python3 e2e/walk/walk.py do`, which also waits for the answer.
+
+on:
+  workflow_dispatch:
+    inputs:
+      walk:
+        description: The run number in the walk's address
+        required: true
+      kind:
+        description: What it is
+        type: choice
+        options: [steps, walk, shell, code, close]
+        required: true
+      text:
+        description: The steps, the walk's name, the command or the commit
+        default: ""
+      device:
+        description: phone or tv, where there are both
+        default: ""
+      tag:
+        description: Any word, to find the answer by
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  ask:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      # For the branch walk/<run>/asks.
+      contents: write
+      actions: read
+    env:
+      WALK: ${{ inputs.walk }}
+      KIND: ${{ inputs.kind }}
+      TEXT: ${{ inputs.text }}
+      DEVICE: ${{ inputs.device }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - if: inputs.kind == 'code'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: inputs.kind == 'code'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.text }}
+          path: walked
+          persist-credentials: false
+      - if: inputs.kind == 'code'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          # renovate: datasource=npm depName=bun
+          bun-version: "1.4.4"
+      - name: Bundle the commit for the walk's apps
+        if: inputs.kind == 'code'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$WALK" -R "$GITHUB_REPOSITORY" -n code -D was
+          cd walked
+          bun install --frozen-lockfile > /dev/null
+          for app in $(ls ../was); do bash ../e2e/walk/bundle.sh "$app" "$GITHUB_WORKSPACE/code/$app"; done
+      - if: inputs.kind == 'code'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: code
+          path: code
+          retention-days: 3
+      - name: Ask
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case $WALK in "" | *[!0-9]*) echo "::error::Not a run number: $WALK"; exit 1 ;; esac
+          case $TAG in "" | *[!a-z0-9-]*) echo "::error::Not a tag: $TAG"; exit 1 ;; esac
+          remote="https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY"
+          branch="refs/heads/walk/$WALK/asks"
+          git init -q asks && cd asks
+          git config user.name "app walk" && git config user.email "noreply@github.com"
+          for _ in 1 2 3 4 5; do
+            git fetch -q --depth 1 "$remote" "$branch" 2> /dev/null && git reset -q --hard FETCH_HEAD
+            jq -n --arg name "$KIND-$TAG" --arg kind "$KIND" --arg text "$TEXT" --arg device "$DEVICE" --arg run "$GITHUB_RUN_ID" \
+              '{name: $name, kind: $kind, text: $text, device: $device, run: $run}' > "$(printf %08d "$GITHUB_RUN_NUMBER").json"
+            git add -A && git commit -qm "$KIND $TAG"
+            git push -q "$remote" "HEAD:$branch" && exit 0
+            sleep 2
+          done
+          exit 1
