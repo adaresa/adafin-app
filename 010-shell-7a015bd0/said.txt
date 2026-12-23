@@ -1,0 +1,5 @@
+worked, 3 s at 22:36:56 UTC
+groups [("alex's group", 'Idle', ['alex'])]
+repeat=RepeatAll
+shuffle=Shuffle
+

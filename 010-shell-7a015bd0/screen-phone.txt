@@ -1,0 +1,40 @@
+[0,0][402,874] "Adafin"
+[0,0][402,874] "Bottom sheet backdrop"
+[0,186][402,210] "Bottom sheet handle"
+[0,186][402,955] "Bottom Sheet"
+[0,210][402,955] "Bottom Sheet"
+[16,218][386,824] "" #syncplay-panel
+[345,218][389,262] "Close"
+[20,227][333,252] "alex's group" #syncplay-current-group
+[20,227][333,252] "alex's group"
+[20,266][382,288] "alex, sam · Ready to watch"
+[20,266][382,288] "alex, sam · Ready to watch"
+[20,308][382,358] "Play for everyone" #syncplay-controls-play-pause
+[144,322][282,344] "Play for everyone"
+[144,322][282,344] "Play for everyone"
+[24,378][382,395] "Shared queue"
+[24,378][382,395] "Shared queue"
+[20,407][382,481] "" #syncplay-queue
+[20,407][382,481] "Item 1 of 1"
+[28,407][278,481] "Charade, 1963" #syncplay-queue-row-beb8d0b6dd54444e86a9d3c98b5502d4
+[278,420][326,468] "Remove Charade from the queue" #syncplay-queue-remove-beb8d0b6dd54444e86a9d3c98b5502d4
+[36,516][86,537] "Repeat"
+[36,516][86,537] "Repeat"
+[302,512][365,540] "1 | Repeat" #syncplay-repeat (checked)
+[36,567][87,587] "Shuffle"
+[36,567][87,587] "Shuffle"
+[302,563][365,591] "1 | Shuffle" #syncplay-shuffle (checked)
+[36,617][211,637] "Don't wait for this device"
+[36,617][211,637] "Don't wait for this device"
+[302,613][365,641] "0 | Don't wait for this device" #syncplay-ignore-wait
+[20,673][381,723] "Stop for everyone" #syncplay-controls-stop (disabled)
+[20,723][381,773] "Switch to another group" #syncplay-switch
+[20,773][381,823] "Leave group" #syncplay-leave
+[369,210][399,812] "0% | Vertical scroll bar, 1 page"
+[62,841][340,871] "0% | Horizontal scroll bar, 1 page"
+[369,210][399,812] "0% | Vertical scroll bar, 1 page"
+[62,841][340,871] "0% | Horizontal scroll bar, 1 page"
+[52,22][96,42] "10:37 PM"
+[288,26][307,38] "No signal | Cellular"
+[315,26][332,38] "SSID, 3 of 3 Wi-Fi bars" #3 of 3 Wi-Fi bars
+[339,26][366,39] "Not charging | 100% battery power"
