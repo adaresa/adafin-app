@@ -1,9 +1,7 @@
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
-import { Text } from "@/components/common/Text";
-import { useScaledTVTypography } from "@/constants/TVTypography";
+import { StyleSheet, View } from "react-native";
 import { useTVOptionModal } from "@/hooks/useTVOptionModal";
 import {
   type CustomHeader,
@@ -18,8 +16,9 @@ import {
   getServerCustomHeaders,
   updateServerCustomHeaders,
 } from "@/utils/secureCredentials";
+import { TVText } from "../TVText";
 import { TVCustomHeaderEditor } from "./TVCustomHeaderEditor";
-import { TVSectionHeader } from "./TVSectionHeader";
+import { TVSectionHeader, TVSettingsNote } from "./TVSectionHeader";
 import { TVSettingsOptionButton } from "./TVSettingsOptionButton";
 import { TVSettingsRow } from "./TVSettingsRow";
 
@@ -35,7 +34,6 @@ export function TVCustomHeadersSection({
   serverUrl?: string | null;
 }): React.ReactElement {
   const { t } = useTranslation();
-  const typography = useScaledTVTypography();
   const [jellyfinHeaders, setJellyfinHeaders] = useState<CustomHeader[]>([]);
 
   useEffect(() => {
@@ -54,16 +52,7 @@ export function TVCustomHeadersSection({
   return (
     <>
       <TVSectionHeader title={t("custom_headers.title")} />
-      <Text
-        style={{
-          color: "#9CA3AF",
-          fontSize: typography.callout - 2,
-          marginBottom: scaleSize(16),
-          marginLeft: scaleSize(8),
-        }}
-      >
-        {t("custom_headers.description")}
-      </Text>
+      <TVSettingsNote>{t("custom_headers.description")}</TVSettingsNote>
 
       <TVCustomHeaderEditor
         serviceLabel='Jellyfin'
@@ -93,7 +82,6 @@ function TVIntegrationHeaderEditor({
 }): React.ReactElement {
   const { t } = useTranslation();
   const { showOptions } = useTVOptionModal();
-  const typography = useScaledTVTypography();
   const [config, setConfig] = useState<HeaderConfig>(() =>
     getIntegrationHeaderConfig(integrationKey),
   );
@@ -114,17 +102,9 @@ function TVIntegrationHeaderEditor({
 
   return (
     <View style={{ marginBottom: scaleSize(24) }}>
-      <Text
-        style={{
-          color: "#FFFFFF",
-          fontSize: typography.body,
-          fontWeight: "600",
-          marginBottom: scaleSize(8),
-          marginLeft: scaleSize(8),
-        }}
-      >
+      <TVText variant='label' style={styles.service}>
         {serviceLabel}
-      </Text>
+      </TVText>
 
       <TVSettingsOptionButton
         label={t("custom_headers.title")}
@@ -145,16 +125,12 @@ function TVIntegrationHeaderEditor({
       />
 
       {config.source === "jellyfin" ? (
-        <TVSettingsRow
-          label={t("custom_headers.using_jellyfin_headers")}
-          value=''
-          showChevron={false}
-        />
+        <TVSettingsRow label={t("custom_headers.using_jellyfin_headers")} />
       ) : null}
 
       {config.source === "custom" ? (
         <TVCustomHeaderEditor
-          serviceLabel={`${serviceLabel} — ${t("custom_headers.source_custom")}`}
+          serviceLabel={`${serviceLabel}: ${t("custom_headers.source_custom")}`}
           headers={config.customHeaders}
           onHeadersChange={(customHeaders) =>
             setConfig((prev) => ({ ...prev, customHeaders }))
@@ -164,12 +140,16 @@ function TVIntegrationHeaderEditor({
       ) : null}
 
       {config.source === "none" ? (
-        <TVSettingsRow
-          label={t("custom_headers.integration_none")}
-          value=''
-          showChevron={false}
-        />
+        <TVSettingsRow label={t("custom_headers.integration_none")} />
       ) : null}
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  service: {
+    marginTop: scaleSize(16),
+    marginBottom: scaleSize(8),
+    marginLeft: scaleSize(28),
+  },
+});

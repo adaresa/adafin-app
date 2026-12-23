@@ -13,8 +13,8 @@ import { store } from "@/utils/store";
 jest.mock("@/components/tv", () => ({
   TVBelowTabBar: ({ children }: { children: React.ReactNode }) => children,
   TVCustomHeadersSection: () => null,
-  TVLogoutButton: () => null,
   TVSectionHeader: () => null,
+  TVSettingsNote: () => null,
   // The rows render for real: a mock that returns null hides the native prop
   // `hasTVPreferredFocus` lands on, which is the whole point of the spec below.
   TVSettingsOptionButton: jest.requireActual(
@@ -31,7 +31,6 @@ jest.mock("@/components/tv", () => ({
   TVSettingsToggle: jest.requireActual(
     "@/components/tv/settings/TVSettingsToggle",
   ).TVSettingsToggle,
-  useTVBelowTabBarContentTop: () => 0,
 }));
 /** Saved servers the screen reads; the current one lists other accounts. */
 let mockServers: SavedServer[] = [];
@@ -129,13 +128,13 @@ const preferredFocusNodes = (container: {
       typeof node.type === "string" && node.props.hasTVPreferredFocus === true,
   );
 
-/** Every string a rendered element holds, its children's included. */
+/** Every string a rendered element holds, its label and its children's included. */
 const textsOf = (node: unknown): string[] => {
   if (typeof node === "string") return [node];
   if (Array.isArray(node)) return node.flatMap(textsOf);
-  const children = (node as { props?: { children?: unknown } } | null)?.props
-    ?.children;
-  return children === undefined ? [] : textsOf(children);
+  const props = (node as { props?: { children?: unknown; label?: unknown } })
+    ?.props;
+  return [props?.label, props?.children].filter(Boolean).flatMap(textsOf);
 };
 
 beforeEach(() => {
@@ -154,7 +153,6 @@ describe("TV settings tab", () => {
       wrapper: QueryWrapper,
     });
 
-    getByText("syncplay.ignore_wait");
     getByText("home.settings.security.inactivity_timeout.title");
 
     expect(preferredFocusNodes(container)).toHaveLength(0);
@@ -174,6 +172,22 @@ describe("TV settings tab", () => {
     getByText("home.settings.security.inactivity_timeout.title");
 
     expect(preferredFocusNodes(container)).toHaveLength(0);
+  });
+
+  // Buffers and drivers are a section of their own, not something to scroll past.
+  test("shows the section the remote is on, and only that one", async () => {
+    const { getByLabelText, getByText, queryByText } = await render(
+      <SettingsTV />,
+      { wrapper: QueryWrapper },
+    );
+    getByText("home.settings.log_out_button");
+    expect(queryByText("home.settings.buffer.cache_mode")).toBeNull();
+
+    await fireEvent(getByLabelText("home.settings.advanced.title"), "focus");
+
+    getByText("home.settings.buffer.cache_mode");
+    getByText("syncplay.ignore_wait");
+    expect(queryByText("home.settings.log_out_button")).toBeNull();
   });
 
   test("blocks Settings behind the picker and restores the Switch user row only after the pop", async () => {

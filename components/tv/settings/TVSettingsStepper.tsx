@@ -1,21 +1,18 @@
-import { Ionicons } from "@expo/vector-icons";
-import React from "react";
-import { useTranslation } from "react-i18next";
-import { Animated, Pressable, View } from "react-native";
-import { Text } from "@/components/common/Text";
-import { useScaledTVTypography } from "@/constants/TVTypography";
+import { StyleSheet, View } from "react-native";
 import { scaleSize } from "@/utils/scaleSize";
-import { useTVFocusAnimation } from "../hooks/useTVFocusAnimation";
+import { TVKey } from "../TVKey";
+import { TVText } from "../TVText";
+import {
+  type TVSettingsItemBaseProps,
+  TVSettingsLabel,
+  tvSettingsRow,
+} from "./TVSettingsItem";
 
-export interface TVSettingsStepperProps {
-  label: string;
+export interface TVSettingsStepperProps extends TVSettingsItemBaseProps {
   value: number;
   onDecrease: () => void;
   onIncrease: () => void;
   formatValue?: (value: number) => string;
-  disabled?: boolean;
-  /** Locked by the Streamyfin plugin; dims the row and says so. */
-  disabledByAdmin?: boolean;
 }
 
 export const TVSettingsStepper: React.FC<TVSettingsStepperProps> = ({
@@ -23,127 +20,36 @@ export const TVSettingsStepper: React.FC<TVSettingsStepperProps> = ({
   value,
   onDecrease,
   onIncrease,
-  formatValue,
+  formatValue = String,
   disabled,
   disabledByAdmin,
 }) => {
-  const { t } = useTranslation();
   const isDisabled = disabled || disabledByAdmin;
-  const typography = useScaledTVTypography();
-  const labelAnim = useTVFocusAnimation({ scaleAmount: 1.02 });
-  const minusAnim = useTVFocusAnimation({ scaleAmount: 1.1 });
-  const plusAnim = useTVFocusAnimation({ scaleAmount: 1.1 });
-
-  const displayValue = formatValue ? formatValue(value) : String(value);
-
+  const now = formatValue(value);
   return (
-    <View
-      style={{
-        backgroundColor:
-          labelAnim.focused || minusAnim.focused || plusAnim.focused
-            ? "rgba(255, 255, 255, 0.15)"
-            : "rgba(255, 255, 255, 0.05)",
-        borderRadius: scaleSize(12),
-        paddingVertical: scaleSize(16),
-        paddingHorizontal: scaleSize(24),
-        marginBottom: scaleSize(8),
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        opacity: isDisabled ? 0.4 : 1,
-      }}
-    >
-      <Pressable
-        style={{ flex: 1 }}
-        onFocus={labelAnim.handleFocus}
-        onBlur={labelAnim.handleBlur}
+    <View style={[tvSettingsRow.row, isDisabled && tvSettingsRow.disabled]}>
+      <TVSettingsLabel label={label} disabledByAdmin={disabledByAdmin} />
+      <TVKey
+        icon='minus'
+        label={`${label}, ${now}, −`}
+        size={64}
         disabled={isDisabled}
-        focusable={!isDisabled}
-      >
-        <Animated.View style={labelAnim.animatedStyle}>
-          <Text style={{ fontSize: typography.body, color: "#FFFFFF" }}>
-            {label}
-          </Text>
-          {disabledByAdmin && (
-            <Text
-              style={{
-                fontSize: typography.callout,
-                color: "#EF4444",
-                marginTop: scaleSize(2),
-              }}
-            >
-              {t("home.settings.disabled_by_admin")}
-            </Text>
-          )}
-        </Animated.View>
-      </Pressable>
-      <View style={{ flexDirection: "row", alignItems: "center" }}>
-        <Pressable
-          onPress={onDecrease}
-          onFocus={minusAnim.handleFocus}
-          onBlur={minusAnim.handleBlur}
-          disabled={isDisabled}
-          focusable={!isDisabled}
-        >
-          <Animated.View
-            style={[
-              minusAnim.animatedStyle,
-              {
-                width: scaleSize(40),
-                height: scaleSize(40),
-                borderRadius: scaleSize(10),
-                backgroundColor: minusAnim.focused ? "#FFFFFF" : "#4B5563",
-                justifyContent: "center",
-                alignItems: "center",
-              },
-            ]}
-          >
-            <Ionicons
-              name='remove'
-              size={scaleSize(24)}
-              color={minusAnim.focused ? "#000000" : "#FFFFFF"}
-            />
-          </Animated.View>
-        </Pressable>
-        <Text
-          style={{
-            fontSize: typography.callout,
-            color: "#FFFFFF",
-            minWidth: scaleSize(60),
-            textAlign: "center",
-            marginHorizontal: scaleSize(16),
-          }}
-        >
-          {displayValue}
-        </Text>
-        <Pressable
-          onPress={onIncrease}
-          onFocus={plusAnim.handleFocus}
-          onBlur={plusAnim.handleBlur}
-          disabled={isDisabled}
-          focusable={!isDisabled}
-        >
-          <Animated.View
-            style={[
-              plusAnim.animatedStyle,
-              {
-                width: scaleSize(40),
-                height: scaleSize(40),
-                borderRadius: scaleSize(10),
-                backgroundColor: plusAnim.focused ? "#FFFFFF" : "#4B5563",
-                justifyContent: "center",
-                alignItems: "center",
-              },
-            ]}
-          >
-            <Ionicons
-              name='add'
-              size={scaleSize(24)}
-              color={plusAnim.focused ? "#000000" : "#FFFFFF"}
-            />
-          </Animated.View>
-        </Pressable>
-      </View>
+        onPress={onDecrease}
+      />
+      <TVText tabular numberOfLines={1} style={styles.value}>
+        {now}
+      </TVText>
+      <TVKey
+        icon='add'
+        label={`${label}, ${now}, +`}
+        size={64}
+        disabled={isDisabled}
+        onPress={onIncrease}
+      />
     </View>
   );
 };
+
+const styles = StyleSheet.create({
+  value: { minWidth: scaleSize(110), textAlign: "center" },
+});
