@@ -42,6 +42,8 @@ def shell(command):
 
 def say(text):
     print(f"[{area_name}] {text}", flush=True)
+    with open(out / "said.txt", "a") as log:
+        log.write(f"[{area_name}] {text}\n")
 
 
 def snap(name, wait=0.0):
