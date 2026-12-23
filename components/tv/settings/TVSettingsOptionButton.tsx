@@ -1,13 +1,14 @@
-import { Ionicons } from "@expo/vector-icons";
 import React from "react";
-import { View, type ViewInstance } from "react-native";
-import { Text } from "@/components/common/Text";
-import { useScaledTVTypography } from "@/constants/TVTypography";
+import { StyleSheet, type ViewInstance } from "react-native";
+import { tide, withAlpha } from "@/design/colors";
+import { TideIcon } from "@/design/components/TideIcon";
 import { scaleSize } from "@/utils/scaleSize";
+import { TVText } from "../TVText";
 import { TVSettingsItem, type TVSettingsItemBaseProps } from "./TVSettingsItem";
 
 export interface TVSettingsOptionButtonProps extends TVSettingsItemBaseProps {
-  value: string;
+  /** What is chosen now. */
+  value?: string;
   onPress: () => void;
 }
 
@@ -18,23 +19,24 @@ export interface TVSettingsOptionButtonProps extends TVSettingsItemBaseProps {
 export const TVSettingsOptionButton = React.forwardRef<
   ViewInstance,
   TVSettingsOptionButtonProps
->(({ value, ...rowProps }, ref) => {
-  const typography = useScaledTVTypography();
+>(({ value, ...row }, ref) => (
+  <TVSettingsItem ref={ref} {...row}>
+    {(focused) => {
+      const color = focused ? withAlpha(tide.bg, 0.7) : tide.text2;
+      return (
+        <>
+          {value ? (
+            <TVText numberOfLines={1} style={[styles.value, { color }]}>
+              {value}
+            </TVText>
+          ) : null}
+          <TideIcon name='chevronRight' size={scaleSize(32)} color={color} />
+        </>
+      );
+    }}
+  </TVSettingsItem>
+));
 
-  return (
-    <TVSettingsItem ref={ref} {...rowProps}>
-      <View style={{ flexDirection: "row", alignItems: "center" }}>
-        <Text
-          style={{
-            fontSize: typography.callout,
-            color: "#9CA3AF",
-            marginRight: scaleSize(12),
-          }}
-        >
-          {value}
-        </Text>
-        <Ionicons name='chevron-forward' size={scaleSize(20)} color='#6B7280' />
-      </View>
-    </TVSettingsItem>
-  );
+const styles = StyleSheet.create({
+  value: { maxWidth: "50%", marginRight: scaleSize(-12) },
 });

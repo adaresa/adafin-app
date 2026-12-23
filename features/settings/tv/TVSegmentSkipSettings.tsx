@@ -1,8 +1,8 @@
 import { useTranslation } from "react-i18next";
-import type { TVOptionItem } from "@/components/tv";
 import { TVSectionHeader, TVSettingsOptionButton } from "@/components/tv";
 import { useTVOptionModal } from "@/hooks/useTVOptionModal";
 import { type SegmentSkipMode, useSettings } from "@/utils/atoms/settings";
+import type { TVOptionItem } from "@/utils/atoms/tvOptionModal";
 
 const SEGMENT_SKIP_ROWS: {
   key:

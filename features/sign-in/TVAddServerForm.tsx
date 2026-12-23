@@ -1,134 +1,87 @@
 import { t } from "i18next";
-import React, { useCallback, useState } from "react";
-import { ScrollView, View } from "react-native";
-import { Button } from "@/components/Button";
-import { Text } from "@/components/common/Text";
+import type React from "react";
+import { useState } from "react";
+import { StyleSheet } from "react-native";
 import { TVCustomHeaderEditor } from "@/components/tv/settings";
-import { useScaledTVTypography } from "@/constants/TVTypography";
+import { TVFocusRow } from "@/components/tv/TVFocusRow";
+import { TVPill } from "@/components/tv/TVPill";
 import { useTVBackPress } from "@/hooks/useTVBackPress";
 import { type CustomHeader, usableCustomHeaders } from "@/utils/customHeaders";
 import { scaleSize } from "@/utils/scaleSize";
 import { TVInput } from "./TVInput";
+import { TVSignInPage } from "./TVSignInPage";
 
 interface TVAddServerFormProps {
   onConnect: (url: string, headers?: CustomHeader[]) => Promise<void>;
   onBack: () => void;
   loading?: boolean;
-  disabled?: boolean;
 }
 
 export const TVAddServerForm: React.FC<TVAddServerFormProps> = ({
   onConnect,
   onBack,
   loading = false,
-  disabled = false,
 }) => {
-  const typography = useScaledTVTypography();
   const [serverURL, setServerURL] = useState("");
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [pendingHeaders, setPendingHeaders] = useState<CustomHeader[]>([]);
 
-  const handleConnect = async () => {
-    if (serverURL.trim()) {
-      const usableHeaders = usableCustomHeaders(pendingHeaders);
-      // `undefined` keeps the server's saved headers instead of clearing them.
-      await onConnect(
-        serverURL.trim(),
-        usableHeaders.length > 0 ? usableHeaders : undefined,
-      );
-    }
+  const connect = async () => {
+    if (loading || !serverURL.trim()) return;
+    const headers = usableCustomHeaders(pendingHeaders);
+    // `undefined` keeps the server's saved headers instead of clearing them.
+    await onConnect(serverURL.trim(), headers.length > 0 ? headers : undefined);
   };
 
-  const isDisabled = disabled || loading;
-
-  const handleBack = useCallback(() => {
-    if (isDisabled) return false;
+  useTVBackPress(() => {
+    if (loading) return false;
     onBack();
     return true;
-  }, [isDisabled, onBack]);
-
-  useTVBackPress(() => handleBack(), [handleBack]);
+  }, [loading, onBack]);
 
   return (
-    <ScrollView
-      style={{ flex: 1 }}
-      contentContainerStyle={{
-        flexGrow: 1,
-        justifyContent: "center",
-        alignItems: "center",
-        paddingVertical: scaleSize(60),
-      }}
-      showsVerticalScrollIndicator={false}
-    >
-      <View
-        style={{
-          width: "100%",
-          maxWidth: 800,
-          paddingHorizontal: scaleSize(60),
-        }}
-      >
-        <Text
-          style={{
-            fontSize: typography.heading,
-            fontWeight: "bold",
-            color: "#FFFFFF",
-            textAlign: "left",
-            marginBottom: scaleSize(24),
-            paddingHorizontal: scaleSize(8),
-          }}
-        >
-          {t("server.enter_url_to_jellyfin_server")}
-        </Text>
-
-        <View
-          style={{
-            marginBottom: scaleSize(24),
-            paddingHorizontal: scaleSize(8),
-          }}
-        >
-          <TVInput
-            placeholder={t("server.server_url_placeholder")}
-            value={serverURL}
-            onChangeText={setServerURL}
-            keyboardType='url'
-            autoCapitalize='none'
-            textContentType='URL'
-            returnKeyType='done'
-            hasTVPreferredFocus
-            disabled={isDisabled}
-          />
-        </View>
-
-        <View style={{ marginBottom: scaleSize(24) }}>
-          <Button
-            onPress={handleConnect}
-            loading={loading}
-            disabled={loading || !serverURL.trim()}
-            color='white'
-          >
-            {t("server.connect_button")}
-          </Button>
-        </View>
-
-        <View style={{ marginBottom: scaleSize(24) }}>
-          <Button
-            onPress={() => setShowAdvanced(!showAdvanced)}
-            disabled={isDisabled}
-            className='bg-neutral-800 border border-neutral-700'
-          >
-            {`${showAdvanced ? "▼" : "▶"} ${t("custom_headers.advanced_title")}`}
-          </Button>
-        </View>
-
-        {showAdvanced && (
-          <TVCustomHeaderEditor
-            serviceLabel={t("custom_headers.title")}
-            headers={pendingHeaders}
-            onHeadersChange={setPendingHeaders}
-            disabled={isDisabled}
-          />
-        )}
-      </View>
-    </ScrollView>
+    <TVSignInPage high title={t("server.enter_url_to_jellyfin_server")}>
+      <TVInput
+        placeholder={t("server.server_url_placeholder")}
+        value={serverURL}
+        onChangeText={setServerURL}
+        onSubmitEditing={() => void connect()}
+        keyboardType='url'
+        autoCapitalize='none'
+        autoCorrect={false}
+        textContentType='URL'
+        returnKeyType='done'
+        hasTVPreferredFocus
+      />
+      <TVFocusRow style={styles.actions}>
+        <TVPill
+          look='primary'
+          label={t("server.connect_button")}
+          busy={loading}
+          onPress={() => void connect()}
+        />
+        <TVPill
+          look='bare'
+          label={t("custom_headers.title")}
+          onPress={() => setShowAdvanced(!showAdvanced)}
+        />
+      </TVFocusRow>
+      {showAdvanced ? (
+        <TVCustomHeaderEditor
+          serviceLabel={t("custom_headers.title")}
+          headers={pendingHeaders}
+          onHeadersChange={setPendingHeaders}
+          disabled={loading}
+        />
+      ) : null}
+    </TVSignInPage>
   );
 };
+
+const styles = StyleSheet.create({
+  actions: {
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: scaleSize(20),
+  },
+});

@@ -160,3 +160,16 @@ test("leaves the build number alone outside a repack", () => {
   } as ConfigContext);
   expect(resolved.ios?.buildNumber).toBe(appJson.expo.ios?.buildNumber);
 });
+
+// Without a banner Android TV's launcher shows a blank tile. The phones' config
+// must not hold it: every word of theirs is in their fingerprint.
+test("gives the TV build, and only it, a 320x180 launcher banner", () => {
+  const banner = (tv: boolean) =>
+    resolvedPlugins(tv).find(
+      (plugin): plugin is [string, { androidTVBanner?: string }] =>
+        Array.isArray(plugin) && plugin[0] === "@react-native-tvos/config-tv",
+    )?.[1].androidTVBanner;
+  expect(banner(false)).toBeUndefined();
+  const png = readFileSync(join(__dirname, banner(true) ?? ""));
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([320, 180]);
+});

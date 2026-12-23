@@ -1,49 +1,23 @@
 import type { CultureDto } from "@jellyfin/sdk/lib/generated-client";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import type { TVOptionItem } from "@/components/tv";
 import { TVSectionHeader, TVSettingsToggle } from "@/components/tv";
 import type { MediaPreferences } from "@/hooks/useMediaPreferences";
-import { AudioTranscodeMode, useSettings } from "@/utils/atoms/settings";
+import { useSettings } from "@/utils/atoms/settings";
+import type { TVOptionItem } from "@/utils/atoms/tvOptionModal";
 import { ORIGINAL_LANGUAGE } from "@/utils/jellyfin/serverVersion";
 import { cultureChoices } from "./cultureChoices";
-import { choices, TVSettingsSelect } from "./TVSettingsSelect";
+import { TVSettingsSelect } from "./TVSettingsSelect";
 
 export function TVAudioSettings({ media }: { media: MediaPreferences }) {
   const { t } = useTranslation();
-  const { settings, updateSettings, pluginSettings } = useSettings();
+  const { settings, pluginSettings } = useSettings();
   const {
     updateMediaSettings,
     cultures,
     supportsOriginalAudioLanguage,
     isReady,
   } = media;
-
-  const currentAudioTranscode =
-    settings.audioTranscodeMode || AudioTranscodeMode.Auto;
-
-  const audioTranscodeModeOptions = useMemo(
-    () =>
-      choices(currentAudioTranscode, [
-        {
-          label: t("home.settings.audio.transcode_mode.auto"),
-          value: AudioTranscodeMode.Auto,
-        },
-        {
-          label: t("home.settings.audio.transcode_mode.stereo"),
-          value: AudioTranscodeMode.ForceStereo,
-        },
-        {
-          label: t("home.settings.audio.transcode_mode.5_1"),
-          value: AudioTranscodeMode.Allow51,
-        },
-        {
-          label: t("home.settings.audio.transcode_mode.passthrough"),
-          value: AudioTranscodeMode.AllowAll,
-        },
-      ]),
-    [t, currentAudioTranscode],
-  );
 
   const audioLanguageOptions: TVOptionItem<CultureDto | null>[] =
     useMemo(() => {
@@ -104,13 +78,6 @@ export function TVAudioSettings({ media }: { media: MediaPreferences }) {
         onToggle={(value) =>
           updateMediaSettings({ rememberAudioSelections: value })
         }
-      />
-      <TVSettingsSelect
-        label={t("home.settings.audio.transcode_mode.title")}
-        options={audioTranscodeModeOptions}
-        fallback={t("home.settings.audio.transcode_mode.auto")}
-        disabledByAdmin={pluginSettings?.audioTranscodeMode?.locked}
-        onSelect={(value) => updateSettings({ audioTranscodeMode: value })}
       />
     </>
   );

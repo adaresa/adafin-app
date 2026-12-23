@@ -95,9 +95,10 @@ export const InactivityProvider: React.FC<{ children: ReactNode }> = ({
   }, [isEnabled, updateLastActivity, startTimer]);
 
   const pauseInactivityTimer = useCallback(() => {
+    // Held even while the timeout is off: one turned on during a video must not count it.
+    isPausedRef.current = true;
     if (!isEnabled) return;
 
-    isPausedRef.current = true;
     clearTimer();
     updateLastActivity();
   }, [isEnabled, clearTimer, updateLastActivity]);

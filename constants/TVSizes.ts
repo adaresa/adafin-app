@@ -49,10 +49,10 @@ export const TVAnimation = {
 
 /** Applied to poster sizes and gaps. */
 const sizeScaleMultipliers: Record<TVTypographyScale, number> = {
-  [TVTypographyScale.Small]: 0.53,
-  [TVTypographyScale.Default]: 0.63,
-  [TVTypographyScale.Large]: 0.77,
-  [TVTypographyScale.ExtraLarge]: 0.84,
+  [TVTypographyScale.Small]: 0.6,
+  [TVTypographyScale.Default]: 0.72,
+  [TVTypographyScale.Large]: 0.84,
+  [TVTypographyScale.ExtraLarge]: 0.92,
 };
 
 export type ScaledTVPosterSizes = {

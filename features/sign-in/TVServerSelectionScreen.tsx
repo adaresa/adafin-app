@@ -1,14 +1,14 @@
 import { t } from "i18next";
-import React, { useMemo } from "react";
-import { Alert, ScrollView, View } from "react-native";
+import type React from "react";
+import { useMemo } from "react";
+import { Alert } from "react-native";
 import { useMMKVString } from "react-native-mmkv";
-import { Text } from "@/components/common/Text";
-import { useScaledTVTypography } from "@/constants/TVTypography";
+import { TVText } from "@/components/tv/TVText";
 import { AdafinMark } from "@/design/components/AdafinMark";
 import { scaleSize } from "@/utils/scaleSize";
 import type { SavedServer } from "@/utils/secureCredentials";
-import { TVCircleIcon } from "./TVCircleIcon";
-import { TVServerIcon } from "./TVServerIcon";
+import { TVCircleButton, TVCircleRow } from "./TVCircleButton";
+import { TVSignInPage } from "./TVSignInPage";
 
 interface TVServerSelectionScreenProps {
   onServerSelect: (server: SavedServer) => void;
@@ -20,20 +20,16 @@ interface TVServerSelectionScreenProps {
 export const TVServerSelectionScreen: React.FC<
   TVServerSelectionScreenProps
 > = ({ onServerSelect, onAddServer, onDeleteServer, disabled = false }) => {
-  const typography = useScaledTVTypography();
-  const [_previousServers] = useMMKVString("previousServers");
-
-  const previousServers = useMemo(() => {
+  const [saved] = useMMKVString("previousServers");
+  const servers = useMemo(() => {
     try {
-      return JSON.parse(_previousServers || "[]") as SavedServer[];
+      return JSON.parse(saved || "[]") as SavedServer[];
     } catch {
       return [];
     }
-  }, [_previousServers]);
+  }, [saved]);
 
-  const hasServers = previousServers.length > 0;
-
-  const handleDeleteServer = (server: SavedServer) => {
+  const askToDelete = (server: SavedServer) =>
     Alert.alert(
       t("server.remove_server"),
       t("server.remove_server_description", {
@@ -48,84 +44,44 @@ export const TVServerSelectionScreen: React.FC<
         },
       ],
     );
-  };
 
   return (
-    <ScrollView
-      style={{ flex: 1 }}
-      contentContainerStyle={{
-        flexGrow: 1,
-        justifyContent: "center",
-        alignItems: "center",
-        paddingVertical: scaleSize(60),
-      }}
-      showsVerticalScrollIndicator={false}
+    <TVSignInPage
+      wide
+      mark={<AdafinMark size={scaleSize(150)} />}
+      title='Adafin'
+      message={
+        servers.length > 0
+          ? t("server.select_your_server")
+          : t("server.add_server_to_get_started")
+      }
     >
-      <View
-        style={{
-          width: "100%",
-          alignItems: "center",
-          paddingHorizontal: scaleSize(60),
-        }}
-      >
-        <View style={{ alignItems: "center", marginBottom: scaleSize(16) }}>
-          <AdafinMark size={scaleSize(110)} />
-        </View>
-
-        <Text
-          style={{
-            fontSize: typography.title,
-            fontWeight: "bold",
-            color: "#FFFFFF",
-            textAlign: "center",
-            marginBottom: scaleSize(8),
-          }}
-        >
-          Adafin
-        </Text>
-        <Text
-          style={{
-            fontSize: typography.body,
-            color: "#9CA3AF",
-            textAlign: "center",
-            marginBottom: scaleSize(48),
-          }}
-        >
-          {hasServers
-            ? t("server.select_your_server")
-            : t("server.add_server_to_get_started")}
-        </Text>
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{
-            paddingHorizontal: scaleSize(20),
-            gap: scaleSize(24),
-          }}
-          style={{ overflow: "visible" }}
-        >
-          {previousServers.map((server, index) => (
-            <TVServerIcon
+      <TVCircleRow>
+        {servers.map((server, index) => {
+          const address = server.address.replace(/^https?:\/\//, "");
+          const name = server.name || address;
+          return (
+            <TVCircleButton
               key={server.address}
-              name={server.name || ""}
-              address={server.address}
+              label={name}
+              detail={server.name ? address : undefined}
               onPress={() => onServerSelect(server)}
-              onLongPress={() => handleDeleteServer(server)}
+              onLongPress={() => askToDelete(server)}
               hasTVPreferredFocus={index === 0}
               disabled={disabled}
-            />
-          ))}
-
-          <TVCircleIcon
-            icon='add'
-            label={t("server.add_server")}
-            onPress={onAddServer}
-            hasTVPreferredFocus={!hasServers}
-            disabled={disabled}
-          />
-        </ScrollView>
-      </View>
-    </ScrollView>
+            >
+              <TVText variant='display'>{name.charAt(0).toUpperCase()}</TVText>
+            </TVCircleButton>
+          );
+        })}
+        <TVCircleButton
+          icon='add'
+          label={t("server.add_server")}
+          onPress={onAddServer}
+          hasTVPreferredFocus={servers.length === 0}
+          disabled={disabled}
+        />
+      </TVCircleRow>
+    </TVSignInPage>
   );
 };

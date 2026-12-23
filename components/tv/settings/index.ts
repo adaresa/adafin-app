@@ -1,13 +1,9 @@
 export type { TVCustomHeaderEditorProps } from "./TVCustomHeaderEditor";
 export { TVCustomHeaderEditor } from "./TVCustomHeaderEditor";
 export { TVCustomHeadersSection } from "./TVCustomHeadersSection";
-export type { TVLogoutButtonProps } from "./TVLogoutButton";
-export { TVLogoutButton } from "./TVLogoutButton";
-export type { TVSectionHeaderProps } from "./TVSectionHeader";
-export { TVSectionHeader } from "./TVSectionHeader";
+export { TVSectionHeader, TVSettingsNote } from "./TVSectionHeader";
 export type { TVSettingsOptionButtonProps } from "./TVSettingsOptionButton";
 export { TVSettingsOptionButton } from "./TVSettingsOptionButton";
-export type { TVSettingsRowProps } from "./TVSettingsRow";
 export { TVSettingsRow } from "./TVSettingsRow";
 export type { TVSettingsStepperProps } from "./TVSettingsStepper";
 export { TVSettingsStepper } from "./TVSettingsStepper";

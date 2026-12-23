@@ -1,40 +1,44 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import React, { useState } from "react";
+import { useAtomValue } from "jotai";
+import { memo, useCallback } from "react";
+import { useTranslation } from "react-i18next";
+import { useWindowDimensions, View } from "react-native";
+import { TVPill } from "@/components/tv/TVPill";
+import { TVSectionTitle } from "@/components/tv/TVSectionTitle";
+import { TV_SNAP_ROW } from "@/constants/TVScroll";
+import { ratingLabels } from "@/features/detail/tv/ratingLabels";
+import { TVDetailPage } from "@/features/detail/tv/TVDetailPage";
+import { TVDetailSections } from "@/features/detail/tv/TVDetailSections";
+import { TVEpisodeRow } from "@/features/detail/tv/TVEpisodeRow";
+import { TVFavoritePill } from "@/features/detail/tv/TVFavoritePill";
+import { tvDetailImages } from "@/features/detail/tv/tvDetailImages";
 import {
-  ScrollView,
-  useWindowDimensions,
-  View,
-  type ViewInstance,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { TVBackdrop, TVProgressBar } from "@/components/tv";
-import { useTVCast } from "@/components/tv/useTVCast";
-import { TV_DETAIL_HEADER_MIN_HEIGHT_RATIO } from "@/constants/TVDetailLayout";
-import { TVItemActionRow } from "@/features/detail/tv/TVItemActionRow";
-import { TVItemMoreSections } from "@/features/detail/tv/TVItemMoreSections";
-import { TVItemPoster } from "@/features/detail/tv/TVItemPoster";
-import { TVItemSummary } from "@/features/detail/tv/TVItemSummary";
-import { TVPlaybackOptionsRow } from "@/features/detail/tv/TVPlaybackOptionsRow";
-import { useTVItemImages } from "@/features/detail/tv/useTVItemImages";
-import { useTVItemNavigation } from "@/features/detail/tv/useTVItemNavigation";
+  useTVDetailMore,
+  useTVTrackPanel,
+} from "@/features/detail/tv/useTVDetailMenus";
+import { useTVEpisodeMenu } from "@/features/detail/tv/useTVEpisodeMenu";
 import { useTVItemPlay } from "@/features/detail/tv/useTVItemPlay";
 import { useTVItemSelection } from "@/features/detail/tv/useTVItemSelection";
+import { useTVPlayEpisode } from "@/features/detail/tv/useTVPlayEpisode";
 import { useTVSeasonEpisodes } from "@/features/detail/tv/useTVSeasonEpisodes";
 import { useTVTrackOptions } from "@/features/detail/tv/useTVTrackOptions";
-import { useImageColorsReturn } from "@/hooks/useImageColorsReturn";
-import { useItemCollections } from "@/hooks/useItemCollections";
-import { useTVItemActionModal } from "@/hooks/useTVItemActionModal";
+import { qualityLabels } from "@/features/detail/video/fileDetails";
+import {
+  playText,
+  videoEyebrow,
+  videoMeta,
+} from "@/features/detail/video/presentation";
+import useRouter from "@/hooks/useAppRouter";
+import { useEpisodeAirLabels } from "@/hooks/useEpisodeAirLabels";
 import { useTVThemeMusic } from "@/hooks/useTVThemeMusic";
 import { useDownload } from "@/providers/DownloadProvider";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import { useSyncPlay } from "@/providers/SyncPlayProvider";
+import { apiAtom } from "@/utils/atoms/api";
 import { useSettings } from "@/utils/atoms/settings";
 import { isPlayableItem } from "@/utils/jellyfin/media/isPlayableItem";
-import { scaleSize } from "@/utils/scaleSize";
-import { runtimeTicksToMinutes } from "@/utils/time";
 
-// One shared empty array, so the memoized section doesn't get a new one each render.
-const EMPTY_COLLECTIONS: BaseItemDto[] = [];
+export type { SelectedOptions } from "@/components/ItemContent";
 
 interface ItemContentTVProps {
   item?: BaseItemDto | null;
@@ -42,184 +46,178 @@ interface ItemContentTVProps {
   isLoading?: boolean;
 }
 
-export type { SelectedOptions } from "@/components/ItemContent";
+/** A film, an episode or any other single title on the TV. */
+export const ItemContentTV = memo(function ItemContentTV({
+  item,
+  itemWithSources,
+}: ItemContentTVProps) {
+  if (!item) return null;
+  return <TVItem item={item} itemWithSources={itemWithSources} />;
+});
 
-export const ItemContentTV: React.FC<ItemContentTVProps> = React.memo(
-  ({ item, itemWithSources }) => {
-    const { width: windowWidth, height: windowHeight } = useWindowDimensions();
-    const isOffline = useOfflineMode();
-    const { enabled: inSyncPlayGroup } = useSyncPlay();
-    const { getDownloadedItemById } = useDownload();
-    // A download pins its tracks and only the record knows them: server indexes may not exist locally.
-    const downloadedTracks =
-      isOffline && item?.Id
-        ? getDownloadedItemById(item.Id)?.userData
-        : undefined;
-    const { settings } = useSettings();
-    const insets = useSafeAreaInsets();
-    const { showItemActions } = useTVItemActionModal();
+function TVItem({
+  item,
+  itemWithSources,
+}: {
+  item: BaseItemDto;
+  itemWithSources?: BaseItemDto | null;
+}) {
+  const { t } = useTranslation();
+  const api = useAtomValue(apiAtom);
+  const window = useWindowDimensions();
+  const isOffline = useOfflineMode();
+  const { settings } = useSettings();
+  const { enabled: inSyncPlayGroup } = useSyncPlay();
+  const { getDownloadedItemById } = useDownload();
+  const { availabilityLabel } = useEpisodeAirLabels();
+  useTVThemeMusic(item.Id);
 
-    useImageColorsReturn({ item });
+  // A download pins its tracks and only the record knows them: server indexes may not exist locally.
+  const downloadedTracks =
+    isOffline && item.Id ? getDownloadedItemById(item.Id)?.userData : undefined;
+  const selection = useTVItemSelection({
+    item,
+    itemWithSources,
+    settings,
+    downloadedTracks,
+  });
+  const { selectedOptions, versionItem, userData, runTimeTicks } = selection;
+  const play = useTVItemPlay({
+    item,
+    selectedOptions,
+    isOffline,
+    isVersionPending: selection.isVersionPending,
+    userData,
+  });
+  const tracks = useTVTrackOptions({
+    item,
+    itemWithSources,
+    settings,
+    selectedOptions,
+    setSelectedOptions: selection.setSelectedOptions,
+  });
+  const openTracks = useTVTrackPanel({
+    item,
+    tracks,
+  });
+  const openMore = useTVDetailMore({
+    item,
+    playedItem: versionItem ?? item,
+    groupItems: [item],
+    playback: selectedOptions
+      ? { tracks, selected: selectedOptions }
+      : undefined,
+  });
 
-    useTVThemeMusic(item?.Id);
+  // A Season, a Book or a folder can land here with no stream, and an episode without a file.
+  const missing = availabilityLabel(item);
+  const playable = !missing && isPlayableItem(item);
+  // The chosen version's own resume point, against its own length.
+  const shown = {
+    ...item,
+    UserData: userData ?? undefined,
+    RunTimeTicks: runTimeTicks,
+  };
+  const primary = playText(t, shown);
+  const started = !userData?.Played && primary.fraction !== undefined;
 
-    const [_firstEpisodeRef, setFirstEpisodeRef] =
-      useState<ViewInstance | null>(null);
-
-    const seasonEpisodes = useTVSeasonEpisodes(item);
-
-    // A download has no server to ask, and a Program is not a library item.
-    const { data: collections = EMPTY_COLLECTIONS } = useItemCollections(
-      item?.Id,
-      !isOffline && item?.Type !== "Program",
-    );
-
-    const {
-      selectedOptions,
-      setSelectedOptions,
-      versionItem,
-      isVersionPending,
-      userData,
-      runTimeTicks,
-    } = useTVItemSelection({
-      item,
-      itemWithSources,
-      settings,
-      downloadedTracks,
-    });
-
-    const handlePlay = useTVItemPlay({
-      item,
-      selectedOptions,
-      isOffline,
-      isVersionPending,
-      userData,
-      settings,
-    });
-
-    const [_firstActorCardRef, setFirstActorCardRef] =
-      useState<ViewInstance | null>(null);
-
-    const tracks = useTVTrackOptions({
-      item,
-      itemWithSources,
-      settings,
-      selectedOptions,
-      setSelectedOptions,
-    });
-
-    const year = item?.ProductionYear;
-    const duration = runTimeTicks ? runtimeTicksToMinutes(runTimeTicks) : null;
-    const hasProgress = (userData?.PlaybackPositionTicks ?? 0) > 0;
-    const remainingTime = hasProgress
-      ? runtimeTicksToMinutes(
-          (runTimeTicks || 0) - (userData?.PlaybackPositionTicks || 0),
-        )
-      : null;
-
-    // The cast cards, and whether the text line names the cast instead.
-    const cast = useTVCast(item);
-
-    const images = useTVItemImages(item, settings, windowWidth);
-    const navigation = useTVItemNavigation(item);
-
-    if (!item || !selectedOptions) return null;
-
-    const playable = isPlayableItem(item);
-    const horizontalPadding = insets.left + scaleSize(80);
-
-    return (
-      <View
-        style={{
-          flex: 1,
-          backgroundColor: "#000000",
-        }}
-      >
-        <TVBackdrop item={item} />
-
-        <ScrollView
-          style={{ flex: 1 }}
-          contentContainerStyle={{
-            paddingTop: insets.top + scaleSize(140),
-            paddingBottom: insets.bottom + scaleSize(60),
-            paddingHorizontal: insets.left + scaleSize(80),
-          }}
-          showsVerticalScrollIndicator={false}
-        >
-          <View
-            style={{
-              flexDirection: "row",
-              minHeight: windowHeight * TV_DETAIL_HEADER_MIN_HEIGHT_RATIO,
-            }}
-          >
-            <View style={{ flex: 1, justifyContent: "center" }}>
-              <TVItemSummary
-                item={item}
-                logoUrl={images.logoUrl}
-                year={year}
-                duration={duration}
-                playable={playable}
-                windowWidth={windowWidth}
-              />
-
-              <TVItemActionRow
-                item={item}
-                playable={playable}
-                onPlay={handlePlay}
-                hasProgress={hasProgress}
-                remainingTime={remainingTime}
-                inSyncPlayGroup={inSyncPlayGroup}
-                isOffline={isOffline}
-                versionItem={versionItem}
-                isVersionPending={isVersionPending}
-              />
-
-              {playable && (
-                <TVPlaybackOptionsRow
-                  item={item}
-                  selectedOptions={selectedOptions}
-                  tracks={tracks}
-                />
-              )}
-
-              {hasProgress && !!runTimeTicks && (
-                <TVProgressBar
-                  progress={
-                    (userData?.PlaybackPositionTicks || 0) / runTimeTicks
-                  }
-                  fillColor='#FFFFFF'
-                />
-              )}
-            </View>
-
-            <TVItemPoster
-              item={item}
-              episodeImageUrl={images.episodeImageUrl}
-              width={images.detailImageWidth}
-              height={images.detailImageHeight}
+  return (
+    <TVDetailPage
+      {...tvDetailImages(api, item, window)}
+      eyebrow={videoEyebrow(t, item)}
+      title={item.Name ?? ""}
+      meta={[
+        ...videoMeta(t, shown),
+        ...ratingLabels(item),
+        ...qualityLabels(t, selectedOptions?.mediaSource),
+      ]}
+      progress={
+        playable && primary.fraction !== undefined
+          ? { fraction: primary.fraction, line: primary.side }
+          : undefined
+      }
+      overview={item.Overview}
+      notice={
+        playable ? undefined : (missing ?? t("player.unsupported_item_type"))
+      }
+      actions={
+        <>
+          {playable ? (
+            <TVPill
+              look='primary'
+              // In a group this button plays for everyone in it.
+              icon={inSyncPlayGroup && !isOffline ? "person" : "play"}
+              label={primary.label}
+              onPress={() => play()}
+              hasTVPreferredFocus
             />
-          </View>
-
-          <TVItemMoreSections
-            item={item}
-            seasonEpisodes={seasonEpisodes}
-            seriesImageUrl={images.seriesImageUrl}
-            seasonImageUrl={images.seasonImageUrl}
-            cast={cast}
-            collections={collections}
-            mediaStreams={selectedOptions.mediaSource?.MediaStreams}
-            isOffline={isOffline}
-            horizontalPadding={horizontalPadding}
-            navigation={navigation}
-            showItemActions={showItemActions}
-            setFirstEpisodeRef={setFirstEpisodeRef}
-            setFirstActorCardRef={setFirstActorCardRef}
+          ) : null}
+          {playable && started ? (
+            <TVPill
+              icon='restart'
+              label={t("item_card.play_from_start")}
+              onPress={() => play({ fromStart: true })}
+            />
+          ) : null}
+          {playable && openTracks ? (
+            <TVPill
+              icon='subtitles'
+              label={t("player.audio_and_subtitles")}
+              onPress={openTracks}
+            />
+          ) : null}
+          {!isOffline ? (
+            <TVFavoritePill item={item} hasTVPreferredFocus={!playable} />
+          ) : null}
+          <TVPill
+            icon='more'
+            label={t("adafin.detail.more_action")}
+            onPress={openMore}
           />
-        </ScrollView>
-      </View>
-    );
-  },
-);
+        </>
+      }
+    >
+      {item.Type === "Episode" ? <SeasonOf item={item} /> : null}
+      <TVDetailSections item={item} />
+    </TVDetailPage>
+  );
+}
+
+/** The rest of an episode's season, open at the episode after it. */
+function SeasonOf({ item }: { item: BaseItemDto }) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const episodes = useTVSeasonEpisodes(item);
+  const play = useTVPlayEpisode();
+  const open = useCallback(
+    (episode: BaseItemDto) =>
+      router.replace({
+        pathname: "/items/page",
+        params: { id: episode.Id ?? "" },
+      }),
+    [router],
+  );
+  const press = useCallback(
+    (episode: BaseItemDto) =>
+      episode.LocationType === "Virtual" ? open(episode) : play(episode),
+    [open, play],
+  );
+  const openMenu = useTVEpisodeMenu({ onOpen: open });
+  if (episodes.length < 2) return null;
+  const at = episodes.findIndex(({ Id }) => Id === item.Id);
+  return (
+    <View {...TV_SNAP_ROW}>
+      <TVSectionTitle>{t("item_card.more_from_this_season")}</TVSectionTitle>
+      <TVEpisodeRow
+        episodes={episodes}
+        startId={(episodes[at + 1] ?? item).Id}
+        emptyText=''
+        onPress={press}
+        onLongPress={openMenu}
+      />
+    </View>
+  );
+}
 
 // For the explicit require() in ItemContent.tsx and items/page.tsx: Metro doesn't resolve .tv.tsx here.
 export const ItemContent = ItemContentTV;

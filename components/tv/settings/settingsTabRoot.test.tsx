@@ -1,6 +1,9 @@
 import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
+import { Provider } from "jotai";
 import { QueryWrapper } from "@/test-utils/queryWrapper";
+import { tvUserSwitchModalAtom } from "@/utils/atoms/tvUserSwitchModal";
 import type { SavedServer } from "@/utils/secureCredentials";
+import { store } from "@/utils/store";
 
 /**
  * Covers `app/(auth)/(account)/settings.tv.tsx`, the TV settings tab root.
@@ -10,8 +13,8 @@ import type { SavedServer } from "@/utils/secureCredentials";
 jest.mock("@/components/tv", () => ({
   TVBelowTabBar: ({ children }: { children: React.ReactNode }) => children,
   TVCustomHeadersSection: () => null,
-  TVLogoutButton: () => null,
   TVSectionHeader: () => null,
+  TVSettingsNote: () => null,
   // The rows render for real: a mock that returns null hides the native prop
   // `hasTVPreferredFocus` lands on, which is the whole point of the spec below.
   TVSettingsOptionButton: jest.requireActual(
@@ -28,25 +31,18 @@ jest.mock("@/components/tv", () => ({
   TVSettingsToggle: jest.requireActual(
     "@/components/tv/settings/TVSettingsToggle",
   ).TVSettingsToggle,
-  useTVBelowTabBarContentTop: () => 0,
-}));
-jest.mock("@/features/sign-in/TVPasswordEntryModal", () => ({
-  TVPasswordEntryModal: () => null,
 }));
 /** Saved servers the screen reads; the current one lists other accounts. */
 let mockServers: SavedServer[] = [];
 let mockSyncPlayAvailable = true;
-/** What the PIN prompt was last rendered with. */
-let mockPinPrompt: { visible: boolean; onClose: () => void } | null = null;
-const mockShowUserSwitchModal = jest.fn();
+let mockFocused = true;
 const mockRequestTVFocus = jest.fn();
+const mockShowOptions = jest.fn();
+const mockLogout = jest.fn();
+const mockSavedLogin = jest.fn();
+const mockPasswordLogin = jest.fn();
 
-jest.mock("@/features/sign-in/TVPINEntryModal", () => ({
-  TVPINEntryModal: (props: { visible: boolean; onClose: () => void }) => {
-    mockPinPrompt = props;
-    return null;
-  },
-}));
+jest.mock("expo-router", () => ({ useIsFocused: () => mockFocused }));
 jest.mock("@/utils/requestTVFocus", () => ({
   requestTVFocus: (view: unknown) => mockRequestTVFocus(view),
 }));
@@ -73,7 +69,11 @@ jest.mock("@/providers/JellyfinProvider", () => {
     ...jest.requireActual("@/test-utils/jellyfinProvider")
       .jellyfinProviderModule,
     cacheVersionAtom: atom(0),
-    useJellyfin: () => ({}),
+    useJellyfin: () => ({
+      loginWithSavedCredential: mockSavedLogin,
+      loginWithPassword: mockPasswordLogin,
+      logout: mockLogout,
+    }),
   };
 });
 jest.mock("@/providers/SyncPlayProvider", () => ({
@@ -84,13 +84,12 @@ jest.mock("@/hooks/useMediaPreferences", () => ({
   useMediaPreferences: () => ({ cultures: [] }),
 }));
 jest.mock("@/hooks/useTVOptionModal", () => ({
-  useTVOptionModal: () => ({ showOptions: jest.fn() }),
+  useTVOptionModal: () => ({ showOptions: mockShowOptions }),
 }));
-jest.mock("@/hooks/useTVUserSwitchModal", () => ({
-  useTVUserSwitchModal: () => ({
-    showUserSwitchModal: mockShowUserSwitchModal,
-  }),
-}));
+jest.mock(
+  "@/hooks/useAppRouter",
+  () => jest.requireActual("@/test-utils/stubModules").appRouterModule,
+);
 jest.mock("@/i18n", () => ({ APP_LANGUAGES: [] }));
 jest.mock("@/utils/secureCredentials", () => ({
   getPreviousServers: () => mockServers,
@@ -132,20 +131,19 @@ const preferredFocusNodes = (container: {
       typeof node.type === "string" && node.props.hasTVPreferredFocus === true,
   );
 
-/** Every string a rendered element holds, its children's included. */
+/** Every string a rendered element holds, its label and its children's included. */
 const textsOf = (node: unknown): string[] => {
   if (typeof node === "string") return [node];
   if (Array.isArray(node)) return node.flatMap(textsOf);
-  const children = (node as { props?: { children?: unknown } } | null)?.props
-    ?.children;
-  return children === undefined ? [] : textsOf(children);
+  const props = (node as { props?: { children?: unknown; label?: unknown } })
+    ?.props;
+  return [props?.label, props?.children].filter(Boolean).flatMap(textsOf);
 };
 
 beforeEach(() => {
   mockServers = [];
   mockSyncPlayAvailable = true;
-  mockPinPrompt = null;
-  mockShowUserSwitchModal.mockReset();
+  mockFocused = true;
   mockRequestTVFocus.mockReset();
 });
 
@@ -158,7 +156,6 @@ describe("TV settings tab", () => {
       wrapper: QueryWrapper,
     });
 
-    getByText("syncplay.ignore_wait");
     getByText("home.settings.security.inactivity_timeout.title");
 
     expect(preferredFocusNodes(container)).toHaveLength(0);
@@ -180,32 +177,100 @@ describe("TV settings tab", () => {
     expect(preferredFocusNodes(container)).toHaveLength(0);
   });
 
-  // The PIN prompt is an overlay in this page. The row's hasTVPreferredFocus
-  // turned true again as it closed, which handed the focus back; without it
-  // the focus stayed nowhere once the prompt went away.
-  test("gives the focus back to Switch user when the PIN prompt closes", async () => {
-    mockServers = [serverWithTwoAccounts()];
+  // Buffers and drivers are a section of their own, not something to scroll past.
+  test("shows the section the remote is on, and only that one", async () => {
+    const { getByLabelText, getByText, queryByText } = await render(
+      <SettingsTV />,
+      { wrapper: QueryWrapper },
+    );
+    getByText("home.settings.log_out_button");
+    expect(queryByText("home.settings.buffer.cache_mode")).toBeNull();
+
+    await fireEvent(getByLabelText("home.settings.advanced.title"), "focus");
+
+    getByText("home.settings.buffer.cache_mode");
+    getByText("syncplay.ignore_wait");
+    expect(queryByText("home.settings.log_out_button")).toBeNull();
+  });
+
+  test("logs out only once that is confirmed", async () => {
     const { getByText } = await render(<SettingsTV />, {
+      wrapper: QueryWrapper,
+    });
+    await fireEvent.press(getByText("home.settings.log_out_button"));
+    const { options, onSelect } = mockShowOptions.mock.lastCall[0];
+    // The focus starts on the first one.
+    expect(options[0].label).toBe("common.cancel");
+    onSelect(options[0].value);
+    expect(mockLogout).not.toHaveBeenCalled();
+    onSelect(options[1].value);
+    expect(mockLogout).toHaveBeenCalledTimes(1);
+  });
+
+  test("blocks Settings behind the picker and restores the Switch user row only after the pop", async () => {
+    mockServers = [serverWithTwoAccounts()];
+    const page = () => (
+      <Provider store={store}>
+        <SettingsTV />
+      </Provider>
+    );
+    const { getByText, rerender, container } = await render(page(), {
       wrapper: QueryWrapper,
     });
 
     await fireEvent.press(getByText("home.settings.switch_user.switch_user"));
-    const { onAccountSelect } = mockShowUserSwitchModal.mock.calls[0][2];
+    const picker = store.get(tvUserSwitchModalAtom);
+    expect(picker).not.toBeNull();
+    expect(
+      container.queryAll((node) => node.props.tvFocusable === false),
+    ).toHaveLength(1);
+
+    mockFocused = false;
     await act(async () => {
-      await onAccountSelect(mockServers[0].accounts[1]);
+      picker?.onAccountSelect(mockServers[0].accounts[1]);
+      store.set(tvUserSwitchModalAtom, null);
     });
-    expect(mockPinPrompt?.visible).toBe(true);
+    expect(mockSavedLogin).toHaveBeenCalledWith(
+      mockServers[0].address,
+      "user-2",
+    );
+    await act(
+      () =>
+        new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+    );
     expect(mockRequestTVFocus).not.toHaveBeenCalled();
-
-    await act(async () => {
-      mockPinPrompt?.onClose();
-    });
-
-    await waitFor(() => expect(mockPinPrompt?.visible).toBe(false));
-    expect(mockRequestTVFocus).toHaveBeenCalledTimes(1);
-    // The row that opened the prompt, not just any view.
+    mockFocused = true;
+    await rerender(page());
+    await waitFor(() => expect(mockRequestTVFocus).toHaveBeenCalledTimes(1));
+    // The row that opened the picker, not just any view.
     expect(
       textsOf(mockRequestTVFocus.mock.calls[0][0]?.props?.children),
     ).toContain("home.settings.switch_user.switch_user");
+  });
+
+  test("submits the password for the selected user on the current server", async () => {
+    const server = serverWithTwoAccounts();
+    server.accounts[1].securityType = "password";
+    mockServers = [server];
+    const { getByText } = await render(
+      <Provider store={store}>
+        <SettingsTV />
+      </Provider>,
+      {
+        wrapper: QueryWrapper,
+      },
+    );
+    await fireEvent.press(getByText("home.settings.switch_user.switch_user"));
+    const picker = store.get(tvUserSwitchModalAtom);
+    await act(async () => {
+      await picker?.onPasswordSubmit("kid", "secret");
+      store.set(tvUserSwitchModalAtom, null);
+    });
+    expect(mockPasswordLogin).toHaveBeenCalledWith(
+      server.address,
+      "kid",
+      "secret",
+    );
+    expect(mockSavedLogin).not.toHaveBeenCalled();
   });
 });

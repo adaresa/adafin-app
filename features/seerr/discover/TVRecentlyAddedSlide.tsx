@@ -17,8 +17,7 @@ import useRouter from "@/hooks/useAppRouter";
 
 const TVRecentlyAddedCard: React.FC<{
   media: MediaInfo;
-  hasTVPreferredFocus: boolean;
-}> = ({ media, hasTVPreferredFocus }) => {
+}> = ({ media }) => {
   const router = useRouter();
   const sizes = useScaledTVSizes();
 
@@ -29,7 +28,7 @@ const TVRecentlyAddedCard: React.FC<{
   return (
     <TVSeerrPosterCard
       item={{ ...details, mediaType: media.mediaType }}
-      hasTVPreferredFocus={hasTVPreferredFocus}
+      mixed
       onPress={() =>
         router.push({
           pathname: "/(auth)/(tabs)/(search)/seerr/page",
@@ -42,8 +41,7 @@ const TVRecentlyAddedCard: React.FC<{
 
 export const TVRecentlyAddedSlide: React.FC<{
   slide: DiscoverSlider;
-  isFirstSlide?: boolean;
-}> = ({ slide, isFirstSlide = false }) => {
+}> = ({ slide }) => {
   const { t } = useTranslation();
   const { visible, media } = useSeerrRecentlyAdded();
 
@@ -56,12 +54,7 @@ export const TVRecentlyAddedSlide: React.FC<{
       )}
       data={media.results}
       keyExtractor={(item) => item.id.toString()}
-      renderItem={(item, index) => (
-        <TVRecentlyAddedCard
-          media={item}
-          hasTVPreferredFocus={isFirstSlide && index === 0}
-        />
-      )}
+      renderItem={(item) => <TVRecentlyAddedCard media={item} />}
     />
   );
 };

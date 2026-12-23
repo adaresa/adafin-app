@@ -19,13 +19,9 @@ import useRouter from "@/hooks/useAppRouter";
 
 interface TVDiscoverSlideProps {
   slide: DiscoverSlider;
-  isFirstSlide?: boolean;
 }
 
-export const TVDiscoverSlide: React.FC<TVDiscoverSlideProps> = ({
-  slide,
-  isFirstSlide = false,
-}) => {
+export const TVDiscoverSlide: React.FC<TVDiscoverSlideProps> = ({ slide }) => {
   const { t } = useTranslation();
   const router = useRouter();
   const { seerrApi, isSeerrMovieOrTvResult } = useSeerr();
@@ -110,11 +106,11 @@ export const TVDiscoverSlide: React.FC<TVDiscoverSlideProps> = ({
       onEndReached={() => {
         if (hasNextPage) fetchNextPage();
       }}
-      renderItem={(item, index) => (
+      renderItem={(item) => (
         <TVSeerrPosterCard
           item={item}
+          mixed={slide.type === DiscoverSliderType.TRENDING}
           onPress={() => handleItemPress(item)}
-          hasTVPreferredFocus={isFirstSlide && index === 0}
         />
       )}
     />

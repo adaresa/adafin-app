@@ -81,6 +81,12 @@
     "adafin.search.season_count_one",
     "adafin.search.request_seasons_one",
     "adafin.hub.removed_one",
-    "adafin.hub.finished_kept_one"
+    "adafin.hub.finished_kept_one",
+    "library.holds.movies_one",
+    "library.holds.series_one",
+    "library.holds.boxsets_one",
+    "library.holds.playlists_one",
+    "library.holds.channels_one",
+    "library.holds.items_one"
   ]
 }

@@ -1,97 +1,61 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert } from "react-native";
-import { usePlaybackManager } from "@/hooks/usePlaybackManager";
-import { useInvalidatePlaybackProgressCache } from "@/hooks/useRevalidatePlaybackProgressCache";
-import { writeErrorLog } from "@/utils/log";
+import type { TideIconName } from "@/design/components/TideIcon";
+import useRouter from "@/hooks/useAppRouter";
+import { useMarkItemsPlayed } from "@/hooks/useMarkAsPlayed";
+import { useTVOptionModal } from "@/hooks/useTVOptionModal";
 
+const itemTitle = ({ SeriesName, Name }: BaseItemDto) =>
+  [SeriesName, Name].filter(Boolean).join(" · ");
+
+/** A TV card's own menu, behind a long press on OK. */
 export const useTVItemActionModal = () => {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const { markItemPlayed, markItemUnplayed } = usePlaybackManager();
-  const invalidatePlaybackProgressCache = useInvalidatePlaybackProgressCache();
+  const router = useRouter();
+  const { showOptions } = useTVOptionModal();
 
-  // These hooks return new functions every render: through a ref,
-  // showItemActions stays stable for the memoized TV rows and cards.
-  const latest = useRef({
-    markItemPlayed,
-    markItemUnplayed,
-    invalidatePlaybackProgressCache,
-  });
-  useEffect(() => {
-    latest.current = {
-      markItemPlayed,
-      markItemUnplayed,
-      invalidatePlaybackProgressCache,
-    };
-  });
+  // A new function every render: through a ref, showItemActions stays stable
+  // for the memoized TV rows and cards.
+  const mark = useMarkItemsPlayed();
+  const latestMark = useRef(mark);
+  latestMark.current = mark;
 
   const showItemActions = useCallback(
     (item: BaseItemDto) => {
-      const {
-        markItemPlayed,
-        markItemUnplayed,
-        invalidatePlaybackProgressCache,
-      } = latest.current;
-      const isPlayed = item.UserData?.Played ?? false;
-      const itemTitle =
-        item.Type === "Episode"
-          ? `${item.SeriesName} - ${item.Name}`
-          : (item.Name ?? "");
-
-      const actionLabel = isPlayed
-        ? t("item_card.mark_unplayed")
-        : t("item_card.mark_played");
-
-      Alert.alert(itemTitle, undefined, [
-        { text: t("common.cancel"), style: "cancel" },
-        {
-          text: actionLabel,
-          onPress: async () => {
-            if (!item.Id) return;
-
-            queryClient.setQueriesData<BaseItemDto | null | undefined>(
-              { queryKey: ["item", item.Id] },
-              (old) => {
-                if (!old) return old;
-                return {
-                  ...old,
-                  UserData: {
-                    Key: "",
-                    ...old.UserData,
-                    Played: !isPlayed,
-                    PlaybackPositionTicks: 0,
-                    PlayedPercentage: 0,
-                  },
-                };
-              },
-            );
-
-            try {
-              if (!isPlayed) {
-                await markItemPlayed(item.Id);
-              } else {
-                await markItemUnplayed(item.Id);
-              }
-            } catch (error) {
-              // Reported: the user gets no other sign it didn't stick.
-              writeErrorLog("Marking item played/unplayed failed", error);
-              queryClient.invalidateQueries({
-                queryKey: ["item", item.Id],
-              });
-            } finally {
-              await invalidatePlaybackProgressCache();
-              queryClient.invalidateQueries({
-                queryKey: ["item", item.Id],
-              });
-            }
-          },
-        },
-      ]);
+      const played = item.UserData?.Played ?? false;
+      const actions: { label: string; icon: TideIconName; run: () => void }[] =
+        [];
+      const { SeriesId } = item;
+      if (item.Type === "Episode" && SeriesId) {
+        actions.push({
+          label: t("adafin.home.menu_go_to_show"),
+          icon: "show",
+          run: () =>
+            router.push({ pathname: "/series/[id]", params: { id: SeriesId } }),
+        });
+      }
+      actions.push({
+        label: played
+          ? t("item_card.mark_unplayed")
+          : t("item_card.mark_played"),
+        icon: played ? "watchedFilled" : "watched",
+        run: () => void latestMark.current([item], !played),
+      });
+      showOptions({
+        title: item.Type === "Episode" ? itemTitle(item) : (item.Name ?? ""),
+        options: actions.map(({ label, icon }, value) => ({
+          label,
+          icon,
+          value,
+          selected: false,
+        })),
+        onSelect: (index) => actions[index]?.run(),
+        // The show's page would open under the panel's own route.
+        deferApplyUntilDismissed: true,
+      });
     },
-    [t, queryClient],
+    [t, router, showOptions],
   );
 
   return { showItemActions };

@@ -9,7 +9,6 @@ import { forwardRef, useCallback, useImperativeHandle, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Button as TVButton } from "@/components/Button";
 import { SheetModal } from "@/components/common/SheetModal";
 import { tide } from "@/design/colors";
 import { AdafinMark } from "@/design/components/AdafinMark";
@@ -94,27 +93,15 @@ export const IntroSheet = forwardRef<IntroSheetRef>((_, ref) => {
 
           <View style={styles.features}>
             <Feature icon='playback' text={t("home.intro.watch")} />
-            {/* The TV has no reader and keeps no downloads. */}
-            {!Platform.isTV && canRead && (
-              <Feature icon='manhwa' text={t("home.intro.read")} />
-            )}
-            {!Platform.isTV && (
-              <Feature icon='download' text={t("home.intro.download")} />
-            )}
+            {canRead && <Feature icon='manhwa' text={t("home.intro.read")} />}
+            <Feature icon='download' text={t("home.intro.download")} />
           </View>
 
-          {Platform.isTV ? (
-            // The remote's focus needs the TV's own button.
-            <TVButton testID='intro-done' onPress={handleDismiss}>
-              {t("home.intro.done_button")}
-            </TVButton>
-          ) : (
-            <Button
-              testID='intro-done'
-              label={t("home.intro.done_button")}
-              onPress={handleDismiss}
-            />
-          )}
+          <Button
+            testID='intro-done'
+            label={t("home.intro.done_button")}
+            onPress={handleDismiss}
+          />
 
           <View style={{ height: insets.bottom + 16 }} />
         </View>

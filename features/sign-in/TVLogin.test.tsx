@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { AxiosError, type AxiosResponse } from "axios";
 import { getDefaultStore } from "jotai";
-import { Alert, Pressable, StyleSheet, Text } from "react-native";
+import { Alert, Pressable, Text } from "react-native";
 import { toast } from "sonner-native";
 import { QUICK_CONNECT_CODE_LIFETIME_MS } from "@/constants/QuickConnect";
 import { TVLogin } from "@/features/sign-in/TVLogin";
@@ -47,18 +47,13 @@ jest.mock("@/providers/JellyfinProvider", () => {
 });
 // The real scale reads the settings atom, which loads the whole settings UI.
 jest.mock("@/constants/TVTypography", () => ({
-  useScaledTVTypography: () => ({ callout: 20, heading: 28 }),
+  useScaledTVTypography: () => ({
+    body: 20,
+    callout: 20,
+    title: 30,
+    display: 40,
+  }),
 }));
-// The real button's focus animation pulls in the settings atom and, through
-// it, Reanimated.
-jest.mock("@/components/tv/TVButton", () => ({
-  TVButton: (props: { onPress: () => void; children: React.ReactNode }) =>
-    MockTVButton(props),
-}));
-const MockTVButton = (props: {
-  onPress: () => void;
-  children: React.ReactNode;
-}) => <Pressable onPress={props.onPress}>{props.children}</Pressable>;
 // The QR code itself is native SVG; what matters is the address it carries.
 jest.mock("react-native-qrcode-svg", () => ({
   __esModule: true,
@@ -67,43 +62,41 @@ jest.mock("react-native-qrcode-svg", () => ({
 const MockQRCode = (props: { value: string }) => <Text>{props.value}</Text>;
 /** The form's "save account" switch, read when Quick Connect is pressed. */
 let mockSaveAccount = false;
-jest.mock("@/features/sign-in/TVAddUserForm", () => ({
-  TVAddUserForm: (props: { onQuickConnect: (saveAccount: boolean) => void }) =>
-    MockAddUserForm(props),
-}));
-const MockAddUserForm = (props: {
+type UserFormProps = {
   onQuickConnect: (saveAccount: boolean) => void;
-}) => (
-  <Pressable onPress={() => props.onQuickConnect(mockSaveAccount)}>
-    <Text>add user form</Text>
-  </Pressable>
+  onLogin: (username: string, password: string, saveAccount: boolean) => void;
+};
+jest.mock("@/features/sign-in/TVAddUserForm", () => ({
+  TVAddUserForm: (props: UserFormProps) => MockAddUserForm(props),
+}));
+const MockAddUserForm = (props: UserFormProps) => (
+  <>
+    <Pressable onPress={() => props.onQuickConnect(mockSaveAccount)}>
+      <Text>add user form</Text>
+    </Pressable>
+    <Pressable onPress={() => props.onLogin("alex", "secret", mockSaveAccount)}>
+      <Text>log in</Text>
+    </Pressable>
+  </>
 );
-type SaveModalProps = {
-  visible: boolean;
+type SavePanelProps = {
   username: string;
   allowPassword?: boolean;
   onSave: (securityType: string, pinCode?: string) => void;
 };
 const mockToastError = jest.mocked(toast.error);
-jest.mock("@/features/sign-in/TVSaveAccountModal", () => ({
-  TVSaveAccountModal: (props: SaveModalProps) => MockSaveAccountModal(props),
+jest.mock("@/features/sign-in/TVSaveAccountPanel", () => ({
+  TVSaveAccountPanel: (props: SavePanelProps) => MockSaveAccountPanel(props),
 }));
-const MockSaveAccountModal = (props: SaveModalProps) =>
-  props.visible ? (
-    <>
-      <Text>{props.username}</Text>
-      {props.allowPassword === false && <Text>no password option</Text>}
-      <Pressable onPress={() => props.onSave("pin", "1234")}>
-        <Text>protect with a PIN</Text>
-      </Pressable>
-    </>
-  ) : null;
-jest.mock("@/features/sign-in/TVPINEntryModal", () => ({
-  TVPINEntryModal: () => null,
-}));
-jest.mock("@/features/sign-in/TVPasswordEntryModal", () => ({
-  TVPasswordEntryModal: () => null,
-}));
+const MockSaveAccountPanel = (props: SavePanelProps) => (
+  <>
+    <Text>{props.username}</Text>
+    {props.allowPassword === false && <Text>no password option</Text>}
+    <Pressable onPress={() => props.onSave("pin", "1234")}>
+      <Text>protect with a PIN</Text>
+    </Pressable>
+  </>
+);
 jest.mock("@/features/sign-in/TVServerSelectionScreen", () => ({
   TVServerSelectionScreen: () => null,
 }));
@@ -144,6 +137,29 @@ describe("TVLogin", () => {
       await fireEvent.press(screen.getByText("add user form"));
     });
   };
+
+  // A link can bring the server along: then none was picked from the list.
+  test("logs in on a server that was not picked here", async () => {
+    await render(<TVLogin />);
+    await act(async () => fireEvent.press(screen.getByText("log in")));
+    expect(mockJellyfin.login).toHaveBeenCalledWith(
+      "alex",
+      "secret",
+      "",
+      undefined,
+    );
+
+    mockSaveAccount = true;
+    await act(async () => fireEvent.press(screen.getByText("log in")));
+    await act(async () =>
+      fireEvent.press(screen.getByText("protect with a PIN")),
+    );
+    expect(mockJellyfin.login).toHaveBeenLastCalledWith("alex", "secret", "", {
+      saveAccount: true,
+      securityType: "pin",
+      pinCode: "1234",
+    });
+  });
 
   // The TV starts Quick Connect on its server and shows the code with a QR
   // code a phone approves it from. The TV then signs in by itself.
@@ -270,7 +286,7 @@ describe("TVLogin", () => {
       expect(screen.queryByText("123456")).toBeNull();
       expect(screen.queryByText(/web\/#\/quickconnect/)).toBeNull();
       expect(screen.queryByText("pairing.code_expired")).toBeNull();
-      expect(screen.getByText("common.loading")).toBeTruthy();
+      expect(screen.getByText("pairing.logging_in")).toBeTruthy();
     },
   );
 
@@ -465,22 +481,6 @@ describe("TVLogin", () => {
 
     expect(mockInitiateQuickConnect).toHaveBeenCalledTimes(2);
     expect(screen.getByText("654321")).toBeTruthy();
-  });
-
-  // The default TV button turns white when focused, as the new code button is
-  // from the start.
-  test("writes Get a new code dark on its light button", async () => {
-    jest.useFakeTimers();
-    await render(<TVLogin />);
-    await startQuickConnect();
-    await act(async () => {
-      jest.advanceTimersByTime(QUICK_CONNECT_CODE_LIFETIME_MS);
-    });
-
-    expect(
-      StyleSheet.flatten(screen.getByText("pairing.get_new_code").props.style)
-        .color,
-    ).toBe("#000000");
   });
 
   // Nobody has approved the code yet, so the sheet says whose account it will

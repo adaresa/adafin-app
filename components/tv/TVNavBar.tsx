@@ -1,18 +1,22 @@
-import React from "react";
+import type React from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Animated,
   Pressable,
-  ScrollView,
-  type ScrollViewInstance,
   StyleProp,
-  View,
+  StyleSheet,
+  type ViewInstance,
   ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Text } from "@/components/common/Text";
 import { useTVFocusAnimation } from "@/components/tv/hooks/useTVFocusAnimation";
-import { TVPadding } from "@/constants/TVSizes";
-import { useScaledTVTypography } from "@/constants/TVTypography";
+import { TVFocusRow } from "@/components/tv/TVFocusRow";
+import { TVText } from "@/components/tv/TVText";
+import { tide, withAlpha } from "@/design/colors";
+import { radii } from "@/design/space";
+import { FOCUS_TV_NAV_BAR, TV_NAV_BAR_FOCUSED } from "@/utils/atoms/tvNavBar";
+import { eventBus } from "@/utils/eventBus";
+import { requestTVFocus } from "@/utils/requestTVFocus";
 import { scaleSize } from "@/utils/scaleSize";
 
 export interface TVNavBarTab {
@@ -25,68 +29,69 @@ export interface TVNavBarProps {
   activeTabKey: string;
   onTabChange: (key: string) => void;
   style?: StyleProp<ViewStyle>;
+  /**
+   * Out of sight and out of the remote's reach. Not unmounted: on its way back
+   * the active tab's preferred focus would pull the focus off the page.
+   */
+  hidden?: boolean;
+  /** Out of sight while the page under it is on, until the remote comes up to it. */
+  stepsAside?: boolean;
+  /** Under a panel: stays as it looks, out of the remote's reach. */
+  covered?: boolean;
 }
 
 const TVNavBarTabItem: React.FC<{
   label: string;
   isActive: boolean;
   onSelect: () => void;
-  onLayout: (e: {
-    nativeEvent: { layout: { x: number; width: number } };
-  }) => void;
+  onFocusChange: (focused: boolean) => void;
+  refSetter?: (view: ViewInstance | null) => void;
   hasTVPreferredFocus: boolean;
+  focusable: boolean;
   testID: string;
-}> = ({ label, isActive, onSelect, onLayout, hasTVPreferredFocus, testID }) => {
-  const typography = useScaledTVTypography();
+}> = ({
+  label,
+  isActive,
+  onSelect,
+  onFocusChange,
+  refSetter,
+  hasTVPreferredFocus,
+  focusable,
+  testID,
+}) => {
   const { focused, handleFocus, handleBlur, animatedStyle } =
     useTVFocusAnimation({
       scaleAmount: 1.05,
       duration: 120,
+      onFocus: () => onFocusChange(true),
+      onBlur: () => onFocusChange(false),
     });
 
-  const bg = focused
-    ? "rgba(255, 255, 255, 0.95)"
+  const fill = focused
+    ? tide.text
     : isActive
-      ? "rgba(255, 255, 255, 0.15)"
+      ? withAlpha(tide.text, 0.16)
       : "transparent";
-
-  const textColor = focused
-    ? "#000"
-    : isActive
-      ? "#fff"
-      : "rgba(255, 255, 255, 0.7)";
 
   return (
     <Pressable
+      ref={refSetter}
       testID={testID}
       onPress={onSelect}
       onFocus={handleFocus}
       onBlur={handleBlur}
       hasTVPreferredFocus={hasTVPreferredFocus}
-      onLayout={onLayout}
+      focusable={focusable}
     >
       <Animated.View
-        style={[
-          animatedStyle,
-          {
-            backgroundColor: bg,
-            borderRadius: scaleSize(24),
-            borderWidth: isActive && !focused ? 1 : 0,
-            borderColor: "rgba(255, 255, 255, 0.3)",
-            paddingHorizontal: scaleSize(28),
-            paddingVertical: scaleSize(14),
-          },
-        ]}
+        style={[animatedStyle, styles.tab, { backgroundColor: fill }]}
       >
-        <Text
-          style={{
-            fontSize: typography.heading,
-            color: textColor,
-            fontWeight: isActive || focused ? "600" : "400",
-          }}
+        <TVText
+          variant={isActive || focused ? "label" : "body"}
+          color={focused ? "bg" : isActive ? "text" : "textBody"}
         >
           {label}
-        </Text>
+        </TVText>
       </Animated.View>
     </Pressable>
   );
@@ -97,63 +102,85 @@ export const TVNavBar: React.FC<TVNavBarProps> = ({
   activeTabKey,
   onTabChange,
   style,
+  hidden = false,
+  stepsAside = false,
+  covered = false,
 }) => {
-  const scrollRef = React.useRef<ScrollViewInstance>(null);
-  const tabLayouts = React.useRef<Record<string, { x: number; width: number }>>(
-    {},
+  const [activeView, setActiveView] = useState<ViewInstance | null>(null);
+  const [focusedTab, setFocusedTab] = useState<string | null>(null);
+  const out = hidden || (stepsAside && focusedTab === null);
+  const opacity = useRef(new Animated.Value(out ? 0 : 1)).current;
+  useEffect(() => {
+    Animated.timing(opacity, {
+      toValue: out ? 0 : 1,
+      duration: hidden ? 0 : 160,
+      useNativeDriver: true,
+    }).start();
+  }, [opacity, out, hidden]);
+
+  const reached = focusedTab !== null;
+  useEffect(() => {
+    if (reached) eventBus.emit(TV_NAV_BAR_FOCUSED);
+  }, [reached]);
+  useEffect(
+    () => eventBus.on(FOCUS_TV_NAV_BAR, () => requestTVFocus(activeView)),
+    [activeView],
   );
+
   const insets = useSafeAreaInsets();
 
-  const handleTabLayout = React.useCallback(
-    (key: string) =>
-      (e: { nativeEvent: { layout: { x: number; width: number } } }) => {
-        tabLayouts.current[key] = e.nativeEvent.layout;
-      },
-    [],
-  );
-
-  const handleTabChange = React.useCallback(
-    (key: string) => {
-      onTabChange(key);
-
-      const layout = tabLayouts.current[key];
-      if (layout && scrollRef.current) {
-        scrollRef.current.scrollTo({
-          x: Math.max(0, layout.x - TVPadding.horizontal / 2),
-          animated: true,
-        });
-      }
-    },
-    [onTabChange],
-  );
+  // The app opens on its page: only after a change of tab does the bar ask for
+  // the focus, which may otherwise reach it last and take it off the page.
+  const opened = useRef(activeTabKey);
+  const moved = useRef(false);
+  moved.current ||= activeTabKey !== opened.current;
 
   if (tabs.length === 0) return null;
 
   return (
-    <View style={[{ paddingTop: insets.top + 16, paddingBottom: 8 }, style]}>
-      <ScrollView
-        ref={scrollRef}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        keyboardShouldPersistTaps='handled'
-        contentContainerStyle={{
-          flexGrow: 1,
-          justifyContent: "center",
-          gap: scaleSize(12),
-        }}
+    <Animated.View
+      pointerEvents={hidden ? "none" : "auto"}
+      accessibilityElementsHidden={hidden}
+      importantForAccessibility={hidden ? "no-hide-descendants" : "auto"}
+      style={[
+        { paddingTop: insets.top + 16, paddingBottom: 8 },
+        style,
+        { opacity },
+      ]}
+    >
+      {/* The remote comes up onto the page's own tab. No ScrollView: Android can
+          focus one, and a hidden bar's took the focus where nobody sees it. */}
+      <TVFocusRow
+        entrance={hidden || covered ? null : activeView}
+        style={styles.tabs}
       >
         {tabs.map((tab) => (
           <TVNavBarTabItem
             key={tab.key}
             label={tab.label}
             isActive={tab.key === activeTabKey}
-            onSelect={() => handleTabChange(tab.key)}
-            onLayout={handleTabLayout(tab.key)}
-            hasTVPreferredFocus={tab.key === activeTabKey}
+            onSelect={() => onTabChange(tab.key)}
+            onFocusChange={(focused) =>
+              setFocusedTab((held) =>
+                focused ? tab.key : held === tab.key ? null : held,
+              )
+            }
+            refSetter={tab.key === activeTabKey ? setActiveView : undefined}
+            hasTVPreferredFocus={moved.current && tab.key === activeTabKey}
+            focusable={!hidden && !covered}
             testID={`tv-nav-${tab.key.replace(/[()]/g, "")}`}
           />
         ))}
-      </ScrollView>
-    </View>
+      </TVFocusRow>
+    </Animated.View>
   );
 };
+
+const styles = StyleSheet.create({
+  tabs: { flexDirection: "row", justifyContent: "center", gap: scaleSize(12) },
+  tab: {
+    borderRadius: radii.capsule,
+    paddingHorizontal: scaleSize(30),
+    paddingVertical: scaleSize(12),
+  },
+});

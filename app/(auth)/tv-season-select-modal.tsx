@@ -1,149 +1,30 @@
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import { BlurView } from "expo-blur";
 import { useAtomValue } from "jotai";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Animated,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  TVFocusGuideView,
-  View,
-} from "react-native";
-import { Text } from "@/components/common/Text";
-import { TVButton } from "@/components/tv";
-import { useTVFocusAnimation } from "@/components/tv/hooks/useTVFocusAnimation";
-import { animateTVSheetIn, tvSheetStyles } from "@/components/tv/tvSheet";
-import { SeerrStatusColors } from "@/constants/Colors";
-import { SEERR_BLOCKED_OPACITY } from "@/constants/Seerr";
-import { useScaledTVTypography } from "@/constants/TVTypography";
+import { ScrollView, StyleSheet, View } from "react-native";
+import { TVOptionRow } from "@/components/tv/TVOptionRow";
+import { TVPill } from "@/components/tv/TVPill";
+import { TVSidePanel } from "@/components/tv/TVSidePanel";
+import { TVText } from "@/components/tv/TVText";
+import { TV_SNAPS } from "@/constants/TVScroll";
 import { seasonQuotaText } from "@/features/seerr/quota";
-import { type SeasonRow, seasonRowStatus } from "@/features/seerr/seasons";
-import { seerrStatusBadge } from "@/features/seerr/statusBadge";
+import { seasonRequestState } from "@/features/seerr/tv/TVRequestStatus";
 import type { MediaRequestBody } from "@/features/seerr/types";
-import { MediaStatus, MediaType } from "@/features/seerr/types";
+import { MediaType } from "@/features/seerr/types";
 import { useSeerr } from "@/features/seerr/useSeerr";
 import { useSeerrSeasonRequest } from "@/features/seerr/useSeerrSeasonRequest";
-import useRouter from "@/hooks/useAppRouter";
-import { useTVBackPress } from "@/hooks/useTVBackPress";
+import { useTVPanelRoute } from "@/hooks/useTVPanelRoute";
 import { useTVRequestModal } from "@/hooks/useTVRequestModal";
 import { tvSeasonSelectModalAtom } from "@/utils/atoms/tvSeasonSelectModal";
-import { store } from "@/utils/store";
-import { createSubmission } from "@/utils/submission";
+import { scaleSize } from "@/utils/scaleSize";
 
-// A season already asked for or in the library shows where it stands, in the
-// colours of the phone's season list (SeasonPicker).
-const STATUS_COLORS: Partial<Record<MediaStatus, string>> = {
-  [MediaStatus.PENDING]: SeerrStatusColors.pending,
-  [MediaStatus.PROCESSING]: SeerrStatusColors.requested,
-  [MediaStatus.PARTIALLY_AVAILABLE]: SeerrStatusColors.available,
-  [MediaStatus.AVAILABLE]: SeerrStatusColors.available,
-};
-
-/** A season's card: chosen or not, or where it stands when it is settled. */
-const TVSeasonToggleCard: React.FC<{
-  row: SeasonRow;
-  selected: boolean;
-  /** False on a server that only takes whole series: nothing to choose. */
-  choosable: boolean;
-  /** Greyed once the quota is spent, except to switch a chosen one off. */
-  blocked: boolean;
-  onToggle: () => void;
-  hasTVPreferredFocus?: boolean;
-}> = ({ row, selected, choosable, blocked, onToggle, hasTVPreferredFocus }) => {
-  const { t } = useTranslation();
-  const { focused, handleFocus, handleBlur, animatedStyle } =
-    useTVFocusAnimation({ scaleAmount: 1.08 });
-  const interactive = choosable && !row.locked && !blocked;
-  const status = seasonRowStatus(row);
-  const badge = row.locked ? seerrStatusBadge(status, false) : undefined;
-
-  return (
-    <Pressable
-      onPress={interactive ? onToggle : undefined}
-      onFocus={handleFocus}
-      onBlur={handleBlur}
-      disabled={!interactive}
-      focusable={interactive}
-      hasTVPreferredFocus={hasTVPreferredFocus}
-    >
-      <Animated.View
-        style={[
-          animatedStyle,
-          styles.seasonCard,
-          {
-            backgroundColor: focused
-              ? "#FFFFFF"
-              : selected
-                ? "rgba(255,255,255,0.2)"
-                : "rgba(255,255,255,0.08)",
-            borderWidth: focused ? 0 : 1,
-            borderColor: selected
-              ? "rgba(255,255,255,0.4)"
-              : "rgba(255,255,255,0.1)",
-            opacity: blocked ? SEERR_BLOCKED_OPACITY : 1,
-          },
-        ]}
-      >
-        <View style={styles.checkmarkContainer}>
-          {selected && (
-            <Ionicons
-              name='checkmark-circle'
-              size={24}
-              color={focused ? "#22c55e" : "#FFFFFF"}
-            />
-          )}
-          {badge && (
-            <View
-              style={[
-                styles.statusBadge,
-                { backgroundColor: STATUS_COLORS[status] ?? "#6b7280" },
-              ]}
-            >
-              <MaterialCommunityIcons
-                name={badge.icon}
-                size={14}
-                color='#FFFFFF'
-              />
-            </View>
-          )}
-        </View>
-        <Text
-          style={[
-            styles.seasonTitle,
-            { color: focused ? "#000000" : "#FFFFFF" },
-          ]}
-          numberOfLines={1}
-        >
-          {row.seasonNumber === 0
-            ? t("seerr.specials")
-            : t("seerr.season_number", { season_number: row.seasonNumber })}
-        </Text>
-        <Text
-          style={[
-            styles.episodeCount,
-            { color: focused ? "rgba(0,0,0,0.6)" : "rgba(255,255,255,0.6)" },
-          ]}
-        >
-          {t("seerr.number_episodes", {
-            count: row.episodeCount,
-            episode_number: row.episodeCount,
-          })}
-        </Text>
-      </Animated.View>
-    </Pressable>
-  );
-};
-
-/** The TV's season request sheet, on the same hook as the phone's (useSeerrSeasonRequest). */
+/** Which seasons to ask for, on the same hook as the phone's (useSeerrSeasonRequest). */
 export default function TVSeasonSelectModalPage() {
-  const typography = useScaledTVTypography();
-  const router = useRouter();
-  const modalState = useAtomValue(tvSeasonSelectModalAtom);
   const { t } = useTranslation();
+  const modalState = useAtomValue(tvSeasonSelectModalAtom);
   const { requestMedia, seerrUser } = useSeerr();
   const { showRequestModal } = useTVRequestModal();
+  const { submission, close } = useTVPanelRoute(tvSeasonSelectModalAtom);
 
   const {
     partial,
@@ -170,34 +51,6 @@ export default function TVSeasonSelectModalPage() {
     quotaUserId: seerrUser?.id,
   });
 
-  const overlayOpacity = useRef(new Animated.Value(0)).current;
-  const sheetTranslateY = useRef(new Animated.Value(200)).current;
-  const submission = useRef(createSubmission()).current;
-
-  useEffect(() => {
-    submission.show();
-    overlayOpacity.setValue(0);
-    sheetTranslateY.setValue(200);
-    animateTVSheetIn(overlayOpacity, sheetTranslateY);
-    return () => {
-      submission.dismiss();
-      store.set(tvSeasonSelectModalAtom, null);
-    };
-  }, [overlayOpacity, sheetTranslateY, submission]);
-
-  // Once: an answer that comes after the user closed the sheet would close
-  // the screen under it.
-  const close = useCallback(() => {
-    if (!submission.dismiss()) return;
-    store.set(tvSeasonSelectModalAtom, null);
-    router.back();
-  }, [router, submission]);
-
-  useTVBackPress(() => {
-    close();
-    return true;
-  }, [close]);
-
   const request = useCallback(async () => {
     if (!modalState || blocked) return;
     // One request at a time: Android TV can deliver one press twice.
@@ -210,9 +63,8 @@ export default function TVSeasonSelectModalPage() {
     };
 
     if (modalState.hasAdvancedRequestPermission) {
-      // The advanced sheet takes this one's place rather than stacking on it.
-      submission.dismiss();
-      router.back();
+      // The next panel takes this one's place rather than stacking on it.
+      close();
       showRequestModal({
         requestBody: body,
         title: modalState.title,
@@ -225,18 +77,18 @@ export default function TVSeasonSelectModalPage() {
 
     await requestMedia(modalState.title, body, () => {
       modalState.onRequested();
-      if (submission.dismiss()) router.back();
+      close();
     });
-    // A refusal leaves the sheet open, to try again.
+    // A refusal leaves the panel open, to try again.
     submission.finish();
   }, [
     modalState,
     blocked,
     seasons,
     requestMedia,
-    router,
     showRequestModal,
     submission,
+    close,
   ]);
 
   if (!modalState) return null;
@@ -254,202 +106,104 @@ export default function TVSeasonSelectModalPage() {
         ? selected.length
         : undefined,
   });
+  const notes = [
+    approvedAutomatically && t("seerr.request_approved_automatically"),
+    limited && quota.period,
+    limited && quota.required,
+    !partial && t("seerr.whole_series_only"),
+  ].filter((note): note is string => Boolean(note));
 
   return (
-    <Animated.View style={[styles.overlay, { opacity: overlayOpacity }]}>
-      <Animated.View
-        style={[
-          styles.sheetContainer,
-          { transform: [{ translateY: sheetTranslateY }] },
-        ]}
+    <TVSidePanel title={t("seerr.request_series")} subtitle={modalState.title}>
+      <View style={styles.actions}>
+        <TVPill
+          look='primary'
+          icon={blocked ? undefined : "add"}
+          label={label}
+          onPress={() => void request()}
+          disabled={blocked}
+          // A server that only takes whole series leaves nothing to choose.
+          hasTVPreferredFocus={!partial}
+        />
+        {partial && unrequested.length > 1 ? (
+          <TVPill
+            label={
+              selecting ? t("seerr.select_all") : t("seerr.clear_selection")
+            }
+            onPress={toggleAll}
+            disabled={!canToggleAll}
+          />
+        ) : null}
+      </View>
+      {limited || notes.length > 0 ? (
+        <View style={styles.notes}>
+          {limited ? (
+            <TVText variant='caption' color={spent ? "waiting" : "textBody"}>
+              {quota.status}
+            </TVText>
+          ) : null}
+          {notes.map((note) => (
+            <TVText key={note} variant='caption' color='text2'>
+              {note}
+            </TVText>
+          ))}
+        </View>
+      ) : null}
+      <ScrollView
+        {...TV_SNAPS}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.list}
       >
-        <BlurView intensity={80} tint='dark' style={styles.blurContainer}>
-          <TVFocusGuideView
-            autoFocus
-            trapFocusUp
-            trapFocusDown
-            trapFocusLeft
-            trapFocusRight
-            style={styles.content}
-          >
-            <Text style={[styles.heading, { fontSize: typography.heading }]}>
-              {t("seerr.request_series")}
-            </Text>
-            <Text style={[styles.subtitle, { fontSize: typography.callout }]}>
-              {modalState.title}
-            </Text>
-
-            {approvedAutomatically && (
-              <Text style={[styles.note, { fontSize: typography.callout }]}>
-                {t("seerr.request_approved_automatically")}
-              </Text>
-            )}
-            {limited && (
-              <View style={styles.quota}>
-                <Text
-                  style={[
-                    styles.note,
-                    {
-                      fontSize: typography.callout,
-                      color: spent ? SeerrStatusColors.pending : "#FFFFFF",
-                    },
-                  ]}
-                >
-                  {quota.status}
-                </Text>
-                {[quota.period, quota.required]
-                  .filter((line): line is string => !!line)
-                  .map((line) => (
-                    <Text
-                      key={line}
-                      style={[styles.note, { fontSize: typography.callout }]}
-                    >
-                      {line}
-                    </Text>
-                  ))}
-              </View>
-            )}
-            {!partial && (
-              <Text style={[styles.note, { fontSize: typography.callout }]}>
-                {t("seerr.whole_series_only")}
-              </Text>
-            )}
-
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={styles.scrollView}
-              contentContainerStyle={styles.scrollContent}
-            >
-              {rows.map((row, index) => {
-                const chosen = partial
-                  ? selected.includes(row.seasonNumber)
-                  : unrequested.includes(row.seasonNumber);
-                return (
-                  <TVSeasonToggleCard
-                    // Keyed by number: a server can send one id for every season.
-                    key={row.seasonNumber}
-                    row={row}
-                    selected={chosen}
-                    choosable={partial}
-                    blocked={
-                      partial && !row.locked && !chosen && !roomForOneMore
-                    }
-                    onToggle={() => toggle(row.seasonNumber)}
-                    hasTVPreferredFocus={index === firstChoosable}
-                  />
-                );
+        {rows.map((row, index) => {
+          const chosen =
+            !row.locked &&
+            (partial
+              ? selected.includes(row.seasonNumber)
+              : unrequested.includes(row.seasonNumber));
+          const state = seasonRequestState(row);
+          return (
+            <TVOptionRow
+              // Keyed by number: a server can send one id for every season.
+              key={row.seasonNumber}
+              label={
+                row.seasonNumber === 0
+                  ? t("seerr.specials")
+                  : t("seerr.season_number", {
+                      season_number: row.seasonNumber,
+                    })
+              }
+              sublabel={t("adafin.detail.episodes_count", {
+                count: row.episodeCount,
               })}
-            </ScrollView>
-
-            <View style={styles.buttonContainer}>
-              {partial && unrequested.length > 0 && (
-                <TVButton
-                  onPress={toggleAll}
-                  variant='secondary'
-                  disabled={!canToggleAll}
-                >
-                  <Text
-                    style={[
-                      styles.buttonText,
-                      { fontSize: typography.callout },
-                    ]}
-                  >
-                    {selecting
-                      ? t("seerr.select_all")
-                      : t("seerr.clear_selection")}
-                  </Text>
-                </TVButton>
-              )}
-              <TVButton
-                onPress={request}
-                variant='secondary'
-                disabled={blocked}
-              >
-                <Text
-                  style={[styles.buttonText, { fontSize: typography.callout }]}
-                >
-                  {label}
-                </Text>
-              </TVButton>
-            </View>
-          </TVFocusGuideView>
-        </BlurView>
-      </Animated.View>
-    </Animated.View>
+              detail={
+                row.locked && state
+                  ? t(`adafin.search.status.${state}`)
+                  : undefined
+              }
+              selected={chosen}
+              disabled={!partial || row.locked || (!chosen && !roomForOneMore)}
+              hasTVPreferredFocus={index === firstChoosable}
+              onPress={() => toggle(row.seasonNumber)}
+            />
+          );
+        })}
+      </ScrollView>
+    </TVSidePanel>
   );
 }
 
 const styles = StyleSheet.create({
-  ...tvSheetStyles,
-  content: {
-    paddingTop: 24,
-    paddingBottom: 50,
-    paddingHorizontal: 44,
-    overflow: "visible",
-  },
-  heading: {
-    fontWeight: "bold",
-    color: "#FFFFFF",
-    marginBottom: 8,
-  },
-  subtitle: {
-    color: "rgba(255,255,255,0.6)",
-    marginBottom: 16,
-  },
-  note: {
-    color: "rgba(255,255,255,0.8)",
-    marginBottom: 8,
-  },
-  quota: {
-    marginBottom: 8,
-  },
-  scrollView: {
-    overflow: "visible",
-  },
-  scrollContent: {
-    paddingVertical: 12,
-    paddingHorizontal: 4,
-    gap: 16,
-  },
-  // No flex: 1 inside: in a card that sizes itself, it hid the season's name.
-  seasonCard: {
-    width: 180,
-    paddingVertical: 16,
-    paddingHorizontal: 16,
-    borderRadius: 12,
-    shadowColor: "#fff",
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-  },
-  checkmarkContainer: {
-    height: 24,
-    marginBottom: 8,
+  actions: {
     flexDirection: "row",
-    justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: scaleSize(16),
+    paddingHorizontal: scaleSize(56),
+    paddingBottom: scaleSize(20),
   },
-  seasonTitle: {
-    fontWeight: "600",
-    marginBottom: 4,
+  notes: {
+    gap: scaleSize(4),
+    paddingHorizontal: scaleSize(56),
+    paddingBottom: scaleSize(20),
   },
-  episodeCount: {
-    fontSize: 14,
-  },
-  statusBadge: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  buttonContainer: {
-    flexDirection: "row",
-    gap: 16,
-    marginTop: 24,
-  },
-  buttonText: {
-    fontWeight: "bold",
-    color: "#FFFFFF",
-  },
+  list: { paddingBottom: scaleSize(64) },
 });

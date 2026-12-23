@@ -4,14 +4,16 @@ import {
   ActivityIndicator,
   ScrollView,
   StyleSheet,
-  TVFocusGuideView,
   View,
   type ViewInstance,
 } from "react-native";
-import { Text } from "@/components/common/Text";
-import { TVOptionCard } from "@/components/tv/TVOptionCard";
+import { TVOptionRow } from "@/components/tv/TVOptionRow";
+import { TVSidePanel } from "@/components/tv/TVSidePanel";
+import { TVText } from "@/components/tv/TVText";
 import { SYNCPLAY_TV_SHEET_DISMISS_MS } from "@/constants/SyncPlay";
-import { useScaledTVTypography } from "@/constants/TVTypography";
+import { TV_SNAPS } from "@/constants/TVScroll";
+import { TVSheetTiming } from "@/constants/TVSheet";
+import { tide } from "@/design/colors";
 import { nextSyncPlayRepeatMode } from "@/features/syncplay/repeatMode";
 import type { SyncPlaySeed } from "@/features/syncplay/types";
 import type { SyncPlayGroup } from "@/providers/SyncPlayProvider";
@@ -21,15 +23,14 @@ import { syncPlayQueueTitle } from "./queueDisplay";
 import { syncPlayGroupIsPlaying, useSyncPlayPanel } from "./useSyncPlayPanel";
 import { useSyncPlayQueueItems } from "./useSyncPlayQueueItems";
 
-/** Long enough for a newly mounted row to be laid out and focusable. */
-const FOCUS_DELAY_MS = 150;
-
-interface Card {
+interface Row {
   key: string;
   label: string;
+  /** Who is in a group, or what a new one starts with. */
   sublabel?: string;
-  selected?: boolean;
-  /** False dims the card. It stays focusable: see `press`. */
+  /** How it stands, at the end of the row. */
+  detail?: string;
+  /** False dims the row. It keeps the focus: a disabled one would hand it to the nearest. */
   usable?: boolean;
   onPress: () => void;
 }
@@ -39,16 +40,15 @@ interface Props {
   onClose: () => void;
 }
 
-/** SyncPlay on TV: the phone sheet's actions as card rows for a remote. The player has the queue. */
+/** SyncPlay on TV: the phone sheet's actions as a side panel for a remote. The player has the queue. */
 export function TVSyncPlaySheet({ seed, onClose }: Props) {
   const { t } = useTranslation();
-  const typography = useScaledTVTypography();
   const panel = useSyncPlayPanel(seed);
   const { sync, available, others, idle, memberLine } = panel;
   const { group, groupState, canCreate, connected, busy, error } = sync;
   const { playlist, currentPlaylistItemId, repeatMode } = sync;
   const { items } = useSyncPlayQueueItems();
-  const firstCard = useRef<ViewInstance>(null);
+  const firstRow = useRef<ViewInstance>(null);
   const current = playlist.find(
     (entry) => entry.PlaylistItemId === currentPlaylistItemId,
   );
@@ -67,11 +67,11 @@ export function TVSyncPlaySheet({ seed, onClose }: Props) {
       ? closeThen(() => panel.join(entry))
       : run(() => panel.join(entry));
 
-  const retry: Card[] = error
+  const retry: Row[] = error
     ? [{ key: "retry", label: t("syncplay.retry"), onPress: panel.retry }]
     : [];
 
-  const listRows: Card[][] = [
+  const listRows: Row[][] = [
     [
       ...(group
         ? [
@@ -103,7 +103,7 @@ export function TVSyncPlaySheet({ seed, onClose }: Props) {
     ],
   ];
 
-  const playbackRow: Card[] = playing
+  const playbackRow: Row[] = playing
     ? [
         // Only while the player is closed, which on TV is always while this sheet is open.
         ...(sync.watching
@@ -148,14 +148,13 @@ export function TVSyncPlaySheet({ seed, onClose }: Props) {
 
   const onOff = (on: boolean) => t(on ? "syncplay.on" : "syncplay.off");
   const shuffled = sync.shuffleMode === "Shuffle";
-  const groupRows: Card[][] = [
+  const groupRows: Row[][] = [
     playbackRow,
     [
       {
         key: "repeat",
         label: t("syncplay.repeat"),
-        sublabel: t(`syncplay.repeat_modes.${repeatMode}`),
-        selected: repeatMode !== "RepeatNone",
+        detail: t(`syncplay.repeat_modes.${repeatMode}`),
         usable: connected,
         onPress: run(() =>
           sync.setRepeatMode(nextSyncPlayRepeatMode(repeatMode)),
@@ -164,8 +163,7 @@ export function TVSyncPlaySheet({ seed, onClose }: Props) {
       {
         key: "shuffle",
         label: t("syncplay.shuffle"),
-        sublabel: onOff(shuffled),
-        selected: shuffled,
+        detail: onOff(shuffled),
         usable: connected,
         onPress: run(() =>
           sync.setShuffleMode(shuffled ? "Sorted" : "Shuffle"),
@@ -174,8 +172,7 @@ export function TVSyncPlaySheet({ seed, onClose }: Props) {
       {
         key: "ignore-wait",
         label: t("syncplay.ignore_wait"),
-        sublabel: onOff(sync.ignoreWait),
-        selected: sync.ignoreWait,
+        detail: onOff(sync.ignoreWait),
         usable: connected,
         onPress: run(() => sync.setIgnoreWait(!sync.ignoreWait)),
       },
@@ -207,150 +204,90 @@ export function TVSyncPlaySheet({ seed, onClose }: Props) {
   const rows = (showingGroup ? groupRows : listRows).filter(
     (row) => row.length > 0,
   );
-  // Each view's cards replace the last ones, so each view takes focus to its first card.
+  // Each view's rows replace the last ones, so each view takes focus to its first row.
   const view = showingGroup ? `group-${group.GroupId}` : group ? "switch" : "";
   useEffect(() => {
     const timer = setTimeout(
-      () => requestTVFocus(firstCard.current),
-      FOCUS_DELAY_MS,
+      () => requestTVFocus(firstRow.current),
+      TVSheetTiming.focusDelayMs,
     );
     return () => clearTimeout(timer);
   }, [view]);
 
-  // A card that cannot act keeps focus and does nothing; a disabled one would hand it to the nearest.
-  const press = (card: Card) => () => {
-    if (card.usable !== false && !busy) card.onPress();
-  };
-
   const currentItem = current ? items[current.ItemId] : undefined;
-  const secondary = { fontSize: typography.callout, color: MUTED };
+  const status = showingGroup
+    ? playing
+      ? `${t("syncplay.now_playing")} ${syncPlayQueueTitle(t, currentItem)}`
+      : playlist.length === 0
+        ? t("syncplay.how_to_play")
+        : null
+    : others.length === 0
+      ? t("syncplay.no_groups")
+      : null;
 
   return (
-    <View testID='syncplay-tv-sheet'>
-      <View style={styles.header}>
-        <View style={styles.titleRow}>
-          <Text
-            testID='syncplay-current-group'
-            numberOfLines={1}
-            style={[styles.title, { fontSize: typography.heading }]}
-          >
-            {showingGroup ? group.GroupName : t("syncplay.title")}
-          </Text>
-          {busy && <ActivityIndicator testID='syncplay-loading' />}
-        </View>
-        <Text numberOfLines={2} style={secondary}>
-          {showingGroup
-            ? memberLine(group, groupState)
-            : t("syncplay.description")}
-        </Text>
-        {!available && (
-          <Text
-            testID='syncplay-unavailable'
-            style={{ fontSize: typography.callout, color: WARNING }}
-          >
+    <TVSidePanel
+      title={
+        showingGroup ? group.GroupName : t("adafin.detail.menu.watch_together")
+      }
+      subtitle={showingGroup ? memberLine(group, groupState) : undefined}
+    >
+      <View style={styles.words}>
+        {!showingGroup ? (
+          <TVText color='text2'>{t("syncplay.description")}</TVText>
+        ) : null}
+        {!available ? (
+          <TVText color='waiting'>
             {sync.supported
               ? t("syncplay.disconnected")
               : t("syncplay.unavailable")}
-          </Text>
-        )}
-        {!!error && (
-          <Text
-            testID='syncplay-error'
-            style={{ fontSize: typography.callout, color: ERROR }}
-          >
-            {error}
-          </Text>
-        )}
-        {showingGroup && playing && (
-          <Text numberOfLines={1} style={secondary}>
-            {t("syncplay.now_playing")}
-            {"  "}
-            <Text style={{ fontSize: typography.callout, color: "#fff" }}>
-              {syncPlayQueueTitle(t, currentItem)}
-            </Text>
-          </Text>
-        )}
-        {showingGroup && !playing && playlist.length === 0 && (
-          <Text testID='syncplay-how' style={secondary}>
-            {t("syncplay.how_to_play")}
-          </Text>
-        )}
-        {!showingGroup && others.length === 0 && (
-          <Text testID='syncplay-empty' style={secondary}>
-            {t("syncplay.no_groups")}
-          </Text>
-        )}
+          </TVText>
+        ) : null}
+        {error ? <TVText color='danger'>{error}</TVText> : null}
+        {status ? (
+          <TVText color='text2' numberOfLines={2}>
+            {status}
+          </TVText>
+        ) : null}
+        {busy ? <ActivityIndicator color={tide.text} /> : null}
       </View>
-
-      <View key={view}>
-        {rows.map((row, rowIndex) => (
-          // As wide as the sheet, so up or down from any card reaches it.
-          <TVFocusGuideView key={row[0].key} autoFocus style={styles.row}>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={styles.scroll}
-              contentContainerStyle={styles.scrollContent}
-            >
-              {row.map((card, index) => {
-                const first = rowIndex === 0 && index === 0;
-                return (
-                  <View
-                    key={card.key}
-                    style={{ opacity: card.usable === false ? 0.4 : 1 }}
-                  >
-                    <TVOptionCard
-                      ref={first ? firstCard : undefined}
-                      label={card.label}
-                      sublabel={card.sublabel}
-                      selected={!!card.selected}
-                      hasTVPreferredFocus={first}
-                      onPress={press(card)}
-                      width={scaleSize(230)}
-                      height={scaleSize(100)}
-                    />
-                  </View>
-                );
-              })}
-            </ScrollView>
-          </TVFocusGuideView>
+      <ScrollView
+        {...TV_SNAPS}
+        key={view}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.rows}
+      >
+        {rows.map((group, groupIndex) => (
+          <View key={group[0].key}>
+            {group.map((row, index) => {
+              const first = groupIndex === 0 && index === 0;
+              return (
+                <TVOptionRow
+                  key={row.key}
+                  ref={first ? firstRow : undefined}
+                  label={row.label}
+                  sublabel={row.sublabel}
+                  detail={row.detail}
+                  selected={false}
+                  waiting={row.usable === false || busy}
+                  hasTVPreferredFocus={first}
+                  onPress={row.onPress}
+                />
+              );
+            })}
+          </View>
         ))}
-      </View>
-    </View>
+      </ScrollView>
+    </TVSidePanel>
   );
 }
 
-const MUTED = "rgba(255,255,255,0.6)";
-const WARNING = "#fde68a";
-const ERROR = "#f87171";
-
 const styles = StyleSheet.create({
-  header: {
-    paddingHorizontal: scaleSize(48),
-    marginBottom: scaleSize(8),
-    gap: scaleSize(6),
-  },
-  titleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: scaleSize(16),
-  },
-  title: {
-    color: "#fff",
-    fontWeight: "600",
-    flexShrink: 1,
-  },
-  row: {
-    width: "100%",
-    overflow: "visible",
-  },
-  scroll: {
-    overflow: "visible",
-  },
-  scrollContent: {
-    paddingHorizontal: scaleSize(48),
-    // Room for a focused card to scale without being clipped.
-    paddingVertical: scaleSize(12),
+  words: {
+    alignItems: "flex-start",
     gap: scaleSize(12),
+    paddingHorizontal: scaleSize(56),
+    paddingBottom: scaleSize(28),
   },
+  rows: { gap: scaleSize(28), paddingBottom: scaleSize(64) },
 });

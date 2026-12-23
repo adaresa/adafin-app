@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import type {
   BaseItemDto,
   BaseItemKind,
@@ -13,33 +12,28 @@ import { type QueryFunction, useQuery } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  ActivityIndicator,
-  ScrollView,
-  type ScrollViewInstance,
-  View,
-} from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Button } from "@/components/Button";
-import { Text } from "@/components/common/Text";
-import { Loader } from "@/components/Loader";
-import { useScaledTVTypography } from "@/constants/TVTypography";
+import { TVCardRow } from "@/components/tv/TVCardRow";
+import { TVMessage } from "@/components/tv/TVMessage";
+import { TV_SNAPS } from "@/constants/TVScroll";
 import { UPCOMING_HOME_PAGE_SIZE } from "@/constants/Upcoming";
+import { tide } from "@/design/colors";
 import { InfiniteScrollingCollectionList } from "@/features/home/InfiniteScrollingCollectionList.tv";
 import { StreamystatsPromotedWatchlists } from "@/features/home/StreamystatsPromotedWatchlists.tv";
 import { StreamystatsRecommendations } from "@/features/home/StreamystatsRecommendations.tv";
-import { TVHeroCarousel } from "@/features/home/TVHeroCarousel";
+import { TVHeroCarousel, TVHeroSkeleton } from "@/features/home/TVHeroCarousel";
 import {
   TVHomeBackdrop,
   type TVHomeBackdropRef,
 } from "@/features/home/TVHomeBackdrop";
 import { useHomeInitialFocus } from "@/features/home/useHomeInitialFocus";
-import useRouter from "@/hooks/useAppRouter";
+import { useTVHomeHero } from "@/features/home/useTVHomeHero";
+import { useTVHomeScroll } from "@/features/home/useTVHomeScroll";
+import { completeShows, wholeShows } from "@/features/home/wholeShows";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { useRefreshLibraryOnFocus } from "@/hooks/useRefreshLibraryOnFocus";
 import { useRemapHiddenLibraries } from "@/hooks/useRemapHiddenLibraries";
-import { useInvalidatePlaybackProgressCache } from "@/hooks/useRevalidatePlaybackProgressCache";
-import { useTVItemActionModal } from "@/hooks/useTVItemActionModal";
 import { fetchUpcomingEpisodes } from "@/hooks/useUpcomingEpisodes";
 import {
   apiAtom,
@@ -51,9 +45,10 @@ import { fetchCustomHomeSection } from "@/utils/customHomeSection";
 import { scaleSize } from "@/utils/scaleSize";
 import { updateTVDiscovery } from "@/utils/tvDiscovery/sync";
 
-const HORIZONTAL_PADDING = scaleSize(60);
 const TOP_PADDING = scaleSize(100);
-const SECTION_GAP = scaleSize(24);
+const SECTION_GAP = scaleSize(36);
+/** Some of them turn out to be the same show. */
+const RECENTLY_ADDED_LIMIT = 20;
 
 type InfiniteScrollingCollectionListSection = {
   type: "InfiniteScrollingCollectionList";
@@ -64,13 +59,12 @@ type InfiniteScrollingCollectionListSection = {
   pageSize?: number;
   parentId?: string;
   collectionType?: BaseItemDto["CollectionType"];
+  drawn?: boolean;
 };
 
 type Section = InfiniteScrollingCollectionListSection;
 
 export const Home = () => {
-  const typography = useScaledTVTypography();
-  const _router = useRouter();
   const { t } = useTranslation();
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
@@ -83,15 +77,13 @@ export const Home = () => {
     cacheVersion === firstCacheVersion.current;
   const insets = useSafeAreaInsets();
   const { settings } = useSettings();
-  const scrollRef = useRef<ScrollViewInstance>(null);
+  const { scrollRef, onScroll } = useTVHomeScroll();
   const {
     isConnected,
     serverConnected,
     loading: retryLoading,
     retryCheck,
   } = useNetworkStatus();
-  const _invalidateCache = useInvalidatePlaybackProgressCache();
-  const { showItemActions } = useTVItemActionModal();
 
   // Fallback for the LibraryChanged WebSocket event.
   useRefreshLibraryOnFocus();
@@ -119,54 +111,15 @@ export const Home = () => {
   });
   useRemapHiddenLibraries(data, user?.Id);
 
-  const { data: heroItems, isPending: heroPending } = useQuery({
-    queryKey: ["home", "heroItems", user?.Id],
-    queryFn: async () => {
-      if (!api || !user?.Id) return [];
-
-      const [resumeResponse, nextUpResponse] = await Promise.all([
-        getLibraryApi(api).getResumeItems({
-          userId: user.Id,
-          enableImageTypes: ["Primary", "Backdrop", "Thumb"],
-          includeItemTypes: ["Movie", "Episode"],
-          fields: ["Overview"],
-          startIndex: 0,
-          limit: 10,
-        }),
-        getShowApi(api).getNextUp({
-          userId: user.Id,
-          startIndex: 0,
-          limit: 10,
-          fields: ["Overview"],
-          enableImageTypes: ["Primary", "Backdrop", "Thumb"],
-          enableResumable: false,
-        }),
-      ]);
-
-      const resumeItems = resumeResponse.data.Items || [];
-      const nextUpItems = nextUpResponse.data.Items || [];
-
-      const combined = [...resumeItems, ...nextUpItems];
-      const sorted = combined.sort((a, b) => {
-        const dateA = a.UserData?.LastPlayedDate || a.DateCreated || "";
-        const dateB = b.UserData?.LastPlayedDate || b.DateCreated || "";
-        return new Date(dateB).getTime() - new Date(dateA).getTime();
-      });
-
-      const seen = new Set<string>();
-      const deduped: BaseItemDto[] = [];
-      for (const item of sorted) {
-        if (!item.Id || seen.has(item.Id)) continue;
-        seen.add(item.Id);
-        deduped.push(item);
-      }
-
-      return deduped.slice(0, 15);
-    },
-    enabled: !!api && !!user?.Id,
-    staleTime: 60 * 1000,
-    refetchInterval: 60 * 1000,
-  });
+  const {
+    hero,
+    newForYou,
+    loading: heroPending,
+    play,
+    open,
+    openMenu,
+  } = useTVHomeHero();
+  const heroItems = useMemo(() => hero.map(({ item }) => item), [hero]);
 
   useEffect(() => {
     updateTVDiscovery({
@@ -212,7 +165,7 @@ export const Home = () => {
           (
             await getLibraryApi(api).getLatestMedia({
               userId: user?.Id,
-              limit: 10,
+              limit: RECENTLY_ADDED_LIMIT,
               fields: ["PrimaryImageAspectRatio"],
               imageTypeLimit: 1,
               enableImageTypes: ["Primary", "Backdrop", "Thumb"],
@@ -221,7 +174,11 @@ export const Home = () => {
             })
           ).data || [];
 
-        return allData.slice(pageParam, pageParam + pageSize);
+        return completeShows(
+          api,
+          user?.Id,
+          wholeShows(allData).slice(pageParam, pageParam + pageSize),
+        );
       },
       type: "InfiniteScrollingCollectionList",
       pageSize,
@@ -389,6 +346,7 @@ export const Home = () => {
               type: "InfiniteScrollingCollectionList" as const,
               orientation: "vertical" as const,
               pageSize: 10,
+              drawn: true,
             },
           ]
         : []),
@@ -433,8 +391,12 @@ export const Home = () => {
   const sections = settings?.home?.sections ? customSections : defaultSections;
 
   const showHero = useMemo(() => {
-    return heroItems && heroItems.length > 0 && settings.showHeroCarousel;
-  }, [heroItems, settings.showHeroCarousel]);
+    return hero.length > 0 && settings.showHeroCarousel;
+  }, [hero, settings.showHeroCarousel]);
+
+  // Its place is kept while it loads, so the rows under it don't move.
+  const waitsForHero = !showHero && settings.showHeroCarousel && heroPending;
+  const heroPlace = showHero || waitsForHero;
 
   // Settled once the hero has answered, so a hero that turns up later can't
   // ask for the focus again while the user is on the tab bar.
@@ -451,13 +413,13 @@ export const Home = () => {
     takesInitialFocus && initialFocusOwner.current === "rows";
 
   const renderedSections = useMemo(() => {
-    if (!showHero) return sections;
+    if (!heroPlace) return sections;
     const sectionsToSkip = settings.mergeNextUpAndContinueWatching ? 1 : 2;
     return sections.slice(sectionsToSkip);
-  }, [sections, showHero, settings.mergeNextUpAndContinueWatching]);
+  }, [sections, heroPlace, settings.mergeNextUpAndContinueWatching]);
 
   // The backdrop holds the focused item, so a focus move re-renders only it.
-  const isBackdropVisible = Boolean(!showHero && settings.showHomeBackdrop);
+  const isBackdropVisible = Boolean(!heroPlace && settings.showHomeBackdrop);
   const backdropRef = useRef<TVHomeBackdropRef>(null);
   const handleItemFocus = useCallback((item: BaseItemDto) => {
     backdropRef.current?.handleItemFocus(item);
@@ -479,124 +441,72 @@ export const Home = () => {
       subtitle = t("home.server_unreachable_message");
     }
     return (
-      <View
-        style={{
-          flex: 1,
-          alignItems: "center",
-          justifyContent: "center",
-          paddingHorizontal: HORIZONTAL_PADDING,
+      <TVMessage
+        title={title}
+        message={subtitle}
+        busy={retryLoading || (isConnected && serverConnected === null)}
+        action={{
+          label: t("home.retry"),
+          icon: "restart",
+          onPress: () => void retryCheck(),
         }}
-      >
-        <Text
-          style={{
-            fontSize: typography.heading,
-            fontWeight: "bold",
-            marginBottom: 8,
-            color: "#FFFFFF",
-          }}
-        >
-          {title}
-        </Text>
-        <Text
-          style={{
-            textAlign: "center",
-            opacity: 0.7,
-            fontSize: typography.body,
-            color: "#FFFFFF",
-          }}
-        >
-          {subtitle}
-        </Text>
-
-        <View style={{ marginTop: 24 }}>
-          <Button
-            color='black'
-            onPress={retryCheck}
-            justify='center'
-            className='px-4'
-            iconRight={
-              retryLoading ? null : (
-                <Ionicons name='refresh' size={24} color='white' />
-              )
-            }
-          >
-            {retryLoading ? (
-              <ActivityIndicator size='small' color='white' />
-            ) : (
-              t("home.retry")
-            )}
-          </Button>
-        </View>
-      </View>
+      />
     );
   }
 
   if (e1)
     return (
-      <View
-        style={{
-          flex: 1,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <Text
-          style={{
-            fontSize: typography.heading,
-            fontWeight: "bold",
-            marginBottom: 8,
-            color: "#FFFFFF",
-          }}
-        >
-          {t("home.oops")}
-        </Text>
-        <Text
-          style={{
-            textAlign: "center",
-            opacity: 0.7,
-            fontSize: typography.body,
-            color: "#FFFFFF",
-          }}
-        >
-          {t("home.error_message")}
-        </Text>
-      </View>
+      <TVMessage title={t("home.oops")} message={t("home.error_message")} />
     );
 
-  if (l1)
+  if (l1) {
     return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-        <Loader />
+      <View style={styles.page}>
+        <TVHeroSkeleton />
       </View>
     );
+  }
 
   return (
-    <View key={cacheVersion} style={{ flex: 1, backgroundColor: "#000000" }}>
+    <View key={cacheVersion} style={styles.page}>
       {isBackdropVisible && <TVHomeBackdrop ref={backdropRef} />}
 
       <ScrollView
+        {...TV_SNAPS}
         ref={scrollRef}
+        onScroll={onScroll}
+        scrollEventThrottle={32}
         nestedScrollEnabled
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
-          paddingTop: showHero ? 0 : insets.top + TOP_PADDING,
-          paddingBottom: insets.bottom + 60,
+          paddingTop: heroPlace ? 0 : insets.top + TOP_PADDING,
+          paddingBottom: insets.bottom + 84,
         }}
       >
-        {showHero && heroItems && (
+        {showHero ? (
           <TVHeroCarousel
-            items={heroItems}
-            onItemLongPress={showItemActions}
+            entries={hero}
+            onPress={play}
+            onLongPress={openMenu}
             takesInitialFocus={heroTakesInitialFocus}
           />
-        )}
+        ) : waitsForHero ? (
+          <TVHeroSkeleton />
+        ) : null}
 
         <View
           style={{
             gap: SECTION_GAP,
-            paddingTop: showHero ? SECTION_GAP : 0,
+            paddingTop: heroPlace ? SECTION_GAP : 0,
           }}
         >
+          {showHero && !settings.home?.sections ? (
+            <TVCardRow
+              title={t("adafin.home.new_for_you")}
+              cards={newForYou}
+              onPress={open}
+            />
+          ) : null}
           {renderedSections.map((section, index) => {
             const hasSuggestedMovies =
               !settings?.streamyStatsMovieRecommendations &&
@@ -652,6 +562,7 @@ export const Home = () => {
                     onItemFocus={onItemFocus}
                     parentId={section.parentId}
                     collectionType={section.collectionType}
+                    drawn={section.drawn}
                   />
                   {streamystatsSections}
                 </View>
@@ -664,3 +575,7 @@ export const Home = () => {
     </View>
   );
 };
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: tide.bg },
+});

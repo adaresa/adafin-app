@@ -1,307 +1,127 @@
-import { BlurView } from "expo-blur";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Animated,
-  Easing,
-  FlatList,
-  StyleSheet,
-  TVFocusGuideView,
-  View,
-  type ViewInstance,
-} from "react-native";
-import { Text } from "@/components/common/Text";
-import { TVOptionCard } from "@/components/tv/TVOptionCard";
-import { TV_PANEL_BACKING } from "@/constants/Colors";
-import { useScaledTVTypography } from "@/constants/TVTypography";
-import type { TVLibrarySheetPlacement } from "@/features/watch/library/librarySheet";
+import { StyleSheet, View } from "react-native";
+import { TVKey } from "@/components/tv/TVKey";
+import { TVOptionList } from "@/components/tv/TVOptionList";
+import { TVSidePanel } from "@/components/tv/TVSidePanel";
 import { useTVBackPress } from "@/hooks/useTVBackPress";
 import type {
   TVLibrarySheetGroup,
   TVLibrarySheetState,
 } from "@/utils/atoms/tvLibrarySheet";
-import { requestTVFocus } from "@/utils/requestTVFocus";
 import { scaleSize } from "@/utils/scaleSize";
 
-const SLIDE_DISTANCE = 200;
-const PANEL_WIDTH = scaleSize(560);
-const EDGE_PADDING = scaleSize(48);
-const CARD_GAP = scaleSize(12);
-const OPTION_CARD = { width: scaleSize(160), height: scaleSize(75) };
-const GROUP_CARD = { width: scaleSize(260), height: scaleSize(96) };
-const COMPACT_CARD = { width: scaleSize(72), height: scaleSize(64) };
-const ROW_HEIGHT = scaleSize(72);
-
-type Card = {
-  key: string;
-  label: string;
-  sublabel?: string;
-  selected: boolean;
-  onPress: () => void;
-};
-
-type Level = { group: string | null; focusIndex: number };
+const RESET = "reset";
 
 interface Props {
   sheet: NonNullable<TVLibrarySheetState>;
-  placement: TVLibrarySheetPlacement;
   onClose: () => void;
 }
 
-const firstSelected = (group: TVLibrarySheetGroup) =>
-  Math.max(
-    0,
-    group.options.findIndex((option) => option.selected),
-  );
-
-// A sheet with one group opens straight on its options.
-export const TVLibrarySheet: React.FC<Props> = ({
-  sheet,
-  placement,
-  onClose,
-}) => {
+/** A library's sort, its filters or its letters. With one group it opens straight on the options. */
+export const TVLibrarySheet: React.FC<Props> = ({ sheet, onClose }) => {
   const { t } = useTranslation();
-  const typography = useScaledTVTypography();
-  const isSingleGroup = sheet.groups.length === 1;
+  const only = sheet.groups.length === 1 ? sheet.groups[0] : undefined;
+  const [openKey, setOpenKey] = useState(only?.key ?? null);
+  /** The group gone back from, where its list starts again. */
+  const lastOpened = useRef(0);
+  const group = sheet.groups.find(({ key }) => key === openKey);
 
-  const [level, setLevel] = useState<Level>(() =>
-    isSingleGroup
-      ? {
-          group: sheet.groups[0].key,
-          focusIndex: firstSelected(sheet.groups[0]),
-        }
-      : { group: null, focusIndex: 0 },
-  );
-  const openGroup = sheet.groups.find((group) => group.key === level.group);
-
-  const overlayOpacity = useRef(new Animated.Value(0)).current;
-  const slide = useRef(new Animated.Value(SLIDE_DISTANCE)).current;
-  useEffect(() => {
-    Animated.parallel([
-      Animated.timing(overlayOpacity, {
-        toValue: 1,
-        duration: 250,
-        easing: Easing.out(Easing.quad),
-        useNativeDriver: true,
-      }),
-      Animated.timing(slide, {
-        toValue: 0,
-        duration: 300,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-    ]).start();
-  }, [overlayOpacity, slide]);
-
-  // A list that swaps its content does not get its preferred focus honoured twice.
-  const focusRef = useRef<ViewInstance>(null);
-  useEffect(() => {
-    const timer = setTimeout(() => requestTVFocus(focusRef.current), 150);
-    return () => clearTimeout(timer);
-  }, [level.group]);
-
-  const backToGroups = (from: string) =>
-    setLevel({
-      group: null,
-      focusIndex: Math.max(
-        0,
-        sheet.groups.findIndex((group) => group.key === from),
-      ),
-    });
-
-  useTVBackPress(() => {
-    if (openGroup && !isSingleGroup) backToGroups(openGroup.key);
+  const back = () => {
+    if (group && !only) setOpenKey(null);
     else onClose();
+  };
+  // Registered again as a group opens, so it is asked before the route, which would close the panel.
+  useTVBackPress(() => {
+    back();
     return true;
-  }, [openGroup, isSingleGroup, onClose]);
+  }, [group, only, onClose]);
 
-  const select = (group: TVLibrarySheetGroup, value: string) => {
-    // Applied while the sheet is up: a page re-rendering after the focus returns takes it along.
-    group.onSelect(value);
-    if (group.multi) return;
-    if (isSingleGroup) onClose();
-    else backToGroups(group.key);
+  const select = (from: TVLibrarySheetGroup, value: string) => {
+    // Applied while the panel is up: a page re-rendering after the focus returns takes it along.
+    from.onSelect(value);
+    if (!from.multi) back();
   };
 
-  const cards: Card[] = openGroup
-    ? openGroup.options.map((option) => ({
-        key: option.value,
-        label: option.label,
-        selected: option.selected,
-        onPress: () => select(openGroup, option.value),
-      }))
-    : [
-        ...sheet.groups.map((group) => ({
-          key: group.key,
-          label: group.label,
-          sublabel: group.summary,
-          selected: false,
-          onPress: () =>
-            setLevel({ group: group.key, focusIndex: firstSelected(group) }),
-        })),
-        ...(sheet.onReset
-          ? [
-              {
-                key: "reset",
-                label: t("library.filters.reset"),
-                selected: false,
-                onPress: sheet.onReset,
-              },
-            ]
-          : []),
-      ];
+  const open = (value: string) => {
+    if (value === RESET) {
+      // The row goes away with the filters, so the panel does too.
+      sheet.onReset?.();
+      onClose();
+      return;
+    }
+    lastOpened.current = sheet.groups.findIndex(({ key }) => key === value);
+    setOpenKey(value);
+  };
 
-  const isRight = placement === "right";
-  const isCompact = !!openGroup?.compact;
-  const size = isRight
-    ? {
-        width: PANEL_WIDTH - 2 * EDGE_PADDING,
-        height: openGroup ? ROW_HEIGHT : GROUP_CARD.height,
-      }
-    : openGroup
-      ? OPTION_CARD
-      : GROUP_CARD;
-  const title =
-    openGroup && !isSingleGroup
-      ? `${sheet.title} · ${openGroup.label}`
-      : sheet.title;
+  if (group?.compact)
+    return (
+      <TVSidePanel title={sheet.title}>
+        <View style={styles.keys}>
+          {group.options.map(({ label, value, selected }, index) => (
+            <TVKey
+              key={value}
+              label={label}
+              chosen={selected}
+              hasTVPreferredFocus={
+                selected ||
+                (index === 0 && !group.options.some((it) => it.selected))
+              }
+              onPress={() => select(group, value)}
+            />
+          ))}
+        </View>
+      </TVSidePanel>
+    );
 
-  const renderCard = (card: Card, index: number, cardSize = size) => (
-    <TVOptionCard
-      key={card.key}
-      ref={index === level.focusIndex ? focusRef : undefined}
-      label={card.label}
-      sublabel={card.sublabel}
-      selected={card.selected}
-      hasTVPreferredFocus={index === level.focusIndex}
-      onPress={card.onPress}
-      width={cardSize.width}
-      height={cardSize.height}
-    />
-  );
-
-  const step = (isRight ? size.height : size.width) + CARD_GAP;
+  if (group)
+    return (
+      <TVSidePanel
+        title={group.label}
+        subtitle={only ? undefined : sheet.title}
+      >
+        <TVOptionList
+          key={group.key}
+          options={group.options}
+          onPick={({ value }) => select(group, value)}
+        />
+      </TVSidePanel>
+    );
 
   return (
-    <Animated.View
-      style={[
-        styles.overlay,
-        isRight ? styles.overlayRight : styles.overlayBottom,
-        { opacity: overlayOpacity },
-      ]}
-    >
-      <Animated.View
-        style={[
-          isRight ? styles.panel : styles.sheet,
-          {
-            transform: [
-              isRight ? { translateX: slide } : { translateY: slide },
-            ],
-          },
+    <TVSidePanel title={sheet.title}>
+      <TVOptionList
+        startAt={lastOpened.current}
+        options={[
+          ...sheet.groups.map(({ key, label, summary }) => ({
+            label,
+            detail: summary,
+            value: key,
+            selected: false,
+            leads: true,
+          })),
+          ...(sheet.onReset
+            ? [
+                {
+                  label: t("library.filters.reset"),
+                  icon: "restart" as const,
+                  value: RESET,
+                  selected: false,
+                },
+              ]
+            : []),
         ]}
-      >
-        <BlurView
-          intensity={80}
-          tint='dark'
-          style={isRight ? styles.blurRight : styles.blurBottom}
-        >
-          <TVFocusGuideView
-            autoFocus
-            trapFocusUp
-            trapFocusDown
-            trapFocusLeft
-            trapFocusRight
-            style={isRight ? styles.contentRight : styles.contentBottom}
-          >
-            <Text style={[styles.title, { fontSize: typography.callout }]}>
-              {title}
-            </Text>
-            {isCompact ? (
-              <View key={level.group} style={styles.grid}>
-                {cards.map((card, index) =>
-                  renderCard(card, index, COMPACT_CARD),
-                )}
-              </View>
-            ) : (
-              // Keyed by level, so each mounts on the card it opens on. Windowed for long lists.
-              <FlatList
-                key={level.group ?? "groups"}
-                horizontal={!isRight}
-                data={cards}
-                style={styles.list}
-                contentContainerStyle={styles.listContent}
-                keyExtractor={(card) => card.key}
-                showsHorizontalScrollIndicator={false}
-                showsVerticalScrollIndicator={false}
-                initialScrollIndex={level.focusIndex}
-                getItemLayout={(_, index) => ({
-                  length: step,
-                  offset: step * index,
-                  index,
-                })}
-                // Focus landing on a card not mounted yet drops to the overlay.
-                initialNumToRender={24}
-                windowSize={11}
-                removeClippedSubviews={false}
-                renderItem={({ item, index }) => renderCard(item, index)}
-              />
-            )}
-          </TVFocusGuideView>
-        </BlurView>
-      </Animated.View>
-    </Animated.View>
+        onPick={({ value }) => open(value)}
+      />
+    </TVSidePanel>
   );
 };
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: "rgba(0, 0, 0, 0.5)" },
-  overlayBottom: { justifyContent: "flex-end" },
-  overlayRight: { flexDirection: "row", justifyContent: "flex-end" },
-  sheet: { width: "100%" },
-  panel: { width: PANEL_WIDTH, height: "100%" },
-  blurBottom: {
-    borderTopLeftRadius: scaleSize(24),
-    borderTopRightRadius: scaleSize(24),
-    overflow: "hidden",
-  },
-  blurRight: {
-    flex: 1,
-    borderTopLeftRadius: scaleSize(24),
-    borderBottomLeftRadius: scaleSize(24),
-    overflow: "hidden",
-  },
-  contentBottom: {
-    paddingTop: scaleSize(24),
-    paddingBottom: scaleSize(50),
-    overflow: "visible",
-  },
-  contentRight: {
-    flex: 1,
-    // Android TV's BlurView only tints, so the posters would show through.
-    backgroundColor: TV_PANEL_BACKING,
-    paddingTop: scaleSize(60),
-    paddingBottom: scaleSize(40),
-    overflow: "visible",
-  },
-  title: {
-    fontWeight: "500",
-    color: "rgba(255,255,255,0.6)",
-    marginBottom: scaleSize(16),
-    paddingHorizontal: EDGE_PADDING,
-    textTransform: "uppercase",
-    letterSpacing: 1,
-  },
-  list: { overflow: "visible" },
-  listContent: {
-    paddingHorizontal: EDGE_PADDING,
-    paddingVertical: scaleSize(20),
-    gap: CARD_GAP,
-  },
-  grid: {
+  keys: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: CARD_GAP,
-    paddingHorizontal: EDGE_PADDING,
-    paddingVertical: scaleSize(20),
+    gap: scaleSize(16),
+    paddingHorizontal: scaleSize(56),
   },
 });

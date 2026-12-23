@@ -1,5 +1,3 @@
-import WatchlistsPage from "@/app/(auth)/(tabs)/(more)/watchlists/index";
+import { TVWatchlists } from "@/components/watchlists/TVWatchlists";
 
-export default function TVWatchlistsScreen() {
-  return <WatchlistsPage />;
-}
+export default TVWatchlists;

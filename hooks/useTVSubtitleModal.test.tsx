@@ -10,10 +10,10 @@ import {
   screen,
 } from "@testing-library/react-native";
 import { Provider } from "jotai";
-import { Pressable, Text } from "react-native";
 import TVSubtitleModal from "@/app/(auth)/tv-subtitle-modal";
-import { TVSheetTiming } from "@/constants/TVSheet";
+import type { Track } from "@/features/player/controls/types";
 import { useTVSubtitleModal } from "@/hooks/useTVSubtitleModal";
+import { type TVSubtitleModalState } from "@/utils/atoms/tvSubtitleModal";
 import { store } from "@/utils/store";
 
 /** What reached the router and the caller, in order. */
@@ -37,7 +37,7 @@ jest.mock("@/hooks/useTVBackPress", () => ({
 }));
 /** How many times one press fires onPress, to stand for a remote that fires twice. */
 let mockSelectFires = 1;
-// The track cards are React Native Pressables inside the sheet, so the double
+// The rows are React Native Pressables inside the panel, so the double
 // is the Pressable itself: one press calls onPress mockSelectFires times.
 jest.mock("react-native/Libraries/Components/Pressable/Pressable", () => {
   const { createElement, forwardRef } = jest.requireActual("react");
@@ -64,20 +64,24 @@ jest.mock("react-native/Libraries/Components/Pressable/Pressable", () => {
 // The real scale and settings read the settings atom, which loads the whole
 // settings UI.
 jest.mock("@/constants/TVTypography", () => ({
-  useScaledTVTypography: () => ({ callout: 20, body: 18, heading: 28 }),
+  useScaledTVTypography: () => ({ callout: 20, body: 18, title: 28 }),
 }));
+const mockUpdateSettings = jest.fn();
 jest.mock("@/utils/atoms/settings", () => ({
-  useSettings: () => ({ settings: {}, updateSettings: () => {} }),
+  useSettings: () => ({
+    settings: {
+      subtitleSize: 1,
+      defaultSubtitleLanguage: { ThreeLetterISOLanguageName: "fre" },
+    },
+    updateSettings: mockUpdateSettings,
+  }),
 }));
-// The real focus animation pulls the provider tree in.
-const MockTabButton = (props: { label: string; onSelect: () => void }) => (
-  <Pressable onPress={props.onSelect}>
-    <Text>{props.label}</Text>
-  </Pressable>
-);
 jest.mock("@/components/tv", () => ({
-  TVTabButton: (props: { label: string; onSelect: () => void }) =>
-    MockTabButton(props),
+  TVSettingsStepper: jest.requireActual(
+    "@/components/tv/settings/TVSettingsStepper",
+  ).TVSettingsStepper,
+}));
+jest.mock("@/components/tv/hooks/useTVFocusAnimation", () => ({
   useTVFocusAnimation: () => ({
     focused: false,
     handleFocus: () => {},
@@ -85,200 +89,159 @@ jest.mock("@/components/tv", () => ({
     animatedStyle: {},
   }),
 }));
-const mockDownload = jest.fn(
-  async (_result: { id: string }): Promise<{ type: string; path: string }> => ({
-    type: "local",
-    path: "/subtitles/movie.fr.srt",
-  }),
-);
-const frenchResult = {
-  id: "result-1",
-  name: "Movie.FR.srt",
-  providerName: "OpenSubtitles",
-  format: "srt",
-  language: "fre",
-};
-/** What a subtitle search finds. */
-let mockSearchResults = [frenchResult];
+
+type Downloaded = { type: "local"; path: string } | { type: "server" };
+const mockDownload = jest.fn<Promise<Downloaded>, [{ id: string }]>();
+const mockSearch = jest.fn();
 jest.mock("@/hooks/useRemoteSubtitles", () => ({
   useRemoteSubtitles: () => ({
     hasOpenSubtitlesApiKey: true,
     isSearching: false,
     searchError: null,
-    searchResults: mockSearchResults,
-    search: () => {},
+    searchResults: [
+      {
+        id: "result-1",
+        name: "Movie.FR.srt",
+        providerName: "OpenSubtitles",
+        format: "srt",
+        language: "fre",
+      },
+    ],
+    search: mockSearch,
     downloadAsync: (result: { id: string }) => mockDownload(result),
-    reset: () => {},
   }),
 }));
 
-const openSheet = async (
-  deferApplyUntilDismissed: boolean,
-  setTrack = () => {
-    mockCalls.push("select French");
-  },
-) => {
+const open = async (state: NonNullable<TVSubtitleModalState>) => {
   const { result } = await renderHook(() => useTVSubtitleModal());
-  await act(async () => {
-    result.current.showSubtitleModal({
-      item: { Id: "movie-1", Name: "Movie" } as BaseItemDto,
-      subtitleTracks: [
-        {
-          name: "French - SRT",
-          index: 3,
-          setTrack,
-        },
-      ],
-      currentSubtitleIndex: -1,
-      deferApplyUntilDismissed,
-      onLocalSubtitleDownloaded: (path: string) => {
-        mockCalls.push(`added ${path}`);
-      },
-      // The player passes it: the sheet stays open after a download.
-      refreshSubtitleTracks: async () => [],
-    });
-  });
+  await act(async () => result.current.showSubtitleModal(state));
   // The app reads its atoms from this store, through the provider at its root.
   await render(
     <Provider store={store}>
       <TVSubtitleModal />
     </Provider>,
   );
-  // The sheet lays out, then mounts the tab content.
-  await act(async () => {
-    jest.advanceTimersByTime(TVSheetTiming.contentDelayMs);
-  });
-  await act(async () => {
-    jest.advanceTimersByTime(TVSheetTiming.tabContentDelayMs);
-  });
 };
 
-describe("TV subtitle sheet", () => {
-  beforeEach(() => {
-    jest.useFakeTimers();
-    mockCalls.length = 0;
-    mockSelectFires = 1;
-    mockDownload.mockClear();
-    mockSearchResults = [frenchResult];
-  });
-  afterEach(() => jest.useRealTimers());
-
-  // In the player a track can navigate (a burn-in switch while transcoding
-  // replaces the player), which the sheet's route would swallow: the sheet
-  // closes first and the track lands right after the press.
-  test("closes first and applies a navigating track once the press has returned", async () => {
-    await openSheet(true);
-
-    const pressed = fireEvent.press(screen.getByText("French - SRT"));
-    expect(mockCalls).toEqual(["back"]);
-
-    await pressed;
-    expect(mockCalls).toEqual(["back", "select French"]);
+const newTrack = {
+  name: "French",
+  index: 4,
+  setTrack: () => {
+    mockCalls.push("show French");
+  },
+};
+const refreshTracks = jest.fn<Promise<Track[]>, []>();
+const openSearch = () =>
+  open({
+    kind: "search",
+    item: { Id: "movie-1", Name: "Movie" } as BaseItemDto,
+    knownTracks: [-1, 3],
+    refreshTracks,
+    addFile: (path) => {
+      mockCalls.push(`added ${path}`);
+    },
   });
 
-  // On the detail page a track only updates state, applied while the sheet is
-  // still up so TV focus does not jump after it closes.
-  test("applies a state-only track before closing", async () => {
-    await openSheet(false);
-
-    await fireEvent.press(screen.getByText("French - SRT"));
-    expect(mockCalls).toEqual(["select French", "back"]);
+const pick = (name = "Movie.FR.srt") =>
+  act(async () => {
+    await fireEvent.press(screen.getByText(name));
+  });
+const wait = (ms: number) =>
+  act(async () => {
+    await jest.advanceTimersByTimeAsync(ms);
   });
 
-  // One remote select on Android TV can fire onPress twice in the same JS
-  // batch (react-native-tvos#110/#138, see useAppRouter), before React renders
-  // the closed sheet. A second router.back() would pop the player under the
-  // sheet as well.
-  test("closes and applies once when one select fires twice", async () => {
-    mockSelectFires = 2;
-    await openSheet(true);
+beforeEach(() => {
+  jest.useFakeTimers();
+  jest.clearAllMocks();
+  mockCalls.length = 0;
+  mockSelectFires = 1;
+  mockDownload.mockResolvedValue({ type: "server" });
+  refreshTracks.mockResolvedValue([
+    { name: "English", index: 3, setTrack: () => {} },
+    newTrack,
+  ]);
+});
+afterEach(() => jest.useRealTimers());
 
-    await fireEvent.press(screen.getByText("French - SRT"));
-    expect(mockCalls).toEqual(["back", "select French"]);
+test("searches in the person's own subtitle language", async () => {
+  await openSearch();
+  expect(mockSearch).toHaveBeenCalledWith({ language: "fre" });
+  expect(screen.getByText("French")).toBeTruthy();
+});
+
+test("looks again in another language, and Back only leaves the languages", async () => {
+  await openSearch();
+  await pick("player.language");
+  expect(screen.queryByText("Movie.FR.srt")).toBeNull();
+  await act(async () => {
+    mockBackPress();
   });
+  expect(mockCalls).toEqual([]);
+  expect(screen.getByText("Movie.FR.srt")).toBeTruthy();
 
-  test("closes and applies once when one select fires twice on a state-only sheet", async () => {
-    mockSelectFires = 2;
-    await openSheet(false);
+  await pick("player.language");
+  await pick("German");
+  expect(mockSearch).toHaveBeenLastCalledWith({ language: "ger" });
+});
 
-    await fireEvent.press(screen.getByText("French - SRT"));
-    expect(mockCalls).toEqual(["select French", "back"]);
+// Showing it can replace the player's route, which the panel's own route would
+// swallow: the panel closes first.
+test("closes, then shows the subtitle the server took in", async () => {
+  await openSearch();
+  await pick();
+  expect(mockCalls).toEqual([]);
+  await wait(5000);
+  expect(mockCalls).toEqual(["back", "show French"]);
+});
+
+test("closes, then shows a subtitle saved on the TV", async () => {
+  mockDownload.mockResolvedValue({ type: "local", path: "/movie.fr.srt" });
+  await openSearch();
+  await pick();
+  expect(mockCalls).toEqual(["back", "added /movie.fr.srt"]);
+});
+
+// One remote select on Android TV can fire onPress twice in the same JS batch
+// (react-native-tvos#110/#138, see useAppRouter).
+test("downloads once when one select fires twice", async () => {
+  mockSelectFires = 2;
+  await openSearch();
+  await pick();
+  expect(mockDownload).toHaveBeenCalledTimes(1);
+});
+
+test("says so when the new subtitle never shows up", async () => {
+  refreshTracks.mockResolvedValue([]);
+  await openSearch();
+  await pick();
+  await wait(10_000);
+  expect(screen.getByText("player.subtitle_apply_failed")).toBeTruthy();
+  expect(screen.getByText("Movie.FR.srt")).toBeTruthy();
+  expect(mockCalls).toEqual([]);
+});
+
+test("changes nothing when the panel was closed during the download", async () => {
+  await openSearch();
+  await pick();
+  await act(async () => {
+    mockBackPress();
+    mockBackPress();
   });
+  await wait(10_000);
+  expect(mockCalls).toEqual(["back"]);
+});
 
-  // The sheet stays open after a download, so closing cannot guard it: the
-  // second press would download and add the same subtitle twice.
-  test("downloads once when one select fires twice on a search result", async () => {
-    await openSheet(true);
-    await fireEvent.press(screen.getByText("player.download"));
-    await act(async () => {
-      jest.advanceTimersByTime(TVSheetTiming.tabContentDelayMs);
-    });
-
-    mockSelectFires = 2;
-    await act(async () => {
-      await fireEvent.press(screen.getByText("Movie.FR.srt"));
-    });
-    expect(mockDownload).toHaveBeenCalledTimes(1);
-    expect(mockCalls).toEqual(["added /subtitles/movie.fr.srt"]);
-  });
-
-  // Presses on the other results are dropped while one downloads, five
-  // seconds or more for a server-side one: they look it, so the remote does
-  // not seem to be ignored.
-  test("shows the other results as unavailable while one downloads", async () => {
-    mockSearchResults = [
-      frenchResult,
-      { ...frenchResult, id: "result-2", name: "Movie.FR.forced.srt" },
-    ];
-    mockDownload.mockImplementationOnce(() => new Promise(() => {}));
-    await openSheet(true);
-    await fireEvent.press(screen.getByText("player.download"));
-    await act(async () => {
-      jest.advanceTimersByTime(TVSheetTiming.tabContentDelayMs);
-    });
-    expect(screen.getByTestId("subtitle-result-result-2")).not.toHaveStyle({
-      opacity: 0.4,
-    });
-
-    await act(async () => {
-      await fireEvent.press(screen.getByText("Movie.FR.srt"));
-    });
-    expect(screen.getByTestId("subtitle-result-result-2")).toHaveStyle({
-      opacity: 0.4,
-    });
-  });
-
-  // The back and menu press closes through the same guard as a track.
-  test("closes once when back follows a track", async () => {
-    await openSheet(false);
-
-    await fireEvent.press(screen.getByText("French - SRT"));
-    await act(async () => {
-      mockBackPress();
-    });
-    expect(mockCalls).toEqual(["select French", "back"]);
-  });
-
-  test("closes once when back fires twice", async () => {
-    await openSheet(false);
-
-    await act(async () => {
-      mockBackPress();
-      mockBackPress();
-    });
-    expect(mockCalls).toEqual(["back"]);
-  });
-
-  // The guard is spent before the track is applied: a track that throws must
-  // still close the sheet, or it stays open and ignores every press.
-  test("still closes when the track throws", async () => {
-    await openSheet(false, () => {
-      throw new Error("track failed");
-    });
-
-    await expect(
-      fireEvent.press(screen.getByText("French - SRT")),
-    ).rejects.toThrow("track failed");
-    expect(mockCalls).toEqual(["back"]);
-  });
+test("changes the size and the timing as the keys are pressed", async () => {
+  const onDelayChange = jest.fn();
+  await open({ kind: "style", delay: 0.25, onDelayChange });
+  await fireEvent.press(
+    screen.getByLabelText("home.settings.subtitles.subtitle_size, 1.0x, +"),
+  );
+  expect(mockUpdateSettings).toHaveBeenCalledWith({ subtitleSize: 1.1 });
+  await fireEvent.press(
+    screen.getByLabelText("player.subtitle_sync, +0.25 s, +"),
+  );
+  expect(onDelayChange).toHaveBeenCalledWith(0.5);
+  expect(screen.getByText("+0.5 s")).toBeTruthy();
 });

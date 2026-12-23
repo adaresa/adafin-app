@@ -1,250 +1,166 @@
-import type { Api } from "@jellyfin/sdk";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
-import { BlurView } from "expo-blur";
-import { type FC, useEffect, useMemo, useRef } from "react";
+import { useAtomValue } from "jotai";
+import { type FC, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  Pressable,
-  Animated as RNAnimated,
   StyleSheet,
   TVFocusGuideView,
   View,
   type ViewInstance,
 } from "react-native";
-import Animated, {
-  cancelAnimation,
-  Easing,
-  runOnJS,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from "react-native-reanimated";
-import { Image } from "@/components/common/ServerImage";
-import { Text } from "@/components/common/Text";
-import { useScaledTVTypography } from "@/constants/TVTypography";
-import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
+import Animated from "react-native-reanimated";
+import { tide, withAlpha } from "@/design/colors";
+import { CardImage } from "@/design/components/CardImage";
+import { useNextEpisodeCountdown } from "@/features/player/controls/hooks/useNextEpisodeCountdown";
+import { apiAtom } from "@/providers/JellyfinProvider";
+import { episodePosition } from "@/utils/media/format";
+import { fromJellyfin } from "@/utils/media/fromJellyfin";
 import { scaleSize } from "@/utils/scaleSize";
 import { useAboveControlsStyle } from "./hooks/useAboveControlsStyle";
-import { useTVFocusAnimation } from "./hooks/useTVFocusAnimation";
+import { TVPill } from "./TVPill";
+import { TVText } from "./TVText";
+
+const THUMB_WIDTH = scaleSize(300);
 
 export interface TVNextEpisodeCountdownProps {
+  /** Not always an episode: a play queue can line up a movie. */
   nextItem: BaseItemDto;
-  api: Api | null;
   show: boolean;
+  /** False: a plain offer that never plays by itself. */
+  autoAdvance: boolean;
+  remainingMs: number;
   isPlaying: boolean;
+  itemId?: string | null;
   onFinish: () => void;
-  onPlayNext?: () => void;
-  /** Whether controls are visible - affects card position */
-  controlsVisible?: boolean;
+  onPlayNext: () => void;
+  /** Stays with this episode: the card goes and nothing plays by itself. */
+  onDecline: () => void;
+  /** 0 while the controls are away. */
+  controlsHeight: number;
   refSetter?: (ref: ViewInstance | null) => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
   hasTVPreferredFocus?: boolean;
-  /** Destination used when moving down from this card */
-  playButtonRef?: ViewInstance | null;
+  /** Where Down goes from the last button. */
+  downDestination?: ViewInstance | null;
 }
 
+/** What comes next, near the end of this one. Its buttons stand over each other, as left and right seek. */
 export const TVNextEpisodeCountdown: FC<TVNextEpisodeCountdownProps> = ({
   nextItem,
-  api,
   show,
+  autoAdvance,
+  remainingMs,
   isPlaying,
+  itemId,
   onFinish,
   onPlayNext,
-  controlsVisible = false,
+  onDecline,
+  controlsHeight,
   refSetter,
+  onFocus,
+  onBlur,
   hasTVPreferredFocus = true,
-  playButtonRef: downDestination,
+  downDestination,
 }) => {
-  const typography = useScaledTVTypography();
   const { t } = useTranslation();
-  const progress = useSharedValue(0);
-  const cancelled = useSharedValue(false);
-  const onFinishRef = useRef(onFinish);
-  const { focused, handleFocus, handleBlur, animatedStyle } =
-    useTVFocusAnimation({
-      scaleAmount: 1.05,
-      duration: 120,
-    });
-
-  onFinishRef.current = onFinish;
-
-  const imageUrl = getItemImageUrl(api, nextItem, "primary", {
-    width: scaleSize(180),
+  const api = useAtomValue(apiAtom);
+  const position = useAboveControlsStyle(controlsHeight);
+  const fillStyle = useNextEpisodeCountdown({
+    show,
+    autoAdvance,
+    remainingMs,
+    isPlaying,
+    itemId,
+    onFinish,
   });
-
-  const containerAnimatedStyle = useAboveControlsStyle(controlsVisible);
-
-  const prevShowRef = useRef(false);
-
-  useEffect(() => {
-    const justStartedShowing = show && !prevShowRef.current;
-    prevShowRef.current = show;
-
-    if (!show) {
-      cancelAnimation(progress);
-      progress.value = 0;
-      return;
-    }
-
-    if (justStartedShowing) {
-      progress.value = 0;
-    }
-
-    if (!isPlaying) {
-      cancelAnimation(progress);
-      return;
-    }
-
-    cancelled.value = false;
-
-    const remainingDuration = (1 - progress.value) * 8000;
-    progress.value = withTiming(
-      1,
-      { duration: remainingDuration, easing: Easing.linear },
-      (finished) => {
-        if (finished && !cancelled.value) {
-          runOnJS(onFinishRef.current)();
-        }
-      },
-    );
-
-    // Cancelled on unmount, so onFinish can't fire after exit.
-    return () => {
-      cancelled.value = true;
-      cancelAnimation(progress);
-    };
-  }, [show, isPlaying, progress, cancelled]);
-
-  const progressStyle = useAnimatedStyle(() => ({
-    width: `${progress.value * 100}%`,
-  }));
-
-  const styles = useMemo(() => createStyles(typography), [typography]);
+  const card = useMemo(
+    () => fromJellyfin(nextItem, { api, t, wideWidth: THUMB_WIDTH }),
+    [nextItem, api, t],
+  );
 
   if (!show) return null;
 
-  // A play queue can line up a movie, which has neither a series nor an
-  // episode number to show.
   const isEpisode = nextItem.Type === "Episode";
+  const place = isEpisode
+    ? episodePosition(t, nextItem.ParentIndexNumber, nextItem.IndexNumber)
+    : nextItem.ProductionYear?.toString();
 
   return (
     <Animated.View
-      style={[styles.container, containerAnimatedStyle]}
+      style={[styles.container, position]}
       pointerEvents='box-none'
     >
-      <Pressable
-        ref={refSetter}
-        onPress={onPlayNext}
-        onFocus={handleFocus}
-        onBlur={handleBlur}
-        hasTVPreferredFocus={hasTVPreferredFocus}
-        focusable={true}
-      >
-        <RNAnimated.View style={[animatedStyle, focused && styles.focusedCard]}>
-          <BlurView intensity={80} tint='dark' style={styles.blur}>
-            <View style={styles.innerContainer}>
-              {imageUrl && (
-                <Image
-                  source={{ uri: imageUrl }}
-                  style={styles.thumbnail}
-                  contentFit='cover'
-                />
-              )}
-
-              <View style={styles.content}>
-                <Text style={styles.label}>
-                  {t(isEpisode ? "player.next_episode" : "player.up_next")}
-                </Text>
-
-                <Text style={styles.seriesName} numberOfLines={1}>
-                  {isEpisode ? nextItem.SeriesName : nextItem.Name}
-                </Text>
-
-                {isEpisode && (
-                  <Text style={styles.episodeInfo} numberOfLines={1}>
-                    S{nextItem.ParentIndexNumber}E{nextItem.IndexNumber} -{" "}
-                    {nextItem.Name}
-                  </Text>
-                )}
-
-                <View style={styles.progressContainer}>
-                  <Animated.View style={[styles.progressBar, progressStyle]} />
-                </View>
-              </View>
+      <View style={styles.card}>
+        <View style={styles.about}>
+          {card ? (
+            <View style={styles.thumb}>
+              <CardImage image={card.wide} radius={scaleSize(14)} />
             </View>
-          </BlurView>
-        </RNAnimated.View>
-      </Pressable>
-      {downDestination && (
+          ) : null}
+          <View style={styles.text}>
+            <TVText variant='caption' color='text2' numberOfLines={1}>
+              {[t(isEpisode ? "player.next_episode" : "player.up_next"), place]
+                .filter(Boolean)
+                .join(" · ")}
+            </TVText>
+            <TVText variant='heading' numberOfLines={2}>
+              {nextItem.Name}
+            </TVText>
+          </View>
+        </View>
+        {autoAdvance ? (
+          <View style={styles.track}>
+            <Animated.View style={[styles.fill, fillStyle]} />
+          </View>
+        ) : null}
+        <TVPill
+          icon='play'
+          label={t("player.play")}
+          onPress={onPlayNext}
+          refSetter={refSetter}
+          onFocus={onFocus}
+          onBlur={onBlur}
+          hasTVPreferredFocus={hasTVPreferredFocus}
+        />
+        <TVPill
+          look='bare'
+          label={t("player.keep_watching")}
+          onPress={onDecline}
+          onFocus={onFocus}
+          onBlur={onBlur}
+        />
+      </View>
+      {downDestination ? (
         <TVFocusGuideView
           destinations={[downDestination]}
-          style={styles.returnFocusGuide}
+          style={styles.guide}
         />
-      )}
+      ) : null}
     </Animated.View>
   );
 };
 
-const createStyles = (typography: ReturnType<typeof useScaledTVTypography>) =>
-  StyleSheet.create({
-    container: {
-      position: "absolute",
-      right: scaleSize(80),
-      zIndex: 100,
-    },
-    focusedCard: {
-      shadowColor: "#fff",
-      shadowOffset: { width: 0, height: 0 },
-      shadowOpacity: 0.6,
-      shadowRadius: scaleSize(16),
-    },
-    blur: {
-      borderRadius: scaleSize(16),
-      overflow: "hidden",
-    },
-    innerContainer: {
-      flexDirection: "row",
-      alignItems: "stretch",
-    },
-    thumbnail: {
-      width: scaleSize(180),
-      backgroundColor: "rgba(0,0,0,0.3)",
-    },
-    content: {
-      padding: scaleSize(16),
-      justifyContent: "center",
-      width: scaleSize(280),
-    },
-    label: {
-      fontSize: typography.callout,
-      color: "rgba(255,255,255,0.5)",
-      textTransform: "uppercase",
-      letterSpacing: 1,
-      marginBottom: scaleSize(4),
-    },
-    seriesName: {
-      fontSize: typography.callout,
-      color: "rgba(255,255,255,0.7)",
-      marginBottom: scaleSize(2),
-    },
-    episodeInfo: {
-      fontSize: typography.body,
-      color: "#fff",
-      fontWeight: "600",
-      marginBottom: scaleSize(12),
-    },
-    progressContainer: {
-      height: scaleSize(4),
-      backgroundColor: "rgba(255,255,255,0.2)",
-      borderRadius: scaleSize(2),
-      overflow: "hidden",
-    },
-    progressBar: {
-      height: "100%",
-      backgroundColor: "#fff",
-      borderRadius: scaleSize(2),
-    },
-    returnFocusGuide: {
-      height: 1,
-      width: "100%",
-    },
-  });
+const styles = StyleSheet.create({
+  container: { position: "absolute", right: scaleSize(96), zIndex: 100 },
+  card: {
+    width: scaleSize(680),
+    gap: scaleSize(16),
+    padding: scaleSize(24),
+    borderRadius: scaleSize(28),
+    borderWidth: scaleSize(2),
+    borderColor: tide.outline,
+    backgroundColor: withAlpha(tide.sheet, 0.94),
+  },
+  about: { flexDirection: "row", alignItems: "center", gap: scaleSize(24) },
+  thumb: { width: THUMB_WIDTH },
+  text: { flex: 1, minWidth: 0, gap: scaleSize(8) },
+  track: {
+    height: scaleSize(6),
+    borderRadius: scaleSize(3),
+    overflow: "hidden",
+    backgroundColor: tide.track,
+  },
+  fill: { height: "100%", backgroundColor: tide.accent },
+  guide: { height: 1, width: "100%" },
+});

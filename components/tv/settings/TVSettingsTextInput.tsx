@@ -1,26 +1,28 @@
 import React, { useRef } from "react";
-import { useTranslation } from "react-i18next";
 import {
-  Animated,
+  Platform,
   Pressable,
+  StyleSheet,
   TextInput,
   type TextInputInstance,
+  View,
 } from "react-native";
-import { Text } from "@/components/common/Text";
 import { useScaledTVTypography } from "@/constants/TVTypography";
+import { tide, withAlpha } from "@/design/colors";
 import { scaleSize } from "@/utils/scaleSize";
 import { useTVFocusAnimation } from "../hooks/useTVFocusAnimation";
+import {
+  type TVSettingsItemBaseProps,
+  TVSettingsLabel,
+  tvSettingsRow,
+} from "./TVSettingsItem";
 
-export interface TVSettingsTextInputProps {
-  label: string;
+export interface TVSettingsTextInputProps extends TVSettingsItemBaseProps {
   value: string;
   placeholder?: string;
   onChangeText: (text: string) => void;
   onBlur?: () => void;
   secureTextEntry?: boolean;
-  disabled?: boolean;
-  /** Locked by the Streamyfin plugin; dims the row and says so. */
-  disabledByAdmin?: boolean;
 }
 
 export const TVSettingsTextInput: React.FC<TVSettingsTextInputProps> = ({
@@ -33,83 +35,70 @@ export const TVSettingsTextInput: React.FC<TVSettingsTextInputProps> = ({
   disabled,
   disabledByAdmin,
 }) => {
-  const { t } = useTranslation();
   const isDisabled = disabled || disabledByAdmin;
   const typography = useScaledTVTypography();
   const inputRef = useRef<TextInputInstance>(null);
-  const { focused, handleFocus, handleBlur, animatedStyle } =
-    useTVFocusAnimation({ scaleAmount: 1.02 });
-
-  const handleInputBlur = () => {
+  const { focused, handleFocus, handleBlur } = useTVFocusAnimation();
+  const blur = () => {
     handleBlur();
     onBlur?.();
   };
+  // Android's field takes the remote itself; around it, a button would be a second stop.
+  const standsOnBox = Platform.OS === "ios" && !isDisabled;
 
   return (
     <Pressable
       onPress={() => inputRef.current?.focus()}
       onFocus={handleFocus}
-      onBlur={handleInputBlur}
+      onBlur={blur}
       disabled={isDisabled}
-      focusable={!isDisabled}
+      focusable={standsOnBox}
+      accessible={standsOnBox}
+      style={[styles.box, isDisabled && tvSettingsRow.disabled]}
     >
-      <Animated.View
+      <View style={styles.label}>
+        <TVSettingsLabel label={label} disabledByAdmin={disabledByAdmin} />
+      </View>
+      <TextInput
+        ref={inputRef}
+        value={value}
+        placeholder={placeholder}
+        placeholderTextColor={tide.text3}
+        onChangeText={onChangeText}
+        onFocus={handleFocus}
+        onBlur={blur}
+        editable={!isDisabled}
+        secureTextEntry={secureTextEntry}
+        accessibilityLabel={label}
+        autoCapitalize='none'
+        autoCorrect={false}
         style={[
-          animatedStyle,
-          {
-            backgroundColor: focused
-              ? "rgba(255, 255, 255, 0.15)"
-              : "rgba(255, 255, 255, 0.05)",
-            borderRadius: scaleSize(12),
-            paddingVertical: scaleSize(16),
-            paddingHorizontal: scaleSize(24),
-            marginBottom: scaleSize(8),
-            opacity: isDisabled ? 0.4 : 1,
-          },
+          styles.input,
+          { fontSize: typography.body },
+          focused && styles.lit,
         ]}
-      >
-        <Text
-          style={{
-            fontSize: typography.callout,
-            color: "#9CA3AF",
-            marginBottom: scaleSize(8),
-          }}
-        >
-          {label}
-        </Text>
-        {disabledByAdmin && (
-          <Text
-            style={{
-              fontSize: typography.callout,
-              color: "#EF4444",
-              marginBottom: scaleSize(8),
-            }}
-          >
-            {t("home.settings.disabled_by_admin")}
-          </Text>
-        )}
-        <TextInput
-          ref={inputRef}
-          value={value}
-          placeholder={placeholder}
-          placeholderTextColor='#6B7280'
-          onChangeText={onChangeText}
-          onBlur={handleInputBlur}
-          secureTextEntry={secureTextEntry}
-          autoCapitalize='none'
-          autoCorrect={false}
-          style={{
-            fontSize: typography.body,
-            color: "#FFFFFF",
-            backgroundColor: "rgba(255, 255, 255, 0.05)",
-            borderRadius: scaleSize(8),
-            paddingVertical: scaleSize(12),
-            paddingHorizontal: scaleSize(16),
-            borderWidth: focused ? scaleSize(2) : scaleSize(1),
-            borderColor: focused ? "#FFFFFF" : "#4B5563",
-          }}
-        />
-      </Animated.View>
+      />
     </Pressable>
   );
 };
+
+const styles = StyleSheet.create({
+  box: {
+    gap: scaleSize(12),
+    paddingHorizontal: scaleSize(28),
+    paddingVertical: scaleSize(14),
+  },
+  // The label grows in a row; here it stands over the field.
+  label: { flexDirection: "row" },
+  input: {
+    minHeight: scaleSize(80),
+    paddingHorizontal: scaleSize(28),
+    paddingVertical: scaleSize(12),
+    borderRadius: scaleSize(18),
+    borderWidth: scaleSize(4),
+    borderColor: "transparent",
+    backgroundColor: withAlpha(tide.text, 0.1),
+    color: tide.text,
+  },
+  lit: { borderColor: tide.text },
+});

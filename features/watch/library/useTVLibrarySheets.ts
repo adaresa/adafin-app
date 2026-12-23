@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import {
   type FilterByOption,
   type SortByOption,
@@ -8,14 +8,12 @@ import {
   sortOrderOptions,
   type useFilterOptions,
 } from "@/utils/atoms/filters";
-import {
-  type TVLibrarySheetGroup,
-  type TVLibrarySheetState,
-  tvLibrarySheetAtom,
+import type {
+  TVLibrarySheetGroup,
+  TVLibrarySheetState,
 } from "@/utils/atoms/tvLibrarySheet";
 import type { TVOptionItem } from "@/utils/atoms/tvOptionModal";
 import { ALPHABET } from "@/utils/jellyfin/alphabetJump";
-import { store } from "@/utils/store";
 import {
   ALL_OPTION,
   filterSummary,
@@ -23,6 +21,7 @@ import {
   toggled,
 } from "./librarySheet";
 import type { LanguageFilterEntry } from "./useLanguageFilterEntries";
+import { useLiveTVSheet } from "./useLiveTVSheet";
 
 export type TVSheetKind = "filters" | "sort" | "letters";
 
@@ -53,7 +52,6 @@ export const useTVLibrarySheets = ({
   resetAllFilters,
   jumpLetter,
   jumpTo,
-  openSheet,
 }: {
   t: TFunction;
   tvGenreOptions: string[] | undefined;
@@ -81,7 +79,6 @@ export const useTVLibrarySheets = ({
   resetAllFilters: () => void;
   jumpLetter: string | null;
   jumpTo: (letter: string) => void;
-  openSheet: (sheet: NonNullable<TVLibrarySheetState>) => void;
 }) => {
   const tvGenreFilterOptions = useMemo(
     () =>
@@ -145,12 +142,6 @@ export const useTVLibrarySheets = ({
     ],
     [filterBy, generalFilters, t],
   );
-
-  const [openTVSheet, setOpenTVSheet] = useState<TVSheetKind | null>(null);
-  // The toolbar button a closed sheet hands the focus back to.
-  const [tvFocusRequest, setTVFocusRequest] = useState<{
-    key: TVSheetKind;
-  } | null>(null);
 
   const tvFilterGroups = useMemo((): TVLibrarySheetGroup[] => {
     const all = t("library.filters.all");
@@ -236,10 +227,6 @@ export const useTVLibrarySheets = ({
 
   const buildTVSheet = useCallback(
     (kind: TVSheetKind): NonNullable<TVLibrarySheetState> => {
-      const onClose = () => {
-        setOpenTVSheet(null);
-        setTVFocusRequest({ key: kind });
-      };
       const picked = (options: TVLibrarySheetGroup["options"]) =>
         options.find((option) => option.selected)?.label ?? "";
       if (kind === "filters") {
@@ -247,7 +234,6 @@ export const useTVLibrarySheets = ({
           title: t("library.filters.title"),
           groups: tvFilterGroups,
           onReset: hasActiveFilters ? resetAllFilters : undefined,
-          onClose,
         };
       }
       if (kind === "sort") {
@@ -269,7 +255,6 @@ export const useTVLibrarySheets = ({
               onSelect: (v) => setSortOrder([v as SortOrderOption]),
             },
           ],
-          onClose,
         };
       }
       return {
@@ -288,7 +273,6 @@ export const useTVLibrarySheets = ({
             onSelect: jumpTo,
           },
         ],
-        onClose,
       };
     },
     [
@@ -305,18 +289,7 @@ export const useTVLibrarySheets = ({
     ],
   );
 
-  // Kept current while it is open, so a pick shows in the sheet at once.
-  useEffect(() => {
-    if (openTVSheet) store.set(tvLibrarySheetAtom, buildTVSheet(openTVSheet));
-  }, [openTVSheet, buildTVSheet]);
+  const showTVSheet = useLiveTVSheet(buildTVSheet);
 
-  const showTVSheet = useCallback(
-    (kind: TVSheetKind) => {
-      setOpenTVSheet(kind);
-      openSheet(buildTVSheet(kind));
-    },
-    [openSheet, buildTVSheet],
-  );
-
-  return { tvFilterGroups, tvFocusRequest, showTVSheet };
+  return { tvFilterGroups, showTVSheet };
 };
