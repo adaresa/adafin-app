@@ -101,17 +101,22 @@ export function RemoteWatcher() {
     const unsubscribe = subscribe("Sessions", read);
     // The socket says nothing until something changes: what is paused already
     // has to be asked for.
+    let live = true;
     if (isConnected) {
       getSessionApi(api)
         .getSessions({ controllableByUserId: userId })
-        .then(({ data }) => read(data))
+        .then(({ data }) => {
+          if (live) read(data);
+        })
         .catch(() => {
-          if (store.get(remoteSnapshotAtom)) leaveSoon();
+          if (live && store.get(remoteSnapshotAtom)) leaveSoon();
         });
     } else if (store.get(remoteSnapshotAtom)) {
       leaveSoon();
     }
     return () => {
+      // An answer still on its way is the old account's, or an old connection's.
+      live = false;
       unsubscribe();
       appState.remove();
       clearTimeout(leaving);

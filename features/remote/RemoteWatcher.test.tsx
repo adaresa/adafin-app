@@ -196,3 +196,23 @@ test("lets go when what plays can't be read after a lost connection", async () =
   await wait(11_000);
   expect(playing()).toBeUndefined();
 });
+
+test("a read from before a reconnect that fails late takes nothing away", async () => {
+  let fail: (error: Error) => void = () => {};
+  mockGetSessions.mockReturnValueOnce(
+    new Promise((_resolve, reject) => {
+      fail = reject;
+    }),
+  );
+  await render(ui());
+  mockConnected = false;
+  await screen.rerender(ui());
+  mockGetSessions.mockResolvedValue({ data: [tv("film")] });
+  mockConnected = true;
+  await screen.rerender(ui());
+  await wait(0);
+  expect(playing()).toBe("film");
+  await act(async () => fail(new Error("offline")));
+  await wait(20_000);
+  expect(playing()).toBe("film");
+});
