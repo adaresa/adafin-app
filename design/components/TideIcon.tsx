@@ -117,6 +117,8 @@ const ICONS = {
   },
   brightness: { ios: "sun.max.fill", android: "light_mode" },
   volume: { ios: "speaker.wave.2.fill", android: "volume_up" },
+  volumeDown: { ios: "speaker.minus.fill", android: "volume_down" },
+  volumeUp: { ios: "speaker.plus.fill", android: "volume_up" },
   muted: { ios: "speaker.slash.fill", android: "volume_off" },
   remove: { ios: "minus", android: "remove" },
   info: { ios: "info.circle", android: "info" },

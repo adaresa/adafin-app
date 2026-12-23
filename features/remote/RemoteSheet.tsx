@@ -1,5 +1,5 @@
 import { useSetAtom } from "jotai";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { SheetScrollView } from "@/components/common/SheetContent";
@@ -8,13 +8,14 @@ import {
   MenuRow,
   SubmenuHeader,
 } from "@/components/menu/MenuSheet";
-import { tide } from "@/design/colors";
+import { tide, withAlpha } from "@/design/colors";
 import { PressableScale } from "@/design/components/PressableScale";
 import { StateTransition } from "@/design/components/StateTransition";
 import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
 import { PRESS_SCALE_SMALL, popFrom } from "@/design/motion";
 import { space } from "@/design/space";
+import { PLAYER_CHROME } from "@/features/player/controls/constants";
 import { SeekButton } from "@/features/player/controls/SeekButton";
 import { buildAudioMenu, buildSubtitleMenu } from "@/features/player/trackMenu";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
@@ -28,6 +29,7 @@ import { thisDeviceName } from "./thisDeviceName";
 import { useContinueHere } from "./useContinueHere";
 import { useNeighbours } from "./useNeighbours";
 import { type Remote, useRemote } from "./useRemote";
+import { useRemoteSkip } from "./useRemoteSkip";
 
 const PLAY_SIZE = 70;
 const POSTER_HEIGHT = 84;
@@ -113,8 +115,8 @@ function Controls({ remote }: { remote: Remote }) {
           ) : null}
         </View>
       </View>
-      <RemoteTimeline remote={remote} />
       <Transport remote={remote} />
+      {can.volume ? <Volume remote={remote} /> : null}
       {can.needsUpdate ? (
         <TideText variant='secondary' color='text2' style={styles.note}>
           {t("remote.needs_update", { device })}
@@ -202,71 +204,121 @@ function Transport({ remote }: { remote: Remote }) {
   const { can, playback, busy } = remote;
   const { rewindSkipTime, forwardSkipTime } = settings;
   const neighbours = useNeighbours(remote.session.NowPlayingItem, can.episodes);
+  const skip = useRemoteSkip(remote, neighbours.next);
 
   return (
-    <View style={styles.transport}>
-      {can.episodes ? (
-        <Episode
-          icon='previousItem'
-          disabled={busy || !neighbours.previous}
-          onPress={remote.previous}
-          accessibilityLabel={t("player.previous_episode")}
-        />
-      ) : null}
-      {can.skip ? (
-        <SeekButton
-          direction='back'
-          seconds={rewindSkipTime}
-          onPress={() => remote.skip(-rewindSkipTime)}
-          accessibilityLabel={t("player.skip_back", {
-            seconds: rewindSkipTime,
-          })}
-        />
-      ) : null}
-      <PressableScale
-        onPress={remote.playPause}
-        disabled={busy}
-        haptic='start'
-        accessibilityRole='button'
-        accessibilityLabel={
-          playback.paused ? t("player.play") : t("player.pause")
-        }
-        accessibilityState={{ disabled: busy, busy }}
-        style={styles.play}
-      >
-        {busy ? (
-          <ActivityIndicator color={tide.onAccent} />
-        ) : (
-          <StateTransition
-            stateKey={playback.paused ? "play" : "pause"}
-            popFrom={popFrom.glyph}
-          >
-            <TideIcon
-              name={playback.paused ? "play" : "pause"}
-              size={32}
-              color={tide.onAccent}
-            />
-          </StateTransition>
-        )}
-      </PressableScale>
-      {can.skip ? (
-        <SeekButton
-          direction='forward'
-          seconds={forwardSkipTime}
-          onPress={() => remote.skip(forwardSkipTime)}
-          accessibilityLabel={t("player.skip_forward", {
-            seconds: forwardSkipTime,
-          })}
-        />
-      ) : null}
-      {can.episodes ? (
-        <Episode
-          icon='nextItem'
-          disabled={busy || !neighbours.next}
-          onPress={remote.next}
-          accessibilityLabel={t("player.next_episode")}
-        />
-      ) : null}
+    <>
+      <RemoteTimeline remote={remote} skip={skip} />
+      <View style={styles.transport}>
+        {can.episodes ? (
+          <Episode
+            icon='previousItem'
+            disabled={busy || !neighbours.previous}
+            onPress={remote.previous}
+            accessibilityLabel={t("player.previous_episode")}
+          />
+        ) : null}
+        {can.skip ? (
+          <SeekButton
+            direction='back'
+            seconds={rewindSkipTime}
+            onPress={() => remote.skip(-rewindSkipTime)}
+            accessibilityLabel={t("player.skip_back", {
+              seconds: rewindSkipTime,
+            })}
+          />
+        ) : null}
+        <PressableScale
+          onPress={remote.playPause}
+          disabled={busy}
+          haptic='start'
+          accessibilityRole='button'
+          accessibilityLabel={
+            playback.paused ? t("player.play") : t("player.pause")
+          }
+          accessibilityState={{ disabled: busy, busy }}
+          style={styles.play}
+        >
+          {busy ? (
+            <ActivityIndicator color={tide.onAccent} />
+          ) : (
+            <StateTransition
+              stateKey={playback.paused ? "play" : "pause"}
+              popFrom={popFrom.glyph}
+            >
+              <TideIcon
+                name={playback.paused ? "play" : "pause"}
+                size={32}
+                color={tide.onAccent}
+              />
+            </StateTransition>
+          )}
+        </PressableScale>
+        {can.skip ? (
+          <SeekButton
+            direction='forward'
+            seconds={forwardSkipTime}
+            onPress={() => remote.skip(forwardSkipTime)}
+            accessibilityLabel={t("player.skip_forward", {
+              seconds: forwardSkipTime,
+            })}
+          />
+        ) : null}
+        {can.episodes ? (
+          <Episode
+            icon='nextItem'
+            disabled={busy || !neighbours.next}
+            onPress={remote.next}
+            accessibilityLabel={t("player.next_episode")}
+          />
+        ) : null}
+      </View>
+    </>
+  );
+}
+
+/** Held down, a button goes on, as on any remote. */
+const VOLUME_REPEAT_MS = 250;
+
+/** Two buttons and no slider: how loud the TV or receiver is, nobody tells. */
+function Volume({ remote }: { remote: Remote }) {
+  const { t } = useTranslation();
+  const { stepVolume } = remote;
+  const held = useRef<ReturnType<typeof setInterval>>(undefined);
+  const letGo = () => clearInterval(held.current);
+  useEffect(() => () => clearInterval(held.current), []);
+  const step = async (direction: 1 | -1) => {
+    // One notice says enough: held on, there would be four a second.
+    if (!(await stepVolume(direction))) letGo();
+  };
+  const button = (direction: 1 | -1, icon: TideIconName, label: string) => (
+    <PressableScale
+      onPress={() => void step(direction)}
+      onLongPress={() => {
+        letGo();
+        void step(direction);
+        held.current = setInterval(
+          () => void step(direction),
+          VOLUME_REPEAT_MS,
+        );
+      }}
+      onPressOut={letGo}
+      scale={PRESS_SCALE_SMALL}
+      haptic='select'
+      accessibilityRole='button'
+      accessibilityLabel={label}
+      style={styles.volumeButton}
+    >
+      <TideIcon name={icon} size={20} color={tide.text} />
+    </PressableScale>
+  );
+  return (
+    <View style={styles.volume}>
+      <TideText variant='body' style={styles.volumeLabel}>
+        {t("remote.volume")}
+      </TideText>
+      {button(-1, "volumeDown", t("remote.volume_down"))}
+      {button(1, "volumeUp", t("remote.volume_up"))}
     </View>
   );
 }
@@ -327,6 +379,21 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: tide.accent,
+  },
+  volume: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.m,
+    paddingLeft: space.xs,
+  },
+  volumeLabel: { flex: 1 },
+  volumeButton: {
+    width: PLAYER_CHROME.TARGET,
+    height: PLAYER_CHROME.TARGET,
+    borderRadius: PLAYER_CHROME.TARGET / 2,
+    backgroundColor: withAlpha(tide.reader, PLAYER_CHROME.DISC_OPACITY),
+    alignItems: "center",
+    justifyContent: "center",
   },
   episode: {
     width: 52,

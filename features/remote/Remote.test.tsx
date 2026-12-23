@@ -1,8 +1,15 @@
 import type { SessionInfoDto } from "@jellyfin/sdk/lib/generated-client/models";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  userEvent,
+} from "@testing-library/react-native";
 import { createStore, Provider } from "jotai";
 import type { PropsWithChildren } from "react";
 import { toast } from "sonner-native";
+import type { SegmentBuckets } from "@/utils/segments";
 import { RemoteBar } from "./RemoteBar";
 import { RemoteSheet } from "./RemoteSheet";
 import { remoteSnapshotAtom, stoppedSessionAtom } from "./remoteAtoms";
@@ -32,6 +39,12 @@ jest.mock("@/utils/atoms/settings", () => ({
 jest.mock("./RemotePoster", () => ({ RemotePoster: () => null }));
 let mockNeighbours = { previous: true, next: true };
 jest.mock("./useNeighbours", () => ({ useNeighbours: () => mockNeighbours }));
+const second = 10_000_000;
+let mockSegments: Partial<SegmentBuckets> | undefined;
+jest.mock("@/utils/segments", () => ({
+  ...jest.requireActual("@/utils/segments"),
+  useSegments: () => ({ data: mockSegments }),
+}));
 const mockShow = jest.fn();
 const mockHide = jest.fn();
 jest.mock("@/providers/GlobalModalProvider", () => ({
@@ -52,7 +65,6 @@ jest.mock("@jellyfin/sdk/lib/utils/api/session-api", () => ({
   }),
 }));
 
-const second = 10_000_000;
 const session = (change: Partial<SessionInfoDto> = {}): RemoteSession => ({
   Client: "Adafin",
   DeviceName: "Shield",
@@ -102,6 +114,7 @@ beforeEach(() => {
   jest.useFakeTimers();
   store = createStore();
   mockNeighbours = { previous: true, next: true };
+  mockSegments = undefined;
   for (const mock of [mockShow, mockHide]) mock.mockClear();
   for (const mock of [mockPlaystate, mockCommand])
     mock.mockReset().mockResolvedValue(undefined);
@@ -177,6 +190,103 @@ describe("the remote", () => {
     await show(<RemoteSheet />);
     await press("player.next_episode");
     expect(commands()).toEqual([]);
+  });
+
+  describe("skips what the TV would skip", () => {
+    const part = (startTime: number, endTime: number) => [
+      { startTime, endTime, text: "" },
+    ];
+    const at = (seconds: number) =>
+      session({
+        PlayState: { CanSeek: true, PositionTicks: seconds * second },
+      });
+    const skip = (label: string) =>
+      fireEvent.press(screen.getByText(`player.${label}`));
+
+    test("the intro, only while it plays", async () => {
+      mockSegments = { introSegments: part(105, 160) };
+      await show(<RemoteSheet />);
+      expect(screen.queryByText("player.skip_intro")).toBeNull();
+      await wait(6000);
+      await skip("skip_intro");
+      expect(screen.queryByText("player.skip_intro")).toBeNull();
+      await wait(400);
+      expect(commands()).toEqual([["Seek", 160]]);
+    });
+
+    test("credits that run to the end bring the next episode", async () => {
+      mockSegments = { creditSegments: part(900, 1000) };
+      await show(<RemoteSheet />, at(910));
+      expect(screen.queryByText("player.skip_credits")).toBeNull();
+      await skip("next_episode");
+      expect(commands()).toEqual(["NextTrack"]);
+    });
+
+    test("credits with a scene after them are skipped", async () => {
+      mockSegments = { creditSegments: part(900, 950) };
+      await show(<RemoteSheet />, at(910));
+      await skip("skip_credits");
+      await wait(400);
+      expect(commands()).toEqual([["Seek", 950]]);
+    });
+
+    test("the last episode's credits are only skipped", async () => {
+      mockNeighbours = { previous: true, next: false };
+      mockSegments = { creditSegments: part(900, 1000) };
+      await show(<RemoteSheet />, at(910));
+      expect(screen.queryByText("player.next_episode")).toBeNull();
+      expect(screen.getByText("player.skip_credits")).toBeTruthy();
+    });
+
+    test("the last moments offer the next episode without credits marked", async () => {
+      await show(<RemoteSheet />, at(995));
+      expect(screen.getByText("player.next_episode")).toBeTruthy();
+    });
+  });
+
+  test("steps the TV's volume, and goes on while held", async () => {
+    await show(
+      <RemoteSheet />,
+      session({
+        SupportedCommands: [
+          "SetAudioStreamIndex",
+          "SetSubtitleStreamIndex",
+          "VolumeUp",
+          "VolumeDown",
+        ],
+      }),
+    );
+    await press("remote.volume_up");
+    // Held for half a second it counts as held, and then steps on.
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .longPress(screen.getByLabelText("remote.volume_down"), {
+        duration: 1100,
+      });
+    await wait(600);
+    expect(
+      mockCommand.mock.calls.map(([{ generalCommand }]) => generalCommand.Name),
+    ).toEqual(["VolumeUp", "VolumeDown", "VolumeDown", "VolumeDown"]);
+  });
+
+  test("a held volume button stops at the first step that fails", async () => {
+    mockCommand.mockRejectedValue(new Error("offline"));
+    await show(<RemoteSheet />, session({ SupportedCommands: ["VolumeUp"] }));
+    await userEvent
+      .setup({
+        advanceTimers: async (ms) => {
+          await jest.advanceTimersByTimeAsync(ms);
+        },
+      })
+      .longPress(screen.getByLabelText("remote.volume_up"), {
+        duration: 2000,
+      });
+    expect(mockCommand.mock.calls.length).toBeLessThanOrEqual(2);
+  });
+
+  test("has no volume where the TV can't change it", async () => {
+    await show(<RemoteSheet />);
+    expect(screen.queryByLabelText("remote.volume_up")).toBeNull();
   });
 
   test("changes subtitles and audio", async () => {

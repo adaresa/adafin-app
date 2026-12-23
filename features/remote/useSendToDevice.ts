@@ -1,4 +1,7 @@
-import { PlayCommand } from "@jellyfin/sdk/lib/generated-client/models";
+import {
+  type BaseItemDto,
+  PlayCommand,
+} from "@jellyfin/sdk/lib/generated-client/models";
 import { getSessionApi } from "@jellyfin/sdk/lib/utils/api/session-api";
 import { useAtomValue, useStore } from "jotai";
 import { useCallback } from "react";
@@ -17,6 +20,8 @@ import {
   type LeftVideo,
   leftVideoAtom,
   type PlayDevice,
+  START_MS,
+  startingAtom,
 } from "./playDevices";
 import {
   remoteSnapshotAtom,
@@ -25,19 +30,22 @@ import {
   stoppedSessionAtom,
 } from "./remoteAtoms";
 
-/** The server takes a video for an app that was just closed: by now one that plays would show. */
-const START_MS = 30_000;
-
 /** One at a time: a second tap would start it over. */
 let moving = false;
+/** Ends the wait for the last thing sent: only that one can still fail to start. */
+let stopWaiting = () => {};
 
 interface SentVideo {
   itemId: string;
+  /** For the bar, until the device says what it plays. */
+  item?: BaseItemDto;
   /** Nothing: where the viewer was, as the device has it. */
   positionTicks?: number;
   mediaSourceId?: string;
   audioIndex?: number;
   subtitleIndex?: number;
+  /** One that was playing here: offered again when the device doesn't start it. */
+  moved?: LeftVideo;
 }
 
 /** Plays something on another device, and says so. False when it didn't get there. */
@@ -66,7 +74,42 @@ export const useSendToDevice = () => {
         store.set(sentToSessionAtom, sessionId);
         store.set(stoppedSessionAtom, null);
         store.set(leftVideoAtom, null);
-        toast.success(t("home.sessions.sent_to", { device: name }));
+        const { item } = video;
+        // The bar says it, unless the TV's own is there already.
+        if (item && !store.get(remoteSnapshotAtom)) {
+          store.set(startingAtom, {
+            item,
+            deviceName: name,
+            positionTicks:
+              video.positionTicks ?? item.UserData?.PlaybackPositionTicks ?? 0,
+            at: Date.now(),
+          });
+        } else toast.success(t("home.sessions.sent_to", { device: name }));
+        stopWaiting();
+        const shows = () =>
+          store.get(remoteSnapshotAtom)?.session.Id === sessionId;
+        if (shows()) return true;
+        const timer = setTimeout(() => {
+          stopWaiting();
+          if (
+            store.get(sentToSessionAtom) !== sessionId ||
+            !store.get(sessionsLiveAtom) ||
+            readLocalPlayback() ||
+            AppState.currentState !== "active"
+          )
+            return;
+          store.set(chosenDeviceIdAtom, null);
+          toast.error(t("play_on.not_started", { device: name }));
+          if (video.moved) leaveVideo(video.moved);
+        }, START_MS);
+        // Once seen there it did start, also when somebody closes it soon after.
+        const unsubscribe = store.sub(remoteSnapshotAtom, () => {
+          if (shows()) stopWaiting();
+        });
+        stopWaiting = () => {
+          clearTimeout(timer);
+          unsubscribe();
+        };
         return true;
       } catch (error) {
         writeErrorLog("Sending a video to another device failed", error);
@@ -80,7 +123,6 @@ export const useSendToDevice = () => {
 
 /** Moves a video to another device: the one playing here, or one just closed. */
 export const useMoveToDevice = () => {
-  const { t } = useTranslation();
   const store = useStore();
   const send = useSendToDevice();
   return useCallback(
@@ -90,10 +132,12 @@ export const useMoveToDevice = () => {
       moving = true;
       const moved = await send(device, {
         itemId,
+        item: video.item,
         positionTicks: Math.round(video.positionTicks),
         mediaSourceId: video.mediaSourceId,
         audioIndex: video.audioIndex,
         subtitleIndex: video.subtitleIndex,
+        moved: video,
       });
       moving = false;
       // Only now: when it doesn't get there, it goes on here.
@@ -102,25 +146,9 @@ export const useMoveToDevice = () => {
       // What plays next goes there too, as after any choice of a TV.
       if (moved) {
         store.set(chosenDeviceIdAtom, device.deviceId);
-        setTimeout(() => {
-          const shown = store.get(remoteSnapshotAtom)?.session.Id;
-          const stopped = store.get(stoppedSessionAtom)?.id;
-          if (
-            shown === device.sessionId ||
-            stopped === device.sessionId ||
-            store.get(sentToSessionAtom) !== device.sessionId ||
-            !store.get(sessionsLiveAtom) ||
-            readLocalPlayback() ||
-            AppState.currentState !== "active"
-          )
-            return;
-          store.set(chosenDeviceIdAtom, null);
-          toast.error(t("play_on.not_started", { device: device.name }));
-          leaveVideo(video);
-        }, START_MS);
       }
       return moved;
     },
-    [send, store, t],
+    [send, store],
   );
 };

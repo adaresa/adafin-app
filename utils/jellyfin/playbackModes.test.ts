@@ -106,4 +106,14 @@ describe("supportedCommands", () => {
       "SetSubtitleStreamIndex",
     ]);
   });
+
+  test("a TV whose volume can be stepped says so", () => {
+    expect(supportedCommands(true, true)).toEqual([
+      "Play",
+      "SetAudioStreamIndex",
+      "SetSubtitleStreamIndex",
+      "VolumeUp",
+      "VolumeDown",
+    ]);
+  });
 });

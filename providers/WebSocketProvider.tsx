@@ -19,6 +19,7 @@ import {
   ADAFIN_CLIENT_ICON_URL,
 } from "@/constants/Identity";
 import { useNetworkAwareQueryClient } from "@/hooks/useNetworkAwareQueryClient";
+import { canStepSystemVolume } from "@/modules/system-volume";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { useNetworkStatus } from "@/providers/NetworkStatusProvider";
 import { getJellyfinHeaders, hasHeaders } from "@/utils/customHeaders";
@@ -110,7 +111,11 @@ const postCapabilities = async (api: Api, isStillOpen: () => boolean) => {
           AppStoreUrl: ADAFIN_APP_STORE_URL,
           IconUrl: ADAFIN_CLIENT_ICON_URL,
           PlayableMediaTypes: ["Audio", "Video"],
-          SupportedCommands: supportedCommands(Platform.isTV),
+          SupportedCommands: supportedCommands(
+            Platform.isTV,
+            // A phone in the hand has its own volume buttons.
+            Platform.isTV && canStepSystemVolume(),
+          ),
           SupportsMediaControl: true,
           SupportsPersistentIdentifier: true,
         },

@@ -15,7 +15,11 @@ import { SUBTITLES_OFF } from "@/features/player/subtitleIndex";
 import { createVolumeStepper } from "@/features/player/volumeStepper";
 import useRouter from "@/hooks/useAppRouter";
 import { useWebSocket } from "@/hooks/useWebsockets";
-import { getSystemVolumeAsync, setSystemVolume } from "@/modules/system-volume";
+import {
+  getSystemVolumeAsync,
+  setSystemVolume,
+  stepSystemVolume,
+} from "@/modules/system-volume";
 import type { Settings } from "@/utils/atoms/settings";
 import { rememberSeriesTrackFromRow } from "@/utils/seriesTrackMemory";
 import {
@@ -168,7 +172,8 @@ export const useDirectPlayerRemote = ({
   );
   const stepVolume = useCallback(
     async (step: number) => {
-      if (Platform.isTV) return;
+      // The TV or receiver has the volume, and says how far a step goes.
+      if (Platform.isTV) return stepSystemVolume(step > 0 ? 1 : -1);
       await volume.step(step);
     },
     [volume],

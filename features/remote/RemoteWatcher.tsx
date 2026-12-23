@@ -11,6 +11,7 @@ import {
   playDevicesAtom,
   playDevicesFrom,
   sameDevices,
+  startingAtom,
 } from "./playDevices";
 import {
   pendingPressesAtom,
@@ -199,6 +200,7 @@ export function RemoteWatcher() {
       store.set(playDevicesAtom, []);
       store.set(chosenDeviceIdAtom, null);
       store.set(leftVideoAtom, null);
+      store.set(startingAtom, null);
     },
     [userId, store],
   );
