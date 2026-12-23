@@ -1,5 +1,11 @@
 import type { SessionInfoDto } from "@jellyfin/sdk/lib/generated-client/models";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  userEvent,
+} from "@testing-library/react-native";
 import { createStore, Provider } from "jotai";
 import type { PropsWithChildren } from "react";
 import { toast } from "sonner-native";
@@ -236,6 +242,36 @@ describe("the remote", () => {
       await show(<RemoteSheet />, at(995));
       expect(screen.getByText("player.next_episode")).toBeTruthy();
     });
+  });
+
+  test("steps the TV's volume, and goes on while held", async () => {
+    await show(
+      <RemoteSheet />,
+      session({
+        SupportedCommands: [
+          "SetAudioStreamIndex",
+          "SetSubtitleStreamIndex",
+          "VolumeUp",
+          "VolumeDown",
+        ],
+      }),
+    );
+    await press("remote.volume_up");
+    // Held for half a second it counts as held, and then steps on.
+    await userEvent
+      .setup({ advanceTimers: jest.advanceTimersByTime })
+      .longPress(screen.getByLabelText("remote.volume_down"), {
+        duration: 1100,
+      });
+    await wait(600);
+    expect(
+      mockCommand.mock.calls.map(([{ generalCommand }]) => generalCommand.Name),
+    ).toEqual(["VolumeUp", "VolumeDown", "VolumeDown", "VolumeDown"]);
+  });
+
+  test("has no volume where the TV can't change it", async () => {
+    await show(<RemoteSheet />);
+    expect(screen.queryByLabelText("remote.volume_up")).toBeNull();
   });
 
   test("changes subtitles and audio", async () => {

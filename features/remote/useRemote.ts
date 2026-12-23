@@ -41,6 +41,8 @@ export interface Remote {
   previous: () => void;
   setAudio: (index: number) => void;
   setSubtitle: (index: number) => void;
+  /** One step, as from the TV's own remote. */
+  stepVolume: (direction: 1 | -1) => void;
   stop: () => void;
 }
 
@@ -162,6 +164,19 @@ export const useRemote = (): Remote | null => {
         press({ subtitleIndex: { value: index, at: Date.now() } });
         void pickTrack(GeneralCommandType.SetSubtitleStreamIndex, index);
       },
+      stepVolume: (direction: 1 | -1) =>
+        void send(async (sessionId) => {
+          if (!api) return;
+          await getSessionApi(api).sendFullGeneralCommand({
+            sessionId,
+            generalCommand: {
+              Name:
+                direction > 0
+                  ? GeneralCommandType.VolumeUp
+                  : GeneralCommandType.VolumeDown,
+            },
+          });
+        }),
       stop: () => {
         const snapshot = store.get(remoteSnapshotAtom);
         if (!snapshot) return;

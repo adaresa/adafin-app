@@ -156,6 +156,7 @@ describe("remoteAbilities", () => {
       episodes: false,
       audio: true,
       subtitles: true,
+      volume: false,
       needsUpdate: false,
     });
     expect(
@@ -177,6 +178,7 @@ describe("remoteAbilities", () => {
       episodes: false,
       audio: false,
       subtitles: false,
+      volume: false,
       needsUpdate: true,
     });
   });

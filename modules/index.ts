@@ -73,12 +73,14 @@ export {
 export type { SystemVolumeChangeEvent } from "./system-volume";
 export {
   addSystemVolumeListener,
+  canStepSystemVolume,
   getSystemVolume,
   getSystemVolumeAsync,
   hideSystemVolumeIndicator,
   isSystemVolumeAvailable,
   isSystemVolumeFixed,
   setSystemVolume,
+  stepSystemVolume,
 } from "./system-volume";
 export type {
   TopShelfCacheItem,

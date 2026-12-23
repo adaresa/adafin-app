@@ -1,5 +1,5 @@
 import { useSetAtom } from "jotai";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { SheetScrollView } from "@/components/common/SheetContent";
@@ -119,6 +119,7 @@ function Controls({ remote }: { remote: Remote }) {
       </View>
       <RemoteTimeline remote={remote} />
       <Transport remote={remote} />
+      {can.volume ? <Volume remote={remote} /> : null}
       {can.needsUpdate ? (
         <TideText variant='secondary' color='text2' style={styles.note}>
           {t("remote.needs_update", { device })}
@@ -288,6 +289,48 @@ function Transport({ remote }: { remote: Remote }) {
   );
 }
 
+/** Held down, a button goes on, as on any remote. */
+const VOLUME_REPEAT_MS = 250;
+
+/** Two buttons and no slider: how loud the TV or receiver is, nobody tells. */
+function Volume({ remote }: { remote: Remote }) {
+  const { t } = useTranslation();
+  const { stepVolume } = remote;
+  const held = useRef<ReturnType<typeof setInterval>>(undefined);
+  const letGo = () => clearInterval(held.current);
+  useEffect(() => () => clearInterval(held.current), []);
+  const button = (direction: 1 | -1, icon: TideIconName, label: string) => (
+    <PressableScale
+      onPress={() => stepVolume(direction)}
+      onLongPress={() => {
+        letGo();
+        stepVolume(direction);
+        held.current = setInterval(
+          () => stepVolume(direction),
+          VOLUME_REPEAT_MS,
+        );
+      }}
+      onPressOut={letGo}
+      scale={PRESS_SCALE_SMALL}
+      haptic='select'
+      accessibilityRole='button'
+      accessibilityLabel={label}
+      style={styles.volumeButton}
+    >
+      <TideIcon name={icon} size={24} color={tide.text} />
+    </PressableScale>
+  );
+  return (
+    <View style={styles.volume}>
+      <TideText variant='body' style={styles.volumeLabel}>
+        {t("remote.volume")}
+      </TideText>
+      {button(-1, "volumeDown", t("remote.volume_down"))}
+      {button(1, "volumeUp", t("remote.volume_up"))}
+    </View>
+  );
+}
+
 function Episode({
   icon,
   disabled,
@@ -350,6 +393,19 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: tide.accent,
+  },
+  volume: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.s,
+    paddingLeft: space.xs,
+  },
+  volumeLabel: { flex: 1 },
+  volumeButton: {
+    width: 56,
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center",
   },
   episode: {
     width: 52,
