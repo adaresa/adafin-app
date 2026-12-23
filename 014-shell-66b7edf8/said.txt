@@ -1,0 +1,137 @@
+worked, 9 s at 22:47:09 UTC
+emulator-5558 tcp:6466 tcp:6466
+
+OK
+ipv4 tcp:7466  => 6466 
+OK
+Connecting to 127.0.0.1
+User Ids (Current user: 0):
+  0
+UserState (0):
+      android.permission.MODIFY_AUDIO_SETTINGS: granted=true
+      android.permission.MODIFY_AUDIO_ROUTING: granted=true
+      com.google.android.providers.gsf.permission.READ_GSERVICES: granted=true
+      android.permission.SYSTEM_ALERT_WINDOW: granted=true
+      android.permission.CHANGE_COMPONENT_ENABLED_STATE: granted=true
+      android.permission.FOREGROUND_SERVICE: granted=true
+      android.permission.RECEIVE_BOOT_COMPLETED: granted=true
+      android.permission.BLUETOOTH: granted=true
+      android.permission.INTERNET: granted=true
+      android.permission.BLUETOOTH_ADMIN: granted=true
+      android.permission.WRITE_SECURE_SETTINGS: granted=true
+      android.permission.CAPTURE_AUDIO_OUTPUT: granted=true
+      android.permission.BLUETOOTH_PRIVILEGED: granted=true
+      android.permission.CHANGE_WIFI_STATE: granted=true
+      android.permission.MANAGE_USERS: granted=true
+      android.permission.ACCESS_NETWORK_STATE: granted=true
+      android.permission.LOCAL_MAC_ADDRESS: granted=true
+      android.permission.READ_LOGS: granted=true
+      android.permission.INTERACT_ACROSS_USERS: granted=true
+      android.permission.TV_VIRTUAL_REMOTE_CONTROLLER: granted=true
+      android.permission.START_ACTIVITIES_FROM_BACKGROUND: granted=true
+      android.permission.HDMI_CEC: granted=true
+      android.permission.ACCESS_WIFI_STATE: granted=true
+      android.permission.DUMP: granted=true
+      android.permission.WAKE_LOCK: granted=true
+      android.permission.UPDATE_APP_OPS_STATS: granted=true
+      android.permission.MEDIA_CONTENT_CONTROL: granted=true
+        android.permission.READ_EXTERNAL_STORAGE: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.ACCESS_COARSE_LOCATION: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.READ_PHONE_STATE: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT|REVOKE_WHEN_REQUESTED|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.WRITE_EXTERNAL_STORAGE: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED|RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.READ_EXTERNAL_STORAGE: granted=false, flags=[ RESTRICTION_UPGRADE_EXEMPT]
+        android.permission.READ_PHONE_STATE: granted=true, flags=[ SYSTEM_FIXED|GRANTED_BY_DEFAULT]
+        android.permission.WRITE_EXTERNAL_STORAGE: granted=false, flags=[ RESTRICTION_UPGRADE_EXEMPT]
+package:com.google.android.tv.remote.service.amati
+package:com.google.android.tv.remote.service
+autofill_compat_mode_allowed_packages=com.brave.browser[url_bar]:com.brave.browser_beta[url_bar]:com.brave.browser_nightly[url_bar]:com.microsoft.emmx[url_bar]:com.microsoft.emmx.beta[url_bar]:com.microsoft.emmx.canary[url_bar]:com.microsoft.emmx.dev[url_bar]:com.opera.browser[url_field]:com.opera.browser.beta[url_bar]:com.opera.mini.native[url_bar]:com.opera.mini.native.beta[url_bar]:com.sec.android.app.sbrowser[location_bar_edit_text]:com.sec.android.app.sbrowser.beta[location_bar_edit_text]:org.mozilla.fennec_aurora[url_bar]:org.mozilla.firefox[url_bar]:org.mozilla.firefox_beta[url_bar]
+device_name=‎‏‎‎‎‎‎‏‎‏‏‏‎‎‎‎‎‎‏‎‎‏‎‎‎‏‎‏‏‏‏‏‏‏‏‏‏‏‎‏‎‏‏‎‏‏‎‎‏‎‏‎‏‎‏‎‎‎‏‎‎‏‎‎‎‏‎‎‏‏‏‎‏‎‏‎‎‏‎‏‎‏‎‏‏‏‏‏‏‎‏‏‏‏‎‏‎AOSP TV on x86‎‏‎‎‏‎
+device_provisioned=1
+hdmi_control_auto_device_off_enabled=0
+isolated_storage_remote=null
+tv_user_setup_complete=1
+user_setup_complete=1
+ACTIVITY MANAGER SERVICES (dumpsys activity services)
+  User 0 active services:
+  * ServiceRecord{566fc63 u0 com.google.android.tv.remote.service/.DiscoveryService}
+    intent={cmp=com.google.android.tv.remote.service/.DiscoveryService}
+    packageName=com.google.android.tv.remote.service
+    processName=com.google.android.tv.remote.service
+    baseDir=/product/priv-app/AtvRemoteService/AtvRemoteService.apk
+    dataDir=/data/user/0/com.google.android.tv.remote.service
+    app=ProcessRecord{62d3307 815:com.google.android.tv.remote.service/u0a57}
+    allowWhileInUsePermissionInFgs=true
+    startForegroundCount=1
+    recentCallingPackage=com.google.android.tv.remote.service
+    isForeground=true foregroundId=8765 foregroundNoti=Notification(channel=atv_remote_service shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x62 color=0x00000000 vis=PRIVATE)
+    createTime=-1m27s198ms startingBgTimeout=--
+    lastActivity=-1m27s198ms restartTime=-1m27s198ms createdFromFg=true
+    Bindings:
+    * IntentBindRecord{1d37b1d CREATE}:
+      intent={cmp=com.google.android.tv.remote.service/.DiscoveryService}
+      binder=null
+      requested=true received=true hasBound=true doRebind=false
+      * Client AppBindRecord{bfc7192 ProcessRecord{62d3307 815:com.google.android.tv.remote.service/u0a57}}
+        Per-process Connections:
+          ConnectionRecord{5531a92 u0 CR com.google.android.tv.remote.service/.DiscoveryService:@f27281d}
+    All Connections:
+      ConnectionRecord{5531a92 u0 CR com.google.android.tv.remote.service/.DiscoveryService:@f27281d}
+
+  * ServiceRecord{b710e9c u0 com.google.android.tv.remote.service/.RemoteService}
+    intent={cmp=com.google.android.tv.remote.service/.RemoteService}
+    packageName=com.google.android.tv.remote.service
+    processName=com.google.android.tv.remote.service
+    baseDir=/product/priv-app/AtvRemoteService/AtvRemoteService.apk
+    dataDir=/data/user/0/com.google.android.tv.remote.service
+    app=ProcessRecord{62d3307 815:com.google.android.tv.remote.service/u0a57}
+    allowWhileInUsePermissionInFgs=true
+    startForegroundCount=1
+    recentCallingPackage=com.google.android.tv.remote.service
+    isForeground=true foregroundId=8765 foregroundNoti=Notification(channel=atv_remote_service shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x62 color=0x00000000 vis=PRIVATE)
+    createTime=-1m29s58ms startingBgTimeout=--
+    lastActivity=-1m5s531ms restartTime=-1m29s57ms createdFromFg=true
+    startRequested=true delayedStop=false stopIfKilled=false callStart=true lastStartId=2
+    Bindings:
+    * IntentBindRecord{e030763}:
+      intent={act=com.google.android.tv.remote.service.VIRTUAL_REMOTE_IME pkg=com.google.android.tv.remote.service}
+      binder=android.os.BinderProxy@d1c7f60
+      requested=true received=true hasBound=true doRebind=false
+      * Client AppBindRecord{831ac19 ProcessRecord{474d2f5 998:com.google.android.inputmethod.latin/u0a65}}
+        Per-process Connections:
+          ConnectionRecord{aaa10aa u0 com.google.android.tv.remote.service/.RemoteService:@5b64795}
+    * IntentBindRecord{3ec14de}:
+      intent={act=com.google.android.tv.remote.service.IAtvAudioProviderService pkg=com.google.android.tv.remote.service cmp=com.google.android.tv.remote.service/.RemoteService}
+      binder=android.os.BinderProxy@b94b6bf
+      requested=true received=true hasBound=true doRebind=false
+      * Client AppBindRecord{4ba318c ProcessRecord{26d2981 1048:com.google.android.katniss:interactor/u0a51}}
+        Per-process Connections:
+          ConnectionRecord{e4a2751 u0 com.google.android.tv.remote.service/.RemoteService:@9598478}
+    All Connections:
+      ConnectionRecord{aaa10aa u0 com.google.android.tv.remote.service/.RemoteService:@5b64795}
+      ConnectionRecord{e4a2751 u0 com.google.android.tv.remote.service/.RemoteService:@9598478}
+
+  * ServiceRecord{aac0c1d u0 com.google.android.tv.remote.service/.AtvRemoteProviderService}
+/product/priv-app/AtvRemoteService/AtvRemoteService.apk: 1 file pulled, 0 skipped. 47.7 MB/s (3822946 bytes in 0.076s)
+total 2520
+drwxr-xr-x 2 runner runner    4096 Dec 23 22:47 .
+drwxr-xr-x 3 runner runner    4096 Dec 23 22:47 ..
+-rw-r--r-- 1 runner runner 2488424 Jan  1  2009 classes.dex
+-rw-r--r-- 1 runner runner   80028 Jan  1  2009 classes2.dex
+%s is local or loopback
+1Ljava/util/concurrent/RejectedExecutionException;
+/Ljava/util/concurrent/RejectedExecutionHandler;
+%Ljavax/net/ssl/SSLHandshakeException;
+Ljavax/net/ssl/SSLServerSocket;
+&Ljavax/net/ssl/SSLServerSocketFactory;
+New client connected: %s
+SSL handshake failed for %s
+ Service rejected execution of %s
+HTimerMetric not recorded, metric was rejected by sampling configuration.
+Unpaired surrogate at index 
+ecom/google/android/libraries/performance/primes/PrimesExecutorsModule$DefaultRejectedExecutionHandler
+debug cert rejected
+$debuggable release cert app rejected
+isLoopbackAddress
+rejectedExecution
+startHandshake
+
