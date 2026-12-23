@@ -443,6 +443,21 @@ describe("Home.tv behaviours", () => {
     expect(mockPush).toHaveBeenCalledWith("/items/show?from=(home)");
   });
 
+  // The server draws them at random, so each fetch changes the row under the remote.
+  test("keeps its suggestions while the other rows look for news", async () => {
+    withSettings({ showHeroCarousel: false });
+    await render(<Home />, { wrapper: Wrapper });
+    await screen.findByText("home.suggested_movies");
+    const asked = (path: RegExp) =>
+      api.mock.history.get.filter(({ url }) => path.test(url ?? "")).length;
+    const suggested = asked(/Suggestions/);
+    const resumed = asked(/Resume/);
+
+    await act(async () => jest.advanceTimersByTimeAsync(3 * 60_000));
+    expect(asked(/Resume/)).toBeGreaterThan(resumed);
+    expect(asked(/Suggestions/)).toBe(suggested);
+  });
+
   test("long press opens the action modal", async () => {
     withSettings({ showHeroCarousel: false });
 

@@ -59,6 +59,7 @@ type InfiniteScrollingCollectionListSection = {
   pageSize?: number;
   parentId?: string;
   collectionType?: BaseItemDto["CollectionType"];
+  drawn?: boolean;
 };
 
 type Section = InfiniteScrollingCollectionListSection;
@@ -345,6 +346,7 @@ export const Home = () => {
               type: "InfiniteScrollingCollectionList" as const,
               orientation: "vertical" as const,
               pageSize: 10,
+              drawn: true,
             },
           ]
         : []),
@@ -560,6 +562,7 @@ export const Home = () => {
                     onItemFocus={onItemFocus}
                     parentId={section.parentId}
                     collectionType={section.collectionType}
+                    drawn={section.drawn}
                   />
                   {streamystatsSections}
                 </View>

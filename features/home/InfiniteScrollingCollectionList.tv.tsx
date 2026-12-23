@@ -47,6 +47,8 @@ interface Props extends ViewProps {
   onItemFocus?: (item: BaseItemDto) => void;
   parentId?: string;
   collectionType?: BaseItemDto["CollectionType"];
+  /** The server draws these anew each time: kept, or they change under the remote. */
+  drawn?: boolean;
 }
 
 const TVSeeAllCard: React.FC<{
@@ -88,6 +90,7 @@ const InfiniteScrollingCollectionListComponent: React.FC<Props> = ({
   onItemFocus,
   parentId,
   collectionType,
+  drawn = false,
   ...props
 }) => {
   const posterSizes = useScaledTVPosterSizes();
@@ -120,8 +123,8 @@ const InfiniteScrollingCollectionListComponent: React.FC<Props> = ({
         return allPages.reduce((acc, page) => acc + page.length, 0);
       },
       initialPageParam: 0,
-      staleTime: 60 * 1000,
-      refetchInterval: 60 * 1000,
+      staleTime: drawn ? 60 * 60 * 1000 : 60 * 1000,
+      refetchInterval: drawn ? false : 60 * 1000,
       refetchOnWindowFocus: false,
       refetchOnReconnect: true,
       enabled,
