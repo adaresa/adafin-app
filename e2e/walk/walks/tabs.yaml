@@ -5,6 +5,9 @@ appId: com.kvaus.adafin
 - extendedWaitUntil:
     visible: "Watch"
     timeout: 30000
+# The iPhone's tab bar slides into place: a tap sent while it moves lands on the next tab.
+- waitForAnimationToEnd:
+    timeout: 5000
 - takeScreenshot: tabs-home
 - tapOn: "Watch"
 - extendedWaitUntil:

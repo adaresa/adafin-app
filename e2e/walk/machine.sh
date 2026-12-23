@@ -47,6 +47,8 @@ emulator() { # <name> <system image> <model> <port> <memory> [more emulator opti
 device() {
   if [ "$mac" = 1 ]; then
     local name id
+    # Three cores: Spotlight reading the server's files is what the simulator waits for.
+    sudo mdutil -a -i off > /dev/null 2>&1 || true
     name=$(xcrun simctl list devices available | grep -oE "iPhone 1[78] Pro \(" | head -1 | sed 's/ ($//')
     id=$(xcrun simctl list devices available | grep -F "$name (" | tail -1 | grep -oE "[0-9A-F-]{36}")
     xcrun simctl boot "$id"
