@@ -40,8 +40,6 @@ export function useMusicHeader(
     ),
     [showCast, onOptionsPress, t],
   );
-  return useDetailHeader(
-    title,
-    showCast || onOptionsPress ? headerRight : null,
-  );
+  const buttons = Number(showCast) + Number(Boolean(onOptionsPress));
+  return useDetailHeader(title, buttons > 0 ? headerRight : null, buttons);
 }

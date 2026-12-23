@@ -19,6 +19,7 @@ import { layout } from "@/design/space";
 import { ItemCredits } from "@/features/detail/ItemCredits";
 import { ItemPeopleSections } from "@/features/detail/ItemPeopleSections";
 import { SeasonEpisodesCarousel } from "@/features/detail/SeasonEpisodesCarousel";
+import { usePlaysOn } from "@/features/remote/usePlaysOn";
 import { useMiniBarsSpace } from "@/features/shell/miniBars";
 import { SyncPlayQueueButton } from "@/features/syncplay/SyncPlayQueueButton";
 import useRouter from "@/hooks/useAppRouter";
@@ -86,6 +87,7 @@ function VideoItemBody({
   // primary version instead.
   const playedItem = versionItem ?? item;
   const markPlayed = useMarkAsPlayed([playedItem]);
+  const playsOn = usePlaysOn();
   const play = usePlayButtonPress(playItem ?? item, selectedOptions);
 
   const playbackGroups = useMediaOptionGroups({
@@ -208,6 +210,7 @@ function VideoItemBody({
           disabled={pending}
           accessibilityHint={t("accessibility.play_hint")}
           accessory={<SyncPlayQueueButton items={[item]} />}
+          playsOn={playsOn}
           progressLine={playable ? primary.side : undefined}
           fraction={playable ? primary.fraction : undefined}
           notice={playable ? undefined : t("player.unsupported_item_type")}

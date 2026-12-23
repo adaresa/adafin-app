@@ -27,16 +27,16 @@ appId: com.fredrikburmester.streamyfin
 - extendedWaitUntil:
     visible: "Play button"
     timeout: 30000
-# The header Cast button opens the SDK dialog; the receivers come from the module's own discovery.
+# The header Cast button opens the app's list; the receivers come from the module's own discovery.
 # Android reads the button's state after its name ("Cast button, Not connected").
 - tapOn: "Cast button.*"
 - extendedWaitUntil:
     visible: ${CAST_NAME}
     timeout: 30000
-- takeScreenshot: cast-dialog
+- takeScreenshot: cast-list
 - tapOn: ${CAST_NAME}
 - extendedWaitUntil:
-    notVisible: "Cast to"
+    notVisible: "Play on"
     timeout: 30000
 # The play pill shows its cast glyph once the session is connected.
 - extendedWaitUntil:
@@ -45,10 +45,6 @@ appId: com.fredrikburmester.streamyfin
     timeout: 45000
 - takeScreenshot: cast-connected
 - tapOn: "Play button"
-- extendedWaitUntil:
-    visible: "Chromecast"
-    timeout: 10000
-- tapOn: "Chromecast"
 # The SDK expanded controls cover the item page; their toolbar Cast button is the way to stop casting.
 - extendedWaitUntil:
     notVisible: "Play button"

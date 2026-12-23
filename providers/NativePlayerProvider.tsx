@@ -9,6 +9,7 @@ import { BackHandler, Platform } from "react-native";
 import { SystemBars } from "react-native-edge-to-edge";
 import { buildNextEpisodePayload } from "@/features/player/native/auxData";
 import { subscribeNativePlayerEvents } from "@/features/player/native/events";
+import { sessionAsLeft } from "@/features/player/native/leftVideo";
 import {
   presentFromRequest,
   replaceStream,
@@ -27,6 +28,7 @@ import { parseRemotePlayCommand } from "@/features/player/parseRemotePlayCommand
 import { NativePlaybackReportQueue } from "@/features/player/playbackReportQueue";
 import type { PlayRequest } from "@/features/player/playRequest";
 import { NativeSyncPlayBufferingReporter } from "@/features/player/syncPlayBuffering";
+import { enterLocalPlayback } from "@/features/remote/localPlayback";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { useOrientation } from "@/hooks/useOrientation";
 import { usePlaybackManager } from "@/hooks/usePlaybackManager";
@@ -278,6 +280,18 @@ const NativePlayerProviderInner: React.FC<{
   useEffect(() => {
     if (!user && core.sessionRef.current) void dismissNativePlayer();
   }, [user]);
+
+  // Another device can take over what plays here.
+  useEffect(
+    () =>
+      isActive
+        ? enterLocalPlayback({
+            read: () => sessionAsLeft(core, core.sessionRef.current),
+            close: () => void dismissNativePlayer(),
+          })
+        : undefined,
+    [isActive, core],
+  );
 
   // The music player reads this to leave a remote's command to the video.
   useVideoSession(isActive);

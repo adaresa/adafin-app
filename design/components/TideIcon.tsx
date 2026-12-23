@@ -105,6 +105,7 @@ const ICONS = {
   forward: { ios: "forward.fill", android: "fast_forward" },
   backward: { ios: "backward.fill", android: "fast_rewind" },
   pictureInPicture: { ios: "pip.enter", android: "picture_in_picture_alt" },
+  playOnDevice: { ios: "tv", android: "cast" },
   rotate: { ios: "rotate.right", android: "screen_rotation" },
   zoomIn: {
     ios: "arrow.up.left.and.arrow.down.right",

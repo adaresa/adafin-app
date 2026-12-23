@@ -24,6 +24,8 @@ import { episodePosition } from "@/utils/media/format";
 import { RemotePoster } from "./RemotePoster";
 import { RemoteTimeline } from "./RemoteTimeline";
 import { remoteOpenAtom } from "./remoteAtoms";
+import { thisDeviceName } from "./thisDeviceName";
+import { useContinueHere } from "./useContinueHere";
 import { useNeighbours } from "./useNeighbours";
 import { type Remote, useRemote } from "./useRemote";
 
@@ -56,6 +58,7 @@ function Controls({ remote }: { remote: Remote }) {
   const { session, device, playback, can } = remote;
   const item = session.NowPlayingItem;
   const tracks = useTracks(remote);
+  const continueHere = useContinueHere(remote);
 
   if (page) {
     const rows = page === "audio" ? tracks.audio : tracks.subtitles;
@@ -132,6 +135,10 @@ function Controls({ remote }: { remote: Remote }) {
         />
       ) : null}
       <MenuDivider />
+      <MenuRow
+        label={t("play_on.continue_here", { device: thisDeviceName(t) })}
+        onPress={continueHere}
+      />
       <MenuRow label={t("remote.stop", { device })} onPress={remote.stop} />
     </SheetScrollView>
   );

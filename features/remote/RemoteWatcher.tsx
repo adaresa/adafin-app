@@ -1,15 +1,23 @@
 import type { SessionInfoDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { getSessionApi } from "@jellyfin/sdk/lib/utils/api/session-api";
 import { useAtomValue, useStore } from "jotai";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { AppState } from "react-native";
 import { useWebSocketContext } from "@/providers/WebSocketProvider";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
+import {
+  chosenDeviceIdAtom,
+  leftVideoAtom,
+  playDevicesAtom,
+  playDevicesFrom,
+  sameDevices,
+} from "./playDevices";
 import {
   pendingPressesAtom,
   remoteOpenAtom,
   remoteSnapshotAtom,
   sentToSessionAtom,
+  sessionsLiveAtom,
   stoppedSessionAtom,
 } from "./remoteAtoms";
 import { PENDING_MS, pickRemoteSession, stillPending } from "./remoteState";
@@ -19,6 +27,8 @@ const BAR_INTERVAL_MS = 5000;
 const OPEN_INTERVAL_MS = 1500;
 /** Between two episodes a player reports nothing: the bar holds on this long. */
 const BETWEEN_MS = 10_000;
+/** With nothing played there this long, Play is for this phone again: nobody remembers the TV they chose. */
+const CHOICE_MS = 60 * 60_000;
 
 /** Follows what this person's other devices play. The server reports a session only when it changes. */
 export function RemoteWatcher() {
@@ -27,6 +37,8 @@ export function RemoteWatcher() {
   const open = useAtomValue(remoteOpenAtom);
   const store = useStore();
   const { isConnected, subscribe, sendMessage } = useWebSocketContext();
+  /** The choice let go on waking: a film still on there at the first report brings it back. */
+  const dropped = useRef<string | null>(null);
 
   useEffect(() => {
     if (!api || !userId) return;
@@ -53,6 +65,22 @@ export function RemoteWatcher() {
     const read = (data: unknown) => {
       // A reverse proxy can answer with something else than a list.
       if (!Array.isArray(data)) return;
+      const devices = playDevicesFrom(data as SessionInfoDto[], {
+        userId,
+        deviceId: api.deviceInfo.id,
+      });
+      if (!sameDevices(store.get(playDevicesAtom), devices))
+        store.set(playDevicesAtom, devices);
+      const old = dropped.current;
+      dropped.current = null;
+      if (
+        old &&
+        data.some(
+          ({ DeviceId, UserId, NowPlayingItem }: SessionInfoDto) =>
+            DeviceId === old && UserId === userId && NowPlayingItem,
+        )
+      )
+        store.set(chosenDeviceIdAtom, old);
       const now = Date.now();
       const stopped = store.get(stoppedSessionAtom);
       const sessions = (data as SessionInfoDto[]).filter(
@@ -123,14 +151,61 @@ export function RemoteWatcher() {
     };
   }, [api, userId, isConnected, subscribe, store]);
 
+  // Counted from when something was last seen playing there. A phone asleep
+  // sees nothing, so what `dropped` says decides when it wakes.
+  const chosenId = useAtomValue(chosenDeviceIdAtom);
+  const snapshot = useAtomValue(remoteSnapshotAtom);
+  const seenAt =
+    snapshot?.session.DeviceId === chosenId ? snapshot?.at : undefined;
+  const choice = useRef<{ id: string; usedAt: number } | null>(null);
+  useEffect(() => {
+    if (!chosenId) {
+      choice.current = null;
+      return;
+    }
+    if (choice.current?.id !== chosenId)
+      choice.current = { id: chosenId, usedAt: Date.now() };
+    if (seenAt && seenAt > choice.current.usedAt)
+      choice.current.usedAt = seenAt;
+    const { usedAt } = choice.current;
+    const forgetOld = (waking: boolean) => {
+      if (Date.now() - usedAt < CHOICE_MS) return;
+      dropped.current = waking ? chosenId : null;
+      store.set(chosenDeviceIdAtom, null);
+    };
+    // Overdue on waking, it can run before the phone is told that it woke.
+    const timer = setTimeout(
+      () => {
+        if (AppState.currentState === "active") forgetOld(false);
+      },
+      usedAt + CHOICE_MS - Date.now(),
+    );
+    // A phone in a pocket runs no timers, or runs them late.
+    const appState = AppState.addEventListener("change", (state) => {
+      if (state === "active") forgetOld(true);
+    });
+    return () => {
+      clearTimeout(timer);
+      appState.remove();
+    };
+  }, [chosenId, seenAt, store]);
+
   // Another account, or none.
   useEffect(
     () => () => {
       store.set(remoteSnapshotAtom, null);
       store.set(pendingPressesAtom, {});
       store.set(sentToSessionAtom, null);
+      store.set(playDevicesAtom, []);
+      store.set(chosenDeviceIdAtom, null);
+      store.set(leftVideoAtom, null);
     },
     [userId, store],
+  );
+
+  useEffect(
+    () => store.set(sessionsLiveAtom, isConnected),
+    [isConnected, store],
   );
 
   // Stopped before it is started again: the server adds a second report otherwise.

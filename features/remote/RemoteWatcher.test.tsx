@@ -2,6 +2,7 @@ import type { SessionInfoDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { act, render, screen } from "@testing-library/react-native";
 import { createStore, Provider } from "jotai";
 import { AppState } from "react-native";
+import { chosenDeviceAtom, chosenDeviceIdAtom } from "./playDevices";
 import { RemoteWatcher } from "./RemoteWatcher";
 import {
   remoteOpenAtom,
@@ -38,6 +39,7 @@ const tv = (item: string | null): SessionInfoDto => ({
   UserId: "me",
   DeviceId: "shield",
   SupportsRemoteControl: true,
+  PlayableMediaTypes: ["Audio", "Video"],
   NowPlayingItem: item ? { Id: item, MediaType: "Video" } : undefined,
   PlayState: { IsPaused: true },
 });
@@ -215,4 +217,89 @@ test("a read from before a reconnect that fails late takes nothing away", async 
   await act(async () => fail(new Error("offline")));
   await wait(20_000);
   expect(playing()).toBe("film");
+});
+
+test("the chosen TV counts only while its app is open", async () => {
+  await render(ui());
+  store.set(chosenDeviceIdAtom, "shield");
+  expect(store.get(chosenDeviceAtom)).toBeNull();
+  await report(tv(null));
+  expect(store.get(chosenDeviceAtom)?.sessionId).toBe("tv");
+  await report();
+  expect(store.get(chosenDeviceAtom)).toBeNull();
+});
+
+test("a TV chosen long ago is let go, also by a phone that slept", async () => {
+  const listeners = new Set<(state: string) => void>();
+  jest.spyOn(AppState, "addEventListener").mockImplementation(((
+    _type: string,
+    listener: (state: string) => void,
+  ) => {
+    listeners.add(listener);
+    return { remove: () => listeners.delete(listener) };
+  }) as never);
+  const tell = (state: string) =>
+    act(async () => {
+      AppState.currentState = state as typeof AppState.currentState;
+      for (const listener of [...listeners]) listener(state);
+    });
+  const view = await render(ui());
+  // Asleep: the connection closes, and an overdue timer runs before the news of waking.
+  const sleep = async (minutes: number) => {
+    await tell("background");
+    mockConnected = false;
+    await view.rerender(ui());
+    await wait(minutes * 60_000);
+    await tell("active");
+    mockConnected = true;
+    await view.rerender(ui());
+  };
+  await act(async () => store.set(chosenDeviceIdAtom, "shield"));
+  await sleep(30);
+  expect(store.get(chosenDeviceIdAtom)).toBe("shield");
+  await sleep(31);
+  expect(store.get(chosenDeviceIdAtom)).toBeNull();
+
+  // A film that ended while the phone slept is no use of it.
+  await act(async () => store.set(chosenDeviceIdAtom, "shield"));
+  await report(tv("film"));
+  await sleep(10 * 60);
+  expect(store.get(chosenDeviceIdAtom)).toBeNull();
+  // Still playing when the phone wakes.
+  await act(async () => store.set(chosenDeviceIdAtom, "shield"));
+  mockGetSessions.mockResolvedValue({ data: [tv("film")] });
+  await sleep(2 * 60);
+  expect(store.get(chosenDeviceIdAtom)).toBe("shield");
+  // One that starts there later is somebody's own, also as the first news.
+  await report(tv(null));
+  await wait(61 * 60_000);
+  expect(store.get(chosenDeviceIdAtom)).toBeNull();
+  await report(tv("theirs"));
+  expect(store.get(chosenDeviceIdAtom)).toBeNull();
+  // Nor does what plays on another device keep the choice.
+  await act(async () => store.set(chosenDeviceIdAtom, "shield"));
+  await report();
+  const tablet = { ...tv("other"), Id: "tablet", DeviceId: "tablet" };
+  for (let minutes = 0; minutes < 60; minutes += 30) {
+    await report(tablet);
+    await wait(30 * 60_000);
+  }
+  expect(store.get(chosenDeviceIdAtom)).toBeNull();
+  await act(async () => store.set(chosenDeviceIdAtom, "shield"));
+  // Picked by hand, this phone stays picked.
+  await act(async () => store.set(chosenDeviceIdAtom, null));
+  await report(tv("film"));
+  expect(store.get(chosenDeviceIdAtom)).toBeNull();
+
+  // What plays there keeps it.
+  await act(async () => store.set(chosenDeviceIdAtom, "shield"));
+  await report(tv("film"));
+  for (let minutes = 0; minutes < 180; minutes += 30) {
+    await wait(30 * 60_000);
+    await report(tv("film"));
+  }
+  expect(store.get(chosenDeviceIdAtom)).toBe("shield");
+  await report();
+  await wait(60 * 60_000);
+  expect(store.get(chosenDeviceIdAtom)).toBeNull();
 });

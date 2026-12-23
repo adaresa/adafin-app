@@ -8,10 +8,15 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react-native";
+import { getDefaultStore } from "jotai";
 import {
   CHROMECAST_STICK_AUTO_MAX_BITRATE,
   CHROMECAST_STICK_MODEL,
 } from "@/constants/Cast";
+import {
+  chosenDeviceIdAtom,
+  playDevicesAtom,
+} from "@/features/remote/playDevices";
 import type { Bitrate } from "./BitrateSelector";
 import { PlayButton } from "./PlayButton";
 
@@ -20,27 +25,17 @@ const mockPlayMedia = jest.fn(async (..._args: unknown[]) => {});
 const mockDetectBitrate = jest.fn(
   async (_api: unknown, _force?: unknown, _options?: unknown) => 12_000_000,
 );
+let mockInGroup = false;
 let mockClient: object | null = { getMediaStatus: async () => null };
-/** The entry picked in the Chromecast / Device / Cancel sheet. */
-let mockChoice = 0;
 /** The receiver the phone is connected to. */
-let mockDevice: { deviceId: string; friendlyName: string; modelName?: string } =
-  { deviceId: "device-1", friendlyName: "Living Room TV" };
+let mockDevice: {
+  deviceId: string;
+  friendlyName: string;
+  modelName?: string;
+  videoOut?: boolean;
+} = { deviceId: "device-1", friendlyName: "Living Room TV" };
 /** The settings the page reads on its next render. */
 let mockSettings: Record<string, unknown> = { showResumeDialog: false };
-// One value for every render, as the real hooks give between two renders
-// where nothing changed: a double rebuilt each time would rebuild every
-// callback that lists it, and hide a dependency missing from the list.
-const mockActionSheet = {
-  showActionSheetWithOptions: (
-    _options: unknown,
-    onSelect: (index?: number) => void,
-  ) => onSelect(mockChoice),
-};
-
-jest.mock("@expo/react-native-action-sheet", () => ({
-  useActionSheet: () => mockActionSheet,
-}));
 jest.mock("@expo/vector-icons", () => {
   const { View } = jest.requireActual("react-native");
   const Glyph = ({ name }: { name: string }) => (
@@ -83,7 +78,7 @@ jest.mock("@/providers/OfflineModeProvider", () => ({
   useOfflineMode: () => false,
 }));
 jest.mock("@/providers/SyncPlayProvider", () => ({
-  useSyncPlay: () => ({ enabled: false }),
+  useSyncPlay: () => ({ enabled: mockInGroup }),
 }));
 jest.mock("@/utils/atoms/primaryColor", () => ({
   itemThemeColorAtom: jest
@@ -125,7 +120,7 @@ const play = async (
   choice: "Chromecast" | "Device",
   item: BaseItemDto = MOVIE,
 ) => {
-  mockChoice = choice === "Chromecast" ? 0 : 1;
+  if (choice === "Device") mockClient = null;
   await render(
     <PlayButton
       item={item}
@@ -280,7 +275,6 @@ describe("Auto settings changed while the item page is open", () => {
       audioIndex: 1,
       subtitleIndex: -1,
     };
-    mockChoice = 0;
     mockSettings = { showResumeDialog: false, autoBitrateRatio: 0.5 };
     const page = await render(
       <PlayButton item={MOVIE} selectedOptions={selectedOptions} />,
@@ -299,6 +293,36 @@ describe("Auto settings changed while the item page is open", () => {
 });
 
 describe("playing on the device from the item page", () => {
+  test("a Watch together group comes before a connected Chromecast", async () => {
+    mockInGroup = true;
+    await play(MAX, "Chromecast");
+    mockInGroup = false;
+
+    await waitFor(() => expect(mockPlayMedia).toHaveBeenCalled());
+    expect(mockCast).not.toHaveBeenCalled();
+  });
+
+  test("a connected speaker takes no video", async () => {
+    mockDevice = { ...mockDevice, videoOut: false };
+    await play(MAX, "Chromecast");
+
+    await waitFor(() => expect(mockPlayMedia).toHaveBeenCalled());
+    expect(mockCast).not.toHaveBeenCalled();
+  });
+
+  test("a TV with Adafin open takes it before a connected Chromecast", async () => {
+    const store = getDefaultStore();
+    store.set(playDevicesAtom, [
+      { sessionId: "tv", deviceId: "shield", name: "TV", adafin: true },
+    ]);
+    store.set(chosenDeviceIdAtom, "shield");
+    await play(MAX, "Chromecast");
+    store.set(chosenDeviceIdAtom, null);
+
+    await waitFor(() => expect(mockPlayMedia).toHaveBeenCalled());
+    expect(mockCast).not.toHaveBeenCalled();
+  });
+
   // The player measures it when it negotiates the stream, for this item and
   // for every one after it.
   test("hands the player Auto as Auto", async () => {

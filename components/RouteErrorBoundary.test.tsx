@@ -18,6 +18,9 @@ jest.mock("@/features/shell/MiniBarScrim", () => ({
   MiniBarScrim: () => null,
 }));
 jest.mock("@/features/remote/RemoteBar", () => ({ RemoteBar: () => null }));
+jest.mock("@/features/remote/LeftVideoBar", () => ({
+  LeftVideoBar: () => null,
+}));
 jest.mock("@/features/remote/RemoteWatcher", () => ({
   RemoteWatcher: () => null,
 }));

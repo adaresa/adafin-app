@@ -143,9 +143,8 @@ export function useTVDetailMore({
             onSelect: nothing,
           },
         };
-      // Their sheets are the phones'.
+      // Its sheet is the phones'.
       case "watchlist":
-      case "remoteSession":
         return undefined;
     }
   };
@@ -165,9 +164,7 @@ export function useTVDetailMore({
     const entries = videoMenuEntries({
       item,
       offline: isOffline,
-      hideRemoteSession: true,
       watchlists: false,
-      remotePlayable: false,
       seasonEpisodes: season?.episodes,
       shuffleCount: allEpisodes ? playableQueueItems(allEpisodes).length : 0,
       seerrRequest: Boolean(onRequestMore),
