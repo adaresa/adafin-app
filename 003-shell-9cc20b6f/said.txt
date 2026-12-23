@@ -1,0 +1,25 @@
+worked, 38 s at 23:16:04 UTC
+182466284
+fingerprint 08da93463f5276472dfd07455853d3306e665a70
+arm64-v8a
+armeabi-v7a
+x86_64
+package: name='com.kvaus.adafin' versionCode='4' versionName='1.0.0' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+application: label='Adafin' icon='res/BW.xml' banner='res/O5.png'
+leanback-launchable-activity: name='com.kvaus.adafin.MainActivity'  label='' icon='' banner=''
+            A: http://schemas.android.com/apk/res/android:value(0x01010024)=@0x7f1300ef
+            A: http://schemas.android.com/apk/res/android:value(0x01010024)="https://u.expo.dev/07621dc4-1c89-4566-9619-195dff725e9c" (Raw: "https://u.expo.dev/
+            A: http://schemas.android.com/apk/res/android:value(0x01010024)="{"expo-channel-name":"tv"}" (Raw: "{"expo-channel-name":"tv"}")
+classes.dex:0
+classes2.dex:1
+Success
+Success
+12-23 23:15:37.664  3963  4001 I dev.expo.updates: ,\"forceStaticLinking\":[\"ExpoUI\",\"GlassEffectView\",\"HeroCarousel\"]},\"android\":{\"buildArchs\":[\"arm64-v8a\",\"x86_64\",\"armeabi-v7a\"],\"minSdkVersion\":26,\"packagingOptions\":{
+12-23 23:15:37.664  3963  4001 I dev.expo.updates: hoNxjh3ZJ3mjhWaRm_k_QMsxTkJRg?project=07621dc4-1c89-4566-9619-195dff725e9c\"},{\"hash\":\"bI8Rv9HH4idp3BNcFuzQ4FO7VVVNqIuWEdnPcdEhNvE\",\"key\":\"c3273c9e5321f20d1e42c2efae2578c4\",\"conten
+12-23 23:15:37.664  3963  4001 I dev.expo.updates: Af9slaOMTNioZGE\",\"key\":\"1190ab078c57159f4245a328118fcd9a\",\"contentType\":\"image\\\/png\",\"fileExtension\":\".png\",\"url\":\"https:\\\/\\\/assets.eascdn.net\\\/mJsf9KoBQiKLAHO11XdSt
+12-23 23:15:37.664  3963  4001 I dev.expo.updates: ion\":\".png\",\"url\":\"https:\\\/\\\/assets.eascdn.net\\\/_6pcLGLRusVdARA_0RAjlEZmW9bdAl4feRaG8Mt4dbo?project=07621dc4-1c89-4566-9619-195dff725e9c\"},{\"hash\":\"CKnVtRPPlH4i7egemoQ72Nd2O
+12-23 23:15:37.665  3963  4001 I dev.expo.updates: 9619-195dff725e9c\"},{\"hash\":\"-iq30lV4GbK_5QCeRoRO-nFwzxd753NdQ6oqwSlfHVQ\",\"key\":\"b4eb097d35f44ed943676fd56f6bdc51\",\"contentType\":\"font\\\/ttf\",\"fileExtension\":\".ttf\",\"url\
+12-23 23:15:37.665  3963  4001 I dev.expo.updates: "key\":\"79b2d3d5be381b0032c62bd0d8697956\",\"contentType\":\"image\\\/png\",\"fileExtension\":\".png\",\"url\":\"https:\\\/\\\/assets.eascdn.net\\\/-H9yGKQNXacXyXbRFvi06fCY8V93iURrtA68jpxg
+12-23 23:15:37.665  3963  4001 I dev.expo.updates: oups\":[\"group.com.kvaus.adafin.tvtopshelf\"]},\"bundleIdentifier\":\"com.kvaus.adafin.tvtopshelf\"}]}}},\"projectId\":\"07621dc4-1c89-4566-9619-195dff725e9c\"},\"build\":{\"branch\":\"mai
+12-23 23:15:37.665  3963  4001 I dev.expo.updates: xpo-audio\",{\"recordAudioAndroid\":false}],\"expo-image\",\"expo-sharing\",[\"react-native-edge-to-edge\",{\"android\":{\"parentTheme\":\"Material3\"}}],[\"expo-splash-screen\",{\"image\":
+
