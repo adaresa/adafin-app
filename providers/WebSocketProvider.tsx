@@ -93,31 +93,51 @@ type RNWebSocketConstructor = new (
   options: { headers: Record<string, string> },
 ) => WebSocket;
 
-/** Tells the server what this device takes from a remote. */
-const postCapabilities = async (api: Api) => {
-  try {
-    await getSessionApi(api).postFullCapabilities({
-      clientCapabilitiesDto: {
-        AppStoreUrl: ADAFIN_APP_STORE_URL,
-        IconUrl: ADAFIN_CLIENT_ICON_URL,
-        PlayableMediaTypes: ["Audio", "Video"],
-        SupportedCommands: supportedCommands(Platform.isTV),
-        SupportsMediaControl: true,
-        SupportsPersistentIdentifier: true,
-      },
-    });
-  } catch (error) {
-    // Connectivity failures are filtered centrally; 401 is routine session expiry. A
-    // rejection left silently breaks remote control; the response's content type and Server
-    // header tell Jellyfin's refusal from a proxy's (405 after an http→https redirect).
-    if (isAxiosError(error) && error.response?.status === 401) return;
-    // Jellyfin answers 404 when this POST races session registration. Local log only.
-    writeErrorLog(
-      "Posting session capabilities failed",
-      isAxiosError(error) && error.response?.status === 404
-        ? describeHttpResponse(error)
-        : error,
-    );
+const FIRST_CAPABILITIES_RETRY_MS = 3000;
+const SLOWEST_CAPABILITIES_RETRY_MS = 60000;
+
+/**
+ * Tells the server what this device takes from a remote, and tries again until it has heard:
+ * a Jellyfin that is still starting accepts the socket but answers this with 503.
+ */
+const postCapabilities = async (api: Api, isStillOpen: () => boolean) => {
+  let retryDelay = FIRST_CAPABILITIES_RETRY_MS;
+  let logged = false;
+  while (isStillOpen()) {
+    try {
+      await getSessionApi(api).postFullCapabilities({
+        clientCapabilitiesDto: {
+          AppStoreUrl: ADAFIN_APP_STORE_URL,
+          IconUrl: ADAFIN_CLIENT_ICON_URL,
+          PlayableMediaTypes: ["Audio", "Video"],
+          SupportedCommands: supportedCommands(Platform.isTV),
+          SupportsMediaControl: true,
+          SupportsPersistentIdentifier: true,
+        },
+      });
+      return;
+    } catch (error) {
+      const status = isAxiosError(error) ? error.response?.status : undefined;
+      // Routine session expiry.
+      if (status === 401) return;
+      // Connectivity failures are filtered centrally. A rejection left silently breaks remote
+      // control; the response's content type and Server header tell Jellyfin's refusal from a
+      // proxy's (405 after an http→https redirect). Once per socket, not per try.
+      if (!logged) {
+        logged = true;
+        // Jellyfin answers 404 when this POST races session registration, and 503 while it
+        // starts. Local log only.
+        writeErrorLog(
+          "Posting session capabilities failed",
+          status === 404 || status === 503
+            ? describeHttpResponse(error)
+            : error,
+        );
+      }
+    }
+    const delay = retryDelay;
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    retryDelay = Math.min(retryDelay * 2, SLOWEST_CAPABILITIES_RETRY_MS);
   }
 };
 
@@ -243,7 +263,12 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
       setIsConnected(true);
       // Every time: Jellyfin keeps them in memory, so a restarted server has forgotten
       // them, and the phone's remote no longer finds a TV left open.
-      void postCapabilities(api);
+      void postCapabilities(
+        api,
+        () =>
+          socketLifecycle.isCurrent(newWebSocket) &&
+          newWebSocket.readyState === 1,
+      );
       reconnectAttemptsRef.current = 0;
       socketLifecycle.cancelReconnect();
       keepAliveInterval = setInterval(() => {
