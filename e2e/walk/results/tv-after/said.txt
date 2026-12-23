@@ -1,0 +1,81 @@
+::group::signin
+[signin] Add server  [830, 586, 1090, 844]
+[signin] ok -> your-server.com  [560, 244, 1360, 330]
+[signin] ok -> q  [560, 244, 1360, 330]
+[signin] back -> q  [560, 244, 1360, 330]
+[signin] down -> Connect  [731, 357, 900, 429]
+[signin] right -> Custom headers  [920, 357, 1190, 429]
+[signin] ok -> Custom headers  [920, 357, 1190, 429]
+[signin] Username  [560, 294, 1360, 380]
+[signin] back down -> Password  [560, 410, 1360, 496]
+[signin] back down -> Save this account  [560, 523, 1360, 611]
+[signin] ok down -> Log in  [734, 635, 875, 707]
+[signin] right -> Log in with a code  [895, 635, 1186, 707]
+[signin] ok -> No protection, Log in with one tap  [1232, 179, 1888, 271]
+[signin] down -> PIN code, Ask for a 4-digit PIN  [1232, 271, 1888, 363]
+[signin] ok -> 1  [1384, 287, 1488, 391]
+[signin] ok ok ok ok -> Save  [1498, 811, 1623, 883]
+[signin] The Beverly Hillbillies, Show, Season 2, episode 8, The Clampetts Are Overdrawn, 17 min left  [160, 694, 476, 872]
+::endgroup::
+::group::simple
+[simple] show: Resume · S2 E8  [160, 814, 469, 886]
+[simple] right -> Add to favorites  [489, 814, 703, 886]
+[simple] right -> More  [723, 814, 901, 886]
+[simple] show more: Show / The Beverly Hillbillies / 1962–1971 · Comedy · TV-G · 2 seasons · ★ 6.9 / 43 of 72 episodes watched / Jed Clampett's swamp is loaded with oil. When a wildcatter discovers the huge pool, Jed sells his land to the O.K. Oil Company and at the urging of cousin Pearl, moves his family to a 35-room mansion in Beverly Hills, California. / Resume · S2 E8 /  / Resume · S2 E8 / Add to favorites /  / Favorite / More /  / More / Season 1 / Season 1 / Season 2 / Season 2 / Season 2, episode 7, Chickadee Returns, 26 min, Watched /  / Season 2, episode 8, The Clampetts Are Overdrawn, 26 min, 17 min left / Season 2, episode 9, The Clampetts Go Hollywood, 26 min / Season 2, episode 10, Turkey Day, 26 min / Season 2, episode 11, The Garden Party, 26 min / The Beverly Hillbillies / Mark as watched /  / Mark as watched / Mark Season 2 as watched /  / Mark Season 2 as watched / Watch together / 
+[simple] in the panel: Mark as watched  [1232, 141, 1888, 233]
+[simple] closed: More  [723, 814, 901, 886]
+[simple] film: Resume  [160, 814, 375, 886]
+[simple] right -> Play from start  [395, 814, 694, 886]
+[simple] right -> Audio & subtitles  [714, 814, 1040, 886]
+[simple] right -> Add to favorites  [1060, 814, 1274, 886]
+[simple] right -> More  [1294, 814, 1472, 886]
+[simple] film more: Movie / Night of the Living Dead / 1968 · Horror · NR · 1 h 36 min · ★ 7.6 / 56 min left / A ragtag group barricade themselves in an old Pennsylvania farmhouse to remain safe from a horde of flesh-eating ghouls ravaging the Northeast. / Resume /  / Resume / Play from start /  / Play from start / Audio & subtitles /  / Audio & subtitles / Add to favorites /  / Favorite / More /  / More / Cast / Judith O'Dea, Barbra / Duane Jones, Ben / Marilyn Eastman, Helen Cooper / Karl Hardman, Harry Cooper / Judith Ridley, Judy / Keith Wayne, Tom / Kyra Schon, Karen Cooper / Corpse in House / Charles Craig, TV Newscaster / Zombie /  / Night of the Living Dead / Mark as watched /  / Mark as watched / Watch together /  / Watch together
+[simple] in the panel: Mark as watched  [1232, 141, 1888, 233]
+[simple] closed: More  [1294, 814, 1472, 886]
+[simple] episode: Play  [160, 814, 326, 886]
+[simple] right -> Audio & subtitles  [346, 814, 672, 886]
+[simple] right -> Add to favorites  [692, 814, 906, 886]
+[simple] right -> More  [926, 814, 1104, 886]
+[simple] episode more: Show · S1 E5 / Enter Mark Twain / Bonanza · 1959 · 26 min / Samuel Clemens arrives in Virginia City to write for the Territorial Enterprise at the same time a crooked politician tries to lay claim on the Ponderosa. / Play /  / Play / Audio & subtitles /  / Audio & subtitles / Add to favorites /  / Favorite / More /  / More / More from this season / Season 1, episode 5, Enter Mark Twain, 26 min / Season 1, episode 6, The Julia Bulette Story, 26 min / Season 1, episode 7, The Saga of Annie O'Toole, 26 min / Season 1, episode 8, The Phillip Diedesheimer Story, 26 min / Season 1, episode 9, Mr. Henry Comstock, 26 min / Enter Mark Twain / Mark as watched /  / Mark as watched / Go to show /  / Go to show / Watch together /  / Watch together
+[simple] in the panel: Mark as watched  [1232, 141, 1888, 233]
+[simple] closed: More  [926, 814, 1104, 886]
+::endgroup::
+::group::simpleplayer
+[simpleplayer] down -> Audio & subtitles  [696, 960, 1022, 1032]
+[simpleplayer] off player more: Show controls / More / Start over /  / Start over / Speed, 1x /  / Speed / 1x /  / Quality, Auto /  / Quality / Auto /  / Zoom to fill, Off /  / Zoom to fill / Off
+[simpleplayer] in the panel: Start over  [1232, 141, 1888, 233]
+[simpleplayer] down down down down down down -> Zoom to fill, Off  [1232, 417, 1888, 509]
+[simpleplayer] closed: More  [1046, 960, 1224, 1032]
+::endgroup::
+::group::sorts
+[sorts] bar's start: Home tv-nav-home [555, 32, 691, 94]
+[sorts] tab libraries: Library tv-nav-libraries [1045, 32, 1193, 94]
+[sorts] Battleship Potemkin, 1925  [160, 208, 372, 526]
+[sorts] up up -> Sort  [1253, 96, 1419, 168]
+[sorts] library: Movies / Sort /  / Sort / Filters /  / Filters / A–Z / A–Z / Battleship Potemkin, 1925 / Battleship Potemkin / 1925 / Big Buck Bunny, 2008 / Big Buck Bunny / 2008 / The Cabinet of Dr. Caligari, 1920 / The Cabinet of Dr. Caligari / 1920 / Carnival of Souls, 1962 / Carnival of Souls / 1962 / Charade, 1963 / Charade / 1963 / Charge, 2022 / Charge / 2022 / Cosmos Laundromat, 2015 / Cosmos Laundromat / 2015 / Elephants Dream, 2006 / Elephants Dream / 2006 / The General, 1926 / The General / 1926 / The Gold Rush, 1925 / The Gold Rush / 1925 / His Girl Friday, 1940 / His Girl Friday / 1940 / House on Haunted Hill, 1959 / House on Haunted Hill / 1959 / The Kid, 1921 / The Kid / 1921 / Metropolis, 1927 / Metropolis / 1927 / Night of the Living Dead, 1968 / Nosferatu, 1922 / The Phantom of the Opera, 1925 / Plan 9 from Outer Space, 1957 / Safety Last!, 1923 / Santa Claus Conquers the Martians, 1
+[sorts] Sort: Movies / Sort /  / Sort / Filters /  / Filters / A–Z / A–Z / Battleship Potemkin, 1925 / Battleship Potemkin / 1925 / Big Buck Bunny, 2008 / Big Buck Bunny / 2008 / The Cabinet of Dr. Caligari, 1920 / The Cabinet of Dr. Caligari / 1920 / Carnival of Souls, 1962 / Carnival of Souls / 1962 / Charade, 1963 / Charade / 1963 / Charge, 2022 / Charge / 2022 / Cosmos Laundromat, 2015 / Cosmos Laundromat / 2015 / Elephants Dream, 2006 / Elephants Dream / 2006 / The General, 1926 / The General / 1926 / The Gold Rush, 1925 / The Gold Rush / 1925 / His Girl Friday, 1940 / His Girl Friday / 1940 / House on Haunted Hill, 1959 / House on Haunted Hill / 1959 / The Kid, 1921 / The Kid / 1921 / Metropolis, 1927 / Metropolis / 1927 / Night of the Living Dead, 1968 / Nosferatu, 1922 / The Phantom of the Opera, 1925 / Plan 9 from Outer Space, 1957 / Safety Last!, 1923 / Santa Claus Conquers the Martians, 1
+[sorts] down down down down down down -> Critics' rating  [1232, 564, 1888, 656]
+[sorts] closed: Sort  [1253, 96, 1419, 168]
+[sorts] Filter: Movies / Sort /  / Sort / Filters /  / Filters / A–Z / A–Z / Battleship Potemkin, 1925 / Battleship Potemkin / 1925 / Big Buck Bunny, 2008 / Big Buck Bunny / 2008 / The Cabinet of Dr. Caligari, 1920 / The Cabinet of Dr. Caligari / 1920 / Carnival of Souls, 1962 / Carnival of Souls / 1962 / Charade, 1963 / Charade / 1963 / Charge, 2022 / Charge / 2022 / Cosmos Laundromat, 2015 / Cosmos Laundromat / 2015 / Elephants Dream, 2006 / Elephants Dream / 2006 / The General, 1926 / The General / 1926 / The Gold Rush, 1925 / The Gold Rush / 1925 / His Girl Friday, 1940 / His Girl Friday / 1940 / House on Haunted Hill, 1959 / House on Haunted Hill / 1959 / The Kid, 1921 / The Kid / 1921 / Metropolis, 1927 / Metropolis / 1927 / Night of the Living Dead, 1968 / Nosferatu, 1922 / The Phantom of the Opera, 1925 / Plan 9 from Outer Space, 1957 / Safety Last!, 1923 / Santa Claus Conquers the Martians, 1
+[sorts] down down down down down down -> Filter by, All  [1232, 693, 1888, 785]
+[sorts] closed: Filters  [1435, 96, 1626, 168]
+::endgroup::
+::group::technical
+[technical] bar's start: Home tv-nav-home [555, 32, 691, 94]
+[technical] tab settings: Settings tv-nav-tv-settings [1202, 32, 1367, 94]
+[technical] down -> Account  [160, 273, 640, 357]
+[technical] ok -> Show technical details  [704, 496, 1760, 584]
+[technical] film-on: Resume  [160, 814, 375, 886]
+[technical] right -> Play from start  [395, 814, 694, 886]
+[technical] right -> Audio & subtitles  [714, 814, 1040, 886]
+[technical] right -> Add to favorites  [1060, 814, 1274, 886]
+[technical] right -> More  [1294, 814, 1472, 886]
+[technical] film-on more: Movie / Night of the Living Dead / 1968 · Horror · NR · 1 h 36 min · ★ 7.6 / 56 min left / A ragtag group barricade themselves in an old Pennsylvania farmhouse to remain safe from a horde of flesh-eating ghouls ravaging the Northeast. / Resume /  / Resume / Play from start /  / Play from start / Audio & subtitles /  / Audio & subtitles / Add to favorites /  / Favorite / More /  / More / Cast / Judith O'Dea, Barbra / Duane Jones, Ben / Marilyn Eastman, Helen Cooper / Karl Hardman, Harry Cooper / Judith Ridley, Judy / Keith Wayne, Tom / Kyra Schon, Karen Cooper / Corpse in House / Charles Craig, TV Newscaster / Zombie /  / Night of the Living Dead / Mark as watched /  / Mark as watched / Watch together /  / Watch together / Quality, Auto /  / Quality / Auto /  / File details /  / File details / 
+[technical] in the panel: Mark as watched  [1232, 141, 1888, 233]
+[technical] closed: More  [1294, 814, 1472, 886]
+[technical] down -> Audio & subtitles  [696, 960, 1022, 1032]
+[technical] on player more: Show controls / More / Start over /  / Start over / Speed, 1x /  / Speed / 1x /  / Quality, Auto /  / Quality / Auto /  / Zoom to fill, Off /  / Zoom to fill / Off / Technical info, Off /  / Technical info / Off
+[technical] in the panel: Start over  [1232, 141, 1888, 233]
+[technical] down down down down down down -> Technical info, Off  [1232, 509, 1888, 601]
+[technical] closed: More  [1046, 960, 1224, 1032]
+::endgroup::
