@@ -23,6 +23,8 @@ export interface TVSeerrPosterCardProps {
   onPress: () => void;
   /** Among films and shows alike: says which it is. */
   mixed?: boolean;
+  /** Its year before that: where one name can stand for many. */
+  dated?: boolean;
   /** A row's own size when left out. */
   width?: number;
   hasTVPreferredFocus?: boolean;
@@ -33,6 +35,7 @@ export const TVSeerrPosterCard = memo(function TVSeerrPosterCard({
   item,
   onPress,
   mixed = false,
+  dated,
   width,
   hasTVPreferredFocus = false,
 }: TVSeerrPosterCardProps) {
@@ -40,8 +43,9 @@ export const TVSeerrPosterCard = memo(function TVSeerrPosterCard({
   const { seerrApi } = useSeerr();
   const { posters } = useScaledTVSizes();
   const card = useMemo(
-    () => seerrShelfCards([item as SeerrTitle], t, seerrApi, mixed).cards[0],
-    [item, t, seerrApi, mixed],
+    () =>
+      seerrShelfCards([item as SeerrTitle], t, seerrApi, mixed, dated).cards[0],
+    [item, t, seerrApi, mixed, dated],
   );
   return (
     <TVMediaCard

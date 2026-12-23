@@ -680,6 +680,36 @@ def area_pace():
     say(f"back and forth: {focus()}; {words_()}")
 
 
+def area_moving():
+    """A slow library whose buttons are there and whose cards are not: does the focus stay where the user put it?"""
+    start()
+    for name, keys in (("Shows", ["right"]), ("Movies", ["ok"]), ("Collections", ["right", "right"]), ("Music", [])):
+        tab("libraries")
+        key("down", told=True)
+        if not go("right", name, 6):
+            snap(f"{name}-missing")
+            continue
+        slow(9000)
+        key("ok", pause=0)
+        for _ in range(12):
+            held = focus()
+            if "Sort" in held:
+                break
+        snap(f"{name}-buttons")
+        for each in keys:
+            key(each, pause=0.5)
+        snap(f"{name}-moved")
+        say(f"{name} moved: {focus()}")
+        time.sleep(14)
+        snap(f"{name}-loaded")
+        say(f"{name} loaded: {focus()}")
+        slow(0)
+        key("ok")
+        snap(f"{name}-then-ok", 3)
+        for _ in range(3):
+            key("back", pause=1)
+
+
 AREAS = ["signin", "home", "tabs", "library", "show", "film", "player", "playerseries", "search", "requests", "settings", "skips"]
 
 
