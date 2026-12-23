@@ -1,0 +1,30 @@
+worked, 0 s at 23:12:41 UTC
+378M	/Users/runner/walk/maestro
+244M	/Users/runner/walk/server/jellyfin
+244M	/Users/runner/walk/server
+234M	/Users/runner/walk/data
+155M	/Users/runner/walk/Adafin.app
+102M	/Users/runner/walk/ffmpeg
+ 59M	/Users/runner/walk/built
+ 21M	/Users/runner/walk/code
+5.3M	/Users/runner/walk/cache
+5.1M	/Users/runner/walk/said
+ 16K	/Users/runner/walk/jellyfin.log
+4.0K	/Users/runner/walk/maestro.log
+4.0K	/Users/runner/walk/jellyfin.pid
+  0B	/Users/runner/walk/shots
+bash: line 0: cd: e2e/flows/.state: No such file or directory
+116K	covers/slow-signal.jpg
+ 72K	covers/paper-boats.jpg
+ 64K	covers/night-bus.jpg
+ 64K	covers/glass-garden.jpg
+ 60K	covers/northern-lights.jpg
+ 60K	covers/common-ground.jpg
+ 56K	covers/north-sea.jpg
+ 56K	covers/mira-solen.jpg
+ 56K	covers/halden-wave.jpg
+ 52K	covers/tove.jpg
+4.0K	walks/tabs.yaml
+4.0K	walks/player.yaml
+Warning: Please switch to user/foreground/com.apple.apsd service identifier (rdar://78126471)
+
