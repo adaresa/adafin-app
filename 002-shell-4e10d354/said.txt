@@ -1,0 +1,22 @@
+worked, 8 s at 22:34:26 UTC
+6466
+6467
+error Error: Client network socket disconnected before secure TLS connection was established
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+Error: Client network socket disconnected before secure TLS connection was established
+    at TLSSocket.onConnectEnd (node:internal/tls/wrap:1929:19)
+    at TLSSocket.emit (node:events:526:24)
+    at endReadableNT (node:internal/streams/readable:1965:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'ECONNRESET',
+  path: undefined,
+  host: '127.0.0.1',
+  port: 6467,
+  localAddress: undefined
+}
+
+Node.js v24.24.0
+
