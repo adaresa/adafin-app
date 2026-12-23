@@ -104,7 +104,7 @@ def now_(name):
 REMOTE = tap_id("remote-bar") + pause(2)
 FILM = f"items/page?id={movie('Night of the Living Dead')}"
 SERIES = f"series/{show('The Beverly Hillbillies')}"
-TV_NAME = "Living room TV" if ios else "(?i).*(sdk|google|tv|atv).*"
+TV_NAME = "(?s)Living room TV.*" if ios else "(?is).*(sdk|google|atv).*"
 SEND = [*tap("More options|More"), *pause(1)]
 TO_TV = [*tap("Play on another device"), *pause(3)]
 
@@ -180,7 +180,7 @@ def main_walk():
         fake.terminate()
         time.sleep(3)
         older = fake_tv("old")
-        phone("older", start, link(FILM), pause(3), SEND, TO_TV, tap("Bedroom TV"), pause(8), REMOTE, now_("remote"))
+        phone("older", start, link(FILM), pause(3), SEND, TO_TV, tap("(?s)Bedroom TV.*"), pause(8), REMOTE, now_("remote"))
         older.terminate()
         phone("gone", pause(3), s("gone"))
         phone("none", start, link(FILM), pause(3), SEND, TO_TV, s("no-devices"))
