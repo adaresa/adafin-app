@@ -3,7 +3,6 @@ package expo.modules.mpvplayer.nativeplayer.engine
 import android.view.Gravity
 import android.view.SurfaceView
 import android.widget.FrameLayout
-import kotlin.math.roundToInt
 
 /** Sizes the session's SurfaceView for the video: zoom crops the overflow, fit letterboxes. */
 internal fun fitSurfaceView(
@@ -17,24 +16,23 @@ internal fun fitSurfaceView(
 
     val viewAspectRatio = viewWidth.toFloat() / viewHeight
 
-    // Rounded: 1920 / 2.4f is 799.99994, and a 799 px surface resamples all 800 lines.
     val surfaceWidth: Int
     val surfaceHeight: Int
     if (zoomedToFill) {
         if (aspectRatio > viewAspectRatio) {
             surfaceHeight = viewHeight
-            surfaceWidth = (viewHeight * aspectRatio).roundToInt()
+            surfaceWidth = (viewHeight * aspectRatio).toInt()
         } else {
             surfaceWidth = viewWidth
-            surfaceHeight = (viewWidth / aspectRatio).roundToInt()
+            surfaceHeight = (viewWidth / aspectRatio).toInt()
         }
     } else {
         if (aspectRatio > viewAspectRatio) {
             surfaceWidth = viewWidth
-            surfaceHeight = (viewWidth / aspectRatio).roundToInt()
+            surfaceHeight = (viewWidth / aspectRatio).toInt()
         } else {
             surfaceHeight = viewHeight
-            surfaceWidth = (viewHeight * aspectRatio).roundToInt()
+            surfaceWidth = (viewHeight * aspectRatio).toInt()
         }
     }
 
