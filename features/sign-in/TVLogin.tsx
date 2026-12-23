@@ -8,6 +8,7 @@ import { useMMKVString } from "react-native-mmkv";
 import { toast } from "sonner-native";
 import { QUICK_CONNECT_REQUEST_TIMEOUT_MS } from "@/constants/QuickConnect";
 import { tide } from "@/design/colors";
+import { resetHomeInitialFocus } from "@/features/home/useHomeInitialFocus";
 import { useTVMenuKeyInterception } from "@/hooks/useTVBackPress";
 import { apiAtom, useJellyfin, userAtom } from "@/providers/JellyfinProvider";
 import { selectedTVServerAtom } from "@/utils/atoms/selectedTVServer";
@@ -54,6 +55,7 @@ export const TVLogin: React.FC = () => {
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
   const navigation = useNavigation();
+  useEffect(() => resetHomeInitialFocus(), []);
   const params = useLocalSearchParams();
   const {
     setServer,

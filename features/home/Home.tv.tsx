@@ -412,6 +412,13 @@ export const Home = () => {
   const rowsTakeInitialFocus =
     takesInitialFocus && initialFocusOwner.current === "rows";
 
+  useEffect(() => {
+    console.log(
+      `[walk] home mounted, takes ${takesInitialFocus}, owner ${initialFocusOwner.current}`,
+    );
+    return () => console.log("[walk] home gone");
+  }, [takesInitialFocus]);
+
   const renderedSections = useMemo(() => {
     if (!heroPlace) return sections;
     const sectionsToSkip = settings.mergeNextUpAndContinueWatching ? 1 : 2;
@@ -480,7 +487,7 @@ export const Home = () => {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingTop: heroPlace ? 0 : insets.top + TOP_PADDING,
-          paddingBottom: insets.bottom + 60,
+          paddingBottom: insets.bottom + 84,
         }}
       >
         {showHero ? (

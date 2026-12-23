@@ -297,6 +297,9 @@ describe("Home.tv behaviours", () => {
     withSettings({ showHeroCarousel: false, showHomeBackdrop: true });
     const first = await render(<Home />, { wrapper: Wrapper });
     await screen.findByText("Resume 0");
+    await act(async () => {
+      fireEvent(card("Resume-0"), "focus");
+    });
     await first.unmount();
 
     await render(<Home />, { wrapper: Wrapper });

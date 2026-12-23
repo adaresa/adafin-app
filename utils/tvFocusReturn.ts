@@ -9,11 +9,21 @@ export const TV_FOCUS_ATTEMPTS_MS = [50, 120, 220, 350, 550, 800];
 
 let held: ViewInstance | null = null;
 let moves = 0;
+const listeners = new Set<() => void>();
 
 /** A page's cards and buttons report the focus here as they get it; a panel's rows don't. */
 export const rememberTVFocus = (view: ViewInstance | null) => {
   held = view;
   moves += 1;
+  for (const listener of listeners) listener();
+};
+
+/** Calls back when a card or a button of a page gets the focus. */
+export const onTVFocusMove = (listener: () => void): (() => void) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 };
 
 /** Grows with every card and button that gets the focus. */

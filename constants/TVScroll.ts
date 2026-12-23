@@ -13,7 +13,7 @@ export const TV_SNAPS = { snapToAlignment: "item" } as const;
 export const TV_SNAP_TOP = { scrollSnapOffset: scaleSize(10_000) };
 
 /** A row and its name: under the top edge, the row before it just out of sight. */
-export const TV_SNAP_ROW = { scrollSnapOffset: scaleSize(48) };
+export const TV_SNAP_ROW = { scrollSnapOffset: scaleSize(36) };
 
 /** The same under a search field that stays, where the page has less room above. */
 export const TV_SNAP_ROW_UNDER_FIELD = { scrollSnapOffset: scaleSize(20) };
