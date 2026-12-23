@@ -119,7 +119,7 @@ def sign_in_tv():
     query = urllib.parse.urlencode({"apiUrl": state["server"], "username": state["user"], "password": state["password"]})
     tv(f"monkey -p {APP} -c android.intent.category.LEANBACK_LAUNCHER 1")
     time.sleep(15)
-    tv(f"am start -a android.intent.action.VIEW -d 'adafin://login?{query.replace('&', chr(92) + '&')}' {APP}")
+    tv(f"am start -a android.intent.action.VIEW -d 'adafin://login?{query}' {APP}")
     time.sleep(25)
     tv_shot("signed-in")
 
@@ -140,10 +140,19 @@ def main_walk():
         fake = fake_tv()
     else:
         sign_in_tv()
-    phone("signin", area_signin)
+        keep()
+    if ios:
+        phone("signin", area_signin)
+    else:
+        query = urllib.parse.urlencode({"apiUrl": state["server"], "username": state["user"], "password": state["password"]})
+        phone("signin", ["- launchApp:\n    clearState: true\n    permissions:\n      all: allow"], pause(8), link(f"login?{query}"), pause(10), s("linked"),
+              tap("Save"), tap_id("intro-done"), pause(4), s("home"), ['- extendedWaitUntil:\n    visible: "Watch"\n    timeout: 30000'])
     keep()
     phone("send", start, link(SERIES), pause(3), SEND, s("more"), TO_TV, s("devices"), tap(TV_NAME, index=0), pause(8), s("bar-over-show"),
           wait_for=6, tv_picture="next-up")
+    keep()
+    if playing() == "nothing plays":
+        sys.exit("The TV plays nothing, so there is nothing to walk.")
     phone("bar", start, HOME, pause(3), s("home"), down(4), s("home-end"), WATCH, pause(3), s("watch"), down(6), s("watch-end"), SEARCH, pause(2), s("search"),
           READ, pause(3), s("read"), DOWNLOADS, pause(2), s("downloads"))
     phone("open", start, REMOTE, now_("remote"), pause(4), now_("remote-later"), tap("Pause"), pause(2), s("paused"), tv_picture="paused")
