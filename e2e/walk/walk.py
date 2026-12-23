@@ -850,6 +850,20 @@ def adb_alerts():
         press("Cancel|CANCEL", playing=False)
 
 
+def adb_about():
+    """About, the licences page with the credit that moved there, and one licence."""
+    turn_to(0)
+    visit_link("settings/about/page")
+    snap("about")
+    adb("shell", "input", "swipe", "540", "1900", "540", "500", "250")
+    time.sleep(2)
+    snap("about-end")
+    visit_link("settings/about/licenses")
+    snap("licences")
+    press("Streamyfin.*", playing=False)
+    snap("licence")
+
+
 def adb_icon():
     """The start picture, the app's icon, and the icon on a notification."""
     turn_to(0)
