@@ -1,0 +1,7 @@
+{
+  "name": "steps-063656e8",
+  "kind": "steps",
+  "text": "- openLink: \"adafin://item?id=${NIGHT}\"\n- runFlow:\n    when:\n      visible: \"Open\"\n    commands:\n      - tapOn: \"Open\"\n- extendedWaitUntil:\n    visible: \"Cast\"\n    timeout: 20000\n- tapOn: \"Cast\"\n- extendedWaitUntil:\n    visible: \".*Opens Adafin there.*\"\n    timeout: 10000\n- takeScreenshot: list\n- tapOn: \".*Opens Adafin there.*\"\n- extendedWaitUntil:\n    visible: \"Enter the code on.*\"\n    timeout: 20000\n- takeScreenshot: code\n",
+  "device": "",
+  "run": "51465346981"
+}
