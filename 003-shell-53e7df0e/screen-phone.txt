@@ -1,0 +1,15 @@
+[0,0][402,874] "Adafin"
+[140,236][390,278] "Subtitles: English"
+[352,252][365,262] "Forward" #chevron.forward
+[140,298][390,340] "None" #circle
+[170,310][190,329] "circle" #circle
+[140,340][390,382] "English" #checkmark.circle.fill (selected)
+[170,352][190,371] "selected" #checkmark.circle.fill
+[140,382][390,424] "French" #circle
+[170,394][190,413] "circle" #circle
+[140,424][390,466] "Estonian" #circle
+[170,436][190,455] "circle" #circle
+[53,22][94,42] "11:27 PM"
+[288,26][307,38] "No signal | Cellular"
+[315,26][332,38] "SSID, 3 of 3 Wi-Fi bars" #3 of 3 Wi-Fi bars
+[339,26][366,39] "Not charging | 100% battery power"

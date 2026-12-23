@@ -1,0 +1,7 @@
+worked, 8 s at 23:27:15 UTC
+Traceback (most recent call last):
+  File "/tmp/member.py", line 9, in <module>
+    call("/SyncPlay/Join",{"GroupId":g[0]["GroupId"]},t)
+                                     ~^^^
+IndexError: list index out of range
+
