@@ -30,6 +30,12 @@ export interface TVSeekPreviewProps {
   barWidth: number;
 }
 
+/** The room the frame takes over the scrubber; none without frames. */
+export const seekFrameHeight = (
+  trickplayInfo: TVSeekPreviewProps["trickplayInfo"],
+): number =>
+  trickplayInfo ? WIDTH / (trickplayInfo.aspectRatio || DEFAULT_ASPECT) : 0;
+
 /** The frame and the time a seek is at, over the scrubber's knob. */
 export const TVSeekPreview: FC<TVSeekPreviewProps> = ({
   trickPlayUrl,
@@ -54,7 +60,7 @@ export const TVSeekPreview: FC<TVSeekPreviewProps> = ({
     };
   });
 
-  const height = WIDTH / (trickplayInfo?.aspectRatio || DEFAULT_ASPECT);
+  const height = seekFrameHeight(trickplayInfo);
   return (
     <Animated.View style={[styles.preview, position]}>
       {trickPlayUrl && trickplayInfo ? (

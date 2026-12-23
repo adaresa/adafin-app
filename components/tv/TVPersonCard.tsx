@@ -7,6 +7,7 @@ import { radii } from "@/design/space";
 import { scaleSize } from "@/utils/scaleSize";
 import { useRememberedFocus } from "./hooks/useRememberedFocus";
 import { useTVFocusAnimation } from "./hooks/useTVFocusAnimation";
+import { TVFocusEdge } from "./TVFocusEdge";
 import { TVText } from "./TVText";
 
 export const TV_PERSON_PHOTO = scaleSize(180);
@@ -54,7 +55,7 @@ export const TVPersonCard = memo(function TVPersonCard({
           ) : (
             <TideIcon name='person' size={scaleSize(64)} color={tide.text3} />
           )}
-          <View style={[styles.edge, focused && styles.focusedEdge]} />
+          <TVFocusEdge focused={focused} radius={TV_PERSON_PHOTO / 2} />
         </View>
       </Animated.View>
       <TVText variant='caption' numberOfLines={2} style={styles.name}>
@@ -85,13 +86,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: tide.surface2,
   },
-  edge: {
-    ...StyleSheet.absoluteFill,
-    borderRadius: radii.capsule,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: tide.imageEdge,
-  },
-  focusedEdge: { borderWidth: scaleSize(5), borderColor: tide.text },
   name: { marginTop: scaleSize(16), textAlign: "center", fontWeight: "600" },
   centred: { textAlign: "center" },
 });
