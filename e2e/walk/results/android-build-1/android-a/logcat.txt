@@ -1,0 +1,113 @@
+--------- beginning of system
+12-23 03:47:11.736   665  2113 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 11701
+12-23 03:47:11.737   665  2113 I ActivityManager: Killing 10706:com.kvaus.adafin/u0a216 (adj 0): stop com.kvaus.adafin due to from pid 11701
+12-23 03:47:11.850   665   688 W ActivityManager: setHasOverlayUi called on unknown pid: 10706
+12-23 03:47:11.922   665   697 I ActivityManager: Start proc 11710:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-23 03:47:11.923   665   697 I ActivityManager: ProcessObserver broadcast disabled
+12-23 03:47:12.546   665  1788 W ActivityManager: Slow operation: 179ms so far, now at finishAttachApplicationInner: after mServices.attachApplicationLocked
+12-23 03:47:12.546   665  1788 W ActivityManager: Slow operation: 179ms so far, now at finishAttachApplicationInner: after dispatching broadcasts
+12-23 03:47:12.546   665  1788 W ActivityManager: Slow operation: 179ms so far, now at finishAttachApplicationInner: after updateOomAdjLocked
+12-23 03:47:13.076   665   750 W ActivityManager: pid 665 system sent binder code 7 with flags 1 to frozen apps and got error -32
+--------- beginning of main
+12-23 03:47:13.101 11710 11710 I Choreographer: Skipped 52 frames!  The application may be doing too much work on its main thread.
+12-23 03:47:13.927 11710 11745 I ReactNativeJS: Running "main"
+12-23 03:47:14.720 11710 11745 I ReactNativeJS: AdafinPerf {"kind":"span","name":"startup","at":"2026-12-23T03:47:14.720Z","preMs":2018,"totalMs":2813,"networkMs":533,"appMs":2280,"steps":{},"requestCount":15,"requests":[{"kind":"manhwa","path":"/adafin/v1/manhwa/library","startMs":262,"ms":533},{"kind":"jellyfin","path":"/Streamyfin/config","startMs":327,"ms":468},{"kind":"jellyfin","path":"/Sessions/Capabilities/Full","startMs":330,"ms":465},{"kind":"jellyfin","path":"/Users/Me","startMs":330,"ms":465},{"kind":"jellyfin","path":"/adafin/v1/home/continue","startMs":762,"ms":33},{"kind":"jellyfin","path":"/adafin/v1/home/new","startMs":762,"ms":33},{"kind":"jellyfin","path":"/Items","startMs":790,"ms":5},{"kind":"jellyfin","path":"/UserViews","startMs":790,"ms":5},{"kind":"jellyfin","path":"/Items","startMs":790,"ms":5},{"kind":"jellyfin","path":"/UserItems/Resume","startMs":790,"ms":5},{"kind":"jellyfin","path":"/Shows/NextUp","startMs":790,"ms":5},{"kind":"jellyfin","path":"/Items","startMs":790,"ms":5}],"meta":{"nativeKnown":true}}
+12-23 03:47:14.756 11710 11745 I ReactNativeJS: AdafinPerf {"kind":"memory","label":"home-shown","at":"2026-12-23T03:47:14.755Z","uptimeS":1,"mb":190.7}
+12-23 03:47:14.979 11710 11745 I ReactNativeJS: Background fetch sessions task already registered
+12-23 03:47:16.002 11710 11710 I Choreographer: Skipped 39 frames!  The application may be doing too much work on its main thread.
+12-23 03:47:17.236 11710 11710 I Choreographer: Skipped 41 frames!  The application may be doing too much work on its main thread.
+12-23 03:47:18.588 11710 11710 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-23 03:47:23.634 11710 11710 I Choreographer: Skipped 39 frames!  The application may be doing too much work on its main thread.
+12-23 03:47:37.273   665  1093 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 12023
+12-23 03:47:37.275   665  1093 I ActivityManager: Killing 11710:com.kvaus.adafin/u0a216 (adj 0): stop com.kvaus.adafin due to from pid 12023
+12-23 03:47:37.373   665   688 W ActivityManager: setHasOverlayUi called on unknown pid: 11710
+12-23 03:47:37.861   665  1177 W ActivityManager: pid 665 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-23 03:47:37.870   665   697 W ActivityManager: Slow operation: 89ms so far, now at startProcess: returned from zygote!
+12-23 03:47:37.873   665   697 W ActivityManager: Slow operation: 92ms so far, now at startProcess: done updating battery stats
+12-23 03:47:37.873   665   697 W ActivityManager: Slow operation: 92ms so far, now at startProcess: building log message
+12-23 03:47:37.873   665   697 I ActivityManager: Start proc 12032:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-23 03:47:37.873   665   697 W ActivityManager: Slow operation: 92ms so far, now at startProcess: starting to update pids map
+12-23 03:47:37.904   665   697 I ActivityManager: ProcessObserver broadcast disabled
+12-23 03:47:37.904   665   697 W ActivityManager: Slow operation: 123ms so far, now at startProcess: done updating pids map
+12-23 03:47:38.302  1328  1328 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-23 03:47:38.870  1328  1328 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-23 03:47:39.822 12032 12065 I ReactNativeJS: Running "main"
+12-23 03:47:40.588 12032 12065 I ReactNativeJS: AdafinPerf {"kind":"span","name":"startup","at":"2026-12-23T03:47:40.587Z","preMs":2037,"totalMs":2806,"networkMs":506,"appMs":2300,"steps":{},"requestCount":15,"requests":[{"kind":"manhwa","path":"/adafin/v1/manhwa/library","startMs":263,"ms":506},{"kind":"jellyfin","path":"/Streamyfin/config","startMs":316,"ms":452},{"kind":"jellyfin","path":"/Sessions/Capabilities/Full","startMs":324,"ms":444},{"kind":"jellyfin","path":"/Users/Me","startMs":324,"ms":444},{"kind":"jellyfin","path":"/adafin/v1/home/continue","startMs":757,"ms":11},{"kind":"jellyfin","path":"/adafin/v1/home/new","startMs":757,"ms":11},{"kind":"jellyfin","path":"/Items","startMs":763,"ms":5},{"kind":"jellyfin","path":"/UserViews","startMs":763,"ms":5},{"kind":"jellyfin","path":"/Items","startMs":764,"ms":5},{"kind":"jellyfin","path":"/UserItems/Resume","startMs":764,"ms":5},{"kind":"jellyfin","path":"/Shows/NextUp","startMs":764,"ms":5},{"kind":"jellyfin","path":"/Items","startMs":764,"ms":5}],"meta":{"nativeKnown":true}}
+12-23 03:47:40.617 12032 12065 I ReactNativeJS: AdafinPerf {"kind":"memory","label":"home-shown","at":"2026-12-23T03:47:40.617Z","uptimeS":1,"mb":190.6}
+12-23 03:47:41.544 12032 12065 I ReactNativeJS: Background fetch sessions task already registered
+12-23 03:47:41.983 12032 12032 I Choreographer: Skipped 42 frames!  The application may be doing too much work on its main thread.
+12-23 03:47:42.695 12032 12032 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+12-23 03:47:43.320 12032 12032 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-23 03:47:51.587 12032 12032 I MpvPlayerView: [Recover] registering lifecycle recovery (isTv=null)
+12-23 03:47:51.621 12032 12032 I MPVLayerRenderer: MPV renderer started (owner=EMBEDDED_VIEW)
+12-23 03:47:51.621 12032 12032 I MPVLayerRenderer: [PiP] attachSurface — isRunning=true, vo=gpu-next, surface=268232908
+12-23 03:47:51.806 12032 12139 I MPVLayerRenderer: [PiP] attachSurface — attached
+12-23 03:47:52.247 12032 12139 I MPVLayerRenderer: [PiP] updateSurfaceSize — 972x548
+12-23 03:47:52.249 12032 12139 I MPVLayerRenderer: setting sid to 1
+12-23 03:47:52.362 12032 12138 I MPVLayerRenderer: Track list updated: 2 tracks available
+12-23 03:47:52.412 12032 12138 I MPVLayerRenderer: setting sid to 1
+12-23 03:47:52.416 12032 12138 I MPVLayerRenderer: Video dimensions: 1280x720 (rotation=0)
+12-23 03:47:52.566 12032 12032 I Choreographer: Skipped 50 frames!  The application may be doing too much work on its main thread.
+12-23 03:47:52.966 12032 12065 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-23 03:48:02.878 12032 12032 I Choreographer: Skipped 114 frames!  The application may be doing too much work on its main thread.
+12-23 03:48:14.359   665  1418 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 12350
+12-23 03:48:14.360   665  1418 I ActivityManager: Killing 12032:com.kvaus.adafin/u0a216 (adj 0): stop com.kvaus.adafin due to from pid 12350
+12-23 03:48:14.511   665   688 W ActivityManager: setHasOverlayUi called on unknown pid: 12032
+12-23 03:48:15.209   665   697 I ActivityManager: Start proc 12359:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-23 03:48:15.209   665   697 I ActivityManager: ProcessObserver broadcast disabled
+12-23 03:48:15.295   665  1418 W ActivityManager: pid 665 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-23 03:48:16.960 12359 12359 I Choreographer: Skipped 87 frames!  The application may be doing too much work on its main thread.
+12-23 03:48:17.258 12359 12393 I ReactNativeJS: Running "main"
+12-23 03:48:17.509 12359 12393 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-23 03:48:17.975 12359 12393 I ReactNativeJS: AdafinPerf {"kind":"span","name":"startup","at":"2026-12-23T03:48:17.974Z","preMs":2086,"totalMs":2804,"networkMs":509,"appMs":2295,"steps":{},"requestCount":15,"requests":[{"kind":"manhwa","path":"/adafin/v1/manhwa/library","startMs":209,"ms":509},{"kind":"jellyfin","path":"/Streamyfin/config","startMs":263,"ms":455},{"kind":"jellyfin","path":"/Sessions/Capabilities/Full","startMs":269,"ms":449},{"kind":"jellyfin","path":"/Users/Me","startMs":269,"ms":449},{"kind":"jellyfin","path":"/adafin/v1/home/continue","startMs":707,"ms":11},{"kind":"jellyfin","path":"/adafin/v1/home/new","startMs":707,"ms":11},{"kind":"jellyfin","path":"/Items","startMs":712,"ms":6},{"kind":"jellyfin","path":"/UserViews","startMs":712,"ms":6},{"kind":"jellyfin","path":"/Items","startMs":712,"ms":6},{"kind":"jellyfin","path":"/UserItems/Resume","startMs":712,"ms":6},{"kind":"jellyfin","path":"/Shows/NextUp","startMs":712,"ms":6},{"kind":"jellyfin","path":"/Items","startMs":712,"ms":6}],"meta":{"nativeKnown":true}}
+12-23 03:48:18.004 12359 12393 I ReactNativeJS: AdafinPerf {"kind":"memory","label":"home-shown","at":"2026-12-23T03:48:18.004Z","uptimeS":1,"mb":190.8}
+12-23 03:48:19.052 12359 12393 I ReactNativeJS: Background fetch sessions task already registered
+12-23 03:48:19.517 12359 12359 I Choreographer: Skipped 38 frames!  The application may be doing too much work on its main thread.
+12-23 03:48:20.848 12359 12359 I Choreographer: Skipped 37 frames!  The application may be doing too much work on its main thread.
+12-23 03:48:21.471 12359 12359 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.
+12-23 03:48:23.159 12359 12359 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-23 03:48:24.046 12359 12359 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+12-23 03:48:26.298 12359 12359 I Choreographer: Skipped 45 frames!  The application may be doing too much work on its main thread.
+12-23 03:48:27.282 12359 12359 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-23 03:48:36.273   665  1177 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 12656
+12-23 03:48:36.275   665  1177 I ActivityManager: Killing 12359:com.kvaus.adafin/u0a216 (adj 0): stop com.kvaus.adafin due to from pid 12656
+12-23 03:48:36.468   665   688 W ActivityManager: ProcessRecord{ea92512 0:com.kvaus.adafin/u0a216} is attached to a previous process 12359
+12-23 03:48:36.519   665   688 W ActivityManager: setHasOverlayUi called on unknown pid: 12359
+12-23 03:48:36.574   665   697 W ActivityManager: Slow operation: 105ms so far, now at startProcess: returned from zygote!
+12-23 03:48:36.574   665   697 W ActivityManager: Slow operation: 105ms so far, now at startProcess: done updating battery stats
+12-23 03:48:36.574   665   697 W ActivityManager: Slow operation: 105ms so far, now at startProcess: building log message
+12-23 03:48:36.574   665   697 I ActivityManager: Start proc 12665:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-23 03:48:36.574   665   697 W ActivityManager: Slow operation: 105ms so far, now at startProcess: starting to update pids map
+12-23 03:48:36.574   665   697 I ActivityManager: ProcessObserver broadcast disabled
+12-23 03:48:36.574   665   697 W ActivityManager: Slow operation: 105ms so far, now at startProcess: done updating pids map
+12-23 03:48:37.618   665   680 W ActivityManager: pid 665 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-23 03:48:37.896 12665 12698 I ReactNativeJS: Running "main"
+12-23 03:48:38.627 12665 12698 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-23 03:48:39.093 12665 12698 I ReactNativeJS: AdafinPerf {"kind":"span","name":"startup","at":"2026-12-23T03:48:39.092Z","preMs":1424,"totalMs":2623,"networkMs":528,"appMs":2095,"steps":{},"requestCount":15,"requests":[{"kind":"manhwa","path":"/adafin/v1/manhwa/library","startMs":671,"ms":528},{"kind":"jellyfin","path":"/Streamyfin/config","startMs":745,"ms":454},{"kind":"jellyfin","path":"/Sessions/Capabilities/Full","startMs":751,"ms":448},{"kind":"jellyfin","path":"/Users/Me","startMs":751,"ms":448},{"kind":"jellyfin","path":"/adafin/v1/home/continue","startMs":1190,"ms":9},{"kind":"jellyfin","path":"/adafin/v1/home/new","startMs":1190,"ms":9},{"kind":"jellyfin","path":"/Items","startMs":1195,"ms":4},{"kind":"jellyfin","path":"/UserViews","startMs":1195,"ms":4},{"kind":"jellyfin","path":"/Items","startMs":1195,"ms":4},{"kind":"jellyfin","path":"/UserItems/Resume","startMs":1195,"ms":4},{"kind":"jellyfin","path":"/Shows/NextUp","startMs":1195,"ms":4},{"kind":"jellyfin","path":"/Items","startMs":1195,"ms":4}],"meta":{"nativeKnown":true}}
+12-23 03:48:39.119 12665 12698 I ReactNativeJS: AdafinPerf {"kind":"memory","label":"home-shown","at":"2026-12-23T03:48:39.119Z","uptimeS":1,"mb":190.6}
+12-23 03:48:39.496 12665 12698 I ReactNativeJS: Background fetch sessions task already registered
+12-23 03:48:40.418 12665 12665 I Choreographer: Skipped 50 frames!  The application may be doing too much work on its main thread.
+12-23 03:48:44.601 12665 12665 I Choreographer: Skipped 42 frames!  The application may be doing too much work on its main thread.
+12-23 03:48:48.409 12665 12665 I Choreographer: Skipped 50 frames!  The application may be doing too much work on its main thread.
+12-23 03:48:57.180   665  1718 I ActivityManager: Force stopping com.kvaus.adafin appid=10216 user=0: from pid 12960
+12-23 03:48:57.182   665  1718 I ActivityManager: Killing 12665:com.kvaus.adafin/u0a216 (adj 0): stop com.kvaus.adafin due to from pid 12960
+12-23 03:48:57.245   665   688 W ActivityManager: setHasOverlayUi called on unknown pid: 12665
+12-23 03:48:57.707   665   697 I ActivityManager: Start proc 12971:com.kvaus.adafin/u0a216 for next-top-activity {com.kvaus.adafin/com.kvaus.adafin.MainActivity}
+12-23 03:48:57.707   665   697 I ActivityManager: ProcessObserver broadcast disabled
+12-23 03:48:57.876   665  1308 W ActivityManager: pid 665 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-23 03:48:58.495  1328  1328 I Choreographer: Skipped 37 frames!  The application may be doing too much work on its main thread.
+12-23 03:48:58.979 12971 13003 I ReactNativeJS: Running "main"
+12-23 03:48:59.221 12971 13003 I ReactNativeJS: [AudioStorage] Max cache size set to 500MB (524288000 bytes)
+12-23 03:48:59.692 12971 13003 I ReactNativeJS: AdafinPerf {"kind":"span","name":"startup","at":"2026-12-23T03:48:59.691Z","preMs":1280,"totalMs":1993,"networkMs":517,"appMs":1476,"steps":{},"requestCount":15,"requests":[{"kind":"manhwa","path":"/adafin/v1/manhwa/library","startMs":196,"ms":517},{"kind":"jellyfin","path":"/Streamyfin/config","startMs":260,"ms":453},{"kind":"jellyfin","path":"/Sessions/Capabilities/Full","startMs":264,"ms":449},{"kind":"jellyfin","path":"/Users/Me","startMs":264,"ms":449},{"kind":"jellyfin","path":"/adafin/v1/home/continue","startMs":693,"ms":21},{"kind":"jellyfin","path":"/adafin/v1/home/new","startMs":693,"ms":20},{"kind":"jellyfin","path":"/Items","startMs":698,"ms":15},{"kind":"jellyfin","path":"/UserViews","startMs":698,"ms":15},{"kind":"jellyfin","path":"/Items","startMs":698,"ms":15},{"kind":"jellyfin","path":"/UserItems/Resume","startMs":698,"ms":15},{"kind":"jellyfin","path":"/Shows/NextUp","startMs":698,"ms":15},{"kind":"jellyfin","path":"/Items","startMs":698,"ms":15}],"meta":{"nativeKnown":true}}
+12-23 03:48:59.723 12971 13003 I ReactNativeJS: AdafinPerf {"kind":"memory","label":"home-shown","at":"2026-12-23T03:48:59.722Z","uptimeS":1,"mb":191.7}
+12-23 03:49:00.479 12971 13003 I ReactNativeJS: Background fetch sessions task already registered
+12-23 03:49:01.107 12971 12971 I Choreographer: Skipped 46 frames!  The application may be doing too much work on its main thread.
+12-23 03:49:04.256 12971 12971 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-23 03:49:08.756 12971 12971 I Choreographer: Skipped 47 frames!  The application may be doing too much work on its main thread.
+12-23 03:49:16.057   665   696 I ActivityManager: Force stopping dev.mobile.maestro appid=10225 user=-1: deletePackageX
+12-23 03:49:16.058   665   696 I ActivityManager: Killing 11483:dev.mobile.maestro/u0a225 (adj 0): stop dev.mobile.maestro due to deletePackageX
+12-23 03:49:16.061   665   696 W ActivityManager: Crash of app dev.mobile.maestro running instrumentation ComponentInfo{dev.mobile.maestro.test/androidx.test.runner.AndroidJUnitRunner}
+12-23 03:49:16.061   665   696 I ActivityManager: Force stopping dev.mobile.maestro appid=10225 user=0: finished inst
+12-23 03:49:16.203   665   721 I ActivityManager: Force stopping dev.mobile.maestro appid=10225 user=0: pkg removed
+12-23 03:49:16.344   665   696 I ActivityManager: Force stopping dev.mobile.maestro.test appid=10226 user=-1: deletePackageX
+12-23 03:49:16.347   665   721 I ActivityManager: Force stopping dev.mobile.maestro.test appid=10226 user=0: pkg removed
