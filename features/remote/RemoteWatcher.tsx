@@ -37,6 +37,8 @@ export function RemoteWatcher() {
   const open = useAtomValue(remoteOpenAtom);
   const store = useStore();
   const { isConnected, subscribe, sendMessage } = useWebSocketContext();
+  /** The choice this just let go: a film still on there at the next report brings it back. */
+  const dropped = useRef<string | null>(null);
 
   useEffect(() => {
     if (!api || !userId) return;
@@ -69,6 +71,16 @@ export function RemoteWatcher() {
       });
       if (!sameDevices(store.get(playDevicesAtom), devices))
         store.set(playDevicesAtom, devices);
+      const old = dropped.current;
+      dropped.current = null;
+      if (
+        old &&
+        data.some(
+          ({ DeviceId, UserId, NowPlayingItem }: SessionInfoDto) =>
+            DeviceId === old && UserId === userId && NowPlayingItem,
+        )
+      )
+        store.set(chosenDeviceIdAtom, old);
       const now = Date.now();
       const stopped = store.get(stoppedSessionAtom);
       const sessions = (data as SessionInfoDto[]).filter(
@@ -140,13 +152,12 @@ export function RemoteWatcher() {
   }, [api, userId, isConnected, subscribe, store]);
 
   // Counted from when something was last seen playing there. A phone asleep
-  // sees nothing: a film still on when it wakes brings the choice back.
+  // sees nothing, so what `dropped` says decides when it wakes.
   const chosenId = useAtomValue(chosenDeviceIdAtom);
   const snapshot = useAtomValue(remoteSnapshotAtom);
-  const seenAt = snapshot?.at;
-  const playsOn = snapshot?.session.DeviceId;
+  const seenAt =
+    snapshot?.session.DeviceId === chosenId ? snapshot?.at : undefined;
   const choice = useRef<{ id: string; usedAt: number } | null>(null);
-  const dropped = useRef<string | null>(null);
   useEffect(() => {
     if (!chosenId) {
       const old = choice.current;
@@ -174,11 +185,6 @@ export function RemoteWatcher() {
       appState.remove();
     };
   }, [chosenId, seenAt, store]);
-  useEffect(() => {
-    if (chosenId || !seenAt || !dropped.current) return;
-    if (Date.now() - seenAt < CHOICE_MS && playsOn === dropped.current)
-      store.set(chosenDeviceIdAtom, dropped.current);
-  }, [chosenId, seenAt, playsOn, store]);
 
   // Another account, or none.
   useEffect(

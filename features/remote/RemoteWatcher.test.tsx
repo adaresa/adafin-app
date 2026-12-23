@@ -265,8 +265,27 @@ test("a TV chosen long ago is let go, also by a phone that slept", async () => {
   await sleep(10 * 60);
   expect(store.get(chosenDeviceIdAtom)).toBeNull();
   // Still playing when the phone wakes.
-  await report(tv("film"));
+  await act(async () => store.set(chosenDeviceIdAtom, "shield"));
+  mockGetSessions.mockResolvedValue({ data: [tv("film")] });
+  await sleep(2 * 60);
   expect(store.get(chosenDeviceIdAtom)).toBe("shield");
+  // One that starts there later is somebody's own.
+  await report(tv(null));
+  await wait(61 * 60_000);
+  expect(store.get(chosenDeviceIdAtom)).toBeNull();
+  await report(tv(null));
+  await report(tv("theirs"));
+  expect(store.get(chosenDeviceIdAtom)).toBeNull();
+  // Nor does what plays on another device keep the choice.
+  await act(async () => store.set(chosenDeviceIdAtom, "shield"));
+  await report();
+  const tablet = { ...tv("other"), Id: "tablet", DeviceId: "tablet" };
+  for (let minutes = 0; minutes < 60; minutes += 30) {
+    await report(tablet);
+    await wait(30 * 60_000);
+  }
+  expect(store.get(chosenDeviceIdAtom)).toBeNull();
+  await act(async () => store.set(chosenDeviceIdAtom, "shield"));
   // Picked by hand, this phone stays picked.
   await act(async () => store.set(chosenDeviceIdAtom, null));
   await report(tv("film"));
