@@ -1,0 +1,7 @@
+{
+  "name": "shell-6c839958",
+  "kind": "shell",
+  "text": "S=~/walk/shots; k() { for x in \"$@\"; do adb shell input keyevent $x; sleep 0.8; done; }\nk 20 20 20 20 23; sleep 2; adb exec-out screencap -p > $S/m1.png\nk 20 23; sleep 2; adb exec-out screencap -p > $S/m2.png",
+  "device": "",
+  "run": "51454747903"
+}
