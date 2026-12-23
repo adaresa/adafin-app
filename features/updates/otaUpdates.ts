@@ -1,10 +1,10 @@
 // Over-the-air updates (EAS Update). An EAS build with a channel (preview,
-// production) checks when it starts and each time it comes back to the
+// production, tv) checks when it starts and each time it comes back to the
 // foreground, downloads in the background, and runs the new update from the
 // next cold start. The native side checks only during error recovery
 // (app.json `checkAutomatically`), so every regular check is made here.
 //
-// Builds without a channel never check: development builds, TV profiles and
+// Builds without a channel never check: development builds, Apple TV and
 // local Gradle or Xcode builds (the "local" variant among them), which run
 // the JavaScript they were built with.
 import * as Updates from "expo-updates";

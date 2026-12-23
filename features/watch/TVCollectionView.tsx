@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator } from "react-native";
 import { getItemNavigation } from "@/components/common/TouchableItemRouter";
+import { useTVFirstCard } from "@/components/tv/hooks/useTVFirstCard";
 import { TVGrid, TVPage, useTVGridCards } from "@/components/tv/TVPage";
 import { TVPageNote } from "@/components/tv/TVPageNote";
 import { TVPosterCard } from "@/components/tv/TVPosterCard";
@@ -91,6 +92,7 @@ export const TVCollectionView: React.FC<Props> = ({
     if (hasNextPage && !isFetching) fetchNextPage();
   }, [hasNextPage, isFetching, fetchNextPage]);
 
+  const setFirstCard = useTVFirstCard(items.length > 0);
   const filters = [genres, years, tags];
   const activeCount = filters.filter(({ picked }) => picked.length > 0).length;
 
@@ -235,7 +237,7 @@ export const TVCollectionView: React.FC<Props> = ({
               width={width}
               onPress={open}
               onLongPress={showItemActions}
-              hasTVPreferredFocus={!large && index === 0}
+              refSetter={index === 0 ? setFirstCard : undefined}
             />
           ))}
         </TVGrid>

@@ -717,7 +717,7 @@ export const Controls: FC<Props> = ({
           style={styles.scrubberRow}
         >
           <TideIcon
-            name={isPlaying ? "play" : "pause"}
+            name={isPlaying ? "pause" : "play"}
             size={scaleSize(44)}
             color={tide.text}
           />

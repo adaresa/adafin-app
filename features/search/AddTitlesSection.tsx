@@ -4,7 +4,7 @@ import { Button } from "@/design/components/Button";
 import { SectionHeader } from "@/design/components/SectionHeader";
 import { TideText } from "@/design/components/TideText";
 import { layout } from "@/design/space";
-import { canRequest, canRequestAny } from "@/features/seerr/requests";
+import { canRequest, canRequestAnything } from "@/features/seerr/requests";
 import { useSeerr } from "@/features/seerr/useSeerr";
 import { spoken } from "@/utils/media/format";
 import { fromSeerr, seerrKey } from "@/utils/media/fromSeerr";
@@ -26,7 +26,7 @@ export function AddTitlesSection({
   const { t } = useTranslation();
   const { seerrApi, seerrUser } = useSeerr();
   const permissions = seerrUser?.permissions ?? 0;
-  const mayRequest = canRequestAny(permissions);
+  const mayRequest = canRequestAnything(permissions);
   if (titles.length === 0) return null;
   return (
     <View>

@@ -23,6 +23,8 @@ const BUBBLE_HIDE_MS = 2000;
 const MINIMAL_BAR_HIDE_MS = 2500;
 /** After a seek the player goes on reporting where it was for about this long. */
 const SETTLE_MS = 1500;
+/** The bar lifts the subtitles first: a seek redraws none of them until its new frame is there. */
+const LIFT_FIRST_MS = 60;
 /** A held key stops this short of the end, or it would run into the next episode. */
 const HOLD_END_MS = 30 * 1000;
 
@@ -122,9 +124,32 @@ export function useTVSeek({
     [isLiveTV, max, here],
   );
 
+  const waitingSeek = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sendSeek = useCallback(
+    (ms: number, afterLift = false) => {
+      if (waitingSeek.current) clearTimeout(waitingSeek.current);
+      waitingSeek.current = null;
+      if (!afterLift) {
+        seek(ms);
+        return;
+      }
+      waitingSeek.current = setTimeout(() => {
+        waitingSeek.current = null;
+        seek(ms);
+      }, LIFT_FIRST_MS);
+    },
+    [seek],
+  );
+  useEffect(
+    () => () => {
+      if (waitingSeek.current) clearTimeout(waitingSeek.current);
+    },
+    [],
+  );
+
   /** `held` moves the bar alone; the video follows when the key is let go. */
   const moveBy = useCallback(
-    (deltaMs: number, held = false) => {
+    (deltaMs: number, { held = false, afterLift = false } = {}) => {
       const from = here();
       const end = held && !isLiveTV ? max.value - HOLD_END_MS : max.value;
       const newPosition =
@@ -133,11 +158,11 @@ export function useTVSeek({
           : Math.max(0, from + deltaMs);
       aimRef.current = { ms: newPosition, at: Date.now() };
       progress.value = newPosition;
-      if (!held) seek(newPosition);
+      if (!held) sendSeek(newPosition, afterLift);
       calculateTrickplayUrl(msToTicks(newPosition));
       setSeekTargetMs(newPosition);
     },
-    [here, isLiveTV, max, progress, seek, calculateTrickplayUrl],
+    [here, isLiveTV, max, progress, sendSeek, calculateTrickplayUrl],
   );
 
   /** One step; `minimal` is the D-pad with the controls hidden. */
@@ -147,7 +172,7 @@ export function useTVSeek({
         if (!minimal) interactionRef.current();
         return;
       }
-      moveBy(deltaMs);
+      moveBy(deltaMs, { afterLift: minimal && !showMinimalSeekBar });
       setShowSeekBubble(true);
       if (minimal) {
         setShowMinimalSeekBar(true);
@@ -156,7 +181,14 @@ export function useTVSeek({
       hideBubbleLater();
       if (!minimal) interactionRef.current();
     },
-    [atLiveEdge, moveBy, hideMinimalBarLater, hideBubbleLater, interactionRef],
+    [
+      atLiveEdge,
+      moveBy,
+      showMinimalSeekBar,
+      hideMinimalBarLater,
+      hideBubbleLater,
+      interactionRef,
+    ],
   );
 
   const progressSeekRight = useCallback(
@@ -176,13 +208,13 @@ export function useTVSeek({
       clearInterval(continuousSeekRef.current);
       continuousSeekRef.current = null;
       aimRef.current = { ms: target, at: Date.now() };
-      seek(target);
+      sendSeek(target);
       isSeeking.value = false;
     }
     seekAccelerationRef.current = 1;
     hideBubbleLater();
     hideMinimalBarLater();
-  }, [here, seek, isSeeking, hideBubbleLater, hideMinimalBarLater]);
+  }, [here, sendSeek, isSeeking, hideBubbleLater, hideMinimalBarLater]);
   useEffect(
     () => () => {
       if (!continuousSeekRef.current) return;
@@ -197,7 +229,7 @@ export function useTVSeek({
       if (continuousSeekRef.current || (direction > 0 && atLiveEdge())) return;
       seekAccelerationRef.current = 1;
       isSeeking.value = true;
-      moveBy(direction * BUTTON_SEEK_MS, true);
+      moveBy(direction * BUTTON_SEEK_MS, { held: true });
       if (seekBubbleTimeoutRef.current) {
         clearTimeout(seekBubbleTimeoutRef.current);
       }
@@ -214,7 +246,7 @@ export function useTVSeek({
             CONTROLS_CONSTANTS.LONG_PRESS_INITIAL_SEEK *
             seekAccelerationRef.current *
             1000,
-          true,
+          { held: true },
         );
         seekAccelerationRef.current = Math.min(
           seekAccelerationRef.current *

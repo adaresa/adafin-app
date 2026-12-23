@@ -4,11 +4,9 @@ import { networks, studios } from "@/features/seerr/data";
 import { discoverRows } from "@/features/seerr/sliders";
 import type { DiscoverSlider } from "@/features/seerr/types";
 import { DiscoverSliderType } from "@/features/seerr/types";
-import { useSeerr } from "@/features/seerr/useSeerr";
 import { TVCompanySlide } from "./TVCompanySlide";
 import { TVDiscoverSlide } from "./TVDiscoverSlide";
 import { TVGenreSlide } from "./TVGenreSlide";
-import { TVRecentlyAddedSlide } from "./TVRecentlyAddedSlide";
 import { TVRecentRequestsSlide } from "./TVRecentRequestsSlide";
 
 interface TVDiscoverProps {
@@ -16,11 +14,7 @@ interface TVDiscoverProps {
 }
 
 export const TVDiscover: React.FC<TVDiscoverProps> = ({ sliders }) => {
-  const { seerrUser } = useSeerr();
-  const sortedSliders = useMemo(
-    () => discoverRows(sliders, seerrUser?.permissions ?? 0),
-    [sliders, seerrUser],
-  );
+  const sortedSliders = useMemo(() => discoverRows(sliders), [sliders]);
 
   if (sortedSliders.length === 0) return null;
 
@@ -28,8 +22,6 @@ export const TVDiscover: React.FC<TVDiscoverProps> = ({ sliders }) => {
     <View>
       {sortedSliders.map((slide) => {
         switch (slide.type) {
-          case DiscoverSliderType.RECENTLY_ADDED:
-            return <TVRecentlyAddedSlide key={slide.id} slide={slide} />;
           case DiscoverSliderType.RECENT_REQUESTS:
             return <TVRecentRequestsSlide key={slide.id} slide={slide} />;
           case DiscoverSliderType.NETWORKS:

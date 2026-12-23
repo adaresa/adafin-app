@@ -2,9 +2,15 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useAtomValue } from "jotai";
 import { memo, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import {
+  ActivityIndicator,
+  StyleSheet,
+  View,
+  type ViewInstance,
+} from "react-native";
 import { Image } from "@/components/common/ServerImage";
 import { getItemNavigation } from "@/components/common/TouchableItemRouter";
+import { useTVFirstCard } from "@/components/tv/hooks/useTVFirstCard";
 import { TVArtworkButton } from "@/components/tv/TVArtworkButton";
 import { TVGrid, TVPage, useTVGridCards } from "@/components/tv/TVPage";
 import { TVPageNote } from "@/components/tv/TVPageNote";
@@ -32,6 +38,7 @@ interface CardProps {
   width: number;
   onPress: (item: BaseItemDto) => void;
   onLongPress: (item: BaseItemDto) => void;
+  refSetter?: (view: ViewInstance | null) => void;
 }
 
 /** A playlist's own picture is a square. */
@@ -40,6 +47,7 @@ const TVPlaylistCard = memo(function TVPlaylistCard({
   width,
   onPress,
   onLongPress,
+  refSetter,
 }: CardProps) {
   const api = useAtomValue(apiAtom);
   const uri = getItemImageUrl(api, item, "primary", { width });
@@ -48,6 +56,7 @@ const TVPlaylistCard = memo(function TVPlaylistCard({
       <TVArtworkButton
         width={width}
         aspectRatio={1}
+        refSetter={refSetter}
         onPress={() => onPress(item)}
         onLongPress={() => onLongPress(item)}
         accessibilityLabel={item.Name ?? undefined}
@@ -133,6 +142,9 @@ export const TVLibraryView = ({
         : router.push(getItemNavigation(item, "(libraries)") as any),
     [router],
   );
+
+  // A playlist opens on its Play button.
+  const setFirstCard = useTVFirstCard(items.length > 0 && !isPlaylist);
 
   const loadMore = useCallback(() => {
     if (hasNextPage && !isFetching) fetchNextPage();
@@ -248,7 +260,7 @@ export const TVLibraryView = ({
         <TVPageNote title={t("library.no_results")} />
       ) : (
         <TVGrid columns={columns} style={isJumpLanding && styles.landing}>
-          {items.map((item) =>
+          {items.map((item, index) =>
             item.Type === "Playlist" ? (
               <TVPlaylistCard
                 key={item.Id}
@@ -256,6 +268,7 @@ export const TVLibraryView = ({
                 width={width}
                 onPress={open}
                 onLongPress={showItemActions}
+                refSetter={index === 0 ? setFirstCard : undefined}
               />
             ) : (
               <TVPosterCard
@@ -264,6 +277,7 @@ export const TVLibraryView = ({
                 width={width}
                 onPress={open}
                 onLongPress={showItemActions}
+                refSetter={index === 0 ? setFirstCard : undefined}
               />
             ),
           )}

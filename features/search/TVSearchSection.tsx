@@ -3,6 +3,7 @@ import type { FC } from "react";
 import { FlatList, StyleSheet, View } from "react-native";
 import { TVRowTitle } from "@/components/tv/TVCardRow";
 import { TVFocusRow } from "@/components/tv/TVFocusRow";
+import { TVPersonCard } from "@/components/tv/TVPersonCard";
 import { TVPosterCard } from "@/components/tv/TVPosterCard";
 import { TV_SNAP_ROW_UNDER_FIELD } from "@/constants/TVScroll";
 import { useScaledTVSizes } from "@/constants/TVSizes";
@@ -49,6 +50,12 @@ export const TVSearchSection: FC<{
                 onLongPress={
                   onItemLongPress ? () => onItemLongPress(item) : undefined
                 }
+              />
+            ) : item.Type === "Person" ? (
+              <TVPersonCard
+                name={item.Name ?? ""}
+                imageUrl={imageUrlGetter?.(item)}
+                onPress={() => onItemPress(item)}
               />
             ) : (
               <TVPosterCard

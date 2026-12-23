@@ -63,8 +63,8 @@ export const canRequestForOthers = (permissions: number): boolean =>
     permissions,
   );
 
-/** Films, shows or both: whether this account can ask for anything at all. */
-export const canRequestAny = (permissions: number): boolean =>
+/** Whether there is anything at all this account may ask for. */
+export const canRequestAnything = (permissions: number): boolean =>
   hasPermission(
     [Permission.REQUEST, Permission.REQUEST_MOVIE, Permission.REQUEST_TV],
     permissions,
