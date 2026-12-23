@@ -9,7 +9,6 @@ import {
   Easing,
   type SharedValue,
   useAnimatedReaction,
-  useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
@@ -33,15 +32,6 @@ interface Params {
   interactionRef: MutableRefObject<() => void>;
 }
 
-const toBubbleTime = (ms: number) => {
-  const totalSeconds = Math.floor(ms / 1000);
-  return {
-    hours: Math.floor(totalSeconds / 3600),
-    minutes: Math.floor((totalSeconds % 3600) / 60),
-    seconds: totalSeconds % 60,
-  };
-};
-
 /** TV remote seeking: D-pad steps, accelerating long presses, the minimal bar. Live TV stops at its edge. */
 export function useTVSeek({
   progress,
@@ -53,7 +43,7 @@ export function useTVSeek({
   interactionRef,
 }: Params) {
   const [showSeekBubble, setShowSeekBubble] = useState(false);
-  const [seekBubbleTime, setSeekBubbleTime] = useState(toBubbleTime(0));
+  const [seekTargetMs, setSeekTargetMs] = useState(0);
   const [showMinimalSeekBar, setShowMinimalSeekBar] = useState(false);
   const seekBubbleTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
@@ -63,17 +53,6 @@ export function useTVSeek({
   );
   const continuousSeekRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const seekAccelerationRef = useRef(1);
-
-  const minimalSeekBarOpacity = useSharedValue(0);
-  useEffect(() => {
-    minimalSeekBarOpacity.value = withTiming(showMinimalSeekBar ? 1 : 0, {
-      duration: 200,
-      easing: Easing.out(Easing.quad),
-    });
-  }, [showMinimalSeekBar, minimalSeekBarOpacity]);
-  const minimalSeekBarAnimatedStyle = useAnimatedStyle(() => ({
-    opacity: minimalSeekBarOpacity.value,
-  }));
 
   // The full controls replace the minimal bar at once.
   useEffect(() => {
@@ -135,7 +114,7 @@ export function useTVSeek({
       progress.value = newPosition;
       seek(newPosition);
       calculateTrickplayUrl(msToTicks(newPosition));
-      setSeekBubbleTime(toBubbleTime(newPosition));
+      setSeekTargetMs(newPosition);
     },
     [max, progress, seek, calculateTrickplayUrl],
   );
@@ -227,9 +206,8 @@ export function useTVSeek({
   return {
     effectiveProgress,
     showSeekBubble,
-    seekBubbleTime,
+    seekTargetMs,
     showMinimalSeekBar,
-    minimalSeekBarAnimatedStyle,
     progressSeekLeft,
     progressSeekRight,
     minimalSeekLeft,

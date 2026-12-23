@@ -205,6 +205,7 @@ jest.mock("@/hooks/useServerVersion", () => ({
   useServerVersion: () => "12.0.0",
 }));
 jest.mock("@/utils/atoms/settings", () => ({
+  TVTypographyScale: {},
   getActivePlayerType: () => "mpv",
   useSettings: () => ({ settings: mockSettings, updateSettings: mockNoop }),
 }));

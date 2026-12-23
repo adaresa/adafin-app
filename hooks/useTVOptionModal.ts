@@ -1,19 +1,14 @@
 import { useCallback } from "react";
 import useRouter from "@/hooks/useAppRouter";
 import {
-  type TVOptionItem,
+  type TVOptionPage,
   tvOptionModalAtom,
 } from "@/utils/atoms/tvOptionModal";
 import { store } from "@/utils/store";
 
-interface ShowOptionsParams<T> {
-  title: string;
-  options: TVOptionItem<T>[];
-  onSelect: (value: T) => void;
-  cardWidth?: number;
-  cardHeight?: number;
+type ShowOptionsParams<T> = TVOptionPage<T> & {
   deferApplyUntilDismissed?: boolean;
-}
+};
 
 export const useTVOptionModal = () => {
   const router = useRouter();
@@ -21,14 +16,7 @@ export const useTVOptionModal = () => {
   const showOptions = useCallback(
     <T>(params: ShowOptionsParams<T>) => {
       // Synchronous, before navigation.
-      store.set(tvOptionModalAtom, {
-        title: params.title,
-        options: params.options,
-        onSelect: params.onSelect,
-        cardWidth: params.cardWidth,
-        cardHeight: params.cardHeight,
-        deferApplyUntilDismissed: params.deferApplyUntilDismissed,
-      });
+      store.set(tvOptionModalAtom, params);
       router.push("/(auth)/tv-option-modal");
     },
     [router],

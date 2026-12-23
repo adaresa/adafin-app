@@ -12,11 +12,7 @@ import { Platform, type TextStyle } from "react-native";
 
 export const fontFamily = {
   // The bundled face has one weight, 600, the one every serif style uses.
-  // Android TV keeps the system serif its layouts were made with.
-  serif: Platform.select({
-    ios: "ui-serif",
-    default: Platform.isTV ? "serif" : "SourceSerif4",
-  }),
+  serif: Platform.select({ ios: "ui-serif", default: "SourceSerif4" }),
   mono: Platform.select({ ios: "ui-monospace", default: "monospace" }),
   sans: undefined,
 } as const;
@@ -39,7 +35,7 @@ const serif = (
   fontFamily: fontFamily.serif,
   fontSize,
   lineHeight:
-    Platform.OS === "android" && !Platform.isTV
+    Platform.OS === "android"
       ? Math.max(lineHeight, Math.ceil(fontSize * ANDROID_SERIF_LINE))
       : lineHeight,
   fontWeight: "600",

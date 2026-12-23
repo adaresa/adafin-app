@@ -1,6 +1,7 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
 import { atom } from "jotai";
 import type { Track } from "@/features/player/controls/types";
+import type { TVSubtitleTab } from "@/features/player/subtitleModal/useTVSubtitleDownload";
 
 export type TVSubtitleModalState = {
   item: BaseItemDto;
@@ -8,6 +9,8 @@ export type TVSubtitleModalState = {
   subtitleTracks: Track[];
   currentSubtitleIndex: number;
   subtitleDelay?: number;
+  /** The tab it opens on: the tracks unless told otherwise. */
+  initialTab?: TVSubtitleTab;
   onSubtitleDelayChange?: (seconds: number) => void;
   onDisableSubtitles?: () => void;
   onServerSubtitleDownloaded?: () => void;

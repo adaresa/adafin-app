@@ -1,10 +1,8 @@
 import { act, screen } from "@testing-library/react-native";
 import { getDefaultStore } from "jotai";
 import { measureRenders } from "reassure";
-import {
-  EpisodeList,
-  seasonIndexAtom,
-} from "@/features/player/controls/EpisodeList";
+import { EpisodeList } from "@/features/player/controls/EpisodeList";
+import { seasonIndexAtom } from "@/features/player/controls/hooks/useEpisodePicker";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { makeItems } from "@/test-utils/baseItems";
 import type { makeApi } from "@/test-utils/jellyfinApi";

@@ -49,11 +49,7 @@ describe("D-pad steps on the focused bar", () => {
     expect(seek).toHaveBeenLastCalledWith(70_000);
     expect(calculateTrickplayUrl).toHaveBeenLastCalledWith(70_000 * 10_000);
     expect(view.result.current.showSeekBubble).toBe(true);
-    expect(view.result.current.seekBubbleTime).toEqual({
-      hours: 0,
-      minutes: 1,
-      seconds: 10,
-    });
+    expect(view.result.current.seekTargetMs).toBe(70000);
 
     await act(() => view.result.current.progressSeekLeft());
     expect(progress.value).toBe(60_000);

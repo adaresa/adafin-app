@@ -22,7 +22,9 @@ export function useTVSubtitleSheet() {
   const { t } = useTranslation();
   const modalState = useAtomValue(tvSubtitleModalAtom);
 
-  const [activeTab, setActiveTab] = useState<TVSubtitleTab>("tracks");
+  const [activeTab, setActiveTab] = useState<TVSubtitleTab>(
+    modalState?.initialTab ?? "tracks",
+  );
   const [subtitleDelay, setSubtitleDelay] = useState(
     modalState?.subtitleDelay ?? 0,
   );

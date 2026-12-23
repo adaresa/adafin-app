@@ -383,6 +383,14 @@ function Layout() {
                                         }}
                                       />
                                       <Stack.Screen
+                                        name='(auth)/tv-episodes-modal'
+                                        options={{
+                                          headerShown: false,
+                                          presentation: "transparentModal",
+                                          animation: "fade",
+                                        }}
+                                      />
+                                      <Stack.Screen
                                         name='(auth)/tv-library-sheet-modal'
                                         options={{
                                           headerShown: false,
