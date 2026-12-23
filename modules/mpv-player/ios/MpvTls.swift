@@ -26,6 +26,14 @@ enum MpvTls {
 		}.joined()
 	}
 
+	/// The certificates of a PEM file as DER; text between them is skipped.
+	static func certificates(inPem pem: String) -> [Data] {
+		pem.components(separatedBy: "-----BEGIN CERTIFICATE-----").dropFirst().compactMap { part in
+			guard let end = part.range(of: "-----END CERTIFICATE-----") else { return nil }
+			return Data(base64Encoded: String(part[..<end.lowerBound]), options: .ignoreUnknownCharacters)
+		}
+	}
+
 	/// Sets the check for a load; false when mpv refused it, and the load must not go on.
 	/// Off for http, whose stream anyone on the way can already replace: a redirect to https is no worse.
 	static func apply(to url: URL, caFile: String?, _ setOption: (String, String) -> Int32) -> Bool {

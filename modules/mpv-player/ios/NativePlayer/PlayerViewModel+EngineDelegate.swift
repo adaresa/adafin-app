@@ -152,7 +152,7 @@ extension PlayerViewModel: PlayerEngineDelegate {
 		isPlaying = false
 		updateDisplayLinkState()
 		errorMessage = message == MpvTls.notTrusted
-			? str("errorNotTrusted", "Couldn't make a secure connection to your server.")
+			? str("errorNotTrusted", "Couldn't make a secure connection to the video's server.")
 			: str("errorMessage", "Something went wrong while playing it.")
 		showControls()
 		autoHideTask?.cancel()

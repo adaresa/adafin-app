@@ -35,6 +35,14 @@
    "textId": "605e9047a563"
   },
   {
+   "name": "Mozilla's CA list (certifi)",
+   "version": null,
+   "license": "MPL-2.0",
+   "source": "native",
+   "url": "https://github.com/certifi/python-certifi",
+   "textId": "3f3d9e0024b1"
+  },
+  {
    "name": "GnuTLS",
    "version": null,
    "license": "LGPL-2.1-or-later",

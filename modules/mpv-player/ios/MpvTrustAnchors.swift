@@ -9,13 +9,16 @@ import UIKit
 ///
 /// iOS cannot list its trust store, so each server is asked once: a TLS handshake that iOS judges as it does
 /// the app's own requests (system CAs, and those the user trusts through a profile). Every anchor kept is one
-/// iOS trusts anyway, so they share one file, whichever server they came from. Forgotten when the app returns
-/// to the foreground, since the user may have removed a profile in Settings.
+/// iOS trusts anyway, so they share one file, whichever server they came from, together with the public CAs
+/// (`MpvPublicCAs`). Forgotten when the app returns to the foreground, since the user may have removed a
+/// profile in Settings.
 final class MpvTrustAnchors {
 	typealias Probe = (_ url: URL, _ headers: [String: String]?) -> [String: [Data]]
 
 	static let shared: MpvTrustAnchors = {
 		let anchors = MpvTrustAnchors()
+		// While the first server is asked.
+		DispatchQueue.global(qos: .userInitiated).async { _ = MpvPublicCAs.trusted }
 		#if canImport(UIKit)
 		_ = NotificationCenter.default.addObserver(
 			forName: UIApplication.willEnterForegroundNotification, object: nil, queue: nil
@@ -25,6 +28,7 @@ final class MpvTrustAnchors {
 	}()
 
 	private let directory: URL
+	private let publicCAs: () -> [Data]
 	private let probe: Probe
 	private let lock = NSLock()
 	private var servers: Set<String> = []
@@ -34,9 +38,11 @@ final class MpvTrustAnchors {
 	init(
 		directory: URL = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
 			.appendingPathComponent("mpv-ca", isDirectory: true),
+		publicCAs: @escaping () -> [Data] = { MpvPublicCAs.trusted },
 		probe: @escaping Probe = ServerProbe.trustedChains
 	) {
 		self.directory = directory
+		self.publicCAs = publicCAs
 		self.probe = probe
 	}
 
@@ -87,7 +93,8 @@ final class MpvTrustAnchors {
 
 	/// Named after its content, so a file a stream is still reading never changes.
 	private func write(_ anchors: [Data]) -> String? {
-		let pem = Data(MpvTls.pem(of: anchors).utf8)
+		let publicCAs = self.publicCAs()
+		let pem = Data(MpvTls.pem(of: publicCAs + anchors.filter { !publicCAs.contains($0) }).utf8)
 		let name = SHA256.hash(data: pem).map { String(format: "%02x", $0) }.joined()
 		let file = directory.appendingPathComponent("\(name).pem")
 		if FileManager.default.fileExists(atPath: file.path) { return file.path }

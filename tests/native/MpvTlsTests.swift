@@ -17,6 +17,7 @@ enum MpvTlsTests {
 		options()
 		pem()
 		try anchors()
+		try publicCAs()
 		print("MpvTlsTests passed")
 	}
 
@@ -47,6 +48,8 @@ enum MpvTlsTests {
 		let lines = MpvTls.pem(of: [Data(repeating: 7, count: 100)]).split(separator: "\n").map(\.count)
 		expect(lines, [27, 64, 64, 8, 25], "base64 in lines of 64 between the markers")
 		let leaf = Data([1]), intermediate = Data([2]), root = Data([3])
+		let file = "# A name\n\(MpvTls.pem(of: [leaf]))\n# Another\n\(MpvTls.pem(of: [root]))"
+		expect(MpvTls.certificates(inPem: file), [leaf, root], "read back, names skipped")
 		expect(MpvTls.anchors(ofChain: [leaf, intermediate, root]), [intermediate, root], "a CA's chain")
 		expect(MpvTls.anchors(ofChain: [leaf]), [leaf], "a self-signed server the user trusts")
 	}
@@ -58,7 +61,7 @@ enum MpvTlsTests {
 		var chains: [String: [Data]] = [:]
 		var probes: [Bool] = []
 		var whileProbing: () -> Void = {}
-		let trust = MpvTrustAnchors(directory: directory) { _, headers in
+		let trust = MpvTrustAnchors(directory: directory, publicCAs: { [] }) { _, headers in
 			probes.append(headers != nil)
 			whileProbing()
 			return chains
@@ -98,5 +101,27 @@ enum MpvTlsTests {
 		let before = probes.count
 		_ = trust.caFile(for: https)
 		expect(probes.count, before + 1, "but the next one asks again")
+	}
+
+	/// Against the Mac's own trust store. Arguments: the shipped list, and a CA nobody trusts.
+	static func publicCAs() throws {
+		let directory = FileManager.default.temporaryDirectory.appendingPathComponent("mpv-ca-\(UUID().uuidString)")
+		defer { try? FileManager.default.removeItem(at: directory) }
+		let shipped = MpvTls.certificates(inPem: try String(contentsOfFile: CommandLine.arguments[1], encoding: .utf8))
+		let stranger = MpvTls.certificates(inPem: try String(contentsOfFile: CommandLine.arguments[2], encoding: .utf8))
+		let trusted = shipped.filter(MpvPublicCAs.isTrusted)
+		print("\(trusted.count) of \(shipped.count) shipped CAs are trusted here")
+		precondition(trusted.count > 80, "most of Mozilla's list is trusted by Apple too")
+		expect(stranger.count, 1, "the stranger")
+		expect(MpvPublicCAs.isTrusted(stranger[0]), false, "a CA nobody trusts stays out")
+		expect(MpvPublicCAs.isTrusted(Data([1])), false, "so does what is not a certificate")
+
+		let home = Data([2])
+		let trust = MpvTrustAnchors(directory: directory, publicCAs: { [trusted[0], trusted[1]] }) { _, _ in
+			["media.example:443": [Data([1]), home, trusted[1]]]
+		}
+		let file = trust.caFile(for: https)!
+		expect(MpvTls.certificates(inPem: try String(contentsOfFile: file, encoding: .utf8)),
+		       [trusted[0], trusted[1], home], "public CAs and the server's own, each once")
 	}
 }

@@ -131,6 +131,9 @@ final class MPVLayerRenderer {
     /// Queue-confined: what the latest load asked for, and whether it may still try once more with new CAs.
     var latestLoadSource: (url: URL, headers: [String: String]?)?
     var canRetryWithNewCAs = false
+    /// The latest load's subtitle servers that failed, and those asked once more; see `addSubtitle`.
+    var failedSubtitleServers: Set<String> = []
+    var subtitleServersAskedAgain: Set<String> = []
     /// Position updates dropped while a load waits for its file; logged at START_FILE.
     var skippedReplacedFileUpdates = 0
 
@@ -406,6 +409,8 @@ final class MPVLayerRenderer {
             self.latestLoadGeneration = loadGeneration
             self.latestLoadSource = (url, headers)
             self.canRetryWithNewCAs = true
+            self.failedSubtitleServers = []
+            self.subtitleServersAskedAgain = []
             let trusted = self.prepareTls(for: url, on: handle)
             // The handshake can take seconds: the player may have been closed meanwhile.
             guard self.mpv == handle else { return }

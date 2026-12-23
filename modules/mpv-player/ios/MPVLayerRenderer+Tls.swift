@@ -29,17 +29,23 @@ extension MPVLayerRenderer {
     /// Sync, to keep the order. A subtitle can live on another server than the video. The check of an http
     /// or local one stays as the video left it.
     func addSubtitle(_ address: String, flag: String, on handle: OpaquePointer) {
-        guard let url = URL(string: address), MpvTls.server(of: url) != nil else {
+        guard mpv == handle else { return }
+        guard let url = URL(string: address), let server = MpvTls.server(of: url) else {
             commandSync(handle, ["sub-add", address, flag])
             return
         }
+        // An unreachable server holds this queue, and a close with it, until the handshake times out: ask it
+        // once per file, not once per subtitle.
+        guard !failedSubtitleServers.contains(server) else { return }
         let trusted = prepareTls(for: url, on: handle)
         guard mpv == handle else { return }
         guard trusted else {
-            Logger.shared.log("Subtitle skipped: \(MpvTls.notTrusted)", type: "Warn")
+            failedSubtitleServers.insert(server)
+            Logger.shared.log("Subtitles skipped: \(MpvTls.notTrusted)", type: "Warn")
             return
         }
         guard commandSync(handle, ["sub-add", address, flag]) < 0,
+              subtitleServersAskedAgain.insert(server).inserted,
               let caFile = MpvTrustAnchors.shared.caFile(followingRedirectsOf: url, headers: latestLoadSource?.headers),
               mpv == handle, applyTls(for: url, caFile: caFile, on: handle)
         else { return }
