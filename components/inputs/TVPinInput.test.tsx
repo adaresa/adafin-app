@@ -4,6 +4,10 @@ import { initReactI18next } from "react-i18next";
 import { StyleSheet } from "react-native";
 import { TVPinInput } from "./TVPinInput";
 
+// The buttons' focus animation reaches the session through the screensaver's timer.
+jest.mock("@/providers/JellyfinProvider", () =>
+  jest.requireActual("@/test-utils/realSessionAtoms"),
+);
 jest.mock("react-i18next", () =>
   jest.requireActual("@/test-utils/realI18next"),
 );
@@ -29,25 +33,15 @@ jest.mock("@/constants/TVTypography", () => ({
   useScaledTVTypography: () => mockTypography,
 }));
 
-// What useScaledTVTypography returns on a 1920x1080 Apple TV.
-const SIZES = [
-  ["Small", { body: 19, callout: 16 }],
-  ["Large", { body: 27, callout: 22 }],
-  ["Extra large", { body: 31, callout: 25 }],
-] as const;
+// What useScaledTVTypography returns for body on a 1920x1080 Apple TV.
+test.each([19, 27, 31])(
+  "sizes its digits from the TV's text size",
+  async (body) => {
+    Object.assign(mockTypography, { body });
+    await render(<TVPinInput value='' onChangeText={() => {}} />);
 
-// The pad digits followed none of the TV text sizes when the PIN input was a
-// mobile-style text field.
-test.each(SIZES)(
-  "sizes its text from the %s text size",
-  async (_size, sizes) => {
-    Object.assign(mockTypography, sizes);
-    await render(<TVPinInput label='PIN' value='' onChangeText={() => {}} />);
-
-    const label = StyleSheet.flatten(screen.getByText("PIN").props.style);
     const digit = StyleSheet.flatten(screen.getByText("1").props.style);
-    expect(label.fontSize).toBe(sizes.callout);
-    expect(digit.fontSize).toBe(sizes.body);
+    expect(digit.fontSize).toBe(body);
   },
 );
 
@@ -110,5 +104,5 @@ test("exposes the entered digit count, not the digits, to screen readers", async
   await render(<TVPinInput value='12' onChangeText={() => {}} />);
 
   expect(screen.getByLabelText("2 of 4 digits entered")).toBeTruthy();
-  expect(screen.queryByLabelText(/^(1|12)$/)).toBeNull();
+  expect(screen.queryByLabelText("12")).toBeNull();
 });

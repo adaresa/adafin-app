@@ -3,12 +3,11 @@ import { useLocalSearchParams, useNavigation } from "expo-router";
 import { t } from "i18next";
 import { useAtom, useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, View } from "react-native";
+import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
 import { useMMKVString } from "react-native-mmkv";
 import { toast } from "sonner-native";
-import { Text } from "@/components/common/Text";
 import { QUICK_CONNECT_REQUEST_TIMEOUT_MS } from "@/constants/QuickConnect";
-import { useScaledTVTypography } from "@/constants/TVTypography";
+import { tide } from "@/design/colors";
 import { useTVMenuKeyInterception } from "@/hooks/useTVBackPress";
 import { apiAtom, useJellyfin, userAtom } from "@/providers/JellyfinProvider";
 import { selectedTVServerAtom } from "@/utils/atoms/selectedTVServer";
@@ -18,9 +17,9 @@ import {
   ServerTooOldError,
 } from "@/utils/jellyfin/checkServer";
 import { writeErrorLog } from "@/utils/log";
-import { scaleSize } from "@/utils/scaleSize";
 import {
   type AccountSecurityType,
+  deleteAccountCredential,
   getPreviousServers,
   removeServerFromList,
   type SavedServer,
@@ -34,11 +33,13 @@ import {
 } from "./loginAlerts";
 import { TVAddServerForm } from "./TVAddServerForm";
 import { TVAddUserForm } from "./TVAddUserForm";
-import { TVPasswordEntryModal } from "./TVPasswordEntryModal";
-import { TVPINEntryModal } from "./TVPINEntryModal";
+import { TVPasswordEntry } from "./TVPasswordEntry";
+import { TVPinEntry } from "./TVPinEntry";
 import { TVQRCodeDisplay } from "./TVQRCodeDisplay";
-import { TVSaveAccountModal } from "./TVSaveAccountModal";
+import { TVSaveAccountPanel } from "./TVSaveAccountPanel";
 import { TVServerSelectionScreen } from "./TVServerSelectionScreen";
+import { TVSignInPage } from "./TVSignInPage";
+import { TVSignInPanel } from "./TVSignInPanel";
 import { TVUserSelectionScreen } from "./TVUserSelectionScreen";
 
 type TVLoginScreen =
@@ -50,7 +51,6 @@ type TVLoginScreen =
   | "add-user";
 
 export const TVLogin: React.FC = () => {
-  const typography = useScaledTVTypography();
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
   const navigation = useNavigation();
@@ -102,13 +102,10 @@ export const TVLogin: React.FC = () => {
     password: string;
   } | null>(null);
 
-  const [pinModalVisible, setPinModalVisible] = useState(false);
-  const [passwordModalVisible, setPasswordModalVisible] = useState(false);
-  const [selectedAccount, setSelectedAccount] =
-    useState<SavedServerAccount | null>(null);
+  /** The saved account whose PIN or password is asked for. */
+  const [asking, setAsking] = useState<SavedServerAccount | null>(null);
 
-  const isAnyModalOpen =
-    showSaveModal || pinModalVisible || passwordModalVisible;
+  const panelOpen = showSaveModal || asking !== null;
 
   const [quickConnectCode, setQuickConnectCode] = useState<string | null>(null);
   const [quickConnectServerId, setQuickConnectServerId] = useState<string>();
@@ -278,64 +275,42 @@ export const TVLogin: React.FC = () => {
 
   const handleUserSelect = async (account: SavedServerAccount) => {
     if (!currentServer) return;
-
-    switch (account.securityType) {
-      case "none":
-        await signInSaved(currentServer.address, account.userId);
-        break;
-
-      case "pin":
-        setSelectedAccount(account);
-        setPinModalVisible(true);
-        break;
-
-      case "password":
-        setSelectedAccount(account);
-        setPasswordModalVisible(true);
-        break;
+    if (account.securityType === "none") {
+      await signInSaved(currentServer.address, account.userId);
+    } else {
+      setAsking(account);
     }
   };
 
   const handlePinSuccess = async () => {
-    setPinModalVisible(false);
-    if (currentServer && selectedAccount) {
-      await signInSaved(currentServer.address, selectedAccount.userId);
+    setAsking(null);
+    if (currentServer && asking) {
+      await signInSaved(currentServer.address, asking.userId);
     }
-    setSelectedAccount(null);
   };
 
+  // A wrong password throws, and the panel says so.
   const handlePasswordSubmit = async (password: string) => {
-    if (currentServer && selectedAccount) {
-      setCurrentScreen("loading");
-      setLoading(true);
-      try {
-        await loginWithPassword(
-          currentServer.address,
-          selectedAccount.username,
-          password,
-        );
-      } catch {
-        Alert.alert(
-          t("login.connection_failed"),
-          t("login.invalid_username_or_password"),
-          [
-            {
-              text: t("common.ok"),
-              onPress: () => setCurrentScreen("user-selection"),
-            },
-          ],
-        );
-      } finally {
-        setLoading(false);
-      }
-    }
-    setPasswordModalVisible(false);
-    setSelectedAccount(null);
+    if (!currentServer || !asking) return;
+    await loginWithPassword(currentServer.address, asking.username, password);
+    setAsking(null);
+  };
+
+  const addUser = (address: string) => {
+    void setServer({ address });
+    setCurrentScreen("add-user");
   };
 
   const handleForgotPIN = async () => {
-    setSelectedAccount(null);
-    setPinModalVisible(false);
+    if (!currentServer || !asking) return;
+    await deleteAccountCredential(currentServer.address, asking.userId);
+    refreshServers();
+    setCurrentServer(
+      getPreviousServers().find((s) => s.address === currentServer.address) ??
+        currentServer,
+    );
+    setAsking(null);
+    addUser(currentServer.address);
   };
 
   const handleLogin = async (
@@ -466,7 +441,7 @@ export const TVLogin: React.FC = () => {
           onQuickConnect={handleQuickConnect}
           onBack={handleChangeServer}
           loading={loading}
-          disabled={isAnyModalOpen}
+          disabled={panelOpen}
         />
       );
     }
@@ -478,7 +453,7 @@ export const TVLogin: React.FC = () => {
             onServerSelect={handleServerSelect}
             onAddServer={() => setCurrentScreen("add-server")}
             onDeleteServer={handleDeleteServer}
-            disabled={isAnyModalOpen}
+            disabled={panelOpen}
           />
         );
 
@@ -491,12 +466,9 @@ export const TVLogin: React.FC = () => {
           <TVUserSelectionScreen
             server={currentServer}
             onUserSelect={handleUserSelect}
-            onAddUser={() => {
-              setServer({ address: currentServer.address });
-              setCurrentScreen("add-user");
-            }}
+            onAddUser={() => addUser(currentServer.address)}
             onChangeServer={handleChangeServer}
-            disabled={isAnyModalOpen || loading}
+            disabled={panelOpen || loading}
           />
         );
 
@@ -506,7 +478,6 @@ export const TVLogin: React.FC = () => {
             onConnect={handleConnect}
             onBack={() => setCurrentScreen("server-selection")}
             loading={loadingServerCheck}
-            disabled={isAnyModalOpen}
           />
         );
 
@@ -543,33 +514,12 @@ export const TVLogin: React.FC = () => {
 
       case "loading":
         return (
-          <View
-            style={{
-              flex: 1,
-              backgroundColor: "#000000",
-              justifyContent: "center",
-              alignItems: "center",
-            }}
+          <TVSignInPage
+            title={t("pairing.logging_in")}
+            message={t("pairing.logging_in_description")}
           >
-            <Text
-              style={{
-                fontSize: typography.heading,
-                fontWeight: "bold",
-                color: "#FFFFFF",
-                marginBottom: scaleSize(12),
-              }}
-            >
-              {t("pairing.logging_in")}
-            </Text>
-            <Text
-              style={{
-                fontSize: typography.callout,
-                color: "#9CA3AF",
-              }}
-            >
-              {t("pairing.logging_in_description")}
-            </Text>
-          </View>
+            <ActivityIndicator size='large' color={tide.text} />
+          </TVSignInPage>
         );
 
       case "add-user":
@@ -584,7 +534,7 @@ export const TVLogin: React.FC = () => {
               setCurrentScreen("user-selection");
             }}
             loading={loading}
-            disabled={isAnyModalOpen}
+            disabled={panelOpen}
           />
         );
 
@@ -594,47 +544,52 @@ export const TVLogin: React.FC = () => {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#000000" }}>
-      <View style={{ flex: 1 }}>{renderScreen()}</View>
+    <View style={styles.screen}>
+      {renderScreen()}
 
-      <TVSaveAccountModal
-        visible={showSaveModal}
-        onClose={() => {
-          setShowSaveModal(false);
-          setPendingLogin(null);
-          setQuickConnectSaveAsked(false);
-        }}
-        onSave={handleSaveAccountConfirm}
-        username={
-          quickConnectSaveAsked
-            ? t("pairing.account_that_approves")
-            : pendingLogin?.username || ""
-        }
-        allowPassword={!quickConnectSaveAsked}
-      />
+      {showSaveModal ? (
+        <TVSaveAccountPanel
+          onClose={() => {
+            setShowSaveModal(false);
+            setPendingLogin(null);
+            setQuickConnectSaveAsked(false);
+          }}
+          onSave={handleSaveAccountConfirm}
+          username={
+            quickConnectSaveAsked
+              ? t("pairing.account_that_approves")
+              : pendingLogin?.username || ""
+          }
+          allowPassword={!quickConnectSaveAsked}
+        />
+      ) : null}
 
-      <TVPINEntryModal
-        visible={pinModalVisible}
-        onClose={() => {
-          setPinModalVisible(false);
-          setSelectedAccount(null);
-        }}
-        onSuccess={handlePinSuccess}
-        onForgotPIN={handleForgotPIN}
-        serverUrl={currentServer?.address || ""}
-        userId={selectedAccount?.userId || ""}
-        username={selectedAccount?.username || ""}
-      />
-
-      <TVPasswordEntryModal
-        visible={passwordModalVisible}
-        onClose={() => {
-          setPasswordModalVisible(false);
-          setSelectedAccount(null);
-        }}
-        onSubmit={handlePasswordSubmit}
-        username={selectedAccount?.username || ""}
-      />
+      {asking && currentServer ? (
+        <TVSignInPanel
+          title={
+            asking.securityType === "pin"
+              ? t("pin.enter_pin")
+              : t("password.enter_password")
+          }
+          subtitle={asking.username}
+          onBack={() => setAsking(null)}
+        >
+          {asking.securityType === "pin" ? (
+            <TVPinEntry
+              serverUrl={currentServer.address}
+              userId={asking.userId}
+              onSuccess={handlePinSuccess}
+              onForgotPIN={() => void handleForgotPIN()}
+            />
+          ) : (
+            <TVPasswordEntry onSubmit={handlePasswordSubmit} />
+          )}
+        </TVSignInPanel>
+      ) : null}
     </View>
   );
 };
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: tide.bg },
+});

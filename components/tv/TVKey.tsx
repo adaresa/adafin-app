@@ -1,5 +1,11 @@
 import type { FC } from "react";
-import { Animated, Pressable, StyleSheet } from "react-native";
+import {
+  Animated,
+  Platform,
+  Pressable,
+  StyleSheet,
+  type ViewInstance,
+} from "react-native";
 import { tide, withAlpha } from "@/design/colors";
 import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
 import { radii } from "@/design/space";
@@ -16,6 +22,9 @@ export const TVKey: FC<{
   size?: number;
   chosen?: boolean;
   disabled?: boolean;
+  /** Takes no press for now, but keeps the focus. */
+  waiting?: boolean;
+  refSetter?: (ref: ViewInstance | null) => void;
   hasTVPreferredFocus?: boolean;
   onPress: () => void;
 }> = ({
@@ -24,6 +33,8 @@ export const TVKey: FC<{
   size = 84,
   chosen = false,
   disabled = false,
+  waiting = false,
+  refSetter,
   hasTVPreferredFocus,
   onPress,
 }) => {
@@ -32,14 +43,22 @@ export const TVKey: FC<{
     useTVFocusAnimation({ scaleAmount: 1.1, duration: 120 });
   return (
     <Pressable
-      onPress={onPress}
+      ref={refSetter}
+      onPress={() => {
+        if (!waiting) onPress();
+      }}
       onFocus={handleFocus}
       onBlur={handleBlur}
-      disabled={disabled}
+      // `false` would overwrite the state below.
+      disabled={disabled || undefined}
       focusable={!disabled}
       hasTVPreferredFocus={hasTVPreferredFocus}
       accessibilityRole='button'
-      accessibilityState={{ selected: chosen, disabled }}
+      accessibilityState={{
+        selected: chosen,
+        // Android would really disable the view, and the focus would be gone.
+        disabled: disabled || (waiting && Platform.OS === "ios"),
+      }}
       accessibilityLabel={label}
     >
       <Animated.View
@@ -48,6 +67,7 @@ export const TVKey: FC<{
           { width: box, height: box },
           animatedStyle,
           chosen && styles.chosen,
+          waiting && styles.waiting,
           focused && styles.focused,
         ]}
       >
@@ -75,5 +95,6 @@ const styles = StyleSheet.create({
     backgroundColor: withAlpha(tide.text, 0.1),
   },
   chosen: { backgroundColor: withAlpha(tide.text, 0.3) },
+  waiting: { opacity: 0.4 },
   focused: { backgroundColor: tide.text },
 });

@@ -1,5 +1,6 @@
 import type { FC } from "react";
 import {
+  ActivityIndicator,
   Animated,
   Pressable,
   StyleSheet,
@@ -27,6 +28,8 @@ export interface TVPillProps {
   focusable?: boolean;
   /** Dimmed, and passed over by the remote. */
   disabled?: boolean;
+  /** What it does is under way. It keeps the focus, and takes no press. */
+  busy?: boolean;
   hasTVPreferredFocus?: boolean;
   onFocus?: () => void;
   onBlur?: () => void;
@@ -51,6 +54,7 @@ export const TVPill: FC<TVPillProps> = ({
   onPress,
   look = "filled",
   disabled = false,
+  busy = false,
   focusable = !disabled,
   hasTVPreferredFocus = false,
   onFocus,
@@ -70,13 +74,16 @@ export const TVPill: FC<TVPillProps> = ({
   return (
     <Pressable
       ref={setView}
-      onPress={onPress}
+      onPress={() => {
+        if (!busy) onPress();
+      }}
       disabled={disabled}
       onFocus={handleFocus}
       onBlur={handleBlur}
       focusable={focusable}
       hasTVPreferredFocus={hasTVPreferredFocus && focusable}
       accessibilityRole='button'
+      accessibilityState={{ busy }}
       style={disabled && styles.disabled}
       accessibilityLabel={accessibilityLabel}
     >
@@ -87,7 +94,9 @@ export const TVPill: FC<TVPillProps> = ({
           { backgroundColor: focused ? tide.text : resting.fill },
         ]}
       >
-        {icon ? (
+        {busy ? (
+          <ActivityIndicator size='small' color={tide[color]} />
+        ) : icon ? (
           <TideIcon name={icon} size={scaleSize(34)} color={tide[color]} />
         ) : null}
         <TVText variant='label' color={color} numberOfLines={1}>

@@ -1,135 +1,19 @@
 import { t } from "i18next";
-import React, { useCallback, useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  type StyleProp,
-  type TextStyle,
-  View,
-} from "react-native";
+import type React from "react";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
-import { Text } from "@/components/common/Text";
-import { TVButton } from "@/components/tv/TVButton";
+import { TVPill } from "@/components/tv/TVPill";
+import { TVText } from "@/components/tv/TVText";
 import { QUICK_CONNECT_CODE_LIFETIME_MS } from "@/constants/QuickConnect";
-import { useScaledTVTypography } from "@/constants/TVTypography";
+import { tide } from "@/design/colors";
 import type { QuickConnectStatus } from "@/hooks/useQuickConnect";
 import { useTVBackPress } from "@/hooks/useTVBackPress";
 import { quickConnectPairingUrl } from "@/utils/quickConnectPairing";
 import { scaleSize } from "@/utils/scaleSize";
+import { TVSignInPage } from "./TVSignInPage";
 
-const CardMessage: React.FC<{
-  children: React.ReactNode;
-  style?: StyleProp<TextStyle>;
-}> = ({ children, style }) => {
-  const typography = useScaledTVTypography();
-  return (
-    <Text
-      style={[
-        {
-          fontSize: typography.callout,
-          color: "#9CA3AF",
-          textAlign: "center",
-        },
-        style,
-      ]}
-    >
-      {children}
-    </Text>
-  );
-};
-
-const CardButton: React.FC<{ onPress: () => void; label: string }> = ({
-  onPress,
-  label,
-}) => {
-  const typography = useScaledTVTypography();
-  return (
-    <TVButton onPress={onPress} hasTVPreferredFocus>
-      <Text
-        style={{
-          fontSize: typography.callout,
-          fontWeight: "600",
-          // The default TV button turns white when focused, and this
-          // one is focused from the start.
-          color: "#000000",
-        }}
-      >
-        {label}
-      </Text>
-    </TVButton>
-  );
-};
-
-const QRPanel: React.FC<{
-  serverUrl: string;
-  code: string;
-  serverId?: string;
-  qrPending?: boolean;
-}> = ({ serverUrl, code, serverId, qrPending }) => {
-  const typography = useScaledTVTypography();
-  const cardPadding = scaleSize(16);
-  const qrSize = scaleSize(280);
-  const qrData = quickConnectPairingUrl(serverUrl, code, serverId);
-
-  return (
-    <>
-      <View
-        style={{
-          padding: cardPadding,
-          borderRadius: scaleSize(12),
-          backgroundColor: "#FFFFFF",
-        }}
-      >
-        {qrPending ? (
-          <View
-            style={{
-              width: qrSize,
-              height: qrSize,
-              justifyContent: "center",
-              alignItems: "center",
-            }}
-          >
-            <ActivityIndicator
-              testID='quick-connect-qr-loading'
-              color='#000000'
-              size='large'
-            />
-          </View>
-        ) : (
-          <QRCode
-            value={qrData}
-            size={qrSize}
-            color='#000000'
-            backgroundColor='#FFFFFF'
-          />
-        )}
-      </View>
-
-      <Text
-        style={{
-          fontSize: typography.heading,
-          fontWeight: "bold",
-          color: "#FFFFFF",
-          letterSpacing: scaleSize(8),
-          marginTop: scaleSize(16),
-        }}
-      >
-        {code}
-      </Text>
-
-      <CardMessage style={{ marginTop: scaleSize(8) }}>
-        {/* Over http the camera would open the web client and have the
-        password typed in clear on the local network. */}
-        {/^https:\/\//i.test(serverUrl)
-          ? t("pairing.scan_quick_connect")
-          : t("pairing.scan_with_app")}
-      </CardMessage>
-
-      <CardMessage style={{ marginTop: scaleSize(4) }}>
-        {t("login.quick_connect_instructions")}
-      </CardMessage>
-    </>
-  );
-};
+const QR_SIZE = scaleSize(360);
 
 interface TVQRCodeDisplayProps {
   serverUrl: string;
@@ -156,8 +40,6 @@ export const TVQRCodeDisplay: React.FC<TVQRCodeDisplayProps> = ({
   onNewCode,
   onBack,
 }) => {
-  const typography = useScaledTVTypography();
-
   // Counted from when the code is shown, whatever the polling does, so a
   // stopped attempt never leaves a dead code up.
   const [expired, setExpired] = useState(false);
@@ -173,89 +55,115 @@ export const TVQRCodeDisplay: React.FC<TVQRCodeDisplayProps> = ({
     if (status === "expired") setExpired(true);
   }, [status]);
 
-  const signingIn = status === "authenticating" || status === "signed-in";
-  const disabled = status === "disabled";
-
-  const cardPadding = scaleSize(16);
-  const sectionPadding = scaleSize(32);
-  const outerPadding = scaleSize(60);
-
-  const handleBack = useCallback(() => {
+  useTVBackPress(() => {
     if (!onBack) return false;
     onBack();
     return true;
   }, [onBack]);
 
-  useTVBackPress(() => handleBack(), [handleBack]);
+  if (status === "disabled") {
+    return (
+      <TVSignInPage
+        title={t("login.login_with_code")}
+        message={t("companion_login.error_quick_connect_disabled", {
+          server: serverName || serverUrl,
+        })}
+      >
+        {onBack ? (
+          <View style={styles.action}>
+            <TVPill
+              label={t("common.back")}
+              hasTVPreferredFocus
+              onPress={onBack}
+            />
+          </View>
+        ) : null}
+      </TVSignInPage>
+    );
+  }
+
+  if (status === "authenticating" || status === "signed-in") {
+    return (
+      <TVSignInPage title={t("pairing.logging_in")}>
+        <ActivityIndicator size='large' color={tide.text} />
+      </TVSignInPage>
+    );
+  }
+
+  if (expired || status === "expired") {
+    return (
+      <TVSignInPage
+        title={t("login.login_with_code")}
+        message={t("pairing.code_expired")}
+      >
+        <View style={styles.action}>
+          <TVPill
+            look='primary'
+            label={t("pairing.get_new_code")}
+            hasTVPreferredFocus
+            onPress={onNewCode}
+          />
+        </View>
+      </TVSignInPage>
+    );
+  }
 
   return (
-    <View
-      style={{
-        flex: 1,
-        justifyContent: "center",
-        alignItems: "center",
-      }}
+    <TVSignInPage
+      title={t("login.login_with_code")}
+      message={
+        // Over http the camera would open the web client and have the
+        // password typed in clear on the local network.
+        /^https:\/\//i.test(serverUrl)
+          ? t("pairing.scan_quick_connect")
+          : t("pairing.scan_with_app")
+      }
+      wide
     >
-      <View
-        style={{
-          width: "100%",
-          maxWidth: 800,
-          paddingHorizontal: outerPadding,
-        }}
-      >
-        <View
-          style={{
-            alignItems: "center",
-            paddingVertical: sectionPadding,
-            paddingHorizontal: cardPadding,
-            borderRadius: scaleSize(16),
-            backgroundColor: "rgba(255, 255, 255, 0.05)",
-          }}
-        >
-          <Text
-            style={{
-              fontSize: typography.heading,
-              fontWeight: "bold",
-              color: "#FFFFFF",
-              marginBottom: scaleSize(8),
-            }}
-          >
-            {t("login.quick_connect")}
-          </Text>
-
-          {disabled || signingIn ? (
-            <>
-              <CardMessage style={{ marginVertical: scaleSize(16) }}>
-                {disabled
-                  ? t("companion_login.error_quick_connect_disabled", {
-                      server: serverName || serverUrl,
-                    })
-                  : t("common.loading")}
-              </CardMessage>
-              {disabled && onBack && (
-                <CardButton onPress={onBack} label={t("common.back")} />
-              )}
-            </>
-          ) : expired || status === "expired" ? (
-            <>
-              <CardMessage style={{ marginVertical: scaleSize(16) }}>
-                {t("pairing.code_expired")}
-              </CardMessage>
-              <CardButton
-                onPress={onNewCode}
-                label={t("pairing.get_new_code")}
-              />
-            </>
+      <View style={styles.ways}>
+        <View style={styles.paper}>
+          {qrPending ? (
+            <ActivityIndicator
+              testID='quick-connect-qr-loading'
+              color={tide.bg}
+              size='large'
+              style={styles.pending}
+            />
           ) : (
-            <QRPanel
-              serverUrl={serverUrl}
-              code={code}
-              serverId={serverId}
-              qrPending={qrPending}
+            <QRCode
+              value={quickConnectPairingUrl(serverUrl, code, serverId)}
+              size={QR_SIZE}
+              color='#000000'
+              backgroundColor='#FFFFFF'
             />
           )}
         </View>
+        <View style={styles.byHand}>
+          <TVText variant='display' tabular style={styles.code}>
+            {code}
+          </TVText>
+          <TVText color='text2'>{t("login.quick_connect_instructions")}</TVText>
+        </View>
       </View>
-    </View>
+    </TVSignInPage>
   );
 };
+
+const styles = StyleSheet.create({
+  action: { alignItems: "center" },
+  ways: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: scaleSize(80),
+  },
+  // A QR code needs white around it to be read.
+  paper: {
+    padding: scaleSize(24),
+    borderRadius: scaleSize(24),
+    backgroundColor: "#FFFFFF",
+  },
+  pending: { width: QR_SIZE, height: QR_SIZE },
+  byHand: { width: scaleSize(560), gap: scaleSize(16) },
+  code: { letterSpacing: scaleSize(10) },
+});

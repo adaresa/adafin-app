@@ -1,66 +1,58 @@
-import React from "react";
+import type React from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { Text } from "@/components/common/Text";
 import { TVPinPad } from "@/components/inputs/TVPinPad";
-import { useScaledTVTypography } from "@/constants/TVTypography";
+import { tide } from "@/design/colors";
+import { radii } from "@/design/space";
 import { scaleSize } from "@/utils/scaleSize";
+
+export const PIN_LENGTH = 4;
 
 interface TVPinInputProps {
   value: string;
   onChangeText: (text: string) => void;
-  length?: number;
-  label?: string;
-  hasTVPreferredFocus?: boolean;
+  /** Colours the dots: that was not the PIN. */
+  wrong?: boolean;
+  /** The pad takes no press for now. */
   disabled?: boolean;
 }
 
-const PinDot: React.FC<{ filled: boolean }> = ({ filled }) => (
-  <View style={[styles.pinDot, filled && styles.pinDotFilled]} />
-);
-
+/** A PIN typed with the remote: a dot for each digit, and the keys under them. */
 export const TVPinInput: React.FC<TVPinInputProps> = ({
   value,
   onChangeText,
-  length = 4,
-  label,
-  hasTVPreferredFocus,
+  wrong = false,
   disabled = false,
 }) => {
-  const typography = useScaledTVTypography();
   const { t } = useTranslation();
-
-  const appendDigit = (digit: string) => {
-    if (value.length >= length) return;
-    onChangeText(`${value}${digit}`);
-  };
 
   return (
     <View style={styles.container}>
-      {label && (
-        <Text style={[styles.label, { fontSize: typography.callout }]}>
-          {label}
-        </Text>
-      )}
-
       <View
-        style={styles.pinDotsContainer}
+        style={styles.dots}
         accessible
         accessibilityLabel={t("pin.digits_entered", {
           count: value.length,
-          total: length,
+          total: PIN_LENGTH,
         })}
         accessibilityLiveRegion='polite'
       >
-        {Array.from({ length }, (_, index) => (
-          <PinDot key={index} filled={value.length > index} />
+        {Array.from({ length: PIN_LENGTH }, (_, index) => (
+          <View
+            key={index}
+            style={[
+              styles.dot,
+              value.length > index && styles.filled,
+              wrong && styles.wrong,
+            ]}
+          />
         ))}
       </View>
-
       <TVPinPad
-        onDigitPress={appendDigit}
+        onDigitPress={(digit) => {
+          if (value.length < PIN_LENGTH) onChangeText(`${value}${digit}`);
+        }}
         onBackspace={() => onChangeText(value.slice(0, -1))}
-        hasTVPreferredFocus={hasTVPreferredFocus && value.length === 0}
         disabled={disabled}
         backspaceDisabled={value.length === 0}
       />
@@ -69,28 +61,15 @@ export const TVPinInput: React.FC<TVPinInputProps> = ({
 };
 
 const styles = StyleSheet.create({
-  container: {
-    alignItems: "center",
+  container: { alignItems: "center", gap: scaleSize(48) },
+  dots: { flexDirection: "row", gap: scaleSize(28) },
+  dot: {
+    width: scaleSize(28),
+    height: scaleSize(28),
+    borderRadius: radii.capsule,
+    borderWidth: scaleSize(3),
+    borderColor: tide.text3,
   },
-  label: {
-    color: "rgba(255,255,255,0.6)",
-    marginBottom: scaleSize(12),
-  },
-  pinDotsContainer: {
-    flexDirection: "row",
-    gap: scaleSize(16),
-    marginBottom: scaleSize(24),
-  },
-  pinDot: {
-    width: scaleSize(20),
-    height: scaleSize(20),
-    borderRadius: scaleSize(10),
-    borderWidth: scaleSize(2),
-    borderColor: "rgba(255,255,255,0.4)",
-    backgroundColor: "transparent",
-  },
-  pinDotFilled: {
-    backgroundColor: "#fff",
-    borderColor: "#fff",
-  },
+  filled: { backgroundColor: tide.text, borderColor: tide.text },
+  wrong: { backgroundColor: tide.danger, borderColor: tide.danger },
 });

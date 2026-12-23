@@ -33,5 +33,3 @@ export type { TVSkipSegmentCardProps } from "./TVSkipSegmentCard";
 export { TVSkipSegmentCard } from "./TVSkipSegmentCard";
 export type { TVTabButtonProps } from "./TVTabButton";
 export { TVTabButton } from "./TVTabButton";
-export type { TVUserCardProps } from "./TVUserCard";
-export { TVUserCard } from "./TVUserCard";

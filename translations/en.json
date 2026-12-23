@@ -10,13 +10,11 @@
     "error_title": "Error",
     "login_title": "Log in",
     "login_to_title": "Log in to",
-    "select_user": "Select a user to log in",
     "add_user_to_login": "Add a user to log in",
     "add_user": "Add user",
     "username_placeholder": "Username",
     "password_placeholder": "Password",
     "login_button": "Log in",
-    "quick_connect": "Quick Connect",
     "more_ways": "More ways to log in",
     "login_with_browser": "Log in with your browser",
     "login_with_browser_hint": "For single sign-on (SSO) and passkeys",
@@ -77,7 +75,6 @@
     "title": "Save account",
     "save_for_later": "Save this account",
     "not_saved": "Account was not saved",
-    "security_option": "Security option",
     "how_to_switch": "How should {{username}} log in next time?",
     "no_protection": "No protection",
     "no_protection_desc": "Log in with one tap",
@@ -92,9 +89,7 @@
     "digits_entered": "{{count}} of {{total}} digits entered",
     "enter_pin": "Enter PIN",
     "enter_pin_for": "Enter the PIN for {{username}}",
-    "enter_4_digits": "Enter 4 digits",
     "invalid_pin": "That PIN isn't right",
-    "setup_pin": "Set up PIN",
     "choose_pin": "Choose a PIN",
     "choose_pin_for": "You'll be asked for it to log in as {{username}}.",
     "confirm_pin": "Confirm PIN",
@@ -147,8 +142,7 @@
       "switch_user": {
         "title": "Switch user",
         "account": "Account",
-        "switch_user": "Switch user on this server",
-        "current": "current"
+        "switch_user": "Switch user on this server"
       },
       "advanced": {
         "title": "Advanced",
@@ -1507,7 +1501,6 @@
   "custom_headers": {
     "title": "Custom headers",
     "description": "Extra HTTP headers sent with every request to this server. Needed when it sits behind an access gateway such as Cloudflare Zero Trust or Pangolin.",
-    "advanced_title": "Advanced: custom headers",
     "integration_description": "Which headers to send to this service. Reuse the Jellyfin headers when it sits behind the same gateway.",
     "no_headers": "No headers configured",
     "header_key": "Header name",

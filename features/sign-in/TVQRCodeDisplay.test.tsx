@@ -1,25 +1,19 @@
 import { render, screen } from "@testing-library/react-native";
-import type React from "react";
-import { Pressable, Text } from "react-native";
+import { Text } from "react-native";
 import { TVQRCodeDisplay } from "./TVQRCodeDisplay";
 
+// The buttons' focus animation reaches the session through the screensaver's timer.
+jest.mock("@/providers/JellyfinProvider", () =>
+  jest.requireActual("@/test-utils/realSessionAtoms"),
+);
 jest.mock("i18next", () => ({
   t: (key: string, params?: { server?: string }) =>
     params?.server ? `${key} (${params.server})` : key,
 }));
 // The real scale reads the settings atom, which loads the whole settings UI.
 jest.mock("@/constants/TVTypography", () => ({
-  useScaledTVTypography: () => ({ callout: 20, heading: 28 }),
+  useScaledTVTypography: () => ({ body: 20, title: 30, display: 40 }),
 }));
-// The real button's focus animation pulls in Reanimated.
-jest.mock("@/components/tv/TVButton", () => ({
-  TVButton: (props: { onPress: () => void; children: React.ReactNode }) =>
-    MockTVButton(props),
-}));
-const MockTVButton = (props: {
-  onPress: () => void;
-  children: React.ReactNode;
-}) => <Pressable onPress={props.onPress}>{props.children}</Pressable>;
 // The QR code itself is native SVG; what matters is whether it renders.
 jest.mock("react-native-qrcode-svg", () => ({
   __esModule: true,

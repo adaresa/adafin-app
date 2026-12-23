@@ -27,6 +27,10 @@ import {
 } from "@/utils/secureCredentials";
 import { store } from "@/utils/store";
 
+// The buttons' focus animation reaches the session through the screensaver's timer.
+jest.mock("@/providers/JellyfinProvider", () =>
+  jest.requireActual("@/test-utils/realSessionAtoms"),
+);
 jest.mock("react-i18next", () =>
   jest.requireActual("@/test-utils/realI18next"),
 );
@@ -34,10 +38,6 @@ jest.mock("@/utils/secureCredentials", () => ({ verifyAccountPIN: jest.fn() }));
 jest.mock("@/constants/TVTypography", () => ({
   useScaledTVTypography: () => ({ heading: 30, body: 20, callout: 20 }),
 }));
-jest.mock("@/components/tv", () => ({
-  useTVFocusAnimation: () => ({ focused: false, animatedStyle: {} }),
-}));
-
 beforeAll(() =>
   i18next.use(initReactI18next).init({
     lng: "en",
@@ -59,20 +59,19 @@ jest.mock("@/hooks/useAppRouter", () => ({
 }));
 /** How many times one press fires onPress, to stand for a remote that fires twice. */
 let mockSelectFires = 1;
-// The real card pulls the TV focus animation and, through it, the whole
-// provider tree. The sheet only needs something to press.
-const MockUserCard = (props: { username: string; onPress: () => void }) => (
+const MockOptionRow = (props: { label: string; onPress: () => void }) => (
   <Pressable
     onPress={() => {
       for (let fire = 0; fire < mockSelectFires; fire++) props.onPress();
     }}
   >
-    <Text>{props.username}</Text>
+    <Text>{props.label}</Text>
   </Pressable>
 );
-jest.mock("@/components/tv/TVUserCard", () => ({
-  TVUserCard: (props: { username: string; onPress: () => void }) =>
-    MockUserCard(props),
+jest.mock("@/components/tv/TVOptionRow", () => ({
+  TV_OPTION_ROW_HEIGHT: 92,
+  TVOptionRow: (props: { label: string; onPress: () => void }) =>
+    MockOptionRow(props),
 }));
 
 const account = (userId: string, username: string): SavedServerAccount => ({
@@ -255,7 +254,10 @@ describe("TV user switch sheet", () => {
       );
       if (timing === "while loading") await fireEvent(input, "submitEditing");
       expect(input.props.value).toBe("secret");
-      expect(screen.queryByText(en.login.login_button)).toBeNull();
+      expect(
+        screen.getByRole("button", { name: en.login.login_button }).props
+          .accessibilityState.busy,
+      ).toBe(true);
       expect(onPasswordSubmit).toHaveBeenCalledTimes(1);
       await act(async () => login.resolve());
       expect(mockCalls).toEqual(["back"]);
