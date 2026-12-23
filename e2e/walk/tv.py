@@ -481,7 +481,31 @@ def area_settings():
         say(focus())
 
 
-AREAS = ["signin", "home", "tabs", "library", "show", "film", "player", "playerseries", "search", "requests", "settings"]
+def choose_from(path, button, row, name):
+    """A page's button, a row of its panel, and the page that row opens."""
+    open_page(path)
+    go("right", button)
+    key("ok")
+    time.sleep(2)
+    go("down", row, 14)
+    snap(f"{name}-menu", 0.5)
+    key("ok")
+    snap(f"{name}-opened", 5)
+    say(f"{name}: {focus()}")
+    key("back")
+    time.sleep(3)
+    snap(f"{name}-back")
+    say(f"{name} back: {focus()}")
+
+
+def area_menus():
+    film = f"items/page?id={movie('Night of the Living Dead')}"
+    choose_from(film, "^Audio", "Search subtitles", "search-subtitles")
+    choose_from(film, "^More", "Watch together", "watch-together")
+    choose_from(f"items/page?id={state['episode']}", "^More", "Go to show", "go-to-show")
+
+
+AREAS = ["signin", "menus", "home", "tabs", "library", "show", "film", "player", "playerseries", "search", "requests", "settings"]
 
 
 def main():
