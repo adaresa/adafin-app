@@ -2,3 +2,15 @@
 12:02:14 signin: after: nothing plays
 12:02:20 send: before: nothing plays
 12:04:41 send: after: sdk_google_atv64_amati_x86_64: S2E8 The Clampetts Are Overdrawn at 556 s, paused False, audio None, subtitles -1, DirectStream
+12:04:55 bar: before: sdk_google_atv64_amati_x86_64: S2E8 The Clampetts Are Overdrawn at 571 s, paused False, audio None, subtitles -1, DirectStream
+12:19:55 bar: timed out
+12:19:55 bar: after: sdk_google_atv64_amati_x86_64: S2E8 The Clampetts Are Overdrawn at 1468 s, paused False, audio None, subtitles -1, DirectStream
+12:19:55 open: before: sdk_google_atv64_amati_x86_64: S2E8 The Clampetts Are Overdrawn at 1468 s, paused False, audio None, subtitles -1, DirectStream
+12:30:04 open: after: sdk_google_atv64_amati_x86_64: S2E9 The Clampetts Go Hollywood at 488 s, paused True, audio 1, subtitles -1, DirectStream
+12:30:06 skips: before: sdk_google_atv64_amati_x86_64: S2E9 The Clampetts Go Hollywood at 488 s, paused True, audio 1, subtitles -1, DirectStream
+12:30:48 skips: after: sdk_google_atv64_amati_x86_64: S2E9 The Clampetts Go Hollywood at 488 s, paused True, audio 1, subtitles -1, DirectStream
+12:30:50 play: before: sdk_google_atv64_amati_x86_64: S2E9 The Clampetts Go Hollywood at 488 s, paused True, audio 1, subtitles -1, DirectStream
+12:34:52 play: after: sdk_google_atv64_amati_x86_64: S2E9 The Clampetts Go Hollywood at 698 s, paused False, audio 1, subtitles -1, DirectStream
+12:34:52 subtitles: before: sdk_google_atv64_amati_x86_64: S2E9 The Clampetts Go Hollywood at 698 s, paused False, audio 1, subtitles -1, DirectStream
+12:42:48 subtitles: after: sdk_google_atv64_amati_x86_64: S2E9 The Clampetts Go Hollywood at 1174 s, paused False, audio 1, subtitles -1, DirectStream
+12:42:53 nosubs: before: sdk_google_atv64_amati_x86_64: S2E9 The Clampetts Go Hollywood at 1179 s, paused False, audio 1, subtitles -1, DirectStream
