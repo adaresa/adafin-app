@@ -1,0 +1,39 @@
+[0,0][402,874] "Adafin"
+[0,88][402,194] "" #Shared queue
+[20,92][87,128] "Close"
+[20,92][87,128] "Close"
+[16,145][235,186] "Shared queue"
+[16,194][386,234] "Watch together"
+[16,234][386,286] "alex's group"
+[16,286][386,338] "Paused"
+[32,354][137,374] "Previous" (disabled)
+[34,356][53,372] "Go To End" #backward.end.fill (disabled)
+[32,354][137,374] "Previous" (disabled)
+[145,354][217,374] "Play"
+[150,355][166,373] "Play" #play.fill
+[145,354][217,374] "Play"
+[225,354][301,374] "Next" (disabled)
+[227,356][247,372] "Go To Start" #forward.end.fill (disabled)
+[225,354][301,374] "Next" (disabled)
+[16,408][386,448] "Playback options"
+[16,448][386,500] "1 | Shuffle" #syncplay-shuffle (checked)
+[32,464][86,484] "Shuffle"
+[309,460][372,488] "1" (checked)
+[16,500][386,552] "0 | Don't wait for this device" #syncplay-ignore-wait
+[32,516][220,536] "Don't wait for this device"
+[309,512][372,540] "0"
+[16,552][386,628] "The group can start or resume without waiting for this device to be ready. This setting applies only to your current session."
+[16,646][386,686] "Shared queue"
+[16,686][386,776] "Charade, 1963, Current video" #syncplay-queue-item-beb8d0b6dd54444e86a9d3c98b5502d4
+[34,727][51,735] "Drag" #line.3.horizontal
+[117,713][184,733] "Charade"
+[117,735][145,749] "1963"
+[348,723][368,739] "Current video" #film
+[16,776][386,828] "Keep current video only"
+[16,828][386,880] "Clear queue and stop"
+[369,126][399,812] "0% | Vertical scroll bar, 2 pages"
+[369,126][399,812] "0% | Vertical scroll bar, 2 pages"
+[52,22][95,42] "10:41 PM"
+[288,26][307,38] "No signal | Cellular"
+[315,26][332,38] "SSID, 3 of 3 Wi-Fi bars" #3 of 3 Wi-Fi bars
+[339,26][366,39] "Not charging | 100% battery power"
