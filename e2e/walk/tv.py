@@ -1,0 +1,373 @@
+#!/usr/bin/env python3
+"""Walk the TV app on a running Android TV emulator with the remote's keys, and take pictures.
+
+Nothing is asserted. After each move the log says which element holds the focus, so a lost focus
+shows. The server and its titles come from seed.py.
+usage: tv.py <output folder> [area ...]
+"""
+
+import html
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+import urllib.parse
+
+ROOT = Path(__file__).resolve().parent
+APP = "com.kvaus.adafin"
+out = Path(sys.argv[1]).resolve()
+state = json.loads((ROOT.parent / "flows" / ".state" / "server.json").read_text())
+KEYS = {"up": 19, "down": 20, "left": 21, "right": 22, "ok": 23, "back": 4, "home": 3, "playpause": 85, "play": 126,
+        "pause": 127, "forward": 90, "rewind": 89, "enter": 66, "next": 87}
+area_name, shot_number = "", 0
+
+movie = lambda name: state["movies"].get(name, "missing")
+show = lambda name: state["shows"].get(name, "missing")
+
+
+def adb(*args, timeout=60):
+    try:
+        return subprocess.run(["adb", *args], capture_output=True, timeout=timeout, check=False).stdout
+    except subprocess.TimeoutExpired:
+        print(f"timed out: {args}", flush=True)
+        return b""
+
+
+def shell(command):
+    return adb("shell", command).decode(errors="ignore")
+
+
+def say(text):
+    print(f"[{area_name}] {text}", flush=True)
+
+
+def snap(name, wait=0.0):
+    global shot_number
+    time.sleep(wait)
+    shot_number += 1
+    (out / f"{area_name}-{shot_number:02d}-{name}.png").write_bytes(adb("exec-out", "screencap", "-p"))
+
+
+def nodes():
+    """Everything on screen as (label, focused, bounds, id); empty when the page never settles."""
+    shell("rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml")
+    found = []
+    xml = adb("exec-out", "cat", "/sdcard/ui.xml").decode(errors="ignore")
+    for node in re.findall(r"<node [^>]*>", xml):
+        part = lambda key: html.unescape((re.search(rf' {key}="([^"]*)"', node) or [None, ""])[1])
+        box = [int(n) for n in re.findall(r"\d+", part("bounds"))]
+        found.append((" ".join(filter(None, (part("text"), part("content-desc")))).strip(), part("focused") == "true", box, part("resource-id")))
+    return found
+
+
+def focus():
+    """What holds the focus: its own label, or the words drawn inside its box."""
+    page = nodes()
+    if not page:
+        return "(page busy)"
+    for label, focused, box, ident in page:
+        if focused and len(box) == 4:
+            inside = [t for t, _, b, _ in page if t and len(b) == 4 and b[0] >= box[0] - 4 and b[1] >= box[1] - 4 and b[2] <= box[2] + 4 and b[3] <= box[3] + 4]
+            return f"{label or ' | '.join(dict.fromkeys(inside))[:90] or '(no words)'} {ident} {box}"
+    return "NOTHING FOCUSED"
+
+
+def key(*names, told=False, pause=0.45):
+    for name in names:
+        adb("shell", "input", "keyevent", str(KEYS[name]))
+        time.sleep(pause)
+    if told:
+        time.sleep(0.4)
+        say(f"{' '.join(names)} -> {focus()}")
+
+
+def hold(name, seconds):
+    code = KEYS[name]
+    # sendevent needs root; a long press through input is one repeat, so repeat it.
+    end = time.time() + seconds
+    while time.time() < end:
+        adb("shell", "input", "keyevent", "--longpress", str(code))
+
+
+def type_(text):
+    shell(f"input text '{text}'")
+    time.sleep(0.8)
+
+
+def seen(pattern, seconds=20):
+    end = time.time() + seconds
+    while time.time() < end:
+        if any(re.search(pattern, label) for label, *_ in nodes()):
+            return True
+        time.sleep(1)
+    say(f"never saw {pattern}")
+    return False
+
+
+def start(fresh=False):
+    if fresh:
+        shell(f"pm clear {APP}")
+    shell(f"am force-stop {APP}")
+    shell(f"monkey -p {APP} -c android.intent.category.LEANBACK_LAUNCHER 1")
+    time.sleep(9)
+
+
+def link(path, wait=6):
+    shell(f"am start -a android.intent.action.VIEW -d '{'adafin://' + path}' {APP}")
+    time.sleep(wait)
+
+
+def open_page(path, wait=6):
+    start()
+    link(path, wait)
+
+
+def tab(name):
+    """Up to the bar, then along it to a tab."""
+    for _ in range(12):
+        page = nodes()
+        held = next((ident or label for label, focused, _, ident in page if focused), "")
+        if "tv-nav" in held:
+            break
+        key("up")
+    key("left", "left", "left", "left", "left", "left", pause=0.25)
+    for _ in range(7):
+        held = next((ident + label for label, focused, _, ident in nodes() if focused), "")
+        if name.lower() in held.lower():
+            break
+        key("right")
+    key("ok")
+    time.sleep(3)
+    say(f"tab {name}: {focus()}")
+
+
+def area_signin():
+    start(fresh=True)
+    snap("start", 4)
+    say(focus())
+    key("ok", told=True)
+    snap("add-server", 1)
+    for step in range(5):
+        key("down", told=True)
+    snap("add-server-end")
+    shell(f"am force-stop {APP}")
+    query = urllib.parse.urlencode({"apiUrl": state["server"]})
+    link(f"login?{query}", 14)
+    snap("server-set")
+    say(focus())
+    for name in ("down", "down", "down"):
+        key(name, told=True)
+    snap("users")
+    query = urllib.parse.urlencode({"apiUrl": state["server"], "username": state["user"], "password": state["password"]})
+    shell(f"am force-stop {APP}")
+    link(f"login?{query}", 16)
+    snap("signed-in")
+    say(focus())
+    for _ in range(3):
+        if any("tv-nav" in ident for *_, ident in nodes()):
+            return
+        key("ok", told=True)
+        time.sleep(5)
+    snap("after")
+    if not any("tv-nav" in ident for *_, ident in nodes()):
+        sys.exit("The walk could not sign in, so it stops here.")
+
+
+def area_home():
+    start()
+    snap("top", 4)
+    say(focus())
+    for index in range(4):
+        key("right", told=True)
+    snap("along", 2)
+    for index in range(6):
+        key("down", told=True)
+        snap(f"row-{index + 1}", 1.2)
+    key("right", "right", "right", told=True)
+    snap("row-along", 1)
+    key("up", "up", "up", "up", "up", "up", "up", told=True)
+    snap("back-up", 1)
+
+
+def area_tabs():
+    start()
+    for name in ("search", "favorites", "libraries", "settings", "home"):
+        tab(name)
+        snap(name, 1)
+        key("down", told=True)
+        snap(f"{name}-inside", 0.8)
+
+
+def area_library():
+    start()
+    tab("libraries")
+    key("down", "ok", told=True)
+    snap("grid", 5)
+    key("down", told=True)
+    key("down", "right", "right", told=True)
+    snap("grid-along", 1)
+    key("up", "up", "up", told=True)
+    key("ok", told=True)
+    snap("sheet", 1.5)
+    key("back", told=True)
+
+
+def area_show():
+    open_page(f"series/{show('The Beverly Hillbillies')}")
+    snap("top", 3)
+    say(focus())
+    for index in range(7):
+        key("down", told=True)
+        snap(f"down-{index + 1}", 1)
+    key("up", "up", "up", "up", "up", "up", "up", told=True)
+    for _ in range(4):
+        key("right", told=True)
+    snap("buttons-end", 0.5)
+
+
+def area_film():
+    open_page(f"items/page?id={movie('Night of the Living Dead')}")
+    snap("top", 3)
+    say(focus())
+    for _ in range(4):
+        key("right", told=True)
+    snap("buttons-end", 0.5)
+    for index in range(6):
+        key("down", told=True)
+        snap(f"down-{index + 1}", 1)
+    key("back", told=True)
+    snap("after-back", 2)
+    open_page(f"items/page?id={state['episode']}")
+    snap("episode", 3)
+    say(focus())
+
+
+def play_from_page(path):
+    open_page(path)
+    key("ok")
+    time.sleep(12)
+
+
+def area_player():
+    play_from_page(f"items/page?id={movie('Night of the Living Dead')}")
+    snap("playing")
+    key("ok")
+    snap("paused", 0.8)
+    say(focus())
+    for index in range(8):
+        key("right", told=True)
+    snap("right-end")
+    key("left", told=True)
+    key("left", told=True)
+    key("ok", told=True)
+    snap("menu", 1.5)
+    key("down", "down", told=True)
+    snap("menu-down")
+    key("back", told=True)
+    snap("menu-closed", 1)
+    key("down", told=True)
+    snap("bar")
+    key("right", "right", "right", told=True)
+    snap("bar-seek", 0.4)
+    key("play")
+    time.sleep(7)
+    snap("hidden")
+    key("right", pause=0.2)
+    key("right", pause=0.2)
+    snap("seek-hidden")
+    time.sleep(5)
+    key("up", pause=0.5)
+    snap("controls-playing")
+    time.sleep(6)
+    key("back")
+    snap("back", 2)
+    say(focus())
+
+
+def area_playerseries():
+    play_from_page(f"items/page?id={state['episode']}")
+    key("ok")
+    snap("episode-paused", 0.8)
+    for index in range(9):
+        key("right", told=True)
+    snap("episode-right")
+    key("back")
+    snap("back-once", 1.5)
+    key("back")
+    snap("back-twice", 2)
+    say(focus())
+
+
+def area_search():
+    start()
+    tab("search")
+    snap("start", 2)
+    key("down", "ok", told=True)
+    snap("keyboard", 1)
+    type_("night")
+    key("enter")
+    snap("typed", 4)
+    key("back", told=True)
+    for _ in range(4):
+        key("down", told=True)
+    snap("results", 1)
+
+
+def area_requests():
+    start()
+    tab("search")
+    key("down", "ok")
+    type_("severance")
+    key("enter")
+    time.sleep(6)
+    key("back", told=True)
+    snap("found", 1)
+    for index in range(4):
+        key("down", told=True)
+        snap(f"found-{index + 1}", 1)
+    key("ok", told=True)
+    snap("title", 6)
+    for index in range(5):
+        key("down", told=True)
+    snap("title-down", 1)
+    key("up", "up", "up", "up", "up", told=True)
+    key("ok", told=True)
+    snap("ask", 2)
+    key("down", told=True)
+    snap("ask-down", 1)
+
+
+def area_settings():
+    start()
+    tab("settings")
+    for index in range(6):
+        key("down", "down", "down", "down", told=True, pause=0.3)
+        snap(f"page-{index + 1}", 0.5)
+
+
+AREAS = ["signin", "home", "tabs", "library", "show", "film", "player", "playerseries", "search", "requests", "settings"]
+
+
+def main():
+    global area_name, shot_number
+    out.mkdir(parents=True, exist_ok=True)
+    for area in sys.argv[2:] or AREAS:
+        area_name, shot_number = area, 0
+        print(f"::group::{area}", flush=True)
+        try:
+            globals()[f"area_{area}"]()
+        except Exception as error:  # noqa: BLE001 - one broken screen must not hide the rest
+            say(f"broke: {error!r}")
+        crash = adb("logcat", "-d", "-b", "crash").decode(errors="ignore")[-3000:]
+        if APP in crash:
+            say("CRASH\n" + crash)
+            adb("logcat", "-b", "crash", "-c")
+        if os.environ.get("WALK_KEEP"):
+            subprocess.run(["bash", str(ROOT / "keep.sh"), str(out), os.environ["WALK_KEEP"], area], cwd=ROOT.parents[1])
+        print("::endgroup::", flush=True)
+
+
+main()
