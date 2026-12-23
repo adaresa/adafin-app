@@ -1,0 +1,7 @@
+{
+  "name": "steps-767393c2",
+  "kind": "steps",
+  "text": "appId: com.kvaus.adafin\n---\n- takeScreenshot: queue-on\n- tapOn:\n    id: syncplay-shuffle\n    index: 0\n- extendedWaitUntil:\n    visible: \"never\"\n    timeout: 3000\n    optional: true\n- takeScreenshot: queue-turned-off\n",
+  "device": "",
+  "run": "51455359715"
+}
