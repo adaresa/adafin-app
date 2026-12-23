@@ -53,8 +53,12 @@ describe("splitSortOptions", () => {
   test("drops nothing: what is not everyday is under more", () => {
     const { everyday, more } = splitSortOptions(options, SortByOption.SortName);
 
-    expect(keys(everyday)).toContain(SortByOption.DateCreated);
-    expect(keys(more)).toContain(SortByOption.IndexNumber);
+    expect(keys(everyday)).toEqual([
+      SortByOption.SortName,
+      SortByOption.CommunityRating,
+      SortByOption.DateCreated,
+      SortByOption.PremiereDate,
+    ]);
     expect([...keys(everyday), ...keys(more)].sort()).toEqual(
       keys(options).sort(),
     );

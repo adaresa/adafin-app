@@ -13,6 +13,7 @@ import { Pressable, Text } from "react-native";
 import TVOptionModal from "@/app/(auth)/tv-option-modal";
 import { TVSheetTiming } from "@/constants/TVSheet";
 import { useTVOptionModal } from "@/hooks/useTVOptionModal";
+import { tvOptionModalAtom } from "@/utils/atoms/tvOptionModal";
 import { store } from "@/utils/store";
 
 /** What reached the router and the caller, in order. */
@@ -199,6 +200,7 @@ describe("TV option sheet", () => {
               },
             },
           },
+          { label: "Speed", value: "speed", selected: false },
         ],
         onSelect: () => {
           mockCalls.push("more");
@@ -227,5 +229,28 @@ describe("TV option sheet", () => {
     await fireEvent.press(screen.getByText("Quality"));
     await fireEvent.press(screen.getByText("8 Mb/s"));
     expect(mockCalls).toEqual(["quality 8", "back"]);
+  });
+
+  const page = {
+    title: "Cancel this request?",
+    options: [{ label: "Cancel it", value: "yes", selected: false }],
+    onSelect: () => {},
+  };
+  const leadsOn = { label: "Cancel", value: "no", selected: false, page };
+  const acts = { label: "Watched", value: "watched", selected: false };
+  test.each([
+    ["one row that leads on opens where it leads", [leadsOn], page.title],
+    ["one row that acts is still asked", [acts], "Low Tide"],
+    ["several rows are a panel", [acts, leadsOn], "Low Tide"],
+  ])("%s", async (_case, options, title) => {
+    const { result } = await renderHook(() => useTVOptionModal());
+    await act(async () =>
+      result.current.showOptions({
+        title: "Low Tide",
+        options,
+        onSelect: () => {},
+      }),
+    );
+    expect(store.get(tvOptionModalAtom)?.title).toBe(title);
   });
 });

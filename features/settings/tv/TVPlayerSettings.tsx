@@ -156,6 +156,16 @@ export function TVPlayerSettings({
         }
       />
 
+      <TVSettingsToggle
+        disabledByAdmin={pluginSettings?.showTechnicalDetails?.locked}
+        label={t("home.settings.advanced.technical_details")}
+        value={settings.showTechnicalDetails}
+        onToggle={(value) => updateSettings({ showTechnicalDetails: value })}
+      />
+      <TVSettingsNote>
+        {t("home.settings.advanced.technical_details_hint")}
+      </TVSettingsNote>
+
       <TVSectionHeader title={t("home.settings.quality.auto_title")} />
       <TVAutoQualitySettings />
     </>

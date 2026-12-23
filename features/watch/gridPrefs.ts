@@ -4,6 +4,7 @@ import {
   type FilterByOption,
   SortByOption,
   SortOrderOption,
+  savedSort,
 } from "@/utils/atoms/filters";
 
 export interface GridPrefs {
@@ -30,20 +31,20 @@ const strings = (value: unknown): string[] =>
     ? value.filter((entry): entry is string => typeof entry === "string")
     : [];
 
-const SORTS = new Set<string>(Object.values(SortByOption));
 const ORDERS = new Set<string>(Object.values(SortOrderOption));
 
 /** A saved set read defensively: anything unknown takes its default. */
 export const parseGridPrefs = (value: unknown): GridPrefs => {
   if (typeof value !== "object" || value === null) return DEFAULT_GRID_PREFS;
   const saved = value as Record<string, unknown>;
+  const sortBy = savedSort(saved.sortBy);
   return {
-    sortBy:
-      typeof saved.sortBy === "string" && SORTS.has(saved.sortBy)
-        ? (saved.sortBy as SortByOption)
-        : DEFAULT_GRID_PREFS.sortBy,
+    sortBy: sortBy ?? DEFAULT_GRID_PREFS.sortBy,
+    // The order of a sort that is gone would turn the names around.
     sortOrder:
-      typeof saved.sortOrder === "string" && ORDERS.has(saved.sortOrder)
+      sortBy &&
+      typeof saved.sortOrder === "string" &&
+      ORDERS.has(saved.sortOrder)
         ? (saved.sortOrder as SortOrderOption)
         : DEFAULT_GRID_PREFS.sortOrder,
     filterBy: strings(saved.filterBy) as FilterByOption[],

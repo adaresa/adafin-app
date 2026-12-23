@@ -87,7 +87,6 @@ jest.mock("@/hooks/useOrientation", () => ({
 jest.mock("@/hooks/useLibraryPlayQueue", () => ({
   useLibraryPlayQueue: () => ({
     playAll: () => {},
-    shuffle: () => {},
     isStarting: false,
   }),
 }));
@@ -118,8 +117,8 @@ jest.mock("@/components/filters/ResetFiltersButton", () => ({
 jest.mock("@/features/watch/AlphabetRail", () => ({
   AlphabetRail: () => null,
 }));
-jest.mock("@/features/watch/LibraryPlayButtons", () => ({
-  LibraryPlayButtons: () => null,
+jest.mock("@/features/watch/LibraryPlayButton", () => ({
+  LibraryPlayButton: () => null,
 }));
 jest.mock("@/features/watch/LibraryTabs", () => ({
   LibraryTabs: () => null,

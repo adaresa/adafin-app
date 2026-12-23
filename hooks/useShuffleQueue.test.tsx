@@ -29,9 +29,6 @@ jest.mock("@/utils/jellyfin/getDefaultPlaySettings", () => ({
     bitrate: mockDefaultBitrate,
   }),
 }));
-jest.mock("@/utils/shuffle", () => ({
-  shuffle: (items: BaseItemDto[]) => [...items].reverse(),
-}));
 
 describe("useShuffleQueue", () => {
   beforeEach(() => {
@@ -39,7 +36,7 @@ describe("useShuffleQueue", () => {
     mockSetShuffleQueue.mockReset();
   });
 
-  test("forwards every playable shuffled episode to the shared play queue", async () => {
+  test("forwards every playable video to the shared play queue", async () => {
     const first: BaseItemDto = { Id: "episode-1", Type: "Episode" };
     const second: BaseItemDto = {
       Id: "episode-2",
@@ -48,11 +45,11 @@ describe("useShuffleQueue", () => {
     };
     const { result } = await renderHook(() => useShuffleQueue());
     await act(async () => {
-      result.current.startShuffle([
-        first,
+      result.current.startQueue([
+        second,
         { Id: "missing", LocationType: "Virtual" },
         { Name: "No item ID" },
-        second,
+        first,
       ]);
     });
 
@@ -76,7 +73,7 @@ describe("useShuffleQueue", () => {
   test("does not launch a queue containing only missing media", async () => {
     const { result } = await renderHook(() => useShuffleQueue());
     await act(async () => {
-      result.current.startShuffle([
+      result.current.startQueue([
         { Id: "missing", LocationType: "Virtual" },
         {},
       ]);

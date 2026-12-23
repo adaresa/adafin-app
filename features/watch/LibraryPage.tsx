@@ -33,7 +33,7 @@ import { sortOptionsFor, useFilterOptions } from "@/utils/atoms/filters";
 import { AlphabetRail } from "./AlphabetRail";
 import { LibraryFilterBar } from "./LibraryFilterBar";
 import { LIST_HEADER_GAP } from "./LibraryFilterChips";
-import { LibraryPlayButtons } from "./LibraryPlayButtons";
+import { LibraryPlayButton } from "./LibraryPlayButton";
 import { LibraryTabs } from "./LibraryTabs";
 import { useTVFilterValues } from "./library/filterValues";
 import { isQueueableLibrary } from "./library/libraryItemsQuery";
@@ -339,11 +339,11 @@ export const LibraryPage = () => {
   const [listHeaderHeight, setListHeaderHeight] = useState(0);
 
   // No player opens collections one after another: the queue is the items tab's list.
-  const { playAll, shuffle, isStarting } = useLibraryPlayQueue(libraryFilter);
+  const { playAll, isStarting } = useLibraryPlayQueue(libraryFilter);
   const canQueue =
     hasFilterBar && !!library && isQueueableLibrary(library.CollectionType);
   const isEmpty = flatData.length === 0;
-  // A show library gets Upcoming and is never queueable; TV's buttons sit in its toolbar.
+  // A show library gets Upcoming and is never queueable; TV's button sits in its toolbar.
   useEffect(() => {
     if (Platform.isTV) return;
     navigation.setOptions({
@@ -355,9 +355,8 @@ export const LibraryPage = () => {
           )
         : canQueue
           ? () => (
-              <LibraryPlayButtons
-                onPlayAll={playAll}
-                onShuffle={shuffle}
+              <LibraryPlayButton
+                onPress={playAll}
                 disabled={isEmpty || isStarting}
               />
             )
@@ -370,7 +369,6 @@ export const LibraryPage = () => {
     t,
     canQueue,
     playAll,
-    shuffle,
     isEmpty,
     isStarting,
   ]);
@@ -403,7 +401,6 @@ export const LibraryPage = () => {
         isPlaylist={!library?.CollectionType}
         isEmpty={isEmpty}
         playAll={playAll}
-        shuffle={shuffle}
         showUpcoming={showUpcoming}
         openUpcoming={openUpcoming}
         canJumpToLetter={canJumpToLetter}

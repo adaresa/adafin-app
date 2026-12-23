@@ -10,7 +10,6 @@ import { storage } from "../mmkv";
 import { useSettings } from "./settings";
 
 export enum SortByOption {
-  Default = "Default",
   SortName = "SortName",
   CommunityRating = "CommunityRating",
   CriticRating = "CriticRating",
@@ -18,14 +17,10 @@ export enum SortByOption {
   DateLastContentAdded = "DateLastContentAdded",
   DatePlayed = "DatePlayed",
   PlayCount = "PlayCount",
-  ProductionYear = "ProductionYear",
   Runtime = "Runtime",
   OfficialRating = "OfficialRating",
   PremiereDate = "PremiereDate",
-  StartDate = "StartDate",
-  AirTime = "AirTime",
   Studio = "Studio",
-  IndexNumber = "IndexNumber",
   Random = "Random",
 }
 // SDK ItemFilter constants, sent as is, so an unknown name does not compile.
@@ -54,46 +49,30 @@ export type SortOption = {
 };
 
 export const sortOptions: SortOption[] = [
-  { key: SortByOption.Default, value: "Default" },
   { key: SortByOption.SortName, value: "Name" },
   { key: SortByOption.CommunityRating, value: "Rating" },
   { key: SortByOption.CriticRating, value: "Critics' rating" },
   { key: SortByOption.DateCreated, value: "Date added" },
   { key: SortByOption.DatePlayed, value: "Date watched" },
   { key: SortByOption.PlayCount, value: "Times watched" },
-  { key: SortByOption.ProductionYear, value: "Year" },
   { key: SortByOption.Runtime, value: "Length" },
   { key: SortByOption.OfficialRating, value: "Age rating" },
   { key: SortByOption.PremiereDate, value: "Release date" },
-  { key: SortByOption.StartDate, value: "Start date" },
-
-  { key: SortByOption.AirTime, value: "Air time" },
   { key: SortByOption.Studio, value: "Studio" },
-  { key: SortByOption.IndexNumber, value: "Number" },
-
   { key: SortByOption.Random, value: "Random" },
 ];
 
 // DateLastContentAdded exists on containers only and means a playlist's last
 // addition or a series' newest episode, so each gets its own label.
-const withDateLastContentAdded = (
-  label: string,
-  dateCreatedLabel?: string,
-): SortOption[] =>
+const withDateLastContentAdded = (label: string): SortOption[] =>
   sortOptions.flatMap((option) =>
     option.key === SortByOption.DateCreated
-      ? [
-          dateCreatedLabel ? { ...option, value: dateCreatedLabel } : option,
-          { key: SortByOption.DateLastContentAdded, value: label },
-        ]
+      ? [option, { key: SortByOption.DateLastContentAdded, value: label }]
       : [option],
   );
 
 const playlistSortOptions = withDateLastContentAdded("Date playlist updated");
-const tvShowSortOptions = withDateLastContentAdded(
-  "Latest episode added",
-  "Date show added",
-);
+const tvShowSortOptions = withDateLastContentAdded("New episodes");
 
 // Every list is built once, so the result is a stable hook dependency.
 export const sortOptionsFor = (
@@ -148,7 +127,7 @@ export const yearFilterAtom = atom<string[]>([]);
 // Language tags as Filters2 reports them, not display names (Jellyfin 12+).
 export const audioLanguageFilterAtom = atom<string[]>([]);
 export const subtitleLanguageFilterAtom = atom<string[]>([]);
-export const sortByAtom = atom<SortByOption[]>([SortByOption.Default]);
+export const sortByAtom = atom<SortByOption[]>([SortByOption.SortName]);
 export const sortOrderAtom = atom<SortOrderOption[]>([
   SortOrderOption.Ascending,
 ]);
@@ -274,17 +253,25 @@ export const subtitleLanguagePreferenceAtom =
     mmkvStorage<MultiFilterPreference>(),
   );
 
+/** A sort as saved, perhaps before the list got shorter: null when it is gone. */
+export const savedSort = (saved: unknown): SortByOption | null => {
+  if (saved === "ProductionYear") return SortByOption.PremiereDate;
+  return Object.values(SortByOption).find((sort) => sort === saved) ?? null;
+};
+
 export const getSortByPreference = (
   libraryId: string,
   preferences: SortPreference,
-) => {
-  return preferences?.[libraryId] || null;
-};
+) => savedSort(preferences?.[libraryId]);
 
 export const getSortOrderPreference = (
   libraryId: string,
   preferences: SortOrderPreference,
+  sortPreferences: SortPreference,
 ) => {
+  // The order of a sort that is gone would turn the names around.
+  const sort = sortPreferences?.[libraryId];
+  if (sort && !savedSort(sort)) return null;
   return preferences?.[libraryId] || null;
 };
 

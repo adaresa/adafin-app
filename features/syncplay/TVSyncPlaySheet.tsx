@@ -14,8 +14,8 @@ import { SYNCPLAY_TV_SHEET_DISMISS_MS } from "@/constants/SyncPlay";
 import { TV_SNAPS } from "@/constants/TVScroll";
 import { TVSheetTiming } from "@/constants/TVSheet";
 import { tide } from "@/design/colors";
-import { nextSyncPlayRepeatMode } from "@/features/syncplay/repeatMode";
 import type { SyncPlaySeed } from "@/features/syncplay/types";
+import { useSeenOn } from "@/features/syncplay/useSeenOn";
 import type { SyncPlayGroup } from "@/providers/SyncPlayProvider";
 import { requestTVFocus } from "@/utils/requestTVFocus";
 import { scaleSize } from "@/utils/scaleSize";
@@ -46,7 +46,7 @@ export function TVSyncPlaySheet({ seed, onClose }: Props) {
   const panel = useSyncPlayPanel(seed);
   const { sync, available, others, idle, memberLine } = panel;
   const { group, groupState, canCreate, connected, busy, error } = sync;
-  const { playlist, currentPlaylistItemId, repeatMode } = sync;
+  const { playlist, currentPlaylistItemId } = sync;
   const { items } = useSyncPlayQueueItems();
   const firstRow = useRef<ViewInstance>(null);
   const current = playlist.find(
@@ -147,28 +147,41 @@ export function TVSyncPlaySheet({ seed, onClose }: Props) {
       : [];
 
   const onOff = (on: boolean) => t(on ? "syncplay.on" : "syncplay.off");
+  const repeats = sync.repeatMode !== "RepeatNone";
   const shuffled = sync.shuffleMode === "Shuffle";
+  // Another app may turn these on: here they can only be undone.
+  const undoRows: Row[] = [
+    ...(useSeenOn(repeats)
+      ? [
+          {
+            key: "repeat",
+            label: t("syncplay.repeat"),
+            detail: onOff(repeats),
+            usable: connected,
+            onPress: run(() =>
+              sync.setRepeatMode(repeats ? "RepeatNone" : "RepeatAll"),
+            ),
+          },
+        ]
+      : []),
+    ...(useSeenOn(shuffled)
+      ? [
+          {
+            key: "shuffle",
+            label: t("syncplay.shuffle"),
+            detail: onOff(shuffled),
+            usable: connected,
+            onPress: run(() =>
+              sync.setShuffleMode(shuffled ? "Sorted" : "Shuffle"),
+            ),
+          },
+        ]
+      : []),
+  ];
   const groupRows: Row[][] = [
     playbackRow,
     [
-      {
-        key: "repeat",
-        label: t("syncplay.repeat"),
-        detail: t(`syncplay.repeat_modes.${repeatMode}`),
-        usable: connected,
-        onPress: run(() =>
-          sync.setRepeatMode(nextSyncPlayRepeatMode(repeatMode)),
-        ),
-      },
-      {
-        key: "shuffle",
-        label: t("syncplay.shuffle"),
-        detail: onOff(shuffled),
-        usable: connected,
-        onPress: run(() =>
-          sync.setShuffleMode(shuffled ? "Sorted" : "Shuffle"),
-        ),
-      },
+      ...undoRows,
       {
         key: "ignore-wait",
         label: t("syncplay.ignore_wait"),

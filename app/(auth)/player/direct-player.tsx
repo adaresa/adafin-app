@@ -135,7 +135,7 @@ export default function DirectPlayerPage() {
   >(undefined);
   const [currentSubtitleIndex, setCurrentSubtitleIndex] = useState<number>(-1);
 
-  const { isMuted, toggleMute, reapplyPlayerMute } = useMuteState({
+  const { isMuted, playerMuted, toggleMute, reapplyPlayerMute } = useMuteState({
     playerRef: videoRef,
   });
 
@@ -856,7 +856,7 @@ export default function DirectPlayerPage() {
                   onAudioIndexChange={handleAudioIndexChange}
                   onSubtitleIndexChange={handleSubtitleIndexChange}
                   onBitrateChange={handleBitrateChange}
-                  isMuted={isMuted}
+                  isMuted={playerMuted}
                   onToggleMute={toggleMute}
                   previousItem={previousItem}
                   nextItem={nextItem}

@@ -19,7 +19,6 @@ import { TVText } from "@/components/tv/TVText";
 import { tide } from "@/design/colors";
 import useRouter from "@/hooks/useAppRouter";
 import { useTVItemActionModal } from "@/hooks/useTVItemActionModal";
-import { useTVOptionModal } from "@/hooks/useTVOptionModal";
 import { apiAtom } from "@/utils/atoms/api";
 import type { TVLibrarySheetGroup } from "@/utils/atoms/tvLibrarySheet";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
@@ -89,7 +88,6 @@ interface Props {
   isPlaylist: boolean;
   isEmpty: boolean;
   playAll: () => void;
-  shuffle: () => void;
   showUpcoming: boolean;
   openUpcoming: () => void;
   canJumpToLetter: boolean;
@@ -114,7 +112,6 @@ export const TVLibraryView = ({
   isPlaylist,
   isEmpty,
   playAll,
-  shuffle,
   showUpcoming,
   openUpcoming,
   canJumpToLetter,
@@ -129,7 +126,6 @@ export const TVLibraryView = ({
   const router = useRouter();
   const { columns, width } = useTVGridCards();
   const { showItemActions } = useTVItemActionModal();
-  const { showOptions } = useTVOptionModal();
 
   const open = useCallback(
     (item: BaseItemDto) =>
@@ -156,38 +152,17 @@ export const TVLibraryView = ({
     ),
   );
 
-  const playActions: TVLibraryToolbarAction[] = [
-    {
-      key: "play",
-      icon: "play",
-      label: t("library.play_all"),
-      look: "primary",
-      onPress: playAll,
-      disabled: isEmpty,
-    },
-    {
-      key: "shuffle",
-      icon: "shuffle",
-      label: t("player.shuffle"),
-      onPress: shuffle,
-      disabled: isEmpty,
-    },
-  ];
-  const showMore = () =>
-    showOptions({
-      title,
-      options: playActions.map(({ key, icon, label }) => ({
-        icon,
-        label,
-        value: key,
-        selected: false,
-      })),
-      onSelect: (value) => (value === "play" ? playAll() : shuffle()),
-      deferApplyUntilDismissed: true,
-    });
+  const playAction: TVLibraryToolbarAction = {
+    key: "play",
+    icon: "play",
+    label: t("library.play_all"),
+    look: isPlaylist ? "primary" : undefined,
+    onPress: playAll,
+    disabled: isEmpty,
+  };
 
   const actions: TVLibraryToolbarAction[] = [
-    ...(canQueue && isPlaylist ? playActions : []),
+    ...(canQueue && isPlaylist ? [playAction] : []),
     {
       key: "sort",
       icon: "sort",
@@ -222,16 +197,7 @@ export const TVLibraryView = ({
           },
         ]
       : []),
-    ...(canQueue && !isPlaylist && !isEmpty
-      ? [
-          {
-            key: "more",
-            icon: "more" as const,
-            label: t("adafin.detail.more_action"),
-            onPress: showMore,
-          },
-        ]
-      : []),
+    ...(canQueue && !isPlaylist && !isEmpty ? [playAction] : []),
   ];
 
   return (

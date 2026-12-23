@@ -70,6 +70,8 @@ const state = () => ({
   hasNext: true,
   repeatMode: "RepeatNone",
   shuffleMode: "Sorted",
+  setRepeatMode: jest.fn().mockResolvedValue(undefined),
+  setShuffleMode: jest.fn().mockResolvedValue(undefined),
   ignoreWait: false,
   currentPlaylistItemId: null as string | null,
   playlist: [] as (typeof entry)[],
@@ -86,8 +88,6 @@ const state = () => ({
   requestUnpause: jest.fn().mockResolvedValue(undefined),
   requestPrevious: jest.fn().mockResolvedValue(undefined),
   requestNext: jest.fn().mockResolvedValue(undefined),
-  setRepeatMode: jest.fn().mockResolvedValue(undefined),
-  setShuffleMode: jest.fn().mockResolvedValue(undefined),
   setIgnoreWait: jest.fn().mockResolvedValue(undefined),
 });
 let mockState = state();
@@ -167,18 +167,21 @@ describe("outside a group", () => {
 });
 
 describe("in a group", () => {
-  test("shows the group with its modes, and no queue", async () => {
-    inGroup({ repeatMode: "RepeatAll" });
+  test("shows the group and its one option, and no queue", async () => {
+    inGroup();
     await open();
     expect(screen.getByText("Fredrik's group")).toBeTruthy();
-    expect(screen.getByText("syncplay.repeat_modes.RepeatAll")).toBeTruthy();
     expect(screen.queryByText("syncplay.queue")).toBeNull();
-    await press("syncplay.repeat");
-    expect(mockState.setRepeatMode).toHaveBeenCalledWith("RepeatOne");
-    await press("syncplay.shuffle");
-    expect(mockState.setShuffleMode).toHaveBeenCalledWith("Shuffle");
+    expect(screen.queryByText("syncplay.repeat")).toBeNull();
     await press("syncplay.ignore_wait");
     expect(mockState.setIgnoreWait).toHaveBeenCalledWith(true);
+  });
+
+  test("shuffle from another app can be turned off", async () => {
+    inGroup({ shuffleMode: "Shuffle" });
+    await open();
+    await press("syncplay.shuffle");
+    expect(mockState.setShuffleMode).toHaveBeenCalledWith("Sorted");
   });
 
   test("a queue that has not started starts for everyone, once the sheet is gone", async () => {
