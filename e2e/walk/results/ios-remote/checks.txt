@@ -20,3 +20,11 @@
 12:55:33 previous: after: Living room TV: S2E8 The Clampetts Are Overdrawn at 22 s, paused False, audio 1, subtitles -1, DirectPlay
 12:55:33 drag: before: Living room TV: S2E8 The Clampetts Are Overdrawn at 22 s, paused False, audio 1, subtitles -1, DirectPlay
 12:56:55 drag: after: Living room TV: S2E8 The Clampetts Are Overdrawn at 104 s, paused False, audio 1, subtitles -1, DirectPlay
+12:57:09 film: before: Living room TV: S2E8 The Clampetts Are Overdrawn at 118 s, paused False, audio 1, subtitles -1, DirectPlay
+13:00:36 film: after: Living room TV: Night of the Living Dead at 2451 s, paused False, audio 2, subtitles -1, DirectPlay
+13:00:36 music: before: Living room TV: Night of the Living Dead at 2451 s, paused False, audio 2, subtitles -1, DirectPlay
+13:04:09 music: after: Living room TV: Night of the Living Dead at 2664 s, paused False, audio 2, subtitles -1, DirectPlay
+13:04:10 large: before: Living room TV: Night of the Living Dead at 2665 s, paused False, audio 2, subtitles -1, DirectPlay
+13:07:04 large: after: Living room TV: Night of the Living Dead at 2838 s, paused False, audio 2, subtitles -1, DirectPlay
+13:07:05 stop: before: Living room TV: Night of the Living Dead at 2839 s, paused False, audio 2, subtitles -1, DirectPlay
+13:09:41 stop: after: nothing plays
