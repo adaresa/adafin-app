@@ -1,0 +1,7 @@
+{
+  "name": "shell-7121fb1c",
+  "kind": "shell",
+  "text": "sed -i \"\" \"s/\\\"SetSubtitleStreamIndex\\\"\\]/\\\"SetSubtitleStreamIndex\\\", \\\"VolumeUp\\\", \\\"VolumeDown\\\"]/\" faketv.mjs; grep -n VolumeUp faketv.mjs; nohup node faketv.mjs \"http://$SERVER\" \"$WALK_USER\" \"$PASSWORD\" > /tmp/faketv.txt 2>&1 & sleep 4; cat /tmp/faketv.txt",
+  "device": "",
+  "run": "51445228826"
+}
