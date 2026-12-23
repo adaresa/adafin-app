@@ -15,7 +15,9 @@ import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
 import { PRESS_SCALE_SMALL, popFrom } from "@/design/motion";
 import { space } from "@/design/space";
+import { PLAYER_CHROME } from "@/features/player/controls/constants";
 import { SeekButton } from "@/features/player/controls/SeekButton";
+import SkipButton from "@/features/player/controls/SkipButton";
 import { buildAudioMenu, buildSubtitleMenu } from "@/features/player/trackMenu";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
 import { useSettings } from "@/utils/atoms/settings";
@@ -28,7 +30,9 @@ import { thisDeviceName } from "./thisDeviceName";
 import { useContinueHere } from "./useContinueHere";
 import { useNeighbours } from "./useNeighbours";
 import { type Remote, useRemote } from "./useRemote";
+import { useRemoteSkip } from "./useRemoteSkip";
 
+const noop = () => {};
 const PLAY_SIZE = 70;
 const POSTER_HEIGHT = 84;
 
@@ -202,72 +206,85 @@ function Transport({ remote }: { remote: Remote }) {
   const { can, playback, busy } = remote;
   const { rewindSkipTime, forwardSkipTime } = settings;
   const neighbours = useNeighbours(remote.session.NowPlayingItem, can.episodes);
+  const skip = useRemoteSkip(remote, neighbours.next);
 
   return (
-    <View style={styles.transport}>
-      {can.episodes ? (
-        <Episode
-          icon='previousItem'
-          disabled={busy || !neighbours.previous}
-          onPress={remote.previous}
-          accessibilityLabel={t("player.previous_episode")}
-        />
+    <>
+      <View style={styles.transport}>
+        {can.episodes ? (
+          <Episode
+            icon='previousItem'
+            disabled={busy || !neighbours.previous}
+            onPress={remote.previous}
+            accessibilityLabel={t("player.previous_episode")}
+          />
+        ) : null}
+        {can.skip ? (
+          <SeekButton
+            direction='back'
+            seconds={rewindSkipTime}
+            onPress={() => remote.skip(-rewindSkipTime)}
+            accessibilityLabel={t("player.skip_back", {
+              seconds: rewindSkipTime,
+            })}
+          />
+        ) : null}
+        <PressableScale
+          onPress={remote.playPause}
+          disabled={busy}
+          haptic='start'
+          accessibilityRole='button'
+          accessibilityLabel={
+            playback.paused ? t("player.play") : t("player.pause")
+          }
+          accessibilityState={{ disabled: busy, busy }}
+          style={styles.play}
+        >
+          {busy ? (
+            <ActivityIndicator color={tide.onAccent} />
+          ) : (
+            <StateTransition
+              stateKey={playback.paused ? "play" : "pause"}
+              popFrom={popFrom.glyph}
+            >
+              <TideIcon
+                name={playback.paused ? "play" : "pause"}
+                size={32}
+                color={tide.onAccent}
+              />
+            </StateTransition>
+          )}
+        </PressableScale>
+        {can.skip ? (
+          <SeekButton
+            direction='forward'
+            seconds={forwardSkipTime}
+            onPress={() => remote.skip(forwardSkipTime)}
+            accessibilityLabel={t("player.skip_forward", {
+              seconds: forwardSkipTime,
+            })}
+          />
+        ) : null}
+        {can.episodes ? (
+          <Episode
+            icon='nextItem'
+            disabled={busy || !neighbours.next}
+            onPress={remote.next}
+            accessibilityLabel={t("player.next_episode")}
+          />
+        ) : null}
+      </View>
+      {/* Its place is kept: the rows under it must not move under a finger. */}
+      {skip.expected ? (
+        <View style={styles.skip}>
+          <SkipButton
+            showButton={skip.offer !== null}
+            buttonText={skip.offer?.label ?? ""}
+            onPress={skip.offer?.onPress ?? noop}
+          />
+        </View>
       ) : null}
-      {can.skip ? (
-        <SeekButton
-          direction='back'
-          seconds={rewindSkipTime}
-          onPress={() => remote.skip(-rewindSkipTime)}
-          accessibilityLabel={t("player.skip_back", {
-            seconds: rewindSkipTime,
-          })}
-        />
-      ) : null}
-      <PressableScale
-        onPress={remote.playPause}
-        disabled={busy}
-        haptic='start'
-        accessibilityRole='button'
-        accessibilityLabel={
-          playback.paused ? t("player.play") : t("player.pause")
-        }
-        accessibilityState={{ disabled: busy, busy }}
-        style={styles.play}
-      >
-        {busy ? (
-          <ActivityIndicator color={tide.onAccent} />
-        ) : (
-          <StateTransition
-            stateKey={playback.paused ? "play" : "pause"}
-            popFrom={popFrom.glyph}
-          >
-            <TideIcon
-              name={playback.paused ? "play" : "pause"}
-              size={32}
-              color={tide.onAccent}
-            />
-          </StateTransition>
-        )}
-      </PressableScale>
-      {can.skip ? (
-        <SeekButton
-          direction='forward'
-          seconds={forwardSkipTime}
-          onPress={() => remote.skip(forwardSkipTime)}
-          accessibilityLabel={t("player.skip_forward", {
-            seconds: forwardSkipTime,
-          })}
-        />
-      ) : null}
-      {can.episodes ? (
-        <Episode
-          icon='nextItem'
-          disabled={busy || !neighbours.next}
-          onPress={remote.next}
-          accessibilityLabel={t("player.next_episode")}
-        />
-      ) : null}
-    </View>
+    </>
   );
 }
 
@@ -318,6 +335,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: space.m,
     marginTop: space.s,
+    marginBottom: space.l,
+  },
+  skip: {
+    height: PLAYER_CHROME.TARGET,
+    alignItems: "center",
+    justifyContent: "center",
     marginBottom: space.l,
   },
   play: {
