@@ -1,0 +1,2 @@
+FAILED, 66 s at 23:35:18 UTC
+Element not found: Text matching regex: Rotate
