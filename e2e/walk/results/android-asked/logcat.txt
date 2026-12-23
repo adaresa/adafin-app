@@ -1,0 +1,16 @@
+--------- beginning of main
+12-23 11:32:09.079  8771  8806 I ReactNativeJS: Running "main"
+12-23 11:32:11.596  8771  8806 I ReactNativeJS: Background fetch sessions task already registered
+12-23 11:32:25.706  8771  8806 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 5858, prevDt: 8096, contentLength: 2468.571533203125 }
+12-23 11:33:38.696  9082  9117 I ReactNativeJS: Running "main"
+12-23 11:33:40.378  9082  9117 I ReactNativeJS: Background fetch sessions task already registered
+12-23 11:33:54.102  9082  9117 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 5537, prevDt: 8493, contentLength: 2468.571533203125 }
+12-23 11:34:49.499  9398  9446 I ReactNativeJS: Running "main"
+12-23 11:34:50.866  9398  9446 I ReactNativeJS: Background fetch sessions task already registered
+12-23 11:35:05.093  9398  9446 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 5427, prevDt: 8737, contentLength: 2468.571533203125 }
+12-23 11:35:50.746  9712  9746 I ReactNativeJS: Running "main"
+12-23 11:35:53.353  9712  9746 I ReactNativeJS: Background fetch sessions task already registered
+12-23 11:36:00.730  9712  9746 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 1041, prevDt: 6845, contentLength: 2468.571533203125 }
+12-23 11:36:54.301 10030 10064 I ReactNativeJS: Running "main"
+12-23 11:36:55.797 10030 10064 I ReactNativeJS: Background fetch sessions task already registered
+12-23 11:37:09.652 10030 10064 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 5537, prevDt: 7934, contentLength: 2468.571533203125 }
