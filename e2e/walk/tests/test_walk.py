@@ -21,6 +21,10 @@ class AnswerTests(unittest.TestCase):
                                           {"b": "[3,3][4,4]", "focused": True}, {"b": "[5,5][6,6]", "a11y": "Next", "enabled": False}]}]
         self.assertEqual(run.elements(tree), ['[1,1][2,2] "Play" #play', '[3,3][4,4] "" (focused)', '[5,5][6,6] "Next" (disabled)'])
 
+    def test_a_tv_screen_says_where_the_focus_is(self):
+        xml = '<hierarchy><node text="" content-desc="Play &amp; more" focused="true" bounds="[0,0][9,9]" /><node text="" focused="false" bounds="[1,1][2,2]" /></hierarchy>'
+        self.assertEqual(run.android_elements(xml), ['[0,0][9,9] "Play & more" (focused)'])
+
     def test_a_list_of_steps_becomes_a_flow_and_a_flow_stays_as_it_is(self):
         self.assertEqual(run.flow('- tapOn: "Watch"'), 'appId: com.kvaus.adafin\n---\n- tapOn: "Watch"\n')
         whole = "appId: com.android.settings\n---\n- launchApp\n"

@@ -7,6 +7,7 @@ old scripts paid for every step they made. Answers go to the branch walk/<run>/s
 walk/<run>/asks. Both are apart from everyone's work, so no pull request hears of them.
 """
 
+import html
 import json
 import os
 from pathlib import Path
@@ -119,6 +120,19 @@ def elements(node):
     return lines + elements(node.get("c", []))
 
 
+def android_elements(xml):
+    """The same from Android's own dump, which a TV answers sooner than it takes Maestro in."""
+    lines = []
+    for node in re.findall(r"<node [^>]*>", xml):
+        part = lambda key: html.unescape((re.search(rf' {key}="([^"]*)"', node) or ["", ""])[1]).strip()
+        label = " | ".join(dict.fromkeys(word for word in (part("text"), part("content-desc")) if word))
+        focused = part("focused") == "true"
+        if label or focused:
+            ident = f" #{part('resource-id')}" if part("resource-id") else ""
+            lines.append(f"{part('bounds')} {json.dumps(label, ensure_ascii=False)}{ident}{' (focused)' if focused else ''}")
+    return lines
+
+
 def flow(steps):
     """What was asked for, as a whole Maestro flow: a list of steps gets its heading here."""
     return steps if re.search(r"^---\s*$", steps, re.M) else f"appId: {APP}\n---\n{steps}\n"
@@ -182,6 +196,16 @@ class Walk:
             subprocess.run(["xcrun", "simctl", "io", self.devices[name], "screenshot", str(target)], capture_output=True, timeout=60, check=False)
         else:
             target.write_bytes(self.adb(name, "exec-out", "screencap", "-p"))
+
+    def words(self, name):
+        if name == "tv":
+            self.adb(name, "shell", "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml")
+            return "\n".join(android_elements(self.adb(name, "exec-out", "cat", "/sdcard/ui.xml").decode(errors="ignore")))
+        _, tree = self.maestro.tool("inspect_screen", timeout=90, device_id=self.devices[name])
+        try:
+            return "\n".join(elements(json.loads(tree)["elements"]))
+        except (ValueError, KeyError, TypeError):
+            return tree
 
     def sign_in(self):
         worked, said = True, []
@@ -266,13 +290,12 @@ class Walk:
         (folder / "said.txt").write_text(f"{'worked' if worked else 'FAILED'}{took} at {time.strftime('%H:%M:%S')} UTC\n{text}\n")
         if screens:
             for device in self.devices:
-                self.picture(device, SHOTS / f"now-{device}.png")
-                _, tree = self.maestro.tool("inspect_screen", timeout=90, device_id=self.devices[device])
                 try:
-                    tree = "\n".join(elements(json.loads(tree)["elements"]))
-                except (ValueError, KeyError, TypeError):
-                    pass
-                (folder / f"screen-{device}.txt").write_text(tree + "\n")
+                    self.picture(device, SHOTS / f"now-{device}.png")
+                    words = self.words(device)
+                except (OSError, subprocess.SubprocessError) as error:
+                    words = f"The {device} did not answer: {error!r}"
+                (folder / f"screen-{device}.txt").write_text(words + "\n")
         for shot in sorted(SHOTS.rglob("*.png")):
             if shot.stat().st_size:
                 subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-i", str(shot), "-vf", "scale='min(1280,iw)':-2", "-q:v", "4",
@@ -281,9 +304,13 @@ class Walk:
         self.git("add", "-A")
         self.git("commit", "-qm", f"{folder.name}: {'worked' if worked else 'failed'}")
         for wait in (1, 3, 8, 0):
-            if self.git("push", "-q", self.remote, f"HEAD:refs/heads/walk/{self.run}/said", check=False).returncode == 0:
+            pushed = self.git("push", "-q", self.remote, f"HEAD:refs/heads/walk/{self.run}/said", check=False)
+            if pushed.returncode == 0:
                 break
             time.sleep(wait)
+        else:
+            # GitHub hides the token in a log by itself.
+            print(f"::error::The answer could not be sent: {pushed.stderr}", flush=True)
         print(f"{folder.name}: {'worked' if worked else 'FAILED'}{took}\n{text[:3000]}", flush=True)
 
     def new_asks(self, seen):
