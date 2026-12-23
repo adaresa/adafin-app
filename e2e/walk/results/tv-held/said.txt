@@ -15,20 +15,3 @@
 [signin] ok -> 1  [1384, 287, 1488, 391]
 [signin] ok ok ok ok -> Save  [1498, 811, 1623, 883]
 [signin] The Beverly Hillbillies, Show, Season 2, episode 8, The Clampetts Are Overdrawn, 17 min left  [160, 694, 476, 872]
-[held] Show controls
-[held] down: OK
-[held] down: OK
-[held] Show controls / 1968 / Night of the Living Dead / Ends at 07:55 /  / Position / -54:41 / Audio & subtitles /  / More / 
-[held] down: OK
-[held] Show controls / 1968 / Night of the Living Dead / Ends at 07:55 /  / Position / -54:41 / Audio & subtitles /  / More / 
-[held] down: OK
-[held] down -> Audio & subtitles  [696, 960, 1022, 1032]
-[back] right -> The Beverly Hillbillies, Show, Season 2, episode 8, The Clampetts Are Overdrawn, 17 min left  [494, 694, 810, 872]
-[back] after 0.6: Night of the Living Dead, Movie, 55 min left  [494, 694, 810, 872]
-[back] settled 0.6: Night of the Living Dead, Movie, 55 min left  [494, 694, 810, 872]
-[back] right -> Night of the Living Dead, Movie, 55 min left  [494, 694, 810, 872]
-[back] after 1.2: The Beverly Hillbillies, Show, Season 2, episode 8, The Clampetts Are Overdrawn, 16 min left  [494, 694, 810, 872]
-[back] settled 1.2: The Beverly Hillbillies, Show, Season 2, episode 8, The Clampetts Are Overdrawn, 16 min left  [494, 694, 810, 872]
-[back] right -> The Beverly Hillbillies, Show, Season 2, episode 8, The Clampetts Are Overdrawn, 16 min left  [494, 694, 810, 872]
-[back] after 2.0: Night of the Living Dead, Movie, 55 min left  [494, 694, 810, 872]
-[back] settled 2.0: Night of the Living Dead, Movie, 55 min left  [494, 694, 810, 872]
