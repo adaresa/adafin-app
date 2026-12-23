@@ -1,0 +1,37 @@
+worked, 2 s at 22:43:35 UTC
+total 36
+drwxr-xr-x  2 runner runner 4096 Dec 23 22:41 .
+drwxrwxrwt 17 root   root   4096 Dec 23 22:43 ..
+-rw-r--r--  1 runner runner 1107 Dec 23 22:34 c.pem
+-rw-r--r--  1 runner runner 1908 Dec 23 22:41 closed.mjs
+-rw-r--r--  1 runner runner    7 Dec 23 22:40 code
+-rw-------  1 runner runner 1704 Dec 23 22:34 k.pem
+-rw-r--r--  1 runner runner  318 Dec 23 22:40 pair.txt
+-rw-r--r--  1 runner runner 4750 Dec 23 22:34 try.mjs
+error Error: Client network socket disconnected before secure TLS connection was established
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+pid 816
+Connecting to 127.0.0.1
+4027ABDFEB7F0000:error:0A000126:SSL routines::unexpected eof while reading:../ssl/record/rec_layer_s3.c:698:
+CONNECTED(00000003)
+---
+no peer certificate available
+---
+No client certificate CA names sent
+Negotiated TLS1.3 group: <NULL>
+---
+SSL handshake has read 0 bytes and written 1540 bytes
+Verification: OK
+---
+New, (NONE), Cipher is (NONE)
+Protocol: TLSv1.3
+This TLS version forbids renegotiation.
+Compression: NONE
+Expansion: NONE
+No ALPN negotiated
+Early data was not sent
+Verify return code: 0 (ok)
+---
+
