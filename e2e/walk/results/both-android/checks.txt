@@ -1,0 +1,26 @@
+13:03:35 signin: before: nothing plays
+13:05:38 signin: after: nothing plays
+13:05:44 send: before: nothing plays
+13:08:10 send: after: sdk_google_atv64_amati_x86_64: S2E8 The Clampetts Are Overdrawn at 557 s, paused False, audio None, subtitles -1, DirectStream
+13:08:27 open: before: sdk_google_atv64_amati_x86_64: S2E8 The Clampetts Are Overdrawn at 573 s, paused False, audio None, subtitles -1, DirectStream
+13:17:32 open: after: sdk_google_atv64_amati_x86_64: S2E8 The Clampetts Are Overdrawn at 1098 s, paused True, audio None, subtitles -1, DirectStream
+13:17:45 bar: before: sdk_google_atv64_amati_x86_64: S2E8 The Clampetts Are Overdrawn at 1098 s, paused True, audio None, subtitles -1, DirectStream
+13:20:26 bar: after: sdk_google_atv64_amati_x86_64: S2E8 The Clampetts Are Overdrawn at 1098 s, paused True, audio None, subtitles -1, DirectStream
+13:20:31 skips: before: sdk_google_atv64_amati_x86_64: S2E8 The Clampetts Are Overdrawn at 1098 s, paused True, audio None, subtitles -1, DirectStream
+13:21:44 skips: after: sdk_google_atv64_amati_x86_64: S2E8 The Clampetts Are Overdrawn at 1188 s, paused True, audio None, subtitles -1, DirectStream
+13:21:48 play: before: sdk_google_atv64_amati_x86_64: S2E8 The Clampetts Are Overdrawn at 1188 s, paused True, audio None, subtitles -1, DirectStream
+13:22:22 play: after: sdk_google_atv64_amati_x86_64: S2E8 The Clampetts Are Overdrawn at 1188 s, paused True, audio None, subtitles -1, DirectStream
+13:22:26 subtitles: before: sdk_google_atv64_amati_x86_64: S2E8 The Clampetts Are Overdrawn at 1188 s, paused True, audio None, subtitles -1, DirectStream
+13:23:14 subtitles: after: sdk_google_atv64_amati_x86_64: S2E8 The Clampetts Are Overdrawn at 1186 s, paused True, audio None, subtitles 3, DirectStream
+13:23:19 nosubs: before: sdk_google_atv64_amati_x86_64: S2E8 The Clampetts Are Overdrawn at 1186 s, paused True, audio None, subtitles 3, DirectStream
+13:24:10 nosubs: after: sdk_google_atv64_amati_x86_64: S2E8 The Clampetts Are Overdrawn at 1186 s, paused True, audio None, subtitles -1, DirectStream
+13:24:14 next: before: sdk_google_atv64_amati_x86_64: S2E8 The Clampetts Are Overdrawn at 1186 s, paused True, audio None, subtitles -1, DirectStream
+13:31:19 next: Maestro says 1
+13:31:24 next: after: sdk_google_atv64_amati_x86_64: S2E9 The Clampetts Go Hollywood at 398 s, paused False, audio 1, subtitles -1, DirectStream
+13:31:42 previous: before: sdk_google_atv64_amati_x86_64: S2E9 The Clampetts Go Hollywood at 416 s, paused False, audio 1, subtitles -1, DirectStream
+13:34:30 previous: Maestro says 1
+13:34:35 previous: after: sdk_google_atv64_amati_x86_64: S2E9 The Clampetts Go Hollywood at 589 s, paused False, audio 1, subtitles -1, DirectStream
+13:34:45 drag: before: sdk_google_atv64_amati_x86_64: S2E9 The Clampetts Go Hollywood at 598 s, paused False, audio 1, subtitles -1, DirectStream
+13:37:36 drag: Maestro says 1
+13:37:38 drag: after: sdk_google_atv64_amati_x86_64: S2E9 The Clampetts Go Hollywood at 1138 s, paused False, audio 1, subtitles -1, DirectStream
+13:38:03 film: before: sdk_google_atv64_amati_x86_64: S2E9 The Clampetts Go Hollywood at 1163 s, paused False, audio 1, subtitles -1, DirectStream
