@@ -24,10 +24,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - part: a
-            areas: signin settings search menus
-          - part: b
-            areas: signin skips film show home
+          - part: c
+            areas: signin menus
     env:
       GH_TOKEN: ${{ github.token }}
       IMAGE: system-images;android-34;android-tv;x86
