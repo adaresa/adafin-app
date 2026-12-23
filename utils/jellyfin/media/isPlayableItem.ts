@@ -40,10 +40,6 @@ const UNPLAYABLE_KINDS: ReadonlySet<BaseItemKind> = new Set<BaseItemKind>([
   ...UNPLAYABLE_LEAF_KINDS,
 ]);
 
-const SERVER_EXPANDED_KINDS: ReadonlySet<BaseItemKind> = new Set(
-  CONTAINER_KINDS,
-);
-
 /**
  * Behind every Play affordance and the stream negotiation itself. `MediaType`
  * too, since the server marks books and photos there whatever the kind.
@@ -54,13 +50,3 @@ export const isPlayableItem = (
   if (item.MediaType === "Book" || item.MediaType === "Photo") return false;
   return !item.Type || !UNPLAYABLE_KINDS.has(item.Type);
 };
-
-/**
- * Whether a remote Play command is worth sending: the server expands a
- * container first, so only a Book or Photo fails. Keyed on the kind, since
- * `IsFolder` is optional and false for by-name kinds.
- */
-export const canPlayInRemoteSession = (
-  item: Pick<BaseItemDto, "Type" | "MediaType">,
-): boolean =>
-  isPlayableItem(item) || (!!item.Type && SERVER_EXPANDED_KINDS.has(item.Type));

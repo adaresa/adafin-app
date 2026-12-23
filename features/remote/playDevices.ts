@@ -41,6 +41,11 @@ export const playDevicesFrom = (
       name: session.DeviceName || session.Client || "",
       adafin: session.Client === ADAFIN_CLIENT_NAME,
     }))
+    // Another player open on the same TV.
+    .filter(
+      ({ adafin, name }, _index, all) =>
+        adafin || !all.some((other) => other.adafin && other.name === name),
+    )
     .sort(
       (a, b) =>
         Number(b.adafin) - Number(a.adafin) || a.name.localeCompare(b.name),

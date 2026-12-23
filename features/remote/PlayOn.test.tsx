@@ -148,6 +148,29 @@ describe("the list", () => {
     expect(mockCast.disconnectCalls).toEqual([true]);
   });
 
+  test("marks the Chromecast in use, and choosing a TV lets it go", async () => {
+    const device = {
+      deviceId: "bedroom",
+      friendlyName: "Bedroom",
+      modelName: null,
+      videoOut: true,
+    };
+    mockCast.devices = [device];
+    mockCast.castState = "connected";
+    setCastSession(mockCast, "cast", device);
+    await show(<PlayOnSheet />);
+    const selected = (name: RegExp) =>
+      screen.getByRole("radio", { name }).props.accessibilityState.checked;
+    expect(selected(/Bedroom/)).toBe(true);
+    expect(selected(/play_on.this_device/)).toBe(false);
+    // Its own controls, not a second connection.
+    await fireEvent.press(screen.getByText("Bedroom"));
+    expect(mockCast.connectRequests).toEqual([]);
+    await fireEvent.press(screen.getByText("SHIELD"));
+    expect(mockCast.disconnectCalls).toEqual([true]);
+    expect(store.get(chosenDeviceIdAtom)).toBe("shield");
+  });
+
   test("has one line for a TV that is a Chromecast too", async () => {
     const receiver = (friendlyName: string, videoOut = true) => ({
       deviceId: friendlyName,

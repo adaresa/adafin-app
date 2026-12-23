@@ -10,7 +10,10 @@ import {
   CastState,
   connectToCastDevice,
   disconnectRemoteTarget,
+  showExpandedControls,
+  useCastDevice,
   useCastDevices,
+  useCastMediaStatus,
   useCastState,
 } from "@/modules/mpv-player/src/cast";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
@@ -32,6 +35,8 @@ export function PlayOnSheet() {
   const chosen = useAtomValue(chosenDeviceAtom);
   const setChosen = useSetAtom(chosenDeviceIdAtom);
   const casting = useCastState() === CastState.CONNECTED;
+  const castDevice = useCastDevice();
+  const castStatus = useCastMediaStatus();
   const move = useMoveToDevice();
   // The app on a TV does more than its Chromecast: one line for both.
   const receivers = useCastDevices().filter(
@@ -43,6 +48,7 @@ export function PlayOnSheet() {
   const choose = (device: PlayDevice) => {
     hideModal();
     setChosen(device.deviceId);
+    if (casting) void disconnectRemoteTarget();
     const playing = readLocalPlayback();
     if (playing) void move(device, playing);
     else toast.success(t("play_on.chosen", { device: device.name }));
@@ -50,6 +56,10 @@ export function PlayOnSheet() {
   const cast = async (deviceId: string) => {
     hideModal();
     setChosen(null);
+    if (casting && castDevice?.deviceId === deviceId) {
+      if (castStatus?.currentItemId) void showExpandedControls();
+      return;
+    }
     if (!(await connectToCastDevice(deviceId)))
       toast.error(t("common.something_went_wrong"));
   };
@@ -59,7 +69,7 @@ export function PlayOnSheet() {
       <MenuTitle>{t("play_on.title")}</MenuTitle>
       <MenuRow
         label={t("play_on.this_device", { device: thisDeviceName(t) })}
-        selected={chosen === null}
+        selected={!chosen && !casting}
         onPress={() => {
           setChosen(null);
           // Play would still go to the Chromecast.
@@ -80,7 +90,7 @@ export function PlayOnSheet() {
           key={deviceId}
           label={friendlyName}
           details={["Chromecast"]}
-          selected={false}
+          selected={!chosen && castDevice?.deviceId === deviceId}
           onPress={() => void cast(deviceId)}
         />
       ))}

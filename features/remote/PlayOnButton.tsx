@@ -7,13 +7,7 @@ import {
 import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { tide } from "@/design/colors";
 import { useCastOffered } from "@/features/casting/useCastOffered";
-import {
-  CastState,
-  showCastDialog,
-  showExpandedControls,
-  useCastMediaStatus,
-  useCastState,
-} from "@/modules/mpv-player/src/cast";
+import { CastState, useCastState } from "@/modules/mpv-player/src/cast";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
 import { PlayOnSheet } from "./PlayOnSheet";
 import { chosenDeviceAtom, playDevicesAtom } from "./playDevices";
@@ -33,7 +27,6 @@ export function PlayOnButton(props: Props) {
   const { showModal } = useGlobalModal();
   const chosen = useAtomValue(chosenDeviceAtom);
   const casting = useCastState() === CastState.CONNECTED;
-  const castStatus = useCastMediaStatus();
   if (!usePlayOnOffered()) return null;
 
   const elsewhere = chosen !== null || casting;
@@ -51,15 +44,7 @@ export function PlayOnButton(props: Props) {
                 : "accessibility.cast_not_connected",
             ),
       }}
-      onPress={() => {
-        // A Chromecast in use: its own controls, and its own way to let go.
-        if (casting && !chosen) {
-          if (castStatus?.currentItemId) void showExpandedControls();
-          else void showCastDialog();
-          return;
-        }
-        showModal(<PlayOnSheet />);
-      }}
+      onPress={() => showModal(<PlayOnSheet />)}
       {...props}
     >
       <HeaderIcon

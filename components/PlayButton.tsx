@@ -20,7 +20,6 @@ import { castNotStartedMessage } from "@/features/casting/receiverLoadErrorMessa
 import { autoBitrateOn } from "@/features/casting/remoteQuality";
 import type { PlayRequest } from "@/features/player/playRequest";
 import { chosenDeviceAtom } from "@/features/remote/playDevices";
-import { useActionSheet } from "@/hooks/useActionSheet";
 import { useHaptic } from "@/hooks/useHaptic";
 import type { ThemeColors } from "@/hooks/useImageColorsReturn";
 import { usePlayMedia } from "@/hooks/usePlayMedia";
@@ -60,11 +59,11 @@ interface Props extends React.ComponentProps<typeof TouchableOpacity> {
 }
 
 /**
- * Chromecast or this device, shared with Home's Continue and hero. With no
- * receiver it plays on the device; no quality casts at the settings' default.
+ * Plays where the Cast button says, shared with Home's Continue and hero: the
+ * connected Chromecast, or else this phone or the TV `usePlayMedia` knows of.
+ * No quality casts at the settings' default.
  */
 export const useCastOrDevicePlay = () => {
-  const { showActionSheetWithOptions } = useActionSheet();
   const client = useCastClient();
   const castDevice = useCastDevice();
   const mediaStatus = useCastMediaStatus();
@@ -89,141 +88,111 @@ export const useCastOrDevicePlay = () => {
         playRequest.bitrateValue ??
         toBitrateRequest(settings?.defaultBitrate ?? AUTO_BITRATE);
 
-      if (!client || store.get(chosenDeviceAtom)) {
+      // A speaker has no picture to show.
+      if (
+        !client ||
+        castDevice?.videoOut === false ||
+        store.get(chosenDeviceAtom)
+      ) {
         await playMedia(playRequest, { item });
         return;
       }
 
-      const options = ["Chromecast", "Device", "Cancel"];
-      const cancelButtonIndex = 2;
-      showActionSheetWithOptions(
-        {
-          options,
-          cancelButtonIndex,
-        },
-        async (selectedIndex: number | undefined) => {
-          if (!api) return;
-          const currentTitle = mediaStatus?.mediaInfo?.metadata?.title;
-          const isOpeningCurrentlyPlayingMedia =
-            currentTitle && currentTitle === item?.Name;
-
-          switch (selectedIndex) {
-            case 0:
-              await Promise.resolve(playServicesState()).then(async (state) => {
-                if (state && state !== PlayServicesState.SUCCESS) {
-                  showPlayServicesErrorDialog(state);
-                } else {
-                  if (!api) {
-                    console.warn("API not available for Chromecast streaming");
-                    Alert.alert(
-                      t("player.client_error"),
-                      t("player.missing_parameters"),
-                    );
-                    return;
-                  }
-                  if (!user?.Id) {
-                    console.warn(
-                      "User not authenticated for Chromecast streaming",
-                    );
-                    Alert.alert(
-                      t("player.client_error"),
-                      t("player.missing_parameters"),
-                    );
-                    return;
-                  }
-                  if (!item?.Id) {
-                    console.warn("Item not available for Chromecast streaming");
-                    Alert.alert(
-                      t("player.client_error"),
-                      t("player.missing_parameters"),
-                    );
-                    return;
-                  }
-
-                  // The Jellyfin receiver runs PlaybackInfo itself, which opens a real
-                  // session; it gets the item and the chosen streams, no stream URL.
-                  if (!client) return;
-                  try {
-                    const userId = user.Id;
-                    const quality = liveTvBitrateRequest(item, bitrateValue);
-                    // Handed over unbuilt: the cast takes its turn now, and a
-                    // cast picked while Auto measures replaces this one.
-                    const session = (async () => ({
-                      api,
-                      userId,
-                      receiverName:
-                        (await currentReceiverName()) ??
-                        receiverNameFor(castDevice),
-                      // The receiver knows no Auto: it gets the bitrate measured here, or its own
-                      // ceiling for no cap (a cast naming none keeps the previous cast's cap).
-                      maxBitrate:
-                        (await resolveMaxStreamingBitrate(
-                          api,
-                          quality,
-                          autoBitrateOptions(settings),
-                        ).then((bitrate) =>
-                          // The link measured is the phone's: a Chromecast
-                          // stick freezes on what it would let the server copy.
-                          quality === AUTO_BITRATE_VALUE
-                            ? autoBitrateOn(bitrate, castDevice?.modelName)
-                            : bitrate,
-                        )) ?? RECEIVER_UNCAPPED_BITRATE,
-                    }))();
-                    const outcome = await castToJellyfinReceiver(
-                      client,
-                      session,
-                      {
-                        items: [item],
-                        startPositionTicks: positionTicks,
-                        mediaSourceId: playRequest.mediaSourceId,
-                        audioStreamIndex: playRequest.audioIndex,
-                        subtitleStreamIndex: playRequest.subtitleIndex,
-                      },
-                      RECEIVER_LOAD_TIMEOUT_MS,
-                    );
-
-                    const notStarted = castNotStartedMessage(t, outcome);
-                    if (notStarted) {
-                      writeErrorLog("Chromecast did not start", outcome);
-                      Alert.alert(t("player.client_error"), notStarted);
-                    } else if (
-                      outcome.status === "loaded" &&
-                      // state is already set when reopening current media, so skip it here.
-                      !isOpeningCurrentlyPlayingMedia
-                    ) {
-                      showExpandedControls();
-                    }
-                  } catch (e) {
-                    writeErrorLog("Chromecast playback failed", e);
-                    Alert.alert(
-                      t("player.client_error"),
-                      t("player.chromecast_playback_failed"),
-                    );
-                  }
-                }
-              });
-              break;
-            case 1:
-              await playMedia(playRequest, { item });
-              break;
-            case cancelButtonIndex:
-              break;
+      const currentTitle = mediaStatus?.mediaInfo?.metadata?.title;
+      const isOpeningCurrentlyPlayingMedia =
+        currentTitle && currentTitle === item?.Name;
+      await Promise.resolve(playServicesState()).then(async (state) => {
+        if (state && state !== PlayServicesState.SUCCESS) {
+          showPlayServicesErrorDialog(state);
+        } else {
+          if (!api) {
+            console.warn("API not available for Chromecast streaming");
+            Alert.alert(
+              t("player.client_error"),
+              t("player.missing_parameters"),
+            );
+            return;
           }
-        },
-      );
+          if (!user?.Id) {
+            console.warn("User not authenticated for Chromecast streaming");
+            Alert.alert(
+              t("player.client_error"),
+              t("player.missing_parameters"),
+            );
+            return;
+          }
+          if (!item?.Id) {
+            console.warn("Item not available for Chromecast streaming");
+            Alert.alert(
+              t("player.client_error"),
+              t("player.missing_parameters"),
+            );
+            return;
+          }
+
+          // The Jellyfin receiver runs PlaybackInfo itself, which opens a real
+          // session; it gets the item and the chosen streams, no stream URL.
+          if (!client) return;
+          try {
+            const userId = user.Id;
+            const quality = liveTvBitrateRequest(item, bitrateValue);
+            // Handed over unbuilt: the cast takes its turn now, and a
+            // cast picked while Auto measures replaces this one.
+            const session = (async () => ({
+              api,
+              userId,
+              receiverName:
+                (await currentReceiverName()) ?? receiverNameFor(castDevice),
+              // The receiver knows no Auto: it gets the bitrate measured here, or its own
+              // ceiling for no cap (a cast naming none keeps the previous cast's cap).
+              maxBitrate:
+                (await resolveMaxStreamingBitrate(
+                  api,
+                  quality,
+                  autoBitrateOptions(settings),
+                ).then((bitrate) =>
+                  // The link measured is the phone's: a Chromecast
+                  // stick freezes on what it would let the server copy.
+                  quality === AUTO_BITRATE_VALUE
+                    ? autoBitrateOn(bitrate, castDevice?.modelName)
+                    : bitrate,
+                )) ?? RECEIVER_UNCAPPED_BITRATE,
+            }))();
+            const outcome = await castToJellyfinReceiver(
+              client,
+              session,
+              {
+                items: [item],
+                startPositionTicks: positionTicks,
+                mediaSourceId: playRequest.mediaSourceId,
+                audioStreamIndex: playRequest.audioIndex,
+                subtitleStreamIndex: playRequest.subtitleIndex,
+              },
+              RECEIVER_LOAD_TIMEOUT_MS,
+            );
+
+            const notStarted = castNotStartedMessage(t, outcome);
+            if (notStarted) {
+              writeErrorLog("Chromecast did not start", outcome);
+              Alert.alert(t("player.client_error"), notStarted);
+            } else if (
+              outcome.status === "loaded" &&
+              // state is already set when reopening current media, so skip it here.
+              !isOpeningCurrentlyPlayingMedia
+            ) {
+              showExpandedControls();
+            }
+          } catch (e) {
+            writeErrorLog("Chromecast playback failed", e);
+            Alert.alert(
+              t("player.client_error"),
+              t("player.chromecast_playback_failed"),
+            );
+          }
+        }
+      });
     },
-    [
-      client,
-      castDevice,
-      api,
-      user,
-      showActionSheetWithOptions,
-      mediaStatus,
-      playMedia,
-      settings,
-      t,
-      store,
-    ],
+    [client, castDevice, api, user, mediaStatus, playMedia, settings, t, store],
   );
 };
 
@@ -243,6 +212,7 @@ export const usePlayButtonPress = (
   const playMedia = usePlayMedia();
 
   const castOrDevice = useCastOrDevicePlay();
+  const casting = useCastClient() !== null;
   const store = useStore();
 
   const handleNormalPlayFlow = useCallback(
@@ -286,7 +256,7 @@ export const usePlayButtonPress = (
       }
 
       // Another device plays it from the server: no question about the copy here.
-      if (downloadedItem && !store.get(chosenDeviceAtom)) {
+      if (downloadedItem && !casting && !store.get(chosenDeviceAtom)) {
         if (Platform.OS === "android") {
           showModal(
             // Scrolls, so a short window still reaches the second button.
@@ -375,6 +345,7 @@ export const usePlayButtonPress = (
       t,
       showModal,
       hideModal,
+      casting,
       store,
     ],
   );

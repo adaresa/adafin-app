@@ -39,16 +39,12 @@ import { apiAtom } from "@/providers/JellyfinProvider";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import { useSettings } from "@/utils/atoms/settings";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
-import {
-  canPlayInRemoteSession,
-  isPlayableItem,
-} from "@/utils/jellyfin/media/isPlayableItem";
+import { isPlayableItem } from "@/utils/jellyfin/media/isPlayableItem";
 import { getPlayingRunTimeTicks } from "@/utils/jellyfin/mediaSourceVersion";
 import { AddToFavorites } from "./AddToFavorites";
 import { AddToWatchlist } from "./AddToWatchlist";
 import { ItemHeader } from "./ItemHeader";
 import { ItemTechnicalDetails } from "./ItemTechnicalDetails";
-import { PlayInRemoteSessionButton } from "./PlayInRemoteSession";
 
 const Chromecast = !Platform.isTV ? require("./Chromecast") : null;
 const ItemContentTV = Platform.isTV
@@ -182,13 +178,6 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
                   {!Platform.isTV && (
                     <DownloadSingleItem item={itemWithSources} size='large' />
                   )}
-                  {/* Sends a Play command to another session. The server expands containers, so only an
-                      unplayable leaf (a Book, a Photo) has nothing to offer. */}
-                  {canPlayInRemoteSession(item) &&
-                    !settings.hideRemoteSessionButton && (
-                      <PlayInRemoteSessionButton item={item} size='large' />
-                    )}
-
                   {/* Until the selected version's state is in, the toggle would mark the primary version. */}
                   <PlayedStatus
                     items={[versionItem ?? item]}
@@ -213,7 +202,6 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
     navigation,
     itemWithSources,
     isOffline,
-    settings.hideRemoteSessionButton,
     settings.streamyStatsServerUrl,
     settings.hideWatchlistsTab,
   ]);

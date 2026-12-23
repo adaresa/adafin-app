@@ -43,6 +43,7 @@ describe("the devices to play on", () => {
         session({ DeviceName: "Speaker", PlayableMediaTypes: ["Audio"] }),
         // The Cast button lists it itself, and can start it.
         session({ DeviceName: "Stick", Client: "Chromecast" }),
+        session({ Client: "Another player" }),
         session({}),
       ),
     ).toEqual(["SHIELD", "Browser"]);
