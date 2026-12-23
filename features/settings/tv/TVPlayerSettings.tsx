@@ -78,7 +78,7 @@ export function TVPlayerSettings({
             disabledByAdmin={pluginSettings?.videoPlayer?.locked}
             label={t("home.settings.video_player.title")}
             options={videoPlayerOptions}
-            fallback='MPV'
+            fallback='ExoPlayer'
             onSelect={(value) => updateSettings({ videoPlayer: value })}
           />
           {!isMpv && (

@@ -33,6 +33,38 @@ describe("getStreamUrl", () => {
     expect(url.searchParams.get("ApiKey")).toBe("SECRET_TOKEN");
   });
 
+  // Jellyfin picks its own tracks for a request that names no source.
+  test.each([
+    ["the first source when the play names none", "Movie", "", "media-1"],
+    ["the source the play names", "Movie", "media-2", "media-2"],
+    ["no source for a channel", "TvChannel", "", undefined],
+  ] as const)("asks for the tracks of %s", async (_, Type, named, asked) => {
+    const api = makeApi();
+    api.mock.onPost(/\/Items\/item-1\/PlaybackInfo/).reply(200, {
+      PlaySessionId: "session-1",
+      MediaSources: [{ Id: "media-1", Container: "mkv" }],
+    });
+
+    await getStreamUrl({
+      api,
+      item: {
+        Id: "item-1",
+        Type,
+        MediaSources: [{ Id: "media-1" }, { Id: "media-2" }],
+      },
+      userId: "user-1",
+      startTimeTicks: 0,
+      deviceProfile: {},
+      audioStreamIndex: 1,
+      subtitleStreamIndex: 2,
+      mediaSourceId: named,
+    });
+
+    const body = JSON.parse(api.mock.history.post[0].data);
+    expect(body).toMatchObject({ AudioStreamIndex: 1, SubtitleStreamIndex: 2 });
+    expect(body.MediaSourceId || undefined).toBe(asked);
+  });
+
   // A release build's console goes to logcat, where a user copying their logs
   // into an issue would hand out the session's token with the stream URL.
   test("logs the stream URL without its ApiKey", async () => {

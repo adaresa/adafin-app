@@ -11,6 +11,7 @@ import { redactCredentials } from "@/utils/redactCredentials";
 import { markExpectedError } from "../../errors";
 import { generateDownloadProfile } from "../../profiles/download";
 import type { AudioTranscodeModeType } from "../../profiles/native";
+import { isLiveTvItem } from "./isLiveTvItem";
 import { isPlayableItem } from "./isPlayableItem";
 
 interface StreamResult {
@@ -238,7 +239,11 @@ export const getStreamUrl = async ({
     AutoOpenLiveStream: autoOpenLiveStream,
     MaxStreamingBitrate: maxStreamingBitrate,
     AudioStreamIndex: audioStreamIndex,
-    MediaSourceId: mediaSourceId,
+    // Jellyfin ignores the tracks unless their source is named, and a play from
+    // Home names none: the tracks were then read from the first.
+    MediaSourceId:
+      mediaSourceId ||
+      (isLiveTvItem(item) ? undefined : item.MediaSources?.[0]?.Id),
   };
   const res = await getMediaInfoApi(api).getPostedPlaybackInfo({
     itemId: item.Id,
