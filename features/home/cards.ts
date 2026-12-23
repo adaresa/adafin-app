@@ -184,6 +184,7 @@ const videoHero = (
     api: context.api,
     t,
     posterWidth: context.heroWidth,
+    nextUp: entry.nextUp,
   });
   if (!card) return undefined;
   const title =

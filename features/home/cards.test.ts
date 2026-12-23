@@ -143,6 +143,19 @@ describe("the hero", () => {
     });
   });
 
+  test("the next episode of a show says which one it is", () => {
+    const entry: HomeEntry = {
+      source: "jellyfin",
+      key: "jellyfin:e5",
+      titleKey: "jellyfin:s1",
+      item: episode("e5", 5),
+      play: episode("e5", 5),
+      nextUp: true,
+    };
+    const model = heroModel({ entry, reason: "continue" }, context);
+    expect(model?.meta).toBe("S2 · E5 · Next up");
+  });
+
   test("a chapter not started says Read and opens at its start", () => {
     const entry: HomeEntry = {
       source: "manhwa",
