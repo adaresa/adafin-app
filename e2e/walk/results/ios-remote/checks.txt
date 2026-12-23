@@ -1,0 +1,22 @@
+17:52:41 signin: before: nothing plays
+17:59:52 signin: after: nothing plays
+17:59:52 choose: before: nothing plays
+18:02:12 choose: after: nothing plays
+18:02:12 playthere: before: nothing plays
+18:03:23 playthere: after: nothing plays
+18:03:23 here: before: nothing plays
+18:04:25 here: after: nothing plays
+18:04:25 leave: before: nothing plays
+18:06:01 leave: after: nothing plays
+18:06:01 offerhome: before: nothing plays
+18:07:51 offerhome: after: nothing plays
+18:07:52 offer: before: nothing plays
+18:09:07 offer: after: nothing plays
+18:09:07 episode: before: nothing plays
+18:11:50 episode: after: iPhone 17 Pro: S2E8 The Clampetts Are Overdrawn at 568 s, paused False, audio 1, subtitles 2, DirectStream
+18:11:51 gone: before: iPhone 17 Pro: S2E8 The Clampetts Are Overdrawn at 568 s, paused False, audio 1, subtitles 2, DirectStream
+18:14:51 gone: after: iPhone 17 Pro: Charade at 64 s, paused False, audio 1, subtitles 3, DirectStream
+18:14:51 later: before: iPhone 17 Pro: Charade at 64 s, paused False, audio 1, subtitles 3, DirectStream
+18:16:39 later: after: iPhone 17 Pro: Charade at 171 s, paused False, audio 1, subtitles 3, DirectStream
+18:16:41 large: before: iPhone 17 Pro: Charade at 174 s, paused False, audio 1, subtitles 3, DirectStream
+18:20:13 large: after: nothing plays
