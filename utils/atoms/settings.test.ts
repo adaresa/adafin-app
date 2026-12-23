@@ -106,17 +106,27 @@ describe("engine vs chrome resolution on Android TV", () => {
     expect(getActivePlayerType(s)).toBe("exoplayer");
   });
 
-  test("toggle on from the mpv default keeps the mpv profile", () => {
-    const s = { nativeVideoPlayerAndroidTV: true };
+  test("toggle on with mpv chosen keeps the mpv profile", () => {
+    const s = {
+      videoPlayer: VideoPlayer.MPV,
+      nativeVideoPlayerAndroidTV: true,
+    };
     expect(isNativeChromeActive(s)).toBe(true);
     expect(getActivePlayerType(s)).toBe("mpv");
-    expect(getActiveVideoPlayer({})).toBe(VideoPlayer.MPV);
-    expect(getActiveVideoPlayerEngine({})).toBe(VideoPlayer.MPV);
+    expect(getActiveVideoPlayerEngine(s)).toBe(VideoPlayer.MPV);
   });
 
-  test("an unset engine pick resolves to mpv everywhere", () => {
-    expect(getActivePlayerType({})).toBe("mpv");
-    expect(getActiveVideoPlayerEngine(undefined)).toBe(VideoPlayer.MPV);
+  // mpv opens a file on the Nvidia Shield and then hangs on a black screen.
+  test("an unset engine pick resolves to ExoPlayer everywhere", () => {
+    expect(getActivePlayerType({})).toBe("exoplayer");
+    expect(getActiveVideoPlayer({})).toBe(VideoPlayer.ExoPlayer);
+    expect(getActiveVideoPlayerEngine(undefined)).toBe(VideoPlayer.ExoPlayer);
+  });
+
+  test("a chosen mpv stays", () => {
+    expect(getActiveVideoPlayer({ videoPlayer: VideoPlayer.MPV })).toBe(
+      VideoPlayer.MPV,
+    );
   });
 });
 

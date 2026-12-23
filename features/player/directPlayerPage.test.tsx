@@ -1334,6 +1334,84 @@ describe("direct player subtitles", () => {
     await waitFor(() => expect(mockPlayer.disableSubtitles).toHaveBeenCalled());
     expect(mockPlayer.setSubtitleTrack).not.toHaveBeenCalled();
   });
+
+  // Play on the TV's Home names no track, and an account that always wants
+  // English got none.
+  describe("while streaming", () => {
+    const audio = { Type: "Audio", Index: 1, Language: "eng" };
+    const english = {
+      Type: "Subtitle",
+      Index: 2,
+      Language: "eng",
+      Codec: "subrip",
+      DeliveryMethod: "Embed",
+    };
+    const episode = (Id: string, MediaStreams: object[]) => ({
+      Id,
+      Type: "Episode",
+      RunTimeTicks: RUNTIME_TICKS,
+      MediaSources: [{ Id: "source-1", MediaStreams }],
+    });
+
+    beforeEach(() => {
+      mockParams.offline = "false";
+      Object.assign(mockSettings, {
+        subtitleMode: "Always",
+        defaultSubtitleLanguage: { ThreeLetterISOLanguageName: "eng" },
+        rememberSubtitleSelections: true,
+      });
+      mockRouter.setParams.mockClear();
+      mockRouter.replace.mockClear();
+      api.mock.reset();
+      api.mock.onPost(/\/Sessions\/Playing/).reply(204);
+    });
+
+    afterEach(() => {
+      mockStreams = [];
+      mockNextItem = null;
+      for (const key of Object.keys(mockSettings)) {
+        delete (mockSettings as Record<string, unknown>)[key];
+      }
+    });
+
+    const play = async (streams: object[]) => {
+      mockStreams = streams;
+      api.mock
+        .onGet(/\/Items\/item-1/)
+        .reply(200, episode("item-1", mockStreams));
+      await openWithTracks();
+    };
+
+    test("starts on the viewer's usual subtitle when the route names none", async () => {
+      await play([audio, english]);
+      await waitFor(() =>
+        expect(mockPlayer.setSubtitleTrack).toHaveBeenLastCalledWith(1),
+      );
+      expect(mockRouter.setParams).toHaveBeenCalledWith({
+        audioIndex: "",
+        subtitleIndex: "2",
+      });
+    });
+
+    test("leaves them off when the route says so", async () => {
+      mockParams.subtitleIndex = "-1";
+      await play([audio, english]);
+      await waitFor(() =>
+        expect(mockPlayer.disableSubtitles).toHaveBeenCalled(),
+      );
+      expect(mockPlayer.setSubtitleTrack).not.toHaveBeenCalled();
+    });
+
+    test("the next episode has them again after one without any", async () => {
+      await play([audio]);
+      mockNextItem = episode("item-2", [audio, english]);
+      await screen.rerender(<DirectPlayerPage />);
+      await act(async () => mockSocketCommands.nextTrack?.());
+      expect(String(mockRouter.replace.mock.calls[0][0])).toContain(
+        "subtitleIndex=2",
+      );
+    });
+  });
 });
 
 describe("direct player quality", () => {
