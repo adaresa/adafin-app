@@ -64,9 +64,31 @@ export interface TVPosterCardProps {
   preferEpisodeImage?: boolean;
 
   overlay?: React.ReactNode;
-
-  titleLines?: number;
 }
+
+/** The line under the name; an episode without its show's name leads with its place and length. */
+const subtitleOf = (item: BaseItemDto, namesShow: boolean) => {
+  switch (item.Type) {
+    case "Episode": {
+      const { ParentIndexNumber: season, IndexNumber: episode } = item;
+      const place =
+        season != null && episode != null ? `S${season}:E${episode}` : null;
+      // Without a show's name the title is already the episode's.
+      const rest = namesShow
+        ? item.SeriesName && item.Name
+        : item.RunTimeTicks && runtimeTicksToMinutes(item.RunTimeTicks);
+      return [place, rest].filter(Boolean).join(" · ");
+    }
+    case "Program":
+      return item.ChannelName;
+    case "MusicAlbum":
+      return item.AlbumArtist || item.Artists?.join(", ");
+    case "Audio":
+      return item.Artists?.join(", ") || item.AlbumArtist;
+    default:
+      return item.ProductionYear ? String(item.ProductionYear) : undefined;
+  }
+};
 
 const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
   item,
@@ -91,7 +113,6 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
   imageUrlGetter,
   preferEpisodeImage = false,
   overlay,
-  titleLines = 3,
 }) => {
   const api = useAtomValue(apiAtom);
   const posterSizes = useScaledTVPosterSizes();
@@ -150,145 +171,11 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
     onBlurProp?.(item);
   }, [onBlurProp, item]);
 
-  const renderSubtitle = () => {
-    if (!showText) return null;
-
-    if (item.Type === "Episode") {
-      const season = item.ParentIndexNumber;
-      const ep = item.IndexNumber;
-      const episodeLabel =
-        season !== undefined && ep !== undefined ? `S${season}:E${ep}` : null;
-      const duration = item.RunTimeTicks
-        ? runtimeTicksToMinutes(item.RunTimeTicks)
-        : null;
-      const textColor = displayShowName ? tide.text2 : tide.text;
-      // With the show name as the title, the episode name takes the duration's
-      // slot. Without a SeriesName the title is already the episode name.
-      const episodeNameSlot = item.SeriesName ? item.Name : null;
-      const trailingText = displayShowName ? episodeNameSlot : duration;
-
-      return (
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            gap: scaleSize(8),
-          }}
-        >
-          {episodeLabel && (
-            <Text
-              style={{
-                fontSize: typography.callout,
-                color: textColor,
-                fontWeight: "500",
-              }}
-            >
-              {episodeLabel}
-            </Text>
-          )}
-          {trailingText && (
-            <>
-              <Text style={{ fontSize: typography.callout, color: textColor }}>
-                •
-              </Text>
-              <Text
-                numberOfLines={1}
-                style={{
-                  fontSize: typography.callout,
-                  color: textColor,
-                  flexShrink: 1,
-                }}
-              >
-                {trailingText}
-              </Text>
-            </>
-          )}
-        </View>
-      );
-    }
-
-    if (item.Type === "Program" && item.ChannelName) {
-      return (
-        <Text
-          numberOfLines={1}
-          style={{
-            fontSize: typography.callout,
-            color: tide.text2,
-            marginTop: scaleSize(4),
-          }}
-        >
-          {item.ChannelName}
-        </Text>
-      );
-    }
-
-    if (item.Type === "MusicAlbum") {
-      const artist = item.AlbumArtist || item.Artists?.join(", ");
-      if (artist) {
-        return (
-          <Text
-            numberOfLines={1}
-            style={{
-              fontSize: typography.callout,
-              color: tide.text2,
-              marginTop: scaleSize(4),
-            }}
-          >
-            {artist}
-          </Text>
-        );
-      }
-    }
-
-    if (item.Type === "Audio") {
-      const artist = item.Artists?.join(", ") || item.AlbumArtist;
-      if (artist) {
-        return (
-          <Text
-            numberOfLines={1}
-            style={{
-              fontSize: typography.callout,
-              color: tide.text2,
-              marginTop: scaleSize(4),
-            }}
-          >
-            {artist}
-          </Text>
-        );
-      }
-    }
-
-    if (item.Type === "Playlist" && item.ChildCount) {
-      return (
-        <Text
-          style={{
-            fontSize: typography.callout,
-            color: tide.text2,
-            marginTop: scaleSize(4),
-          }}
-        >
-          {item.ChildCount} tracks
-        </Text>
-      );
-    }
-
-    if (item.ProductionYear) {
-      return (
-        <Text
-          numberOfLines={1}
-          style={{
-            fontSize: typography.callout,
-            color: tide.text2,
-            marginTop: scaleSize(4),
-          }}
-        >
-          {item.ProductionYear}
-        </Text>
-      );
-    }
-
-    return null;
-  };
+  const isEpisode = item.Type === "Episode";
+  // SeriesName is absent, or empty, on some episode payloads; keep a title either way.
+  const title =
+    isEpisode && displayShowName ? item.SeriesName || item.Name : item.Name;
+  const subtitle = subtitleOf(item, isEpisode && displayShowName);
 
   const NowPlayingBadge = isCurrent ? (
     <View
@@ -400,58 +287,6 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
     </>
   );
 
-  const renderTitle = () => {
-    if (!showText) return null;
-
-    if (item.Type === "Episode") {
-      // SeriesName is absent, or empty, on some episode payloads; keep a title
-      // either way.
-      const title = displayShowName ? item.SeriesName || item.Name : item.Name;
-      return (
-        <Text
-          numberOfLines={displayShowName ? 1 : 2}
-          style={{
-            fontSize: typography.callout,
-            color: tide.text,
-            marginTop: scaleSize(4),
-            fontWeight: "500",
-          }}
-        >
-          {title}
-        </Text>
-      );
-    }
-
-    if (item.Type === "MusicArtist") {
-      return (
-        <Text
-          numberOfLines={2}
-          style={{
-            fontSize: typography.callout,
-            color: tide.text,
-            textAlign: "center",
-          }}
-        >
-          {item.Name}
-        </Text>
-      );
-    }
-
-    return (
-      <Text
-        numberOfLines={titleLines}
-        style={{
-          fontSize: typography.callout,
-          color: tide.text,
-          marginTop: scaleSize(4),
-          fontWeight: "500",
-        }}
-      >
-        {item.Name}
-      </Text>
-    );
-  };
-
   return (
     <View
       style={[
@@ -482,23 +317,18 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
         {artwork}
       </TVArtworkButton>
 
-      {showText && (
-        <View
-          style={{ marginTop: scaleSize(12), paddingHorizontal: scaleSize(4) }}
-        >
-          {item.Type === "Episode" && !displayShowName ? (
-            <>
-              {renderSubtitle()}
-              {renderTitle()}
-            </>
-          ) : (
-            <>
-              {renderTitle()}
-              {renderSubtitle()}
-            </>
-          )}
+      {showText ? (
+        <View style={styles.text}>
+          <TVText variant='caption' numberOfLines={1} style={styles.title}>
+            {title}
+          </TVText>
+          {subtitle ? (
+            <TVText variant='caption' color='text2' numberOfLines={1}>
+              {subtitle}
+            </TVText>
+          ) : null}
         </View>
-      )}
+      ) : null}
     </View>
   );
 };
@@ -515,4 +345,6 @@ const styles = StyleSheet.create({
     padding: scaleSize(16),
   },
   placeholderText: { textAlign: "center" },
+  text: { marginTop: scaleSize(12), paddingHorizontal: scaleSize(4) },
+  title: { fontWeight: "600" },
 });

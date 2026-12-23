@@ -3,7 +3,7 @@ import { useAtom } from "jotai";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, ScrollView, StyleSheet, View } from "react-native";
-import { TVText } from "@/components/tv/TVText";
+import { TVPageNote } from "@/components/tv/TVPageNote";
 import { useScaledTVSizes } from "@/constants/TVSizes";
 import { tide } from "@/design/colors";
 import { aspect, radii } from "@/design/space";
@@ -273,13 +273,13 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
         ) : null}
 
         {isLibraryMode && !asked ? (
-          <TVSearchNote
+          <TVPageNote
             title={t("adafin.search.start_title")}
             message={t("adafin.search.start_message")}
           />
         ) : null}
         {!currentLoading && currentNoResults && asked ? (
-          <TVSearchNote
+          <TVPageNote
             title={t("adafin.search.no_results", { query: debouncedSearch })}
             message={t("adafin.search.no_results_message")}
           />
@@ -289,31 +289,12 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
   );
 };
 
-function TVSearchNote({ title, message }: { title: string; message: string }) {
-  return (
-    <View style={styles.note}>
-      <TVText variant='heading' style={styles.centred}>
-        {title}
-      </TVText>
-      <TVText color='text2' style={styles.centred}>
-        {message}
-      </TVText>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: tide.bg },
   top: { paddingTop: TOP_PADDING, paddingBottom: scaleSize(24) },
   appleField: { width: "100%", height: SEARCH_AREA_HEIGHT },
   content: { paddingBottom: scaleSize(120) },
   sections: { gap: scaleSize(36) },
-  note: {
-    alignItems: "center",
-    gap: scaleSize(12),
-    paddingTop: scaleSize(120),
-  },
-  centred: { textAlign: "center" },
   skeleton: { flexDirection: "row", paddingTop: scaleSize(64) },
   skeletonCard: {
     aspectRatio: aspect.poster,

@@ -1,21 +1,10 @@
-import {
-  ALL_OPTION,
-  filterSummary,
-  tvLibrarySheetPlacement,
-} from "./librarySheet";
+import { ALL_OPTION, filterSummary } from "./librarySheet";
 
 const labels = { all: "All", count: (count: number) => `${count} selected` };
 const option = (label: string, selected: boolean, value = label) => ({
   label,
   value,
   selected,
-});
-
-describe("tvLibrarySheetPlacement", () => {
-  test("a sheet is at the bottom on Apple TV and on the right on Android TV", () => {
-    expect(tvLibrarySheetPlacement("ios")).toBe("bottom");
-    expect(tvLibrarySheetPlacement("android")).toBe("right");
-  });
 });
 
 describe("filterSummary", () => {

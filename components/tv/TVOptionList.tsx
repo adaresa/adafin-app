@@ -1,4 +1,4 @@
-import { type FC, Fragment, useEffect, useRef } from "react";
+import { type FC, Fragment, useEffect, useRef, useState } from "react";
 import {
   FlatList,
   ScrollView,
@@ -24,11 +24,18 @@ const ROWS_ABOVE = 3;
 export const TVOptionList: FC<{
   options: TVOptionItem[];
   onPick: (option: TVOptionItem) => void;
-}> = ({ options, onPick }) => {
+  /** The row to start on, where that is not the chosen one. */
+  startAt?: number;
+}> = ({ options, onPick, startAt }) => {
   const firstRef = useRef<ViewInstance>(null);
-  const start = Math.max(
-    options.findLastIndex((option) => option.selected),
-    0,
+  // Settled on opening: where several can be chosen, a pick must not move the focus.
+  const [start] = useState(
+    () =>
+      startAt ??
+      Math.max(
+        options.findLastIndex((option) => option.selected),
+        0,
+      ),
   );
 
   useEffect(() => {

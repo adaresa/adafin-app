@@ -582,7 +582,7 @@ describe("Home.tv behaviours", () => {
 
     await render(<Home />, { wrapper: Wrapper });
 
-    await screen.findByText("NextUp 0");
+    await screen.findByText(/NextUp 0/);
 
     // When useEpisodeImagesForNextUp is true, NextUp-0 should request episode primary image with tag-NextUp-0
     const episodeImage = screen.getByTestId(

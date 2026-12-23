@@ -89,6 +89,7 @@ const ICONS = {
   },
   sort: { ios: "arrow.up.arrow.down", android: "swap_vert" },
   trash: { ios: "trash", android: "delete" },
+  calendar: { ios: "calendar", android: "calendar_month" },
   // A title to request.
   trailer: { ios: "play.rectangle", android: "smart_display" },
   bell: { ios: "bell", android: "notifications" },

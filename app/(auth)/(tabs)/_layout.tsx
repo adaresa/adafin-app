@@ -109,6 +109,8 @@ function TVTabLayout() {
         tabs={tabs}
         activeTabKey={activeTabKey}
         onTabChange={handleTabChange}
+        // A page opened from a tab has the screen to itself; Back brings the bar.
+        hidden={!atTabRoot && !!currentTab}
         style={{
           position: "absolute",
           top: 0,

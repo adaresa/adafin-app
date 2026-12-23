@@ -27,6 +27,11 @@ export interface TVNavBarProps {
   activeTabKey: string;
   onTabChange: (key: string) => void;
   style?: StyleProp<ViewStyle>;
+  /**
+   * Out of sight and out of the remote's reach. Not unmounted: on its way back
+   * the active tab's preferred focus would pull the focus off the page.
+   */
+  hidden?: boolean;
 }
 
 const TVNavBarTabItem: React.FC<{
@@ -37,8 +42,17 @@ const TVNavBarTabItem: React.FC<{
     nativeEvent: { layout: { x: number; width: number } };
   }) => void;
   hasTVPreferredFocus: boolean;
+  focusable: boolean;
   testID: string;
-}> = ({ label, isActive, onSelect, onLayout, hasTVPreferredFocus, testID }) => {
+}> = ({
+  label,
+  isActive,
+  onSelect,
+  onLayout,
+  hasTVPreferredFocus,
+  focusable,
+  testID,
+}) => {
   const { focused, handleFocus, handleBlur, animatedStyle } =
     useTVFocusAnimation({
       scaleAmount: 1.05,
@@ -58,6 +72,7 @@ const TVNavBarTabItem: React.FC<{
       onFocus={handleFocus}
       onBlur={handleBlur}
       hasTVPreferredFocus={hasTVPreferredFocus}
+      focusable={focusable}
       onLayout={onLayout}
     >
       <Animated.View
@@ -79,6 +94,7 @@ export const TVNavBar: React.FC<TVNavBarProps> = ({
   activeTabKey,
   onTabChange,
   style,
+  hidden = false,
 }) => {
   const scrollRef = React.useRef<ScrollViewInstance>(null);
   const tabLayouts = React.useRef<Record<string, { x: number; width: number }>>(
@@ -112,7 +128,16 @@ export const TVNavBar: React.FC<TVNavBarProps> = ({
   if (tabs.length === 0) return null;
 
   return (
-    <View style={[{ paddingTop: insets.top + 16, paddingBottom: 8 }, style]}>
+    <View
+      pointerEvents={hidden ? "none" : "auto"}
+      accessibilityElementsHidden={hidden}
+      importantForAccessibility={hidden ? "no-hide-descendants" : "auto"}
+      style={[
+        { paddingTop: insets.top + 16, paddingBottom: 8 },
+        style,
+        hidden && styles.hidden,
+      ]}
+    >
       <ScrollView
         ref={scrollRef}
         horizontal
@@ -132,6 +157,7 @@ export const TVNavBar: React.FC<TVNavBarProps> = ({
             onSelect={() => handleTabChange(tab.key)}
             onLayout={handleTabLayout(tab.key)}
             hasTVPreferredFocus={tab.key === activeTabKey}
+            focusable={!hidden}
             testID={`tv-nav-${tab.key.replace(/[()]/g, "")}`}
           />
         ))}
@@ -141,6 +167,7 @@ export const TVNavBar: React.FC<TVNavBarProps> = ({
 };
 
 const styles = StyleSheet.create({
+  hidden: { opacity: 0 },
   tab: {
     borderRadius: radii.capsule,
     paddingHorizontal: scaleSize(30),

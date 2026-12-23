@@ -1,10 +1,12 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   ScrollView,
+  type StyleProp,
   StyleSheet,
-  View,
+  TVFocusGuideView,
+  type ViewStyle,
 } from "react-native";
 import {
   TV_GRID_LOAD_MORE_DISTANCE,
@@ -13,15 +15,26 @@ import {
 import { tide } from "@/design/colors";
 import { scaleSize } from "@/utils/scaleSize";
 
-/** A pushed page that scrolls: a head, and a grid that loads on near its end. */
+/** A page that scrolls: a head, and a grid that loads on near its end. */
 export function TVPage({
   onEndReached,
+  testID,
   children,
 }: {
+  /** Asked again and again while the end is near: it must know when a page is on its way. */
   onEndReached?: () => void;
+  testID?: string;
   children: ReactNode;
 }) {
   const { padding } = useScaledTVSizes();
+
+  // A grid no taller than the screen never scrolls: it asks for the next page itself.
+  const [viewport, setViewport] = useState(0);
+  const [content, setContent] = useState(0);
+  useEffect(() => {
+    if (viewport > 0 && content > 0 && content <= viewport) onEndReached?.();
+  }, [viewport, content, onEndReached]);
+
   const scrolled = ({
     nativeEvent: { layoutMeasurement, contentOffset, contentSize },
   }: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -33,6 +46,9 @@ export function TVPage({
   };
   return (
     <ScrollView
+      testID={testID}
+      onLayout={(event) => setViewport(event.nativeEvent.layout.height)}
+      onContentSizeChange={(_width, height) => setContent(height)}
       style={styles.page}
       showsVerticalScrollIndicator={false}
       scrollEventThrottle={64}
@@ -47,10 +63,33 @@ export function TVPage({
   );
 }
 
-/** Cards that wrap, from the left as every row does. */
-export function TVGrid({ children }: { children: ReactNode }) {
+/**
+ * Cards that wrap, from the left as every row does. As wide as the page and
+ * closed at the sides: tvOS only moves the focus straight ahead, and from the
+ * end of a short row Android's search would leave the grid.
+ */
+export function TVGrid({
+  style,
+  children,
+}: {
+  style?: StyleProp<ViewStyle>;
+  children: ReactNode;
+}) {
   const { gaps } = useScaledTVSizes();
-  return <View style={[styles.grid, { gap: gaps.item }]}>{children}</View>;
+  return (
+    <TVFocusGuideView
+      autoFocus
+      trapFocusLeft
+      trapFocusRight
+      style={[
+        styles.grid,
+        { columnGap: gaps.item, rowGap: scaleSize(36) },
+        style,
+      ]}
+    >
+      {children}
+    </TVFocusGuideView>
+  );
 }
 
 const styles = StyleSheet.create({
