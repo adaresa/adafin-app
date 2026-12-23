@@ -26,10 +26,10 @@ jobs:
         include:
           - part: asked
             areas: signin asked askedlarge
-            app: 27478b5f45c0afbd968c1db23cb8edc38ea7f392 # the code walked
+            app: 3fac54edbaeb208bcb7ac0f60f6ccaf92153b7f2 # the code walked
           - part: quiet
             areas: signin quiet
-            app: 27478b5f45c0afbd968c1db23cb8edc38ea7f392 # the code walked
+            app: 3fac54edbaeb208bcb7ac0f60f6ccaf92153b7f2 # the code walked
     env:
       GH_TOKEN: ${{ github.token }}
       MAESTRO_CLI_NO_ANALYTICS: "1"

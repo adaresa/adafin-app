@@ -136,7 +136,7 @@ def submit_login():
 def until_signed_in():
     """Whatever still stands between the login page and Home, in any order: a press that was lost, the
     iPhone's question about the password, which can come late, and the welcome page."""
-    steps = [*tap("Not Now"), *tap_id("intro-done"), *submit_login(), *pause(3)]
+    steps = [*tap("Allow"), *tap("Not Now"), *tap_id("intro-done"), *submit_login(), *pause(3)]
     return ["- repeat:\n    times: 6\n    while:\n      notVisible: \"Watch\"\n    commands:\n" + textwrap.indent("\n".join(steps), "      ")]
 
 

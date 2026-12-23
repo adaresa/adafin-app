@@ -28,7 +28,7 @@ jobs:
             areas: signin asked askedlarge
             user: alex # administrator
             gpu: swangle
-            app: 27478b5f45c0afbd968c1db23cb8edc38ea7f392 # the code to walk
+            app: 3fac54edbaeb208bcb7ac0f60f6ccaf92153b7f2 # the code to walk
     env:
       GH_TOKEN: ${{ github.token }}
       WALK_USER: ${{ matrix.user }}

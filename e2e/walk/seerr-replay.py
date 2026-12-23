@@ -8,6 +8,10 @@ import sys
 KEPT = json.load(open(sys.argv[1]))
 if sys.argv[3] == "quiet":
     KEPT.pop("/request")
+# The soonest show gets a name no line has room for.
+coming = [v for k, v in KEPT.items() if k.startswith("/tv/") and v.get("nextEpisodeToAir")]
+if coming:
+    min(coming, key=lambda v: v["nextEpisodeToAir"]["airDate"])["name"] = "The Extraordinarily Long Journey of the Lighthouse Keeper's Daughter"
 NOTHING = {"page": 1, "totalPages": 1, "totalResults": 0, "results": []}
 
 
