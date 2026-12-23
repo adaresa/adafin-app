@@ -74,7 +74,7 @@
   "save_account": {
     "title": "Save account",
     "save_for_later": "Save this account",
-    "save_for_later_hint": "Next time you log in, tap your name instead of typing it all again.",
+    "save_for_later_hint": "You won't have to type everything next time.",
     "not_saved": "Account was not saved",
     "how_to_switch": "How should {{username}} log in next time?",
     "no_protection": "No protection",
@@ -1564,7 +1564,7 @@
     "unavailable": "Watch together isn't available for this account. Ask whoever runs your server to turn it on.",
     "disconnected": "Connect to your server to watch together. Your groups come back with the connection.",
     "reconnecting": "Reconnecting…",
-    "error": "Watch together couldn't do that",
+    "error": "That didn't work. Please try again.",
     "states": {
       "Idle": "Ready to watch",
       "Waiting": "Waiting for everyone",
