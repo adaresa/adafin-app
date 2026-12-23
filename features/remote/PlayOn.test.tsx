@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { createStore, Provider } from "jotai";
 import type { PropsWithChildren, ReactElement } from "react";
 import { AppState } from "react-native";
+import { knownTvsAtom, networkTvsAtom } from "@/features/tvLink/closedTvs";
 import {
   type CastDoubleState,
   createCastDoubleState,
@@ -118,6 +119,25 @@ describe("the button", () => {
 });
 
 describe("the list", () => {
+  test("offers a TV where Adafin is closed, in place of its Chromecast", async () => {
+    store.set(playDevicesAtom, []);
+    store.set(knownTvsAtom, [{ deviceId: "shield", name: "SHIELD" }]);
+    store.set(networkTvsAtom, [{ id: "a", name: "SHIELD" }]);
+    mockCast.devices = [
+      { deviceId: "cast", friendlyName: "SHIELD", videoOut: true },
+    ] as typeof mockCast.devices;
+    await show(<PlayOnButton />);
+    await fireEvent.press(screen.getByLabelText("accessibility.cast_button"));
+    await screen.unmount();
+    mockShow.mockClear();
+    await show(<PlayOnSheet />);
+    expect(screen.queryByText("Chromecast")).toBeNull();
+    expect(screen.queryByText("home.sessions.no_other_devices")).toBeNull();
+    await fireEvent.press(screen.getByText("play_on.opens"));
+    expect(mockShow).toHaveBeenCalledTimes(1);
+    expect(store.get(chosenDeviceIdAtom)).toBeNull();
+  });
+
   test("chooses a TV, and this phone again", async () => {
     await show(<PlayOnSheet />);
     await fireEvent.press(screen.getByText("SHIELD"));
