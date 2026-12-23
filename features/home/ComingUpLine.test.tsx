@@ -7,6 +7,13 @@ jest.mock(
   () => jest.requireActual("@/test-utils/reanimated").reanimatedModule,
 );
 
+const atFontScale = (fontScale: number) =>
+  jest
+    .spyOn(ReactNative, "useWindowDimensions")
+    .mockReturnValue({ width: 390, height: 844, scale: 3, fontScale });
+beforeEach(() => atFontScale(1));
+afterEach(() => jest.restoreAllMocks());
+
 const title = (name: string) => ({
   key: name,
   title: name,
@@ -30,13 +37,10 @@ test("names the first, counts the rest, and opens the requests", async () => {
 });
 
 test("gives the date the count's room at larger text, and still says it", async () => {
-  const size = jest
-    .spyOn(ReactNative, "useWindowDimensions")
-    .mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 1.6 });
+  atFontScale(1.6);
   await render(
     <ComingUpLine titles={[title("A Film"), title("B")]} onPress={jest.fn()} />,
   );
-  size.mockRestore();
   expect(screen.queryByText("adafin.coming_up.more_short")).toBeNull();
   expect(screen.getByLabelText(/adafin\.coming_up\.more/)).toBeTruthy();
 });
