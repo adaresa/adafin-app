@@ -12,6 +12,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { getItemNavigation } from "@/components/common/TouchableItemRouter";
 import { TV_SEARCH_DEBOUNCE_MS } from "@/constants/Search";
+import { canRequestAnything } from "@/features/seerr/requests";
 import type { PersonResult } from "@/features/seerr/types";
 import { useSeerr } from "@/features/seerr/useSeerr";
 import useRouter from "@/hooks/useAppRouter";
@@ -28,6 +29,7 @@ import { TVSearchPage } from "./TVSearchPage";
 import { useDebouncedValue } from "./useDebouncedValue";
 import {
   seerrTitleRoute,
+  useTVLibraryBrowse,
   useTVLibrarySearch,
   useTVSeerrSearch,
 } from "./useTVSearchResults";
@@ -53,7 +55,9 @@ export function TVSearchScreen() {
   const serverVersion = useServerVersion();
 
   const { settings } = useSettings();
-  const { seerrApi } = useSeerr();
+  const { seerrApi: client, seerrUser } = useSeerr();
+  const seerrApi =
+    seerrUser && canRequestAnything(seerrUser.permissions) ? client : undefined;
   const [sort, setSort] = useState<LibrarySort>("Relevance");
 
   const searchEngine = useMemo(() => {
@@ -119,6 +123,11 @@ export function TVSearchScreen() {
     [from, router],
   );
 
+  const browse = useTVLibraryBrowse(
+    api,
+    user?.Id,
+    !seerrApi && !debouncedSearch,
+  );
   const libraryIds = useMemo(
     () =>
       new Set(
@@ -164,7 +173,9 @@ export function TVSearchScreen() {
       search={search}
       setSearch={setSearch}
       debouncedSearch={debouncedSearch}
-      {...results}
+      {...(debouncedSearch
+        ? results
+        : { movies: browse.movies, series: browse.series })}
       loading={loading}
       noResults={noResults}
       onItemPress={handleItemPress}
@@ -181,7 +192,7 @@ export function TVSearchScreen() {
       onRequestablePress={openRequestable}
       onSeerrPersonPress={handleSeerrPersonPress}
       discoverSliders={seerr.discoverSliders}
-      discoverLoading={seerr.discoverLoading}
+      browseLoading={seerr.discoverLoading || browse.loading}
     />
   );
 }

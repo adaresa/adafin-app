@@ -31,6 +31,7 @@ export const TVSeerrSearchResults: FC<{
             <TVSeerrPosterCard
               item={item}
               mixed
+              dated
               onPress={() => onTitlePress(item)}
             />
           )}

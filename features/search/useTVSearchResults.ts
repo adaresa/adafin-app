@@ -3,6 +3,7 @@ import type {
   BaseItemDto,
   BaseItemKind,
 } from "@jellyfin/sdk/lib/generated-client/models";
+import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { Platform } from "react-native";
@@ -13,7 +14,12 @@ import type { PersonResult } from "@/features/seerr/types";
 import type { SeerrApi } from "@/features/seerr/useSeerr";
 import type { Settings } from "@/utils/atoms/settings";
 import { searchPeople, searchStudios } from "@/utils/jellyfin/search";
-import { notInLibrary, type SeerrTitle, seerrTitleName } from "./model";
+import {
+  normalizeTitle,
+  notInLibrary,
+  type SeerrTitle,
+  seerrTitleName,
+} from "./model";
 import {
   type LibrarySort,
   seerrTitleDate,
@@ -21,6 +27,8 @@ import {
   sortSeerrTitles,
 } from "./searchSort";
 import { searchMusic, searchWithEngine } from "./tvSearchEngines";
+
+const BROWSE_LIMIT = 20;
 
 export const useTVLibrarySearch = ({
   api,
@@ -157,6 +165,55 @@ export const useTVLibrarySearch = ({
   return { results, noResults, loading };
 };
 
+/** Without a photo, only someone the search names in full: a surname finds a row of blanks. */
+export const photographedPersons = (
+  found: { mediaType: string }[] | undefined,
+  query: string,
+) => {
+  const asked = normalizeTitle(query);
+  return ((found ?? []) as PersonResult[]).filter(
+    ({ mediaType, profilePath, name }) =>
+      mediaType === "person" &&
+      (Boolean(profilePath) || normalizeTitle(name ?? "") === asked),
+  );
+};
+
+/** Some of the library's own films and shows, for a start page with nothing to request. */
+export const useTVLibraryBrowse = (
+  api: Api | null,
+  userId: string | undefined,
+  enabled: boolean,
+) => {
+  const { data, isLoading } = useQuery({
+    queryKey: ["search", "browse", userId],
+    queryFn: async ({ signal }) => {
+      const some = async (type: BaseItemKind) =>
+        (
+          await getLibraryApi(api!).getItems(
+            {
+              userId,
+              recursive: true,
+              includeItemTypes: [type],
+              sortBy: ["Random"],
+              limit: BROWSE_LIMIT,
+              enableTotalRecordCount: false,
+            },
+            { signal },
+          )
+        ).data.Items ?? [];
+      const [movies, series] = await Promise.all([
+        some("Movie"),
+        some("Series"),
+      ]);
+      return { movies, series };
+    },
+    enabled: enabled && !!api && !!userId,
+    // Drawn at random: another draw would move them under the remote.
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+  return { ...data, loading: isLoading };
+};
+
 /** What Seerr knows and the library lacks, and without a query its rows to browse. */
 export const useTVSeerrSearch = ({
   seerrApi,
@@ -186,9 +243,8 @@ export const useTVSeerrSearch = ({
     [found, libraryIds, sort, query],
   );
   const persons = useMemo(
-    () =>
-      (found?.filter((r) => r.mediaType === "person") ?? []) as PersonResult[],
-    [found],
+    () => photographedPersons(found, query),
+    [found, query],
   );
 
   const { data: discoverSliders, isLoading: discoverLoading } = useQuery({

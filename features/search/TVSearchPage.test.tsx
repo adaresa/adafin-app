@@ -46,7 +46,7 @@ const actor: BaseItemDto = { Id: "person-1", Type: "Person", Name: "Tom" };
 const textOf = ({ children }: { children: unknown[] }) => children.join("");
 
 const renderPage = async (
-  results: { studios?: BaseItemDto[]; actors?: BaseItemDto[] },
+  results: Partial<TVSearchPageProps>,
   onItemPress = jest.fn(),
   onItemLongPress = jest.fn(),
 ) => {
@@ -82,18 +82,23 @@ describe("TV search studios", () => {
     expect(screen.getByText("search.actors")).toBeTruthy();
   });
 
-  // The long press marks an item played, which means nothing for a studio.
-  test("offers the long press on a person but not on a studio", async () => {
-    const { onItemLongPress } = await renderPage({
+  // The long press marks an item played, which means nothing for these.
+  test("offers the long press on a film but not on a studio or a person", async () => {
+    const film: BaseItemDto = { Id: "m", Type: "Movie", Name: "Up" };
+    const { onItemPress, onItemLongPress } = await renderPage({
+      movies: [film],
       studios: [studio],
       actors: [actor],
     });
 
     await fireEvent(screen.getByText("Pixar"), "longPress");
+    await fireEvent(screen.getByLabelText("Tom"), "longPress");
     expect(onItemLongPress).not.toHaveBeenCalled();
+    await fireEvent(screen.getByText("Up"), "longPress");
+    expect(onItemLongPress).toHaveBeenCalledWith(film);
 
-    await fireEvent(screen.getByText("Tom"), "longPress");
-    expect(onItemLongPress).toHaveBeenCalledWith(actor);
+    await fireEvent.press(screen.getByLabelText("Tom"));
+    expect(onItemPress).toHaveBeenCalledWith(actor);
   });
 });
 
@@ -151,7 +156,19 @@ describe("what can be requested", () => {
       }),
     );
     expect(screen.getByText("browse")).toBeTruthy();
+    expect(screen.getByText("adafin.search.browse_note_tv")).toBeTruthy();
     expect(screen.queryByText("adafin.search.start_title")).toBeNull();
+
+    // Nothing to request here: the library's own.
+    await rerender(
+      page({
+        debouncedSearch: "",
+        canRequest: false,
+        movies: [{ Id: "m", Type: "Movie", Name: "Up" }],
+      }),
+    );
+    expect(screen.getByText("Up")).toBeTruthy();
+    expect(screen.queryByText("adafin.search.browse_note_tv")).toBeNull();
 
     await rerender(page({ debouncedSearch: "", canRequest: false }));
     expect(screen.getByText("adafin.search.start_title")).toBeTruthy();

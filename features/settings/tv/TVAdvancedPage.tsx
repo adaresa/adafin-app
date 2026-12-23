@@ -87,7 +87,7 @@ function ServerPage() {
       <TVSecuritySettings />
       {syncPlayAvailable ? (
         <>
-          <TVSectionHeader title={t("syncplay.title")} />
+          <TVSectionHeader title={t("adafin.detail.menu.watch_together")} />
           <TVSettingsToggle
             label={t("syncplay.ignore_wait")}
             value={settings.syncPlayIgnoreWait}

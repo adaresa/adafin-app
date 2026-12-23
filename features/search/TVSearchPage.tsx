@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Platform, ScrollView, StyleSheet, View } from "react-native";
 import { TVPageNote } from "@/components/tv/TVPageNote";
 import { TVPill } from "@/components/tv/TVPill";
+import { TVText } from "@/components/tv/TVText";
 import { TV_SNAPS } from "@/constants/TVScroll";
 import { useScaledTVSizes } from "@/constants/TVSizes";
 import { tide } from "@/design/colors";
@@ -82,7 +83,7 @@ export interface TVSearchPageProps {
   onRequestablePress?: (item: SeerrTitle) => void;
   onSeerrPersonPress?: (item: PersonResult) => void;
   discoverSliders?: DiscoverSlider[];
-  discoverLoading?: boolean;
+  browseLoading?: boolean;
 }
 
 export const TVSearchPage: React.FC<TVSearchPageProps> = ({
@@ -110,7 +111,7 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
   onRequestablePress,
   onSeerrPersonPress,
   discoverSliders,
-  discoverLoading = false,
+  browseLoading = false,
 }) => {
   const sizes = useScaledTVSizes();
   const { t } = useTranslation();
@@ -178,9 +179,8 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
   // The library's own people come with what they are in.
   const persons = actors?.length ? [] : seerrPersons;
   const nothing = noResults && requestable.length === 0 && persons.length === 0;
-  const waiting = asked
-    ? loading || (seerrLoading && nothing)
-    : discoverLoading;
+  const waiting = asked ? loading || (seerrLoading && nothing) : browseLoading;
+  const discovers = canRequest && Boolean(discoverSliders?.length);
   const sortPill = sort ? (
     <TVPill
       icon='sort'
@@ -202,7 +202,9 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
           section.key === "studios" ? undefined : onItemLongPress
         }
         imageUrlGetter={
-          ["artists", "albums", "songs", "playlists"].includes(section.key)
+          ["actors", "artists", "albums", "songs", "playlists"].includes(
+            section.key,
+          )
             ? getImageUrl
             : undefined
         }
@@ -251,6 +253,14 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
             {sortPill}
           </View>
         )}
+        {!asked && discovers ? (
+          <TVText
+            color='text2'
+            style={{ paddingHorizontal: sizes.padding.horizontal }}
+          >
+            {t("adafin.search.browse_note_tv")}
+          </TVText>
+        ) : null}
       </View>
 
       <ScrollView
@@ -275,8 +285,10 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
           </View>
         ) : null}
 
-        {asked || waiting ? null : canRequest && discoverSliders?.length ? (
+        {asked || waiting ? null : discovers ? (
           <TVDiscover sliders={discoverSliders} />
+        ) : sections.length > 0 ? (
+          <View style={styles.sections}>{rowsOf(sections)}</View>
         ) : (
           <TVPageNote
             title={t("adafin.search.start_title")}
@@ -296,7 +308,11 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: tide.bg },
-  top: { paddingTop: TOP_PADDING, paddingBottom: scaleSize(24) },
+  top: {
+    paddingTop: TOP_PADDING,
+    paddingBottom: scaleSize(24),
+    gap: scaleSize(24),
+  },
   appleField: { width: "100%", height: SEARCH_AREA_HEIGHT },
   appleSort: { flexDirection: "row", justifyContent: "flex-end" },
   fieldRow: {
