@@ -1,4 +1,0 @@
---------- beginning of main
-12-23 19:09:30.641  6228  6266 I ReactNativeJS: Running "main"
-12-23 19:09:36.833  6228  6266 I ReactNativeJS: Background fetch sessions task already registered
-12-23 19:09:47.359  6228  6266 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 4813, prevDt: 7840, contentLength: 2468.571533203125 }
