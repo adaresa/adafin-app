@@ -2,6 +2,7 @@ import type { SessionInfoDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { act, render, screen } from "@testing-library/react-native";
 import { createStore, Provider } from "jotai";
 import { AppState } from "react-native";
+import { chosenDeviceAtom, chosenDeviceIdAtom } from "./playDevices";
 import { RemoteWatcher } from "./RemoteWatcher";
 import {
   remoteOpenAtom,
@@ -38,6 +39,7 @@ const tv = (item: string | null): SessionInfoDto => ({
   UserId: "me",
   DeviceId: "shield",
   SupportsRemoteControl: true,
+  PlayableMediaTypes: ["Audio", "Video"],
   NowPlayingItem: item ? { Id: item, MediaType: "Video" } : undefined,
   PlayState: { IsPaused: true },
 });
@@ -215,4 +217,37 @@ test("a read from before a reconnect that fails late takes nothing away", async 
   await act(async () => fail(new Error("offline")));
   await wait(20_000);
   expect(playing()).toBe("film");
+});
+
+test("the chosen TV counts only while its app is open", async () => {
+  await render(ui());
+  store.set(chosenDeviceIdAtom, "shield");
+  expect(store.get(chosenDeviceAtom)).toBeNull();
+  await report(tv(null));
+  expect(store.get(chosenDeviceAtom)?.sessionId).toBe("tv");
+  await report();
+  expect(store.get(chosenDeviceAtom)).toBeNull();
+});
+
+test("a phone away for long plays on itself again", async () => {
+  const listeners: ((state: "active" | "background") => void)[] = [];
+  jest.spyOn(AppState, "addEventListener").mockImplementation(((
+    _type: string,
+    listener: (state: "active" | "background") => void,
+  ) => {
+    listeners.push(listener);
+    return { remove: () => {} };
+  }) as never);
+  await render(ui());
+  await report(tv(null));
+  store.set(chosenDeviceIdAtom, "shield");
+  const away = async (ms: number) => {
+    await act(async () => listeners.at(-1)?.("background"));
+    await wait(ms);
+    await act(async () => listeners.at(-1)?.("active"));
+  };
+  await away(10 * 60_000);
+  expect(store.get(chosenDeviceIdAtom)).toBe("shield");
+  await away(40 * 60_000);
+  expect(store.get(chosenDeviceIdAtom)).toBeNull();
 });

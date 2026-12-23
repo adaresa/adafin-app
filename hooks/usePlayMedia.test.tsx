@@ -1,11 +1,21 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { act, renderHook } from "@testing-library/react-native";
+import { getDefaultStore } from "jotai";
 import { Alert } from "react-native";
 import { AUTO_BITRATE_VALUE } from "@/constants/Bitrate";
+import type { PlayRequest } from "@/features/player/playRequest";
+import {
+  chosenDeviceIdAtom,
+  playDevicesAtom,
+} from "@/features/remote/playDevices";
 import type { BitrateRequest } from "@/utils/bitrate";
 import { usePlayMedia } from "./usePlayMedia";
 
 const mockPush = jest.fn();
+const mockSend = jest.fn(async () => true);
+jest.mock("@/features/remote/useSendToDevice", () => ({
+  useSendToDevice: () => mockSend,
+}));
 const mockPresentFromRequest = jest.fn();
 let mockNativeChromeActive = false;
 const mockResetStillWatchingSession = jest.fn();
@@ -308,5 +318,61 @@ describe("usePlayMedia", () => {
     expect(mockPush).toHaveBeenCalledWith(
       expect.stringContaining("bitrateValue=auto"),
     );
+  });
+
+  describe("with a TV chosen", () => {
+    const store = getDefaultStore();
+    const tv = {
+      sessionId: "tv",
+      deviceId: "shield",
+      name: "TV",
+      adafin: true,
+    };
+    beforeEach(() => {
+      mockSend.mockClear();
+      store.set(playDevicesAtom, [tv]);
+      store.set(chosenDeviceIdAtom, "shield");
+    });
+    afterEach(() => {
+      store.set(playDevicesAtom, []);
+      store.set(chosenDeviceIdAtom, null);
+    });
+    const request = {
+      itemId: "movie-1",
+      offline: false,
+      playbackPositionTicks: 900,
+      // The phone's own default, which would overrule the TV's.
+      subtitleIndex: -1,
+    };
+    const run = async (
+      req: PlayRequest,
+      options?: Parameters<ReturnType<typeof usePlayMedia>>[1],
+    ) => {
+      const { result } = await renderHook(() => usePlayMedia());
+      await act(async () => result.current(req, options));
+    };
+
+    test("plays there, with the TV's own choice of tracks", async () => {
+      await run(request);
+      expect(mockSend).toHaveBeenCalledWith(tv, {
+        itemId: "movie-1",
+        positionTicks: 900,
+      });
+      expect(mockPush).not.toHaveBeenCalled();
+    });
+
+    test("plays here a download without a server, and what was brought back", async () => {
+      await run({ ...request, offline: true });
+      await run(request, { here: true });
+      expect(mockSend).not.toHaveBeenCalled();
+      expect(mockPush).toHaveBeenCalledTimes(2);
+    });
+
+    test("plays here once the TV app is closed", async () => {
+      store.set(playDevicesAtom, []);
+      await run(request);
+      expect(mockSend).not.toHaveBeenCalled();
+      expect(mockPush).toHaveBeenCalledTimes(1);
+    });
   });
 });

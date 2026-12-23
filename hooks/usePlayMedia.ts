@@ -1,5 +1,5 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
-import { useSetAtom } from "jotai";
+import { useSetAtom, useStore } from "jotai";
 import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert } from "react-native";
@@ -7,6 +7,8 @@ import {
   type PlayRequest,
   toDirectPlayerQuery,
 } from "@/features/player/playRequest";
+import { chosenDeviceAtom } from "@/features/remote/playDevices";
+import { useSendToDevice } from "@/features/remote/useSendToDevice";
 import useRouter from "@/hooks/useAppRouter";
 import { isNativePlayerPresented } from "@/modules/mpv-player";
 import { useNativePlayer } from "@/providers/NativePlayerProvider";
@@ -27,6 +29,8 @@ interface PlayMediaOptions {
   queueItemIds?: string[];
   /** Lets an unplayable item and Live TV (kept out of SyncPlay) be refused early. */
   item?: BaseItemDto | null;
+  /** Plays on this phone, whichever device is chosen. */
+  here?: boolean;
 }
 
 // Module level: the channel grid, the guide and the Play button each hold
@@ -45,6 +49,8 @@ export const usePlayMedia = () => {
   const { presentFromRequest } = useNativePlayer();
   const syncPlay = useSyncPlay();
   const { t } = useTranslation();
+  const store = useStore();
+  const sendToDevice = useSendToDevice();
 
   const mountedRef = useRef(true);
   useEffect(() => {
@@ -92,6 +98,18 @@ export const usePlayMedia = () => {
         return;
       }
 
+      const device = store.get(chosenDeviceAtom);
+      if (device && !req.offline && !options?.here) {
+        setShuffleQueue(null);
+        // No tracks: the other device picks them as it always does.
+        await sendToDevice(device, {
+          itemId: req.itemId,
+          positionTicks: req.playbackPositionTicks,
+          mediaSourceId: req.mediaSourceId,
+        });
+        return;
+      }
+
       perfBegin("player.firstFrame", {
         resume: Boolean(req.playbackPositionTicks),
       });
@@ -129,6 +147,15 @@ export const usePlayMedia = () => {
       };
       router.push(`/player/direct-player?${toDirectPlayerQuery(routeReq)}`);
     },
-    [router, settings, setShuffleQueue, presentFromRequest, syncPlay, t],
+    [
+      router,
+      settings,
+      setShuffleQueue,
+      presentFromRequest,
+      syncPlay,
+      t,
+      store,
+      sendToDevice,
+    ],
   );
 };

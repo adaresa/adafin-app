@@ -6,6 +6,13 @@ import { AppState } from "react-native";
 import { useWebSocketContext } from "@/providers/WebSocketProvider";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import {
+  chosenDeviceIdAtom,
+  leftVideoAtom,
+  playDevicesAtom,
+  playDevicesFrom,
+  sameDevices,
+} from "./playDevices";
+import {
   pendingPressesAtom,
   remoteOpenAtom,
   remoteSnapshotAtom,
@@ -19,6 +26,8 @@ const BAR_INTERVAL_MS = 5000;
 const OPEN_INTERVAL_MS = 1500;
 /** Between two episodes a player reports nothing: the bar holds on this long. */
 const BETWEEN_MS = 10_000;
+/** Away longer than this, Play is for this phone again: nobody remembers the TV they chose. */
+const CHOICE_MS = 30 * 60_000;
 
 /** Follows what this person's other devices play. The server reports a session only when it changes. */
 export function RemoteWatcher() {
@@ -42,10 +51,18 @@ export function RemoteWatcher() {
       if (AppState.currentState !== "active") return;
       leaving ??= setTimeout(forget, BETWEEN_MS);
     };
+    let awaySince: number | undefined;
     const appState = AppState.addEventListener("change", (state) => {
       clearTimeout(leaving);
       leaving = undefined;
       const shown = store.get(remoteSnapshotAtom);
+      if (state === "active") {
+        if (!shown && awaySince && Date.now() - awaySince > CHOICE_MS)
+          store.set(chosenDeviceIdAtom, null);
+        awaySince = undefined;
+      } else {
+        awaySince ??= Date.now();
+      }
       if (state === "active" && shown && (shown.between || !isConnected))
         leaveSoon();
     });
@@ -53,6 +70,12 @@ export function RemoteWatcher() {
     const read = (data: unknown) => {
       // A reverse proxy can answer with something else than a list.
       if (!Array.isArray(data)) return;
+      const devices = playDevicesFrom(data as SessionInfoDto[], {
+        userId,
+        deviceId: api.deviceInfo.id,
+      });
+      if (!sameDevices(store.get(playDevicesAtom), devices))
+        store.set(playDevicesAtom, devices);
       const now = Date.now();
       const stopped = store.get(stoppedSessionAtom);
       const sessions = (data as SessionInfoDto[]).filter(
@@ -129,6 +152,9 @@ export function RemoteWatcher() {
       store.set(remoteSnapshotAtom, null);
       store.set(pendingPressesAtom, {});
       store.set(sentToSessionAtom, null);
+      store.set(playDevicesAtom, []);
+      store.set(chosenDeviceIdAtom, null);
+      store.set(leftVideoAtom, null);
     },
     [userId, store],
   );

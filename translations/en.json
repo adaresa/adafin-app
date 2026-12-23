@@ -880,6 +880,14 @@
     "could_not_open_link": "Could not open this link",
     "load_failed": "Couldn't load the custom links"
   },
+  "play_on": {
+    "title": "Play on",
+    "this_device": "This {{device}}",
+    "phone": "phone",
+    "chosen": "Videos now play on {{device}}",
+    "continue": "Continue on {{device}}",
+    "move": "Play on another device"
+  },
   "remote": {
     "playing_on": "Playing on {{device}}",
     "paused_on": "Paused on {{device}}",

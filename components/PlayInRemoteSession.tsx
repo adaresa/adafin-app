@@ -1,22 +1,16 @@
-import {
-  type BaseItemDto,
-  PlayCommand,
-  type SessionInfoDto,
+import type {
+  BaseItemDto,
+  SessionInfoDto,
 } from "@jellyfin/sdk/lib/generated-client/models";
-import { getSessionApi } from "@jellyfin/sdk/lib/utils/api/session-api";
-import { useAtomValue, useStore } from "jotai";
+import { useAtomValue } from "jotai";
 import type React from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { toast } from "sonner-native";
 import { SheetScrollView } from "@/components/common/SheetContent";
 import { MenuRow, MenuTitle } from "@/components/menu/MenuSheet";
 import { TideText } from "@/design/components/TideText";
 import { space } from "@/design/space";
-import {
-  sentToSessionAtom,
-  stoppedSessionAtom,
-} from "@/features/remote/remoteAtoms";
+import { useSendToDevice } from "@/features/remote/useSendToDevice";
 import { useControllableSessions } from "@/hooks/useSessions";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
@@ -58,7 +52,7 @@ export function PlayInRemoteSessionSheet({ item }: { item: BaseItemDto }) {
   const { t } = useTranslation();
   const api = useAtomValue(apiAtom);
   const userId = useAtomValue(userAtom)?.Id;
-  const store = useStore();
+  const send = useSendToDevice();
   const { hideModal } = useGlobalModal();
   const { sessions, isLoading, isError } = useControllableSessions();
   const devices = (sessions ?? []).filter(
@@ -68,26 +62,18 @@ export function PlayInRemoteSessionSheet({ item }: { item: BaseItemDto }) {
       session.DeviceId !== api?.deviceInfo.id,
   );
 
-  const playOn = async (sessionId: string, device: string) => {
+  const playOn = async (sessionId: string, name: string) => {
     if (!api || !item.Id) return;
     hideModal();
-    try {
-      const target = await remotePlayTarget(api, userId, item);
-      await getSessionApi(api).play({
-        sessionId,
-        itemIds: [target.Id ?? item.Id],
-        playCommand: PlayCommand.PlayNow,
+    const target = await remotePlayTarget(api, userId, item).catch(() => item);
+    await send(
+      { sessionId, name },
+      {
+        itemId: target.Id ?? item.Id,
         // Not every app looks up where the viewer was.
-        startPositionTicks: target.UserData?.PlaybackPositionTicks || undefined,
-      });
-      // The remote comes up for it as soon as it plays.
-      store.set(sentToSessionAtom, sessionId);
-      store.set(stoppedSessionAtom, null);
-      toast.success(t("home.sessions.sent_to", { device }));
-    } catch (error) {
-      console.error("Error playing in remote session:", error);
-      toast.error(t("common.something_went_wrong"));
-    }
+        positionTicks: target.UserData?.PlaybackPositionTicks || undefined,
+      },
+    );
   };
 
   const details = (session: SessionInfoDto) => {

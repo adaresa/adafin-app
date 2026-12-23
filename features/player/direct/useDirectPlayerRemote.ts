@@ -9,6 +9,8 @@ import {
 } from "react";
 import { Platform } from "react-native";
 import type { SharedValue } from "react-native-reanimated";
+import { registerOpenPlayer } from "@/features/player/openPlayer";
+import { toDirectPlayerQuery } from "@/features/player/playRequest";
 import { SUBTITLES_OFF } from "@/features/player/subtitleIndex";
 import { createVolumeStepper } from "@/features/player/volumeStepper";
 import useRouter from "@/hooks/useAppRouter";
@@ -112,6 +114,17 @@ export const useDirectPlayerRemote = ({
   };
   const seekBy = (seconds: number) =>
     seekTo(msToTicks(progress.get() + seconds * 1000));
+
+  // Another video, asked for from another device: this screen gives way to it.
+  useEffect(() =>
+    registerOpenPlayer((req) =>
+      inPlayer(() =>
+        router.replace(
+          `/(auth)/player/direct-player?${toDirectPlayerQuery(req)}` as any,
+        ),
+      ),
+    ),
+  );
 
   const playItem = (target: BaseItemDto | null | undefined) => {
     if (!target) return;

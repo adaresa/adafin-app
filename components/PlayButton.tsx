@@ -1,6 +1,6 @@
 import { Feather, Ionicons } from "@expo/vector-icons";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
-import { useAtomValue } from "jotai";
+import { useAtomValue, useStore } from "jotai";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, Platform, TouchableOpacity, View } from "react-native";
@@ -19,6 +19,7 @@ import {
 import { castNotStartedMessage } from "@/features/casting/receiverLoadErrorMessage";
 import { autoBitrateOn } from "@/features/casting/remoteQuality";
 import type { PlayRequest } from "@/features/player/playRequest";
+import { chosenDeviceAtom } from "@/features/remote/playDevices";
 import { useActionSheet } from "@/hooks/useActionSheet";
 import { useHaptic } from "@/hooks/useHaptic";
 import type { ThemeColors } from "@/hooks/useImageColorsReturn";
@@ -72,6 +73,7 @@ export const useCastOrDevicePlay = () => {
   const user = useAtomValue(userAtom);
   const { settings } = useSettings();
   const playMedia = usePlayMedia();
+  const store = useStore();
 
   return useCallback(
     async ({
@@ -87,7 +89,7 @@ export const useCastOrDevicePlay = () => {
         playRequest.bitrateValue ??
         toBitrateRequest(settings?.defaultBitrate ?? AUTO_BITRATE);
 
-      if (!client) {
+      if (!client || store.get(chosenDeviceAtom)) {
         await playMedia(playRequest, { item });
         return;
       }
@@ -220,6 +222,7 @@ export const useCastOrDevicePlay = () => {
       playMedia,
       settings,
       t,
+      store,
     ],
   );
 };
@@ -240,6 +243,7 @@ export const usePlayButtonPress = (
   const playMedia = usePlayMedia();
 
   const castOrDevice = useCastOrDevicePlay();
+  const store = useStore();
 
   const handleNormalPlayFlow = useCallback(
     async (positionTicks: number) => {
@@ -280,7 +284,8 @@ export const usePlayButtonPress = (
         return;
       }
 
-      if (downloadedItem) {
+      // Another device plays it from the server: no question about the copy here.
+      if (downloadedItem && !store.get(chosenDeviceAtom)) {
         if (Platform.OS === "android") {
           showModal(
             // Scrolls, so a short window still reaches the second button.
@@ -361,7 +366,16 @@ export const usePlayButtonPress = (
 
       handleNormalPlayFlow(positionTicks);
     },
-    [item, isOffline, handleNormalPlayFlow, playMedia, t, showModal, hideModal],
+    [
+      item,
+      isOffline,
+      handleNormalPlayFlow,
+      playMedia,
+      t,
+      showModal,
+      hideModal,
+      store,
+    ],
   );
 
   const onPress = useCallback(() => {

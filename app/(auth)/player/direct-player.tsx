@@ -16,6 +16,7 @@ import { Controls as TVControls } from "@/features/player/controls/Controls.tv";
 import { PlayerProvider } from "@/features/player/controls/contexts/PlayerContext";
 import { VideoProvider } from "@/features/player/controls/contexts/VideoContext";
 import { useMuteState } from "@/features/player/controls/hooks";
+import { useClosePlayer } from "@/features/player/controls/PlayerTopBar";
 import {
   PlaybackSpeedScope,
   updatePlaybackSpeedSettings,
@@ -42,11 +43,17 @@ import {
   needsResumeSeek,
 } from "@/features/player/sessionPosition";
 import { claimAutoResume, isStreamLost } from "@/features/player/streamLoss";
+import { isLocalSubtitleIndex } from "@/features/player/subtitleIndex";
 import {
   TVPlayerError,
   TVPlayerLoading,
 } from "@/features/player/TVPlayerStates";
 import { VideoPlayerView } from "@/features/player/VideoPlayerView";
+import {
+  enterLocalPlayback,
+  leaveVideo,
+} from "@/features/remote/localPlayback";
+import type { LeftVideo } from "@/features/remote/playDevices";
 import useRouter from "@/hooks/useAppRouter";
 import { useHaptic } from "@/hooks/useHaptic";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
@@ -67,6 +74,7 @@ import { apiAtom } from "@/providers/JellyfinProvider";
 import { OfflineModeProvider } from "@/providers/OfflineModeProvider";
 import { getActivePlayerType, useSettings } from "@/utils/atoms/settings";
 import { useMatchDisplayRefreshRate } from "@/utils/displayRefreshRate";
+import { isLiveTvItem } from "@/utils/jellyfin/media/isLiveTvItem";
 import {
   getPlayMethod,
   parseTranscodeReasons,
@@ -341,10 +349,44 @@ export default function DirectPlayerPage() {
     stopRef.current = stop;
   }, [stop]);
 
+  // What another device could go on with.
+  const leftVideoRef = useRef<() => LeftVideo | null>(() => null);
+  leftVideoRef.current = () =>
+    Platform.isTV || !item || isLiveTvItem(item) || !hasLivePosition()
+      ? null
+      : {
+          item,
+          positionTicks: getSessionPositionTicks(),
+          // A download's tracks are the file's here, not the server's.
+          ...(offline
+            ? {}
+            : {
+                mediaSourceId: stream?.mediaSource?.Id ?? undefined,
+                audioIndex: currentAudioIndex,
+                subtitleIndex: isLocalSubtitleIndex(currentSubtitleIndex)
+                  ? undefined
+                  : currentSubtitleIndex,
+              }),
+        };
+  const closePlayer = useClosePlayer();
+  const closeRef = useRef(closePlayer);
+  closeRef.current = closePlayer;
+  useEffect(
+    () =>
+      Platform.isTV
+        ? undefined
+        : enterLocalPlayback({
+            read: () => leftVideoRef.current(),
+            close: () => closeRef.current(),
+          }),
+    [],
+  );
+
   // Expo Router has no `beforeRemove`: the removal is held long enough to stop.
   const [leaving, setLeaving] = useState(false);
   usePreventRemove(!leaving, ({ repeat }) => {
     coverUntilUpright();
+    leaveVideo(leftVideoRef.current());
     stopRef.current();
     setLeaving(true);
     repeat();

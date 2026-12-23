@@ -35,8 +35,14 @@ jest.mock("./useNeighbours", () => ({ useNeighbours: () => mockNeighbours }));
 const mockShow = jest.fn();
 const mockHide = jest.fn();
 jest.mock("@/providers/GlobalModalProvider", () => ({
-  useGlobalModal: () => ({ showModal: mockShow, hideModal: mockHide }),
+  useGlobalModal: () => ({
+    showModal: mockShow,
+    hideModal: mockHide,
+    afterModalClosed: (run: () => void) => run(),
+  }),
 }));
+const mockPlayHere = jest.fn();
+jest.mock("@/hooks/usePlayMedia", () => ({ usePlayMedia: () => mockPlayHere }));
 const mockPlaystate = jest.fn();
 const mockCommand = jest.fn();
 jest.mock("@jellyfin/sdk/lib/utils/api/session-api", () => ({
@@ -125,6 +131,22 @@ describe("the bar", () => {
 });
 
 describe("the remote", () => {
+  test("brings the video to this phone from the same moment", async () => {
+    await show(<RemoteSheet />);
+    await fireEvent.press(screen.getByText("play_on.continue"));
+    expect(commands()).toEqual(["Stop"]);
+    expect(mockPlayHere).toHaveBeenCalledWith(
+      expect.objectContaining({
+        itemId: "episode",
+        playbackPositionTicks: 100 * second,
+        audioIndex: 1,
+        subtitleIndex: -1,
+      }),
+      // Not back to the TV it was chosen on.
+      expect.objectContaining({ here: true }),
+    );
+  });
+
   test("quick skips are one seek", async () => {
     await show(<RemoteSheet />);
     expect(

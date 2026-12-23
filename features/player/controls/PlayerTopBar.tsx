@@ -1,14 +1,23 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
+import { useAtomValue } from "jotai";
 import { type FC, memo, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
 import { TideText } from "@/design/components/TideText";
 import { layout } from "@/design/space";
+import { readLocalPlayback } from "@/features/remote/localPlayback";
+import { PlayOnSheet } from "@/features/remote/PlayOnSheet";
+import {
+  type PlayDevice,
+  playDevicesAtom,
+} from "@/features/remote/playDevices";
+import { useMoveToDevice } from "@/features/remote/useSendToDevice";
 import useRouter from "@/hooks/useAppRouter";
 import { useControlsSafeAreaInsets } from "@/hooks/useControlsSafeAreaInsets";
 import { useHaptic } from "@/hooks/useHaptic";
 import { useOrientation } from "@/hooks/useOrientation";
 import { OrientationLock } from "@/packages/expo-screen-orientation";
+import { useGlobalModal } from "@/providers/GlobalModalProvider";
 import { episodePosition } from "@/utils/media/format";
 import { PLAYER_CHROME } from "./constants";
 import { PlayerIconButton } from "./PlayerIconButton";
@@ -113,6 +122,7 @@ const PlayerTopBarComponent: FC<PlayerTopBarProps> = ({
           {item.Name}
         </TideText>
       </View>
+      <PlayOnTVButton />
       {startPictureInPicture ? (
         <PlayerIconButton
           icon='pictureInPicture'
@@ -133,6 +143,31 @@ const PlayerTopBarComponent: FC<PlayerTopBarProps> = ({
     </View>
   );
 };
+
+/** Moves the video to another device that can play: straight there when it is the only one. */
+function PlayOnTVButton() {
+  const devices = useAtomValue(playDevicesAtom);
+  return devices.length > 0 ? <MoveButton devices={devices} /> : null;
+}
+
+function MoveButton({ devices }: { devices: PlayDevice[] }) {
+  const { t } = useTranslation();
+  const move = useMoveToDevice();
+  const { showModal } = useGlobalModal();
+  const only = devices.length === 1 ? devices[0] : undefined;
+  return (
+    <PlayerIconButton
+      icon='playOnDevice'
+      accessibilityLabel={
+        only ? t("play_on.continue", { device: only.name }) : t("play_on.move")
+      }
+      onPress={() => {
+        if (only) void move(only, readLocalPlayback());
+        else showModal(<PlayOnSheet />);
+      }}
+    />
+  );
+}
 
 export const PlayerTopBar = memo(PlayerTopBarComponent);
 

@@ -23,6 +23,10 @@ jest.mock("@/providers/JellyfinProvider", () =>
       { Id: "sam" },
     ),
 );
+jest.mock("@/utils/atoms/api", () =>
+  jest.requireMock("@/providers/JellyfinProvider"),
+);
+jest.mock("@/utils/log", () => ({ writeErrorLog: jest.fn() }));
 const mockNextUp = jest.fn();
 jest.mock("@jellyfin/sdk/lib/utils/api", () => ({
   getShowApi: () => ({ getNextUp: mockNextUp }),
@@ -103,7 +107,6 @@ test("doesn't claim there are no devices while loading or after an error", async
 });
 
 test("says so when the device doesn't take it", async () => {
-  jest.spyOn(console, "error").mockImplementation(() => {});
   const error = jest.spyOn(toast, "error");
   const success = jest.spyOn(toast, "success").mockClear();
   mockPlay.mockRejectedValue(new Error("gone"));
