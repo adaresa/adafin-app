@@ -16,7 +16,6 @@
       "!e2e/**/__pycache__",
       "!e2e/bench/*.local.*",
       "!e2e/flows/.state",
-      "!e2e/walk/asked.yaml",
       "!e2e/suites/syncplay/.state",
       "!e2e/suites/syncplay/artifacts",
       "!e2e/suites/syncplay/.tools",
