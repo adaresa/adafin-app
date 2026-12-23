@@ -1,3 +1,4 @@
+import { useIsFocused } from "expo-router";
 import { useMemo } from "react";
 import {
   useManhwaCatalog,
@@ -18,7 +19,7 @@ import { useMyRequests } from "./useSearchData";
 export const useYourRequests = (enabled: boolean) => {
   const { seerrApi } = useSeerr();
   const manhwa = useManhwaRequests();
-  const seerr = useMyRequests(enabled);
+  const seerr = useMyRequests(enabled, useIsFocused());
   const catalog = useManhwaCatalog(enabled);
 
   const seerrOffered = Boolean(seerrApi);

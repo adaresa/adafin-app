@@ -22,6 +22,8 @@ import {
   FEATURED_HERO_HEIGHT,
   FEATURED_HERO_TEXT_REACH,
 } from "@/design/components/FeaturedHero";
+import { SEARCH_REQUESTS_HREF } from "@/features/search/routes";
+import { useComingUp } from "@/features/search/useComingUp";
 import { FLOATING_BAR_CLEARANCE } from "@/features/shell/floatingTabBarLayout";
 import { WATCH_HREF } from "@/features/shell/routes";
 import {
@@ -32,6 +34,7 @@ import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { PullRefreshControl } from "@/modules/pull-refresh";
 import type { CardModel } from "@/utils/media/cardModel";
 import { perfHomeShown } from "@/utils/perf/startup";
+import { ComingUpLine } from "./ComingUpLine";
 import {
   cardsFor,
   continueCard,
@@ -68,6 +71,11 @@ export function HomeScreen() {
   const actions = useHomeActions();
   const [refreshing, setRefreshing] = useState(false);
   const feed = useMemo(() => layOutFeed(home.feed), [home.feed]);
+  const comingUp = useComingUp(!home.loading && !offline);
+  const openRequests = useCallback(
+    () => actions.open(SEARCH_REQUESTS_HREF),
+    [actions],
+  );
   const focused = useIsFocused();
   const firstLoad = useFirstLoad(!home.loading && focused);
   useEffect(() => {
@@ -221,6 +229,7 @@ export function HomeScreen() {
                   />
                 </Entrance>
               ) : null}
+              <ComingUpLine titles={comingUp} onPress={openRequests} />
               {newCards.length > 0 ? (
                 <Entrance when={firstLoad}>
                   <HomeRow

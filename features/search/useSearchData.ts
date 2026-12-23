@@ -24,11 +24,14 @@ import {
   SEARCH_STALE_MS,
   SEARCH_WATCH_LIMIT,
 } from "@/constants/Search";
+import { SEERR_DOWNLOAD_REFRESH_MS } from "@/constants/Seerr";
 import { useManhwaLibrary } from "@/features/manhwa/library/queries";
+import { titleDownloads } from "@/features/seerr/requestCard";
 import { seerrQueryString } from "@/features/seerr/search";
 import { genresOf } from "@/features/seerr/sliders";
 import {
   type GenreSliderItem,
+  type MediaRequest,
   MediaType,
   type MovieDetails,
   type RequestResultsResponse,
@@ -49,6 +52,7 @@ import {
   type SeerrTitle,
   searchSeries,
 } from "./model";
+import { requestsPoll } from "./requestsPoll";
 
 const WATCH_KINDS: { name: string; types: BaseItemKind[] }[] = [
   { name: "movies", types: ["Movie"] },
@@ -308,7 +312,8 @@ export const useGenres = (enabled: boolean): GenreRow[] => {
   }));
 };
 
-export const useMyRequests = (enabled: boolean) => {
+/** `follow`: keep them fresh while a screen in front shows them. */
+export const useMyRequests = (enabled: boolean, follow = false) => {
   const { seerrApi, seerrUser } = useSeerr();
   const userId = seerrUser?.id;
   return useInfiniteQuery({
@@ -341,24 +346,54 @@ export const useMyRequests = (enabled: boolean) => {
     },
     enabled: enabled && Boolean(seerrApi) && userId !== undefined,
     staleTime: SEARCH_STALE_MS,
+    refetchInterval: (query) =>
+      follow
+        ? requestsPoll(
+            (query.state.data?.pages ?? []).flatMap(
+              (page) => page?.results ?? [],
+            ) as MediaRequest[],
+          )
+        : false,
   });
 };
 
 export type SeerrTitleDetails = MovieDetails | TvDetails;
 
 // Keyed as the Seerr title page keys them, so both share the answer.
+export const seerrDetailsKey = (
+  mediaType: MediaType | undefined,
+  tmdbId: number | undefined,
+) => ["seerr", "detail", mediaType, tmdbId];
+
+export const fetchSeerrDetails = (
+  api: SeerrApi,
+  mediaType: MediaType,
+  tmdbId: number,
+): Promise<SeerrTitleDetails> =>
+  mediaType === MediaType.MOVIE
+    ? api.movieDetails(tmdbId)
+    : api.tvDetails(tmdbId);
+
 export const useSeerrDetails = (
   mediaType: MediaType | undefined,
   tmdbId: number | undefined,
+  {
+    followDownloads = false,
+  }: {
+    /** Ask again while it downloads, for a page that shows how far it is. */
+    followDownloads?: boolean;
+  } = {},
 ) => {
   const { seerrApi } = useSeerr();
   return useQuery<SeerrTitleDetails | undefined>({
-    queryKey: ["seerr", "detail", mediaType, tmdbId],
+    queryKey: seerrDetailsKey(mediaType, tmdbId),
     queryFn: async () =>
-      mediaType === MediaType.MOVIE
-        ? seerrApi?.movieDetails(tmdbId!)
-        : seerrApi?.tvDetails(tmdbId!),
+      seerrApi ? fetchSeerrDetails(seerrApi, mediaType!, tmdbId!) : undefined,
     enabled: Boolean(seerrApi) && Boolean(mediaType) && tmdbId !== undefined,
     staleTime: SEARCH_STALE_MS,
+    refetchInterval: (query) =>
+      followDownloads && titleDownloads(query.state.data?.mediaInfo).length > 0
+        ? SEERR_DOWNLOAD_REFRESH_MS
+        : false,
   });
 };

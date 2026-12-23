@@ -34,6 +34,10 @@ describe("touchedByRequest", () => {
     expect(touched(["search", "seerr", "results", "dune"])).toBe(true);
   });
 
+  test("takes Home's coming up line: a new request may have a date", () => {
+    expect(touched(["coming-up", "seerr", "https://a", 1, "US"])).toBe(true);
+  });
+
   // Seerr's own Discover asks for its rows again each time it opens.
   test("takes Discover's rows, whose posters show a title's status", () => {
     expect(touched(["seerr", "discover", 3])).toBe(true);

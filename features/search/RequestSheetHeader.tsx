@@ -15,6 +15,8 @@ import { STATUS_PILL_HEIGHT } from "./StatusPill";
 const POSTER_WIDTH = 104;
 /** The close button's drawn circle; its target is 44 pt. */
 const CLOSE_SIZE = 30;
+/** Larger, a word like "Countdown" breaks beside the poster. */
+const TITLE_MAX_FONT_SCALE = 1.2;
 
 export interface RequestSheetHeaderProps {
   image: CardImageModel;
@@ -72,6 +74,7 @@ export function RequestSheetHeader({
         )}
         <TideText
           variant='detailTitle'
+          maxFontSizeMultiplier={TITLE_MAX_FONT_SCALE}
           style={styles.title}
           accessibilityRole='header'
         >

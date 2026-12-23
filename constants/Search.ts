@@ -55,3 +55,8 @@ export const GENRE_TILE_WIDTH = 168;
 export const GENRE_TILE_HEIGHT = 92;
 export const MY_REQUESTS_PAGE_SIZE = 20;
 export const MY_REQUESTS_PREVIEW = 3;
+/** Seerr looks at its download queues once a minute: twice as often never lags far. */
+export const REQUESTS_DOWNLOADING_REFRESH_MS = 30_000;
+/** An approved request starts to download within the day, or not soon. */
+export const REQUESTS_WAITING_MAX_AGE_MS = 24 * 60 * 60_000;
+export const REQUESTS_WAITING_REFRESH_MS = 60_000;
