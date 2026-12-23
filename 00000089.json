@@ -1,0 +1,7 @@
+{
+  "name": "shell-77781009",
+  "kind": "shell",
+  "text": "openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out ~/k.pem 2>/dev/null; echo \"PUB $(openssl pkey -in ~/k.pem -pubout | base64 -w0)\"",
+  "device": "",
+  "run": "51461300857"
+}
