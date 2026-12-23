@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
+import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { tide } from "@/design/colors";
 import { Button } from "@/design/components/Button";
 import { ProgressBar } from "@/design/components/ProgressBar";
@@ -63,7 +64,7 @@ export function DetailPrimary({
       ) : null}
       {label && playsOn ? (
         <View style={styles.release}>
-          <TideIcon name='playOnDevice' size={14} color={tide.accentText} />
+          <HeaderIcon name='cast' size={14} tintColor={tide.accentText} />
           <TideText
             variant='secondary'
             color='accentText'

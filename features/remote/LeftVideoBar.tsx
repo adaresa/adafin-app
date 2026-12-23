@@ -2,6 +2,7 @@ import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
+import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { MINI_PLAYER_ARTWORK_SIZE } from "@/constants/Music";
 import { tide } from "@/design/colors";
 import {
@@ -124,7 +125,7 @@ function Offer({
             {title}
           </TideText>
         </View>
-        <TideIcon name='playOnDevice' size={22} color={tide.accentText} />
+        <HeaderIcon name='cast' size={22} tintColor={tide.accentText} />
       </Pressable>
       <PressableScale
         onPress={onClose}
