@@ -1,0 +1,37 @@
+worked, 0 s at 22:17:44 UTC
+3
+Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages free:                                     3787.
+Pages active:                                  70538.
+Pages inactive:                                63770.
+Pages speculative:                              6417.
+Pages throttled:                                   0.
+Pages wired down:                             123050.
+Pages purgeable:                                  44.
+vm.swapusage: total = 1024.00M  used = 400.44M  free = 623.56M  (encrypted)
+ %CPU    RSS ELAPSED COMM
+ 22.6  83504   18:11 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mds_stores
+ 20.1  11120   16:58 /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/usr/libexec/diagnosticd
+ 11.7  33392   16:57 /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/PrivateFrameworks/ApplePushService.framework/apsd
+ 10.0   6304   07:14 /usr/libexec/diagnosticd
+  6.4  12896   08:21 /usr/libexec/audioanalyticsd
+  4.9  48400   13:08 /usr/sbin/spindump
+  4.2  31744   17:05 /usr/libexec/diskimagesiod
+  2.8  13744   00:03 /System/Library/PrivateFrameworks/RemoteManagement.framework/XPCServices/LegacyProfilesSubscriber.xpc/Contents/MacOS/LegacyProfilesSubscriber
+  2.2 315936   01:36 /Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/Containers/Bundle/Application/234BE879-DA46-4230-8159-822292B03E16/com.kvaus.adafin-1798063774388.app/Adafin
+  2.2  16992   03:15 /System/Library/PrivateFrameworks/RemoteManagement.framework/RemoteManagementAgent
+  2.0  15168   18:10 /usr/libexec/duetexpertd
+  1.6  11328   18:24 /usr/sbin/coreaudiod
+  1.6  12784   18:25 /usr/libexec/trustd
+  1.5  28496   14:44 /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/usr/libexec/trustd
+  1.3  18496   17:38 /System/Library/PrivateFrameworks/WorkflowKit.framework/XPCServices/BackgroundShortcutRunner.xpc/Contents/MacOS/BackgroundShortcutRunner
+  1.2  10128   18:19 /System/Library/PrivateFrameworks/BiomeStreams.framework/Support/BiomeAgent
+  1.2  14720   18:18 /System/Library/PrivateFrameworks/CoreSuggestions.framework/Versions/A/Support/suggestd
+  1.0   7424   16:56 /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/usr/libexec/gamecontrollerd
+  0.9  18960   18:26 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mds
+  0.9  10048   18:10 /usr/libexec/spotlightknowledged.updater
+  0.8  13776   18:18 /System/Library/PrivateFrameworks/VoiceShortcuts.framework/Versions/A/Support/siriactionsd
+  0.7  17536   16:54 /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/usr/libexec/securityd
+  0.7  23568   17:00 /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/usr/libexec/logd
+  0.7  32288   11:30 /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/usr/libexec/coreidvd
+
