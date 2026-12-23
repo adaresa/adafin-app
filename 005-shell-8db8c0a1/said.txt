@@ -1,0 +1,6 @@
+worked, 34 s at 23:52:31 UTC
+com.kvaus.adafin: 33095
+bash: line 2: 32910 Terminated: 15          nohup node "$W" http://127.0.0.1:8096 "$WALK_USER" "$PASSWORD" > /tmp/tv0.txt 2>&1
+23:51:59 Living room TV: ready
+23:49:32 up as Living room TV
+
