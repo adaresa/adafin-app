@@ -16,10 +16,20 @@ class AnswerTests(unittest.TestCase):
         self.assertTrue(run.flow_passed(json.dumps({"success": True})))
         self.assertTrue(run.flow_passed("plain words"))
 
+    def test_an_answer_says_what_failed_and_leaves_out_the_sign_in(self):
+        said = {"success": False, "results": [{"success": False, "error": 'Assertion is false: "Watch" is visible'}], "env_vars": {"PASSWORD": "x"}}
+        self.assertEqual(run.outcome(json.dumps(said)), 'Assertion is false: "Watch" is visible')
+        self.assertEqual(run.outcome(json.dumps({"success": True, "results": [{"success": True}], "total_commands_executed": 4})), "4 steps done")
+        self.assertEqual(run.outcome("Maestro gave no answer"), "Maestro gave no answer")
+
     def test_the_screen_lists_what_can_be_pressed_and_what_has_the_focus(self):
         tree = [{"b": "[0,0][9,9]", "c": [{"b": "[1,1][2,2]", "txt": "Play", "a11y": "Play", "rid": "play"},
                                           {"b": "[3,3][4,4]", "focused": True}, {"b": "[5,5][6,6]", "a11y": "Next", "enabled": False}]}]
         self.assertEqual(run.elements(tree), ['[1,1][2,2] "Play" #play', '[3,3][4,4] "" (focused)', '[5,5][6,6] "Next" (disabled)'])
+
+    def test_a_tv_screen_says_where_the_focus_is(self):
+        xml = '<hierarchy><node text="" content-desc="Play &amp; more" focused="true" bounds="[0,0][9,9]" /><node text="" focused="false" bounds="[1,1][2,2]" /></hierarchy>'
+        self.assertEqual(run.android_elements(xml), ['[0,0][9,9] "Play & more" (focused)'])
 
     def test_a_list_of_steps_becomes_a_flow_and_a_flow_stays_as_it_is(self):
         self.assertEqual(run.flow('- tapOn: "Watch"'), 'appId: com.kvaus.adafin\n---\n- tapOn: "Watch"\n')
