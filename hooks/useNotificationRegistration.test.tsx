@@ -15,6 +15,7 @@ jest.mock("@/providers/JellyfinProvider", () =>
 );
 
 const mockPush = jest.fn();
+let mockAsked: string | undefined = "true";
 const mockNotifications = Notifications as unknown as Record<
   keyof typeof Notifications,
   jest.Mock
@@ -33,7 +34,7 @@ jest.mock("@/utils/notificationPermissions", () => ({
   offerSettingsLinkOnce: jest.fn(async () => {}),
 }));
 jest.mock("@/utils/mmkv", () => ({
-  storage: { getString: () => "true", set: jest.fn() },
+  storage: { getString: () => mockAsked, set: jest.fn() },
 }));
 
 // Imported after the mocks so the atom is the stub above.
@@ -60,6 +61,7 @@ const setTV = (isTV: boolean) =>
   Object.defineProperty(Platform, "isTV", { value: isTV, configurable: true });
 
 beforeEach(() => {
+  mockAsked = "true";
   store = createStore();
   setTV(false);
   Object.defineProperty(Platform, "OS", { value: "ios", configurable: true });
@@ -97,6 +99,24 @@ test("listens and registers once on mount", async () => {
   ).toHaveBeenCalledTimes(1);
   expect(mockNotifications.getPermissionsAsync).toHaveBeenCalledTimes(1);
   expect(mockNotifications.getExpoPushTokenAsync).toHaveBeenCalledTimes(1);
+});
+
+test("asks for permission once someone is signed in, not on the first launch", async () => {
+  mockAsked = undefined;
+  mockNotifications.requestPermissionsAsync.mockResolvedValue({
+    status: "granted",
+  });
+  const { result } = await renderHook(() => useNotificationRegistration(), {
+    wrapper,
+  });
+  await settle();
+  expect(mockNotifications.requestPermissionsAsync).not.toHaveBeenCalled();
+  expect(result.current).toBeUndefined();
+
+  await signIn({ Id: "u1" });
+  await settle();
+  expect(mockNotifications.requestPermissionsAsync).toHaveBeenCalledTimes(1);
+  expect(result.current?.data).toBe("tok");
 });
 
 test("a new user object with the same Id re-runs nothing", async () => {

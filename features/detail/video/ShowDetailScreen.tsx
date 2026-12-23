@@ -49,6 +49,7 @@ import {
   videoEyebrow,
   videoMeta,
 } from "./presentation";
+import { useHeldPress } from "./useHeldPress";
 import { useSeasonEpisodes } from "./useSeasonEpisodes";
 import { useSeriesRequest } from "./useSeriesRequest";
 import { useShowPlayTarget } from "./useShowPlayTarget";
@@ -68,10 +69,8 @@ export function ShowDetailScreen() {
     offline?: string;
   }>();
   const isOffline = offlineParam === "true";
-  const { item, allEpisodes, failed, retry } = useSeriesQueries(
-    seriesId,
-    isOffline,
-  );
+  const { item, allEpisodes, episodesWithFiles, filesSettled, failed, retry } =
+    useSeriesQueries(seriesId, isOffline);
 
   // Offline, the show is only its downloaded episodes: with none left, go back.
   useLeaveWhenGone(isOffline && item === null);
@@ -88,6 +87,8 @@ export function ShowDetailScreen() {
         <ShowDetail
           item={item}
           allEpisodes={allEpisodes}
+          episodesWithFiles={episodesWithFiles}
+          filesSettled={filesSettled}
           requestedSeason={requested}
           offline={isOffline}
         />
@@ -118,11 +119,15 @@ function ShowPending({
 function ShowDetail({
   item,
   allEpisodes,
+  episodesWithFiles,
+  filesSettled,
   requestedSeason,
   offline,
 }: {
   item: BaseItemDto;
   allEpisodes: BaseItemDto[] | undefined;
+  episodesWithFiles: BaseItemDto[] | undefined;
+  filesSettled: boolean;
   requestedSeason?: number;
   offline: boolean;
 }) {
@@ -167,7 +172,13 @@ function ShowDetail({
     });
 
   // Same resume, downloaded-copy and Chromecast questions as the episode's page.
-  const defaults = useDefaultPlaySettings(target ?? null, settings);
+  // The season's list usually has the target's file and tracks before the whole show's does.
+  const playItem = useMemo(() => {
+    if (!target || target.MediaSources) return target;
+    const listed = episodes?.find((e) => e.Id === target.Id && e.MediaSources);
+    return listed ? { ...listed, UserData: target.UserData } : target;
+  }, [target, episodes]);
+  const defaults = useDefaultPlaySettings(playItem ?? null, settings);
   const selectedOptions = useMemo(
     () => ({
       bitrate: defaults.defaultBitrate,
@@ -177,7 +188,10 @@ function ShowDetail({
     }),
     [defaults],
   );
-  const play = usePlayButtonPress(target, selectedOptions);
+  const play = useHeldPress(
+    usePlayButtonPress(playItem, selectedOptions),
+    Boolean(playItem?.MediaSources) || filesSettled,
+  );
 
   const seasonName = season
     ? seasonLabel(t, season.Name, season.IndexNumber ?? season.Name)
@@ -195,7 +209,7 @@ function ShowDetail({
       seasonName && episodes?.length
         ? { name: seasonName, episodes }
         : undefined,
-    allEpisodes,
+    allEpisodes: episodesWithFiles,
     groupItems: allEpisodes,
     onRequestMore: requestTarget ? requestMore : undefined,
   });

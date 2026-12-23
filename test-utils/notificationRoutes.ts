@@ -42,16 +42,23 @@ for (const [payload, expectedScreen, expectedId] of [
     "series",
   ],
   [{ type: "Episode", seriesId: "series" }, "series/[id]", "series"],
+  [
+    { type: "Chapter", seriesId: "manhwa" },
+    "manhwa/series/[seriesId]",
+    "manhwa",
+  ],
 ] as const) {
   const path = notificationRoute(payload);
   assert.ok(path);
   let state = getStateFromPath(path, config);
-  let route: { name: string; params?: { id?: string } } | undefined;
+  let route:
+    | { name: string; params?: { id?: string; seriesId?: string } }
+    | undefined;
   while (state?.routes?.length) {
     const currentRoute = state.routes[state.index ?? state.routes.length - 1];
     route = currentRoute;
     state = currentRoute.state;
   }
   assert.equal(route?.name, expectedScreen, path);
-  assert.equal(route?.params?.id, expectedId, path);
+  assert.equal(route?.params?.id ?? route?.params?.seriesId, expectedId, path);
 }
