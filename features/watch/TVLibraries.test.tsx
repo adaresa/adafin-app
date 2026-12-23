@@ -97,7 +97,8 @@ describe("TVLibraries", () => {
       MOVIES,
       { Id: "s", Name: "Shows", CollectionType: "tvshows" },
     ]);
-    await waitFor(() => expect(screen.getByText("Shows")).toBeTruthy());
+    // The playlists row waits for a request of its own.
+    await waitFor(() => expect(screen.getByText("Playlists")).toBeTruthy());
     const names = screen
       .getAllByText(/^(Collections|Playlists|Movies|Shows)$/)
       .map(({ children }) => children[0]);

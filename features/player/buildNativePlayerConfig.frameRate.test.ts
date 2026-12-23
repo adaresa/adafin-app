@@ -91,16 +91,16 @@ const build = (settings: Record<string, unknown>) =>
   });
 
 // The native session switches the display mode to match this rate, so the
-// rate may only ride along when the user opted in — the native side never
-// reads settings, and a mode switch without opt-in is a black flash.
-describe("contentFrameRate is opt-in wire data", () => {
+// rate may only ride along while the setting is on — the native side never
+// reads settings, and a mode switch nobody wants is a black flash.
+describe("contentFrameRate follows the setting", () => {
   test("carries the video stream's RealFrameRate when enabled", async () => {
     const result = await build({ matchRefreshRate: true });
     expect(result?.config.stream.contentFrameRate).toBe(25);
   });
 
-  test("is absent by default", async () => {
-    const result = await build({});
+  test("is absent when turned off", async () => {
+    const result = await build({ matchRefreshRate: false });
     expect(result?.config.stream.contentFrameRate).toBeUndefined();
   });
 

@@ -250,7 +250,7 @@
         "native_tv_note": "Use the new fully-native Apple TV player. Turn it off to fall back to the previous player if you run into playback issues.",
         "native_android_tv_note": "Try Adafin's new player. Turn it off again if videos don't play well.",
         "match_refresh_rate": "Match the video's frame rate",
-        "match_refresh_rate_note": "Slow camera moves look smoother. The screen goes black for a moment when a video starts and ends."
+        "match_refresh_rate_note": "Slow camera moves look smoother. The screen goes black for a moment when a video starts and ends. Turn this off if that bothers you."
       },
       "buffer": {
         "title": "Buffer settings",

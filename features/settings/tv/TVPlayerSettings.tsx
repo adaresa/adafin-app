@@ -124,7 +124,6 @@ export function TVPlayerSettings({
         </>
       )}
 
-      {/* Off by default: the mode switch flashes black on most panels. */}
       {(isAndroidTv && isNativeChromeActive(settings)) ||
       canMatchDisplayRefreshRate() ? (
         <>
