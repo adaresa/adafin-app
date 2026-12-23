@@ -374,7 +374,11 @@ export function RequestSheet({
           />
         ) : !download && (details.data || justSent) ? (
           <RequestStatusCard
-            color={shownState === "none" ? tide.text3 : statusColor(shownState)}
+            color={
+              shownState === "none" || coming
+                ? tide.text3
+                : statusColor(shownState)
+            }
             text={
               shownState === "none"
                 ? t("adafin.search.cannot_request")
