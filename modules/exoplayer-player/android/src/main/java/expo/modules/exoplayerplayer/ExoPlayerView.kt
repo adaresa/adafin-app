@@ -317,8 +317,10 @@ class ExoPlayerView(context: Context, appContext: AppContext) : ExpoView(context
         (playerView.videoSurfaceView?.parent as? ViewGroup)?.clipChildren = false
         subtitleStyle = ExoSubtitleStyle(context, playerView.subtitleView)
         addView(playerView)
+        // Posted: a size set while the view is being laid out is lost, because Android clears the
+        // layout request when that pass ends.
         playerView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-            updateVideoSurfaceLayout()
+            playerView.post { updateVideoSurfaceLayout() }
         }
     }
 

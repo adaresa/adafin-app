@@ -57,12 +57,16 @@ class ExoPlayerViewLayoutTest {
         val parent = ReactParent(activity)
         activity.setContentView(parent)
         parent.addView(view)
-        view.measure(
-            MeasureSpec.makeMeasureSpec(1920, MeasureSpec.EXACTLY),
-            MeasureSpec.makeMeasureSpec(1080, MeasureSpec.EXACTLY),
-        )
-        view.layout(0, 0, 1920, 1080)
+        layOut(1920, 1080)
         shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    private fun layOut(width: Int, height: Int) {
+        view.measure(
+            MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY),
+        )
+        view.layout(0, 0, width, height)
     }
 
     private fun surfaceBoundsFor(width: Int, height: Int): Rect {
@@ -105,5 +109,11 @@ class ExoPlayerViewLayoutTest {
         view.setZoomedToFill(false)
         assertEquals(Rect(0, 140, 1920, 940), surfaceBounds())
         assertEquals(Rect(240, 0, 1680, 1080), surfaceBoundsFor(640, 480))
+    }
+
+    @Test fun `a view laid out at a second size fits the film again`() {
+        surfaceBoundsFor(1920, 800)
+        layOut(1280, 720)
+        assertEquals(Rect(0, 93, 1280, 626), surfaceBounds())
     }
 }
