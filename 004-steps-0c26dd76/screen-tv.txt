@@ -1,0 +1,7 @@
+[0,0][1920,1080] "" #com.kvaus.adafin:id/action_bar_root
+[0,0][1920,1080] "" #android:id/content
+[0,0][1920,1080] "Show controls" (focused)
+[0,0][1920,1080] "" #com.kvaus.adafin:id/exo_ad_overlay
+[0,0][1920,1080] "" #com.kvaus.adafin:id/exo_overlay
+[0,0][1920,1080] "" #com.kvaus.adafin:id/exo_content_frame
+[0,0][1920,1080] "" #com.kvaus.adafin:id/exo_subtitles
