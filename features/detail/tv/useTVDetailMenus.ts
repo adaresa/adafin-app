@@ -12,6 +12,7 @@ import {
 import { syncPlayQueueIds } from "@/features/syncplay/queueItems";
 import { useSyncPlaySheet } from "@/features/syncplay/useSyncPlaySheet";
 import useRouter from "@/hooks/useAppRouter";
+import { useCanSearchSubtitles } from "@/hooks/useCanSearchSubtitles";
 import { useMarkItemsPlayed } from "@/hooks/useMarkAsPlayed";
 import { playableQueueItems, useShuffleQueue } from "@/hooks/useShuffleQueue";
 import { useTVOptionModal } from "@/hooks/useTVOptionModal";
@@ -232,6 +233,7 @@ export function useTVTrackPanel({
 }): (() => void) | undefined {
   const { t } = useTranslation();
   const isOffline = useOfflineMode();
+  const canSearchSubtitles = useCanSearchSubtitles();
   const { showOptions } = useTVOptionModal();
   const { showSubtitleModal } = useTVSubtitleModal();
   const hasSubtitles = tracks.subtitleRows.some(({ kind }) => kind !== "off");
@@ -256,7 +258,7 @@ export function useTVTrackPanel({
           selected: row.selected,
           value: () => tracks.handleSubtitleChange(row),
         })),
-        ...(isOffline
+        ...(isOffline || !canSearchSubtitles
           ? []
           : [
               {

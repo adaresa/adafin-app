@@ -688,7 +688,7 @@
       "delete": "Delete",
       "delete_download": "Delete download",
       "something_went_wrong": "Something went wrong",
-      "could_not_get_stream_url_from_jellyfin": "Could not get the stream URL from Jellyfin",
+      "could_not_get_stream_url_from_jellyfin": "The download couldn't start. Check your connection and try again.",
       "eta": "ETA {{eta}}",
       "stalled": "Waiting for data",
       "live_activity": {
