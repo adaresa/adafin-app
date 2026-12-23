@@ -1,0 +1,13 @@
+worked, 50 s at 23:38:15 UTC
+/Users/runner/work/adafin-app/adafin-app/e2e/walk/faketv.mjs
+/Users/runner/work/adafin-app/adafin-app/e2e/walk
+23:37:48 Living room TV: ready
+bash: line 3: 17722 Terminated: 15          node "$W" http://127.0.0.1:8096 "$WALK_USER" "$PASSWORD" > /tmp/tv0.txt 2>&1
+23:38:02 up as Living room TV
+Browsing for _androidtvremote2._tcp.local
+DATE: ---Wed 23 Dec 2026---
+23:38:13.788  ...STARTING...
+Timestamp     A/R    Flags  if Domain               Service Type         Instance Name
+23:38:13.791  Add        3   1 local.               _androidtvremote2._tcp. Living room TV
+23:38:13.791  Add        2   7 local.               _androidtvremote2._tcp. Living room TV
+
