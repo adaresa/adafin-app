@@ -1,0 +1,74 @@
+[0,0][1080,136] "" #com.android.systemui:id/status_bar_launch_animation_container
+[0,0][1080,136] "" #com.android.systemui:id/status_bar_container
+[0,0][1080,136] "" #com.android.systemui:id/status_bar
+[47,0][1027,136] "" #com.android.systemui:id/status_bar_contents
+[47,1][459,136] "" #com.android.systemui:id/status_bar_start_side_container
+[47,1][209,136] "" #com.android.systemui:id/status_bar_start_side_content
+[47,1][209,136] "" #com.android.systemui:id/status_bar_start_side_except_heads_up
+[47,47][151,90] "9:49 | 9:49 PM" #com.android.systemui:id/clock
+[151,1][209,136] "" #com.android.systemui:id/notification_icon_area
+[151,1][209,136] "" #com.android.systemui:id/notificationIcons
+[151,1][209,136] "Android System notification:"
+[459,1][604,136] "" #com.android.systemui:id/cutout_space_view
+[604,1][1016,136] "" #com.android.systemui:id/status_bar_end_side_container
+[876,1][1016,136] "" #com.android.systemui:id/status_bar_end_side_content
+[876,39][1016,97] "" #com.android.systemui:id/system_icons
+[884,39][985,97] "" #com.android.systemui:id/statusIcons
+[884,39][930,97] "" #com.android.systemui:id/wifi_combo
+[891,39][930,97] "" #com.android.systemui:id/wifi_group
+[891,48][930,87] "" #com.android.systemui:id/wifi_combo
+[891,48][930,87] "Wifi signal full." #com.android.systemui:id/wifi_signal
+[930,39][969,97] "T-Mobile, signal full." #com.android.systemui:id/mobile_combo
+[930,39][969,97] "" #com.android.systemui:id/mobile_group
+[930,48][969,87] "" #com.android.systemui:id/mobile_signal
+[985,51][1005,85] "Battery charging, 100 percent." #com.android.systemui:id/battery
+[0,0][1080,2400] "" #com.kvaus.adafin:id/action_bar_root
+[0,0][1080,2400] "" #android:id/content
+[53,138][298,249] "Watch"
+[912,136][1028,252] "Account" #account-button
+[938,162][1001,225] ""
+[53,299][334,388] "Favorites"
+[88,323][130,365] ""
+[146,319][299,367] "Favorites"
+[53,456][241,525] "Up next"
+[53,456][241,525] "Up next"
+[53,557][630,1034] "The Beverly Hillbillies, Show, Season 2, episode 8, The Clampetts Are Overdrawn, 17 min left"
+[53,905][453,955] "The Beverly Hillbillies"
+[53,967][84,999] ""
+[97,960][452,1005] "S2 · E8 · The Clampetts Are Overdrawn"
+[473,905][630,1006] "17 min left"
+[667,557][1080,1034] "One Step Beyond, Show, Season 1, episode 3, Emergency Only, 8 min left"
+[667,905][1080,955] "One Step Beyond"
+[667,967][698,999] ""
+[711,960][1080,1005] "S1 · E3 · Emergency Only"
+[0,1034][1080,1203] "Movies, 26, See all"
+[53,1102][281,1171] "Movies  26"
+[986,1124][1028,1166] ""
+[53,1203][362,1782] "Big Buck Bunny, Movie, 2008"
+[53,1688][362,1734] "Big Buck Bunny"
+[53,1740][362,1782] "2008"
+[394,1203][704,1782] "Sintel, Movie, 2010, Watched"
+[394,1688][704,1734] "Sintel"
+[394,1740][704,1782] "2010"
+[735,1203][1045,1782] "Tears of Steel, Movie, 2012"
+[735,1688][1045,1734] "Tears of Steel"
+[735,1740][1045,1782] "2012"
+[1076,1203][1080,1782] "Elephants Dream, Movie, 2006"
+[1076,1688][1080,1734] "Elephants Dream"
+[1076,1740][1080,1782] "2006"
+[0,1782][1080,1951] "Shows, 6, See all"
+[53,1850][245,1919] "Shows  6"
+[986,1872][1028,1914] ""
+[53,1951][362,2400] "Bonanza, Show, 1959–1973"
+[394,1951][704,2400] "The Beverly Hillbillies, Show, 1962–1971"
+[735,1951][1045,2400] "Dragnet, Show, 1951–1959"
+[1076,1951][1080,2400] "One Step Beyond, Show, 1959–1961"
+[64,2174][261,2321] "Home"
+[125,2265][199,2300] "Home"
+[260,2174][456,2321] "Watch" (selected)
+[319,2265][397,2300] "Watch" (selected)
+[457,2174][654,2321] "Read"
+[523,2265][586,2300] "Read"
+[653,2174][849,2321] "Downloads"
+[683,2265][819,2300] "Downloads"
+[881,2174][1028,2321] "Search"
