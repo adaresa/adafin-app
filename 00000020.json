@@ -1,0 +1,7 @@
+{
+  "name": "steps-56e418a3",
+  "kind": "steps",
+  "text": "- tapOn: \"Cast button.*\"\n- extendedWaitUntil:\n    visible: \"Living room TV\"\n    timeout: 8000\n- tapOn: \"Living room TV\"\n- extendedWaitUntil:\n    visible: \"Plays on.*\"\n    timeout: 8000\n- tapOn:\n    text: \"(?s)(Resume|Play) .*\"\n    index: 0\n    waitToSettleTimeoutMs: 100\n- takeScreenshot: starting\n- extendedWaitUntil:\n    visible: \"(?s).*Playing on.*\"\n    timeout: 40000\n- takeScreenshot: playing\n- tapOn:\n    id: remote-bar\n- extendedWaitUntil:\n    visible: \"Continue on this.*\"\n    timeout: 8000\n- takeScreenshot: remote\n",
+  "device": "",
+  "run": "51448955152"
+}
