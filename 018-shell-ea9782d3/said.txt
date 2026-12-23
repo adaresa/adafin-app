@@ -1,0 +1,40 @@
+worked, 43 s at 22:53:39 UTC
+:null},b=1,E=2,K=8,q=9,z=10,N=40,L=90,J=224,Z=3,ee=611,te=2500,ne=1500,_=(e)=>new Promise((t)=>setTimeo
+logcat: failed to clear the 'main' log.
+== key 224
+  mWakefulness=Asleep
+opened
+  mWakefulness=Asleep
+12-23 22:53:07.230   808  2871 W AtvRemote.PacketReaderThread: 	at com.android.org.conscrypt.ConscryptEngineSocket$SSLInputStream.read(ConscryptEngineSocket.java:788)
+12-23 22:53:07.230   808  2871 W AtvRemote.PacketReaderThread: 	at com.android.org.conscrypt.ConscryptEngineSocket$SSLInputStream.read(ConscryptEngineSocket.java:764)
+12-23 22:53:07.230   808  2871 W AtvRemote.PacketReaderThread: 	at bsw.run(PG:4)
+12-23 22:53:07.230   808  2871 I AtvRemote.PacketReaderThread: Disconnecting client 10.0.2.2:60722
+12-23 22:53:07.231   808  2870 I AtvRemote.ConnectedClients: Client 10.0.2.2:60722 disconnected
+== key 26
+  mWakefulness=Asleep
+opened
+  mWakefulness=Asleep
+12-23 22:53:17.112   808  2897 W AtvRemote.PacketReaderThread: 	at com.android.org.conscrypt.ConscryptEngineSocket$SSLInputStream.read(ConscryptEngineSocket.java:788)
+12-23 22:53:17.112   808  2897 W AtvRemote.PacketReaderThread: 	at com.android.org.conscrypt.ConscryptEngineSocket$SSLInputStream.read(ConscryptEngineSocket.java:764)
+12-23 22:53:17.112   808  2897 W AtvRemote.PacketReaderThread: 	at bsw.run(PG:4)
+12-23 22:53:17.112   808  2897 I AtvRemote.PacketReaderThread: Disconnecting client 10.0.2.2:58696
+12-23 22:53:17.112   808  2896 I AtvRemote.ConnectedClients: Client 10.0.2.2:58696 disconnected
+== key 3
+  mWakefulness=Asleep
+opened
+  mWakefulness=Asleep
+12-23 22:53:27.010   808  2924 W AtvRemote.PacketReaderThread: 	at com.android.org.conscrypt.ConscryptEngineSocket$SSLInputStream.read(ConscryptEngineSocket.java:788)
+12-23 22:53:27.010   808  2924 W AtvRemote.PacketReaderThread: 	at com.android.org.conscrypt.ConscryptEngineSocket$SSLInputStream.read(ConscryptEngineSocket.java:764)
+12-23 22:53:27.010   808  2924 W AtvRemote.PacketReaderThread: 	at bsw.run(PG:4)
+12-23 22:53:27.010   808  2924 I AtvRemote.PacketReaderThread: Disconnecting client 10.0.2.2:49756
+12-23 22:53:27.010   808  2923 I AtvRemote.ConnectedClients: Client 10.0.2.2:49756 disconnected
+== key 23
+  mWakefulness=Asleep
+opened
+  mWakefulness=Asleep
+12-23 22:53:36.869   808  2951 W AtvRemote.PacketReaderThread: 	at com.android.org.conscrypt.ConscryptEngineSocket$SSLInputStream.read(ConscryptEngineSocket.java:788)
+12-23 22:53:36.869   808  2951 W AtvRemote.PacketReaderThread: 	at com.android.org.conscrypt.ConscryptEngineSocket$SSLInputStream.read(ConscryptEngineSocket.java:764)
+12-23 22:53:36.869   808  2951 W AtvRemote.PacketReaderThread: 	at bsw.run(PG:4)
+12-23 22:53:36.869   808  2950 I AtvRemote.ConnectedClients: Client 10.0.2.2:40356 disconnected
+12-23 22:53:36.869   808  2951 I AtvRemote.PacketReaderThread: Disconnecting client 10.0.2.2:40356
+
