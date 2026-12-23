@@ -1,0 +1,33 @@
+[0,0][402,874] "Adafin"
+[20,95][148,116] "Watch together"
+[352,84][396,128] "Close" #xmark
+[16,109][386,150] "Shared queue"
+[16,150][386,240] "Charade, 1963, Current video" #syncplay-queue-item-e5cc1022d4244071a937d8581bb98470
+[34,190][51,199] "Drag" #line.3.horizontal
+[117,176][184,197] "Charade"
+[117,199][145,213] "1963"
+[348,187][368,202] "Current video" #film
+[16,240][386,330] "Battleship Potemkin, 1925" #syncplay-queue-item-699c7a07aad449ba8aa6128b4144834b
+[34,280][51,289] "Drag" #line.3.horizontal
+[117,266][268,287] "Battleship Potemkin"
+[117,289][145,303] "1925"
+[16,330][386,420] "Big Buck Bunny, 2008" #syncplay-queue-item-daa978322c5d4ea4816570796e2a6962
+[34,370][51,379] "Drag" #line.3.horizontal
+[117,356][236,377] "Big Buck Bunny"
+[117,379][147,393] "2008"
+[16,420][386,510] "The Cabinet of Dr. Caligari, 1920" #syncplay-queue-item-72ae68e3384542fc87b2c88d0784d183
+[34,460][51,469] "Drag" #line.3.horizontal
+[117,446][316,467] "The Cabinet of Dr. Caligari"
+[117,469][145,483] "1920"
+[16,510][386,600] "Carnival of Souls, 1962" #syncplay-queue-item-204a265d3da34aa588469b1406a6a754
+[34,550][51,559] "Drag" #line.3.horizontal
+[117,536][244,557] "Carnival of Souls"
+[117,559][145,573] "1962"
+[16,600][386,652] "Keep current video only"
+[16,652][386,704] "Clear queue and stop"
+[16,739][386,791] "Stop playback"
+[16,791][386,843] "Leave group"
+[52,22][95,42] "11:30 PM"
+[288,26][307,38] "No signal | Cellular"
+[315,26][332,38] "SSID, 3 of 3 Wi-Fi bars" #3 of 3 Wi-Fi bars
+[339,26][366,39] "Not charging | 100% battery power"
