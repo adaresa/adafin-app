@@ -1,0 +1,7 @@
+{
+  "name": "shell-7bdf711f",
+  "kind": "shell",
+  "text": "set +e\nunset ANDROID_SERIAL; G=\"adb -s emulator-5558\"; cd /tmp/tvlink\n$G shell input keyevent WAKEUP; $G shell ip -4 addr | grep inet\no() { $G logcat -c; timeout 12 node $F open \"$1\" 2>&1 | head -12; sleep 2; $G shell dumpsys power | grep mWakefulness=; $G logcat -d | grep -iE \"START u0|adafin\" | tail -6; }\ncat > relay.mjs <<'J'\nimport net from \"node:net\";import {spawn} from \"node:child_process\";\nnet.createServer(s=>{const p=spawn(\"adb\",[\"-s\",\"emulator-5558\",\"shell\",\"-T\",\"nc\",process.argv[2],\"6466\"]);s.pipe(p.stdin);p.stdout.pipe(s);p.stderr.on(\"data\",d=>console.log(\"nc\",String(d)));s.on(\"error\",()=>{});p.on(\"close\",()=>s.destroy());s.on(\"close\",()=>p.kill())}).listen(8466);\nJ\nsed 's/\\b6466\\b/8466/g' try.mjs > open8.mjs\nfor ip in $($G shell ip -4 addr | grep -oE \"inet 10[0-9.]+\" | cut -c6-); do echo \"== relay $ip\"; node relay.mjs $ip & R=$!; sleep 1; F=open8.mjs; o adafin://; kill $R; done\necho == wifi off; $G shell svc wifi disable; sleep 5; $G shell ip -4 addr | grep inet; F=open.mjs; o adafin://",
+  "device": "",
+  "run": "51457077088"
+}
