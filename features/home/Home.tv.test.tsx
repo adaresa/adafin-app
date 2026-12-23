@@ -26,6 +26,7 @@ import {
 import { makeApi } from "@/test-utils/jellyfinApi";
 import { SortByOption, SortOrderOption } from "@/utils/atoms/filters";
 import type { Home as HomeLayout } from "@/utils/atoms/settings";
+import { updateTVDiscovery } from "@/utils/tvDiscovery/sync";
 import { Home } from "./Home.tv";
 import { resetHomeInitialFocus } from "./useHomeInitialFocus";
 
@@ -129,7 +130,7 @@ jest.mock("@/hooks/useRemapHiddenLibraries", () => ({
 }));
 
 jest.mock("@/utils/tvDiscovery/sync", () => ({
-  updateTVDiscovery: () => {},
+  updateTVDiscovery: jest.fn(),
 }));
 
 const mockPlay = jest.fn();
@@ -268,6 +269,7 @@ describe("Home.tv behaviours", () => {
     mockPlay.mockClear();
     tvItemActionModalMock.showItemActions.mockClear();
     jest.mocked(prefetchServerImage).mockClear();
+    jest.mocked(updateTVDiscovery).mockClear();
     stubServer();
     for (const key of Object.keys(mockCardCommits)) {
       delete mockCardCommits[key];
@@ -276,6 +278,21 @@ describe("Home.tv behaviours", () => {
 
   afterEach(() => {
     jest.useRealTimers();
+  });
+
+  // An empty or partial list would take titles off the TV's own rows, and the
+  // TV would forget which of them the viewer had removed.
+  test("the TV's own rows are left alone when Home's list did not load", async () => {
+    api.mock.onGet(/\/UserItems\/Resume/).reply(500);
+    await render(<Home />, { wrapper: Wrapper });
+    await screen.findByText("LatestMovie 0");
+
+    expect(jest.mocked(updateTVDiscovery).mock.calls).toHaveLength(0);
+
+    stubServer();
+    await act(async () => void client.refetchQueries());
+    await screen.findByText("Resume 0");
+    expect(jest.mocked(updateTVDiscovery).mock.calls.length).toBeGreaterThan(0);
   });
 
   // Clearing the cache rebuilds Home's content under the same Home: the new
