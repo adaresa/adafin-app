@@ -34,6 +34,8 @@ const SHADE_LOCATIONS = [0, 0.8, 1] as const;
 const TOOLBAR_HEIGHT = 56;
 const ICON_CENTER = 28;
 const DISC = 40;
+/** The back arrow sits this much below the bar's middle, where the other buttons are put. */
+const ARROW_DROP = 4;
 /** An icon and the gap after it, in `HeaderButtonGroup`. */
 const ICON_STEP = 40;
 
@@ -199,7 +201,11 @@ export function useDetailHeader(
       ),
       // iOS sizes the title once, as it is added: added empty, it stays empty.
       headerTitle: title ? () => <HeaderTitle title={title} {...scroll} /> : "",
-      headerRight: headerRight ?? undefined,
+      // On one line with the back arrow.
+      headerRight:
+        headerRight && Platform.OS === "android"
+          ? () => <View style={styles.buttons}>{headerRight()}</View>
+          : (headerRight ?? undefined),
     });
   }, [
     navigation,
@@ -218,9 +224,10 @@ export function useDetailHeader(
 const styles = StyleSheet.create({
   background: { backgroundColor: tide.bg },
   title: { color: tide.text },
+  buttons: { paddingTop: 2 * ARROW_DROP },
   disc: {
     position: "absolute",
-    bottom: (TOOLBAR_HEIGHT - DISC) / 2,
+    bottom: (TOOLBAR_HEIGHT - DISC) / 2 - ARROW_DROP,
     width: DISC,
     height: DISC,
     borderRadius: DISC / 2,
