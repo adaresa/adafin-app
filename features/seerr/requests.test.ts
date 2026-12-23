@@ -1,6 +1,7 @@
 import { Permission } from "./permissions";
 import {
   canRequest,
+  canRequestAny,
   canRequestForOthers,
   canRequestMore,
   requestOffer,
@@ -326,4 +327,12 @@ describe("requestTagsLabel", () => {
   test("gives nothing to show for no tag, so the sheet can say so", () => {
     expect(requestTagsLabel(tags, [])).toBeUndefined();
   });
+});
+
+test("an account may ask for something with any one of the request permissions", () => {
+  expect(canRequestAny(Permission.REQUEST_MOVIE)).toBe(true);
+  expect(canRequestAny(Permission.REQUEST_TV)).toBe(true);
+  expect(canRequestAny(Permission.REQUEST)).toBe(true);
+  expect(canRequestAny(Permission.CREATE_ISSUES)).toBe(false);
+  expect(canRequestAny(0)).toBe(false);
 });

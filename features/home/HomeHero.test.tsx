@@ -75,6 +75,7 @@ const page = (name: string): HeroModel => ({
   } as HeroModel["entry"],
 });
 
+const mockMenu = jest.fn();
 const renderHero = (pages: HeroModel[], scrolled = 0) =>
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -82,6 +83,7 @@ const renderHero = (pages: HeroModel[], scrolled = 0) =>
         pages={pages}
         favoriteSeriesIds={new Set()}
         onAction={() => {}}
+        onMenu={mockMenu}
         header={<Text>Header</Text>}
         scrollY={{ value: scrolled } as SharedValue<number>}
       />
@@ -227,4 +229,11 @@ describe("The paging hero", () => {
       expect(mockList.scrollTo.mock.calls).toEqual([[WIDTH, false]]);
     });
   });
+});
+
+test("a title that stands here keeps its Continue menu", async () => {
+  const alone = page("Aurora");
+  await renderHero([{ ...alone, continuing: alone.entry }]);
+  await fireEvent(screen.getByText("Aurora"), "longPress");
+  expect(mockMenu).toHaveBeenCalledWith(alone.entry, "Aurora");
 });

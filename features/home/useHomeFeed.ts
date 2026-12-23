@@ -33,12 +33,11 @@ import { currentCapabilitiesAtom } from "@/utils/capabilities/atoms";
 import type { HomeFeature } from "@/utils/capabilities/parse";
 import { applyHides } from "./continueHides";
 import {
-  buildClientFeed,
+  type HomeEntries,
   type HomeEntry,
-  type HomeFeed,
   type ManhwaSources,
-  mergeRecentlyAdded,
-  pickHero,
+  mergeContinue,
+  mergeNewForYou,
   type VideoSources,
 } from "./feed";
 import {
@@ -212,7 +211,7 @@ const withTimeout = async <T>(
 };
 
 export interface HomeFeedState {
-  feed: HomeFeed;
+  feed: HomeEntries;
   loading: boolean;
   /** Every request failed and nothing is cached. */
   error: boolean;
@@ -384,7 +383,16 @@ export const useHomeFeed = (): HomeFeedState => {
     [favorites],
   );
 
-  const feed = useMemo<HomeFeed>(() => {
+  const { hides } = useContinueHides();
+  const feed = useMemo<HomeEntries>(() => {
+    const entries = (
+      continueRow: HomeEntry[],
+      newForYou: HomeEntry[],
+    ): HomeEntries => ({
+      continue: applyHides(continueRow, hides),
+      newForYou,
+      latest: latest.data ?? [],
+    });
     if (!deviceMerges && serverFeed.data) {
       const { continue: continueRow, newForYou } = serverFeed.data;
       // Without manhwa for this profile, the server's chapters stay out too.
@@ -394,17 +402,10 @@ export const useHomeFeed = (): HomeFeedState => {
         entry.source === "manhwa"
           ? { ...entry, series: newestPlace(entry.series) }
           : entry;
-      const shownNew = newForYou.filter(allowed).map(placed);
-      const shownContinue = continueRow.filter(allowed).map(placed);
-      return {
-        hero: pickHero(shownNew, shownContinue),
-        continue: shownContinue,
-        newForYou: shownNew,
-        recentlyAdded: mergeRecentlyAdded(
-          latest.data ?? [],
-          new Set(shownNew.map((entry) => entry.titleKey)),
-        ),
-      };
+      return entries(
+        continueRow.filter(allowed).map(placed),
+        newForYou.filter(allowed).map(placed),
+      );
     }
     const sources: VideoSources = {
       resume: resume.data ?? [],
@@ -414,8 +415,12 @@ export const useHomeFeed = (): HomeFeedState => {
       latest: latest.data ?? [],
       favoriteSeriesIds,
     };
-    return buildClientFeed(sources, manhwaSources, now);
+    return entries(
+      mergeContinue(sources, manhwaSources),
+      mergeNewForYou(sources, manhwaSources, now),
+    );
   }, [
+    hides,
     deviceMerges,
     serverFeed.data,
     manhwaVisible,
@@ -430,17 +435,6 @@ export const useHomeFeed = (): HomeFeedState => {
     now,
   ]);
 
-  const { hides } = useContinueHides();
-  const shown = useMemo<HomeFeed>(() => {
-    if (hides.length === 0) return feed;
-    const continueRow = applyHides(feed.continue, hides);
-    return {
-      ...feed,
-      continue: continueRow,
-      hero: pickHero(feed.newForYou, continueRow),
-    };
-  }, [feed, hides]);
-
   // Skeletons until these answer, so the first rows don't reorder under the thumb.
   const core = deviceMerges ? [resume, nextUp, recentlyPlayed] : [serverFeed];
   const loading =
@@ -449,7 +443,7 @@ export const useHomeFeed = (): HomeFeedState => {
   const empty =
     feed.continue.length === 0 &&
     feed.newForYou.length === 0 &&
-    feed.recentlyAdded.length === 0;
+    feed.latest.length === 0;
   const error =
     ready &&
     empty &&
@@ -476,7 +470,7 @@ export const useHomeFeed = (): HomeFeedState => {
   };
 
   return {
-    feed: shown,
+    feed,
     loading,
     error,
     source: deviceMerges ? "device" : "server",

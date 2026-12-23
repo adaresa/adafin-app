@@ -282,8 +282,8 @@ export function ReadScreen() {
   }
 
   const loading = !offline && !library.data;
-  const hasNewChapters = feed.newChapters.some(
-    (group) => group.entries.length > 0,
+  const hasNewChapters = feed.newChapters.some((group) =>
+    group.entries.some(({ series }) => !feed.newInSight.has(series.id)),
   );
 
   const header = (
@@ -294,6 +294,7 @@ export function ReadScreen() {
           pages={hero}
           favoriteSeriesIds={EMPTY_IDS}
           onAction={actions.run}
+          onMenu={continueMenu}
           header={<TabRootHeader title={title} overArtwork />}
         />
       ) : (
@@ -337,6 +338,7 @@ export function ReadScreen() {
             <Entrance when={hasNewChapters ? firstLoad : false}>
               <NewChaptersSection
                 groups={feed.newChapters}
+                inSight={feed.newInSight}
                 cover={cover}
                 onOpen={openSeries}
               />

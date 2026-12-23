@@ -10,7 +10,29 @@ export interface ChapterMarker {
 export interface ChapterEntry {
   chapter: ChapterInfo;
   positionMs: number;
+  /** Undefined where the file only counts: a list then says "Chapter 3" itself. */
+  name?: string;
 }
+
+const NUMBERED = /^(?:[^\d\s]+\s*)?0*(\d+)$/;
+const BARE_NUMBER = /^\d+$/;
+const TIMESTAMP = /^\d{1,2}:\d{2}(?::\d{2})?(?:[.,:]\d+)?$/;
+
+/**
+ * A chapter's name when it says something. "Chapitre 01" on the first chapter,
+ * a bare number or a timestamp is only what the file's maker left in.
+ */
+export const chapterName = (
+  name: string | null | undefined,
+  index: number,
+): string | undefined => {
+  const trimmed = name?.trim();
+  if (!trimmed || BARE_NUMBER.test(trimmed) || TIMESTAMP.test(trimmed)) {
+    return undefined;
+  }
+  const number = NUMBERED.exec(trimmed)?.[1];
+  return number && Number(number) === index + 1 ? undefined : trimmed;
+};
 
 export const sortedChapters = (
   chapters: ChapterInfo[] | null | undefined,
@@ -21,7 +43,11 @@ export const sortedChapters = (
       chapter,
       positionMs: ticksToMs(chapter.StartPositionTicks),
     }))
-    .sort((a, b) => a.positionMs - b.positionMs);
+    .sort((a, b) => a.positionMs - b.positionMs)
+    .map((entry, index) => ({
+      ...entry,
+      name: chapterName(entry.chapter.Name, index),
+    }));
 
 export const chapterStartsMs = (
   chapters: ChapterInfo[] | null | undefined,
@@ -75,8 +101,7 @@ export const chapterNameAt = (
     else break;
   }
   if (idx < 0) return null;
-  const name = sorted[idx]?.chapter.Name;
-  return name && name.length > 0 ? name : null;
+  return sorted[idx].name ?? null;
 };
 
 /** `m:ss` (or `h:mm:ss` past an hour) label for a millisecond position. */

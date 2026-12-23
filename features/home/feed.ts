@@ -2,6 +2,7 @@
 // (serverFeed.ts, Continue and New for you only) fill the same HomeFeed.
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import {
+  HOME_CONTINUE_IN_SIGHT,
   HOME_CONTINUE_LIMIT,
   HOME_HERO_LIMIT,
   HOME_NEW_LIMIT,
@@ -42,6 +43,16 @@ export interface ManhwaEntry extends EntryBase {
 export interface HeroEntry {
   entry: HomeEntry;
   reason: "new" | "continue";
+  /** The same title's Continue entry, for the menu a Continue card has. */
+  continuing?: HomeEntry;
+}
+
+/** What there is to show, before a screen decides which row shows what. */
+export interface HomeEntries {
+  continue: HomeEntry[];
+  newForYou: HomeEntry[];
+  /** The newest in the library, as the server sent it. */
+  latest: BaseItemDto[];
 }
 
 export interface HomeFeed {
@@ -292,7 +303,6 @@ export const mergeNewForYou = (
   return ordered.slice(0, limit);
 };
 
-// Without the titles New for you already shows.
 export const mergeRecentlyAdded = (
   latest: readonly BaseItemDto[],
   exclude: ReadonlySet<string>,
@@ -325,44 +335,90 @@ export const mergeRecentlyAdded = (
 // Latest also returns albums, books and folders, which the cards can't draw.
 const RECENT_TYPES = new Set(["Movie", "Series", "Episode"]);
 
-// Unstarted titles stay out: the hero's button resumes or reads.
+// What is new in a title you started; the button resumes or reads, so an
+// unstarted one stays out. With nothing new, the last thing you had open. Never
+// a tour of Continue, which sits right under it.
 export const pickHero = (
   newForYou: readonly HomeEntry[],
   continueRow: readonly HomeEntry[],
   limit = HOME_HERO_LIMIT,
 ): HeroEntry[] => {
-  const hero: HeroEntry[] = [];
-  const used = new Set<string>();
-  for (const entry of newForYou) {
-    if (hero.length >= limit) break;
-    if (!entry.started || used.has(entry.titleKey)) continue;
-    used.add(entry.titleKey);
-    hero.push({ entry, reason: "new" });
-  }
-  for (const entry of continueRow) {
-    if (hero.length >= limit) break;
-    if (used.has(entry.titleKey)) continue;
-    used.add(entry.titleKey);
-    hero.push({ entry, reason: "continue" });
-  }
-  return hero;
+  const continuing = new Map(
+    continueRow.map((entry) => [entry.titleKey, entry]),
+  );
+  const fresh = uniqueByTitle(newForYou.filter((entry) => entry.started))
+    .slice(0, limit)
+    .map(
+      (entry): HeroEntry => ({
+        entry,
+        reason: "new",
+        continuing: continuing.get(entry.titleKey),
+      }),
+    );
+  const [latest] = continueRow;
+  if (fresh.length > 0 || !latest) return fresh;
+  return [{ entry: latest, reason: "continue", continuing: latest }];
 };
 
-export const buildClientFeed = (
-  video: VideoSources,
-  manhwa: ManhwaSources | undefined,
-  now: number,
-): HomeFeed => {
-  const continueRow = mergeContinue(video, manhwa);
-  const newForYou = mergeNewForYou(video, manhwa, now);
-  const recentlyAdded = mergeRecentlyAdded(
-    video.latest,
-    new Set(newForYou.map((entry) => entry.titleKey)),
+/** A page that is alone stands still, so its title is always in sight. */
+const heroAlone = (hero: readonly HeroEntry[]) =>
+  hero.length === 1 ? hero[0].entry.titleKey : undefined;
+
+/**
+ * Continue as its row shows it. Only the title that stands in the hero above
+ * leaves: a hero of several pages turns by itself, and what you are watching
+ * must not turn away with it.
+ */
+export const continueUnder = (
+  hero: readonly HeroEntry[],
+  continueRow: readonly HomeEntry[],
+  newForYou: readonly HomeEntry[],
+): HomeEntry[] => {
+  const alone = heroAlone(hero);
+  const counts = new Map(
+    newForYou.map((entry) => [entry.titleKey, entry.newCount]),
   );
+  return continueRow
+    .filter((entry) => entry.titleKey !== alone)
+    .map((entry) => {
+      const newCount = counts.get(entry.titleKey);
+      return newCount ? { ...entry, newCount } : entry;
+    });
+};
+
+/**
+ * The titles in sight above a row of new things: the hero's pages and
+ * Continue's first cards, which say what is new themselves. A title further
+ * along Continue doesn't count, or something new would only be there to scroll to.
+ */
+export const titlesInSight = (
+  hero: readonly HeroEntry[],
+  continueShown: readonly HomeEntry[],
+): Set<string> =>
+  new Set([
+    ...hero.map(({ entry }) => entry.titleKey),
+    ...continueShown
+      .slice(0, HOME_CONTINUE_IN_SIGHT)
+      .map((entry) => entry.titleKey),
+  ]);
+
+/** Home's rows, laid out so that going down the page doesn't show a title over and over. */
+export const layOutFeed = ({
+  continue: continueRow,
+  newForYou,
+  latest,
+}: HomeEntries): HomeFeed => {
+  const hero = pickHero(newForYou, continueRow);
+  const continueShown = continueUnder(hero, continueRow, newForYou);
+  const inSight = titlesInSight(hero, continueShown);
   return {
-    hero: pickHero(newForYou, continueRow),
-    continue: continueRow,
-    newForYou,
-    recentlyAdded,
+    hero,
+    continue: continueShown,
+    newForYou: newForYou.filter((entry) => !inSight.has(entry.titleKey)),
+    // To discover: not what you already started, or see as new above.
+    recentlyAdded: mergeRecentlyAdded(
+      latest,
+      new Set([...continueRow, ...newForYou].map((entry) => entry.titleKey)),
+    ),
   };
 };

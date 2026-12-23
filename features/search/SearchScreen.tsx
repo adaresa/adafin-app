@@ -55,6 +55,7 @@ import {
   manhwaTabVisibleAtom,
 } from "@/features/manhwa/session/state";
 import { networks, studios } from "@/features/seerr/data";
+import { canRequest, canRequestAny } from "@/features/seerr/requests";
 import { MediaType } from "@/features/seerr/types";
 import { useSeerr } from "@/features/seerr/useSeerr";
 import { FLOATING_BAR_CLEARANCE } from "@/features/shell/floatingTabBarLayout";
@@ -179,7 +180,8 @@ export function SearchScreen() {
   // Resolved as the request queries resolve it: the server's flag, this build
   // and the server's own origin.
   const manhwaRequests = useManhwaRequests();
-  const { seerrApi } = useSeerr();
+  const { seerrApi, seerrUser } = useSeerr();
+  const permissions = seerrUser?.permissions ?? 0;
   const { isConnected, serverConnected } = useNetworkStatus();
   const online = isConnected && serverConnected !== false;
 
@@ -410,6 +412,7 @@ export function SearchScreen() {
     (show.read && read.loading);
   const settled = !waiting && !watch.fetching;
   const addManhwa = sections.addManhwa && show.read;
+  const mayRequest = canRequestAny(permissions);
   const nothing = libraryCount === 0 && addRows.length === 0 && !addManhwa;
 
   // The scope chips apply here too: Watch's films and shows, Read's manhwa.
@@ -778,12 +781,20 @@ export function SearchScreen() {
                     <View>
                       <SectionHeader
                         title={t("adafin.search.not_in_library")}
-                        caption={t("adafin.search.add_caption")}
+                        caption={
+                          mayRequest
+                            ? t("adafin.search.add_caption")
+                            : undefined
+                        }
                         first={libraryCount === 0}
                       />
                       {addRows.map((title, index) => {
                         const state = titleRequestState(title.mediaInfo);
                         const card = fromSeerr(title, { t, api: seerrApi });
+                        // The row still opens the title; it just doesn't offer
+                        // what the server would refuse.
+                        const plain =
+                          state === "none" && !canRequest(title, permissions);
                         return (
                           <View key={seerrKey(title)}>
                             {index > 0 ? <ResultSeparator /> : null}
@@ -794,22 +805,24 @@ export function SearchScreen() {
                               image={card.poster}
                               onPress={() => openSeerr(title)}
                               trailing={
-                                <RequestSlot requested={state !== "none"}>
-                                  {state === "none" ? (
-                                    <Button
-                                      variant='soft'
-                                      icon='add'
-                                      label={t("adafin.search.request")}
-                                      onPress={() => openSeerr(title)}
-                                      accessibilityLabel={t(
-                                        "adafin.search.request_title",
-                                        { title: card.title },
-                                      )}
-                                    />
-                                  ) : (
-                                    <StatusPill state={state} />
-                                  )}
-                                </RequestSlot>
+                                plain ? undefined : (
+                                  <RequestSlot requested={state !== "none"}>
+                                    {state === "none" ? (
+                                      <Button
+                                        variant='soft'
+                                        icon='add'
+                                        label={t("adafin.search.request")}
+                                        onPress={() => openSeerr(title)}
+                                        accessibilityLabel={t(
+                                          "adafin.search.request_title",
+                                          { title: card.title },
+                                        )}
+                                      />
+                                    ) : (
+                                      <StatusPill state={state} />
+                                    )}
+                                  </RequestSlot>
+                                )
                               }
                               accessibilityLabel={spoken(
                                 card.accessibilityLabel,
@@ -819,13 +832,15 @@ export function SearchScreen() {
                           </View>
                         );
                       })}
-                      <TideText
-                        variant='caption'
-                        color='text3'
-                        style={styles.footnote}
-                      >
-                        {t("adafin.search.add_footnote")}
-                      </TideText>
+                      {mayRequest ? (
+                        <TideText
+                          variant='caption'
+                          color='text3'
+                          style={styles.footnote}
+                        >
+                          {t("adafin.search.add_footnote")}
+                        </TideText>
+                      ) : null}
                     </View>
                   ) : null}
 

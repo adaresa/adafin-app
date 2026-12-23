@@ -583,10 +583,16 @@ export const Login: React.FC = () => {
         accessibilityRole='switch'
         accessibilityState={{ checked: saveAccount }}
         accessibilityLabel={t("save_account.save_for_later")}
+        accessibilityHint={t("save_account.save_for_later_hint")}
       >
-        <TideText variant='rowTitle' color='textBody' style={styles.saveLabel}>
-          {t("save_account.save_for_later")}
-        </TideText>
+        <View style={styles.saveLabel}>
+          <TideText variant='rowTitle' color='textBody'>
+            {t("save_account.save_for_later")}
+          </TideText>
+          <TideText variant='caption' color='text2'>
+            {t("save_account.save_for_later_hint")}
+          </TideText>
+        </View>
         <SettingSwitch value={saveAccount} onValueChange={setSaveAccount} />
       </Pressable>
       <Button

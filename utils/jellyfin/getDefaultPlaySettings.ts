@@ -6,6 +6,12 @@ import type {
 import { SubtitlePlaybackMode } from "@jellyfin/sdk/lib/generated-client";
 import type { Bitrate } from "@/components/BitrateSelector";
 import { AUTO_BITRATE } from "@/utils/bitrate";
+import {
+  accountLeavesSubtitlesOpen,
+  deviceLanguages,
+  deviceSubtitleLanguage,
+  subtitlesForDevice,
+} from "@/utils/jellyfin/deviceSubtitles";
 import { closestLanguageMatches, langEq } from "@/utils/jellyfin/languageMatch";
 import { getSeriesTrackMemory } from "@/utils/seriesTrackMemory";
 import { type Settings } from "../atoms/settings";
@@ -62,10 +68,15 @@ function applySubtitleMode(
   settings: Settings,
   defaultIndex: number,
   audioLanguage: string | undefined,
-  subtitleLanguageCode: string | undefined,
+  chosenLanguageCode: string | undefined,
 ): number {
   const subtitleStreams = streams.filter((s) => s.Type === "Subtitle");
   const mode = settings.subtitleMode ?? SubtitlePlaybackMode.Default;
+  const subtitleLanguageCode =
+    chosenLanguageCode ??
+    (mode === SubtitlePlaybackMode.Default || mode === SubtitlePlaybackMode.None
+      ? undefined
+      : deviceSubtitleLanguage(streams, mode, audioLanguage));
 
   switch (mode) {
     case SubtitlePlaybackMode.None:
@@ -115,8 +126,16 @@ function applySubtitleMode(
           "Subtitle",
         );
         if (langMatch !== undefined) return langMatch;
+        return defaultIndex;
       }
-      return defaultIndex;
+      return accountLeavesSubtitlesOpen()
+        ? subtitlesForDevice(
+            streams,
+            defaultIndex,
+            audioLanguage,
+            deviceLanguages(),
+          )
+        : defaultIndex;
   }
 }
 
@@ -282,7 +301,8 @@ export function getDefaultPlaySettings(
 
   // Language preferences and subtitle mode apply on every path, or a player
   // would keep the server profile's default subtitle. With no preference and
-  // mode Default both blocks are no-ops.
+  // mode Default the server's picks stay, but for subtitles in a language the
+  // device doesn't use.
   if (settings) {
     const preferredAudioLanguage =
       settings.defaultAudioLanguage?.ThreeLetterISOLanguageName ?? undefined;

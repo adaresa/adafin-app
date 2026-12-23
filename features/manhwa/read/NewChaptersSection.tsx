@@ -2,13 +2,12 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { READ_NEW_CHAPTERS_SHOWN } from "@/constants/Manhwa";
-import { hairline, layout, sizes } from "@/design";
 import { CardImage } from "@/design/components/CardImage";
 import { NewBadge } from "@/design/components/NewBadge";
 import { PressableScale } from "@/design/components/PressableScale";
 import { SectionHeader } from "@/design/components/SectionHeader";
 import { TideText } from "@/design/components/TideText";
-import { radii } from "@/design/space";
+import { hairline, layout, radii, sizes } from "@/design/space";
 import type { LibrarySeries } from "@/features/manhwa/api/library";
 import {
   type NewChapterGroup,
@@ -26,26 +25,34 @@ const GROUP_LABEL: Record<NewChapterGroupId, string> = {
 
 export interface NewChaptersSectionProps {
   groups: NewChapterGroup[];
+  /** Series the page already shows as new above; they come with See all. */
+  inSight: ReadonlySet<string>;
   /** The series' cover as a card image (headers, request budget). */
   cover: (series: LibrarySeries) => CardImageModel;
   onOpen: (series: LibrarySeries) => void;
 }
 
-/** A long list shows its first rows and a See all. */
+/** What isn't new above already; a long list shows its first rows and a See all. */
 export function NewChaptersSection({
   groups,
+  inSight,
   cover,
   onOpen,
 }: NewChaptersSectionProps) {
   const { t, i18n } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const total = groups.reduce((sum, group) => sum + group.entries.length, 0);
-  if (total === 0) return null;
+  const short = groups.map((group) => ({
+    ...group,
+    entries: group.entries.filter(({ series }) => !inSight.has(series.id)),
+  }));
+  const rest = short.reduce((sum, group) => sum + group.entries.length, 0);
+  if (rest === 0) return null;
   const now = Date.now();
 
   // Cut across the groups, keeping their order.
   let left = expanded ? total : READ_NEW_CHAPTERS_SHOWN;
-  const shown = groups
+  const shown = (expanded ? groups : short)
     .map((group) => {
       const entries = group.entries.slice(0, Math.max(0, left));
       left -= entries.length;
@@ -58,7 +65,7 @@ export function NewChaptersSection({
       <SectionHeader
         title={t("adafin.read.new_chapters")}
         onSeeAll={
-          total > READ_NEW_CHAPTERS_SHOWN
+          total > Math.min(rest, READ_NEW_CHAPTERS_SHOWN)
             ? () => setExpanded((open) => !open)
             : undefined
         }

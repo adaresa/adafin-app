@@ -1,5 +1,6 @@
 import {
   chapterMarkers,
+  chapterName,
   chapterNameAt,
   chapterStartsMs,
   currentChapterIndex,
@@ -68,9 +69,9 @@ describe("sortedChapters", () => {
     const b = ch(0, "A");
     const c = ch(30_000, "B");
     expect(sortedChapters([a, b, c])).toEqual([
-      { chapter: b, positionMs: 0 },
-      { chapter: c, positionMs: 30_000 },
-      { chapter: a, positionMs: 60_000 },
+      { chapter: b, positionMs: 0, name: "A" },
+      { chapter: c, positionMs: 30_000, name: "B" },
+      { chapter: a, positionMs: 60_000, name: "C" },
     ]);
   });
   test("returns [] for null/undefined", () => {
@@ -133,5 +134,22 @@ describe("formatChapterTime", () => {
     expect(formatChapterTime(65_000)).toBe("1:05");
     expect(formatChapterTime(3_725_000)).toBe("1:02:05");
     expect(formatChapterTime(-100)).toBe("0:00");
+  });
+});
+
+describe("chapterName", () => {
+  test("names that only count are no names", () => {
+    for (const name of ["Chapitre 01", "Chapter 1", "Kapitel1", "01", "7"]) {
+      expect(chapterName(name, 0)).toBeUndefined();
+    }
+    expect(chapterName("00:12:34.567", 3)).toBeUndefined();
+    expect(chapterName("  ", 0)).toBeUndefined();
+    expect(chapterName(null, 0)).toBeUndefined();
+  });
+
+  test("a real name stays, also with a number in it", () => {
+    expect(chapterName("Intro", 0)).toBe("Intro");
+    expect(chapterName("Apollo 13", 0)).toBe("Apollo 13");
+    expect(chapterName("The Heist, part 1", 0)).toBe("The Heist, part 1");
   });
 });

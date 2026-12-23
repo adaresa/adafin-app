@@ -45,6 +45,7 @@ import { FadingHeader, TabRootHeader } from "@/features/shell/TabRootHeader";
 import { SyncPlayButton } from "@/features/syncplay/SyncPlayButton";
 import { useFavorite } from "@/hooks/useFavorite";
 import type { HeroModel, HomeAction } from "./cards";
+import type { HomeEntry } from "./feed";
 import { heroRest, useHeroAutoAdvance } from "./useHeroAutoAdvance";
 
 const Chromecast = Platform.isTV ? null : require("@/components/Chromecast");
@@ -148,6 +149,8 @@ export interface HomeHeroProps {
   pages: HeroModel[];
   favoriteSeriesIds: ReadonlySet<string>;
   onAction: (action: HomeAction) => void;
+  /** The Continue card's menu, for a title that stands here instead of there. */
+  onMenu?: (entry: HomeEntry, title: string) => void;
   /** The tab's header over the artwork; Home's by default. */
   header?: ReactNode;
   /** How far the page has scrolled: the header fades out before it meets the clock. */
@@ -158,6 +161,7 @@ export const HomeHero = memo(function HomeHero({
   pages,
   favoriteSeriesIds,
   onAction,
+  onMenu,
   header,
   scrollY,
 }: HomeHeroProps) {
@@ -191,6 +195,11 @@ export const HomeHero = memo(function HomeHero({
             onPress={
               model.open
                 ? () => onAction({ kind: "open", href: model.open! })
+                : undefined
+            }
+            onLongPress={
+              onMenu && model.continuing
+                ? () => onMenu(model.continuing!, model.title)
                 : undefined
             }
             paged={paged}
@@ -227,7 +236,15 @@ export const HomeHero = memo(function HomeHero({
             : undefined;
       return target ? <FollowButton target={target} page={hero} /> : hero();
     },
-    [windowWidth, paged, onAction, favoriteSeriesIds, downloadChapters, t],
+    [
+      windowWidth,
+      paged,
+      onAction,
+      onMenu,
+      favoriteSeriesIds,
+      downloadChapters,
+      t,
+    ],
   );
 
   const keys = useMemo(() => pages.map((page) => page.key).join("|"), [pages]);
