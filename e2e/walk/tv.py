@@ -236,8 +236,10 @@ def area_home():
         snap(f"row-{index + 1}", 1.2)
     key("right", "right", "right", told=True)
     snap("row-along", 1)
-    for _ in range(7):
+    for index in range(7):
         key("up", told=True)
+        if index in (0, 4):
+            snap(f"up-{index + 1}", 0.6)
     snap("back-up", 1)
     key("down", "down", "down", told=True)
     snap("down-again", 1)
@@ -413,7 +415,6 @@ def area_search():
     type_("night")
     key("enter")
     snap("typed", 4)
-    key("back", told=True)
     for _ in range(4):
         key("down", told=True)
     snap("results", 1)
@@ -422,8 +423,8 @@ def area_search():
 def area_requests():
     start()
     tab("search")
-    go("down", "Discover")
-    go("right", "Discover")
+    key("down", "down", told=True)
+    go("right", "Discover", 3)
     key("ok", told=True)
     snap("discover", 6)
     for index in range(4):
@@ -445,10 +446,11 @@ def area_requests():
     snap("ask-closed", 1)
     start()
     tab("search")
-    go("down", "Discover")
-    go("right", "Discover")
+    key("down", "down", told=True)
+    go("right", "Discover", 3)
     key("ok")
-    go("up", "EditText|earch")
+    key("up", told=True)
+    key("ok")
     type_("severance")
     key("enter")
     snap("found", 7)
@@ -468,19 +470,21 @@ def area_settings():
     for index in range(5):
         snap(f"section-{index + 1}", 0.7)
         key("ok", told=True)
-        key("down", "down", "down", told=True)
+        key("down", "down", "down", "down", told=True)
         snap(f"section-{index + 1}-inside", 0.7)
-        go("left", "Account|Playback|Audio|Appearance|Advanced", 3)
+        go("left", "^(Account|Playback|Audio|Appearance|Advanced)", 4)
         key("down", told=True)
-    go("up", "Account")
+    go("up", "^Account", 6)
     key("ok", told=True)
-    if go("down", "Log out", 8):
+    if go("down", "^Log out", 4):
         key("ok", told=True)
         snap("log-out", 1.5)
-        go("down", "(?i)log out|ok|yes", 3)
-        key("ok")
+        key("back", told=True)
+        key("ok", "down", "ok", told=True)
         snap("whos-watching", 8)
         say(focus())
+        key("ok", told=True)
+        snap("accounts", 2)
         key("ok", told=True)
         snap("pin", 1.5)
         key("down", "ok", "ok", "ok", "ok", told=True)
