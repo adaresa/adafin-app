@@ -6,14 +6,14 @@ import { scaleSize } from "@/utils/scaleSize";
 
 export const TVTypography = {
   /** Hero titles, movie and show names. */
-  display: 70,
-  title: 42,
-  /** Section headers. */
-  heading: 32,
+  display: 84,
+  title: 54,
+  /** Section headers: the serif, a little over the body it stands beside. */
+  heading: 46,
   /** Overview, actor names, card titles, metadata. */
   body: 40,
   /** Secondary text and labels. */
-  callout: 26,
+  callout: 34,
 };
 
 const scaleMultipliers: Record<TVTypographyScale, number> = {

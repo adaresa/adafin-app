@@ -1,10 +1,13 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import type { TFunction } from "i18next";
 import { Provider as JotaiProvider } from "jotai";
 import type { ReactNode } from "react";
 import { Animated } from "react-native";
 import { TV_BACKDROP_DEBOUNCE_MS } from "@/constants/TVSizes";
 import { stubReactNative } from "@/test-utils/reactNative";
+import { fromJellyfin } from "@/utils/media/fromJellyfin";
+import type { TVHeroEntry } from "./useTVHomeHero";
 
 stubReactNative({ isTV: true });
 
@@ -13,12 +16,6 @@ jest.mock(
   () =>
     jest.requireActual("@/test-utils/jellyfinProvider").jellyfinProviderModule,
 );
-jest.mock("@/hooks/useAppRouter", () => () => ({ push: () => {} }));
-// Navigation is not under test; the real module pulls in the downloads.
-jest.mock("@/components/common/TouchableItemRouter", () => ({
-  getItemNavigation: () => "/items/page",
-}));
-
 const { TVHeroCarousel } = require("./TVHeroCarousel");
 
 const FADE_MS = 500;
@@ -36,6 +33,16 @@ const WITHOUT_IMAGE: BaseItemDto = {
   Name: "Without Image",
   Type: "Movie",
 };
+
+const entry = (item: BaseItemDto): TVHeroEntry => ({
+  card: fromJellyfin(item, {
+    api: null,
+    t: ((key: string) => key) as TFunction,
+  })!,
+  item,
+  eyebrow: "Continue watching",
+  meta: "",
+});
 
 const Wrapper = ({ children }: { children: ReactNode }) => (
   <JotaiProvider>{children}</JotaiProvider>
@@ -74,9 +81,16 @@ describe("TVHeroCarousel", () => {
   // helper built an untagged URL; the crossfade returned early on that null
   // and the previous item's backdrop stayed behind the new item's title.
   it("takes the backdrop away when the focused item has no image", async () => {
-    await render(<TVHeroCarousel items={[WITH_BACKDROP, WITHOUT_IMAGE]} />, {
-      wrapper: Wrapper,
-    });
+    await render(
+      <TVHeroCarousel
+        entries={[WITH_BACKDROP, WITHOUT_IMAGE].map(entry)}
+        onPress={() => {}}
+        onLongPress={() => {}}
+      />,
+      {
+        wrapper: Wrapper,
+      },
+    );
     await advance(60 + FADE_MS);
     expect(heroBackdrops()).toHaveLength(1);
 

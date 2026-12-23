@@ -13,6 +13,7 @@ import {
 import { deferToMicrotask } from "@/utils/deferToMicrotask";
 import { store } from "@/utils/store";
 import { createSubmission } from "@/utils/submission";
+import { keepTVFocusOpener } from "@/utils/tvFocusReturn";
 
 // Spec: hooks/useTVOptionModal.test.tsx. It cannot sit next to this file,
 // Expo Router turns everything under app/ into a route.
@@ -26,6 +27,8 @@ export default function TVOptionModal() {
   // Android TV can deliver one remote select twice in the same JS batch: the
   // panel closes once, or the second router.back() pops the screen under it.
   const submission = useRef(createSubmission()).current;
+
+  useEffect(() => keepTVFocusOpener(), []);
 
   useEffect(() => {
     submission.show();

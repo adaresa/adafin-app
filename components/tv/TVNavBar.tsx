@@ -5,14 +5,16 @@ import {
   ScrollView,
   type ScrollViewInstance,
   StyleProp,
+  StyleSheet,
   View,
   ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Text } from "@/components/common/Text";
 import { useTVFocusAnimation } from "@/components/tv/hooks/useTVFocusAnimation";
+import { TVText } from "@/components/tv/TVText";
 import { TVPadding } from "@/constants/TVSizes";
-import { useScaledTVTypography } from "@/constants/TVTypography";
+import { tide, withAlpha } from "@/design/colors";
+import { radii } from "@/design/space";
 import { scaleSize } from "@/utils/scaleSize";
 
 export interface TVNavBarTab {
@@ -37,24 +39,17 @@ const TVNavBarTabItem: React.FC<{
   hasTVPreferredFocus: boolean;
   testID: string;
 }> = ({ label, isActive, onSelect, onLayout, hasTVPreferredFocus, testID }) => {
-  const typography = useScaledTVTypography();
   const { focused, handleFocus, handleBlur, animatedStyle } =
     useTVFocusAnimation({
       scaleAmount: 1.05,
       duration: 120,
     });
 
-  const bg = focused
-    ? "rgba(255, 255, 255, 0.95)"
+  const fill = focused
+    ? tide.text
     : isActive
-      ? "rgba(255, 255, 255, 0.15)"
+      ? withAlpha(tide.text, 0.16)
       : "transparent";
-
-  const textColor = focused
-    ? "#000"
-    : isActive
-      ? "#fff"
-      : "rgba(255, 255, 255, 0.7)";
 
   return (
     <Pressable
@@ -66,27 +61,14 @@ const TVNavBarTabItem: React.FC<{
       onLayout={onLayout}
     >
       <Animated.View
-        style={[
-          animatedStyle,
-          {
-            backgroundColor: bg,
-            borderRadius: scaleSize(24),
-            borderWidth: isActive && !focused ? 1 : 0,
-            borderColor: "rgba(255, 255, 255, 0.3)",
-            paddingHorizontal: scaleSize(28),
-            paddingVertical: scaleSize(14),
-          },
-        ]}
+        style={[animatedStyle, styles.tab, { backgroundColor: fill }]}
       >
-        <Text
-          style={{
-            fontSize: typography.heading,
-            color: textColor,
-            fontWeight: isActive || focused ? "600" : "400",
-          }}
+        <TVText
+          variant={isActive || focused ? "label" : "body"}
+          color={focused ? "bg" : isActive ? "text" : "textBody"}
         >
           {label}
-        </Text>
+        </TVText>
       </Animated.View>
     </Pressable>
   );
@@ -157,3 +139,11 @@ export const TVNavBar: React.FC<TVNavBarProps> = ({
     </View>
   );
 };
+
+const styles = StyleSheet.create({
+  tab: {
+    borderRadius: radii.capsule,
+    paddingHorizontal: scaleSize(30),
+    paddingVertical: scaleSize(12),
+  },
+});

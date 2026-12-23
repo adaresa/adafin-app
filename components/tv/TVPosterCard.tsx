@@ -1,12 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useAtomValue } from "jotai";
-import React, { useCallback, useMemo, useRef, useState } from "react";
+import React, { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  Animated,
-  Easing,
-  Pressable,
+  StyleSheet,
   View,
   type ViewInstance,
   type ViewStyle,
@@ -14,11 +12,14 @@ import {
 import { ProgressBar } from "@/components/common/ProgressBar";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
+import { TVArtworkButton } from "@/components/tv/TVArtworkButton";
+import { TVText } from "@/components/tv/TVText";
 import { WatchedIndicator } from "@/components/WatchedIndicator";
 import { Colors } from "@/constants/Colors";
 import { useScaledTVPosterSizes } from "@/constants/TVPosterSizes";
 import { useScaledTVTypography } from "@/constants/TVTypography";
-import { tailwindPalette } from "@/design/colors";
+import { tide } from "@/design/colors";
+import { aspect } from "@/design/space";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { resolveItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { isLiveBroadcast } from "@/utils/jellyfin/media/isLiveBroadcast";
@@ -55,8 +56,6 @@ export interface TVPosterCardProps {
 
   style?: ViewStyle;
 
-  glowColor?: "white" | "purple";
-
   scaleAmount?: number;
 
   imageUrlGetter?: (item: BaseItemDto) => string | undefined;
@@ -88,7 +87,6 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
   refSetter,
   width: customWidth,
   style,
-  glowColor = "white",
   scaleAmount = 1.05,
   imageUrlGetter,
   preferEpisodeImage = false,
@@ -100,9 +98,6 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
   const typography = useScaledTVTypography();
   const { t } = useTranslation();
 
-  const [focused, setFocused] = useState(false);
-  const scale = useRef(new Animated.Value(1)).current;
-
   const width = useMemo(() => {
     if (customWidth) return customWidth;
     return orientation === "horizontal"
@@ -110,7 +105,8 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
       : posterSizes.poster;
   }, [customWidth, orientation, posterSizes]);
 
-  const aspectRatio = orientation === "horizontal" ? 16 / 9 : 10 / 15;
+  const aspectRatio =
+    orientation === "horizontal" ? aspect.landscape : aspect.poster;
 
   const image = useMemo(() => {
     // A custom getter supplies a URL whose image the card cannot know.
@@ -138,17 +134,6 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
   ]);
   const imageUrl = image.url;
 
-  const animateTo = useCallback(
-    (value: number) =>
-      Animated.timing(scale, {
-        toValue: value,
-        duration: 150,
-        easing: Easing.out(Easing.quad),
-        useNativeDriver: true,
-      }).start(),
-    [scale],
-  );
-
   const handlePress = useCallback(() => {
     onPress(item);
   }, [onPress, item]);
@@ -158,19 +143,12 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
   }, [onLongPress, item]);
 
   const handleFocus = useCallback(() => {
-    setFocused(true);
-    animateTo(scaleAmount);
     onFocusProp?.(item);
-  }, [animateTo, onFocusProp, item, scaleAmount]);
+  }, [onFocusProp, item]);
 
   const handleBlur = useCallback(() => {
-    setFocused(false);
-    animateTo(1);
     onBlurProp?.(item);
-  }, [animateTo, onBlurProp, item]);
-
-  const shadowColor =
-    glowColor === "white" ? "#ffffff" : tailwindPalette.accent["500"];
+  }, [onBlurProp, item]);
 
   const renderSubtitle = () => {
     if (!showText) return null;
@@ -183,7 +161,7 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
       const duration = item.RunTimeTicks
         ? runtimeTicksToMinutes(item.RunTimeTicks)
         : null;
-      const textColor = displayShowName ? "#9CA3AF" : "#FFFFFF";
+      const textColor = displayShowName ? tide.text2 : tide.text;
       // With the show name as the title, the episode name takes the duration's
       // slot. Without a SeriesName the title is already the episode name.
       const episodeNameSlot = item.SeriesName ? item.Name : null;
@@ -235,7 +213,7 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
           numberOfLines={1}
           style={{
             fontSize: typography.callout,
-            color: "#9CA3AF",
+            color: tide.text2,
             marginTop: scaleSize(4),
           }}
         >
@@ -252,7 +230,7 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
             numberOfLines={1}
             style={{
               fontSize: typography.callout,
-              color: "#9CA3AF",
+              color: tide.text2,
               marginTop: scaleSize(4),
             }}
           >
@@ -270,7 +248,7 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
             numberOfLines={1}
             style={{
               fontSize: typography.callout,
-              color: "#9CA3AF",
+              color: tide.text2,
               marginTop: scaleSize(4),
             }}
           >
@@ -285,7 +263,7 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
         <Text
           style={{
             fontSize: typography.callout,
-            color: "#9CA3AF",
+            color: tide.text2,
             marginTop: scaleSize(4),
           }}
         >
@@ -300,7 +278,7 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
           numberOfLines={1}
           style={{
             fontSize: typography.callout,
-            color: "#9CA3AF",
+            color: tide.text2,
             marginTop: scaleSize(4),
           }}
         >
@@ -318,7 +296,7 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
         position: "absolute",
         top: scaleSize(12),
         left: scaleSize(12),
-        backgroundColor: "#FFFFFF",
+        backgroundColor: tide.text,
         borderRadius: scaleSize(8),
         flexDirection: "row",
         alignItems: "center",
@@ -358,7 +336,7 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
     >
       <Text
         style={{
-          color: "#FFFFFF",
+          color: tide.text,
           fontSize: typography.callout,
           fontWeight: "700",
         }}
@@ -384,60 +362,43 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
     </View>
   ) : null;
 
-  const renderPosterImage = () => {
-    if (!imageUrl) {
-      return (
-        <View
-          style={{
-            width,
-            aspectRatio,
-            borderRadius: scaleSize(24),
-            backgroundColor: "#1a1a1a",
-            borderWidth: scaleSize(2),
-            borderColor: focused ? "#FFFFFF" : "transparent",
-          }}
+  const artwork = imageUrl ? (
+    <>
+      <Image
+        placeholder={{ blurhash: image.blurhash }}
+        key={item.Id}
+        source={{ uri: imageUrl }}
+        recyclingKey={item.Id}
+        cachePolicy='memory-disk'
+        contentFit='cover'
+        style={StyleSheet.absoluteFill}
+      />
+      {PlayButtonOverlay}
+      {NowPlayingBadge}
+      {LiveBadge}
+      {overlay}
+      {showWatchedIndicator && <WatchedIndicator item={item} />}
+      {showProgress && <ProgressBar item={item} />}
+    </>
+  ) : (
+    <>
+      <View style={styles.placeholder}>
+        <TVText
+          variant='caption'
+          color='text3'
+          numberOfLines={3}
+          style={styles.placeholderText}
+          accessibilityElementsHidden
+          importantForAccessibility='no-hide-descendants'
         >
-          {overlay}
-          {/* Without artwork the badge is what says what the card is. */}
-          {LiveBadge}
-        </View>
-      );
-    }
-
-    return (
-      <View
-        style={{
-          position: "relative",
-          width,
-          aspectRatio,
-          borderRadius: scaleSize(24),
-          overflow: "hidden",
-          backgroundColor: "#1a1a1a",
-          borderWidth: scaleSize(2),
-          borderColor: focused ? "#FFFFFF" : "transparent",
-        }}
-      >
-        <Image
-          placeholder={{ blurhash: image.blurhash }}
-          key={item.Id}
-          source={{ uri: imageUrl }}
-          recyclingKey={item.Id}
-          cachePolicy='memory-disk'
-          contentFit='cover'
-          style={{
-            width: "100%",
-            height: "100%",
-          }}
-        />
-        {PlayButtonOverlay}
-        {NowPlayingBadge}
-        {LiveBadge}
-        {overlay}
-        {showWatchedIndicator && <WatchedIndicator item={item} />}
-        {showProgress && <ProgressBar item={item} />}
+          {showText ? "" : item.Name}
+        </TVText>
       </View>
-    );
-  };
+      {overlay}
+      {/* Without artwork the badge is what says what the card is. */}
+      {LiveBadge}
+    </>
+  );
 
   const renderTitle = () => {
     if (!showText) return null;
@@ -451,7 +412,7 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
           numberOfLines={displayShowName ? 1 : 2}
           style={{
             fontSize: typography.callout,
-            color: "#FFFFFF",
+            color: tide.text,
             marginTop: scaleSize(4),
             fontWeight: "500",
           }}
@@ -467,7 +428,7 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
           numberOfLines={2}
           style={{
             fontSize: typography.callout,
-            color: "#FFFFFF",
+            color: tide.text,
             textAlign: "center",
           }}
         >
@@ -481,7 +442,7 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
         numberOfLines={titleLines}
         style={{
           fontSize: typography.callout,
-          color: "#FFFFFF",
+          color: tide.text,
           marginTop: scaleSize(4),
           fontWeight: "500",
         }}
@@ -505,28 +466,21 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
         style,
       ]}
     >
-      <Pressable
-        ref={refSetter}
+      <TVArtworkButton
+        width={width}
+        aspectRatio={aspectRatio}
+        refSetter={refSetter}
         onPress={handlePress}
         onLongPress={onLongPress ? handleLongPress : undefined}
         onFocus={handleFocus}
         onBlur={handleBlur}
-        hasTVPreferredFocus={hasTVPreferredFocus && !disabled}
-        disabled={disabled && !focusableWhenDisabled}
-        focusable={!disabled || focusableWhenDisabled}
+        hasTVPreferredFocus={hasTVPreferredFocus}
+        disabled={disabled}
+        focusableWhenDisabled={focusableWhenDisabled}
+        scaleAmount={scaleAmount}
       >
-        <Animated.View
-          style={{
-            transform: [{ scale }],
-            shadowColor,
-            shadowOffset: { width: 0, height: 0 },
-            shadowOpacity: focused ? 0.3 : 0,
-            shadowRadius: focused ? scaleSize(12) : 0,
-          }}
-        >
-          {renderPosterImage()}
-        </Animated.View>
-      </Pressable>
+        {artwork}
+      </TVArtworkButton>
 
       {showText && (
         <View
@@ -552,3 +506,13 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
 export const TVPosterCard: React.FC<TVPosterCardProps> = React.memo(
   TVPosterCardComponent,
 );
+
+const styles = StyleSheet.create({
+  placeholder: {
+    ...StyleSheet.absoluteFill,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: scaleSize(16),
+  },
+  placeholderText: { textAlign: "center" },
+});

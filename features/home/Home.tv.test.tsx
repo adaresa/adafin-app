@@ -14,8 +14,12 @@ import {
   TV_BACKDROP_CROSSFADE_MS,
   TV_BACKDROP_DEBOUNCE_MS,
 } from "@/constants/TVSizes";
-import { apiAtom, cacheVersionAtom } from "@/providers/JellyfinProvider";
-import type { makeApi } from "@/test-utils/jellyfinApi";
+import {
+  apiAtom,
+  cacheVersionAtom,
+  userAtom,
+} from "@/providers/JellyfinProvider";
+import { makeApi } from "@/test-utils/jellyfinApi";
 import { SortByOption, SortOrderOption } from "@/utils/atoms/filters";
 import type { Home as HomeLayout } from "@/utils/atoms/settings";
 import { Home } from "./Home.tv";
@@ -76,15 +80,10 @@ jest.mock("@/utils/atoms/settings", () => ({
   }),
 }));
 
-jest.mock("@/providers/JellyfinProvider", () => {
-  const { atom } = jest.requireActual("jotai");
-  const { makeApi: make } = jest.requireActual("@/test-utils/jellyfinApi");
-  return {
-    apiAtom: atom(make()),
-    userAtom: atom({ Id: "user-1" }),
-    cacheVersionAtom: atom(0),
-  };
-});
+jest.mock("@/providers/JellyfinProvider", () => ({
+  ...jest.requireActual("@/test-utils/realSessionAtoms"),
+  cacheVersionAtom: jest.requireActual("jotai").atom(0),
+}));
 
 jest.mock("react-i18next", () => ({
   useTranslation: () => ({
@@ -129,6 +128,12 @@ jest.mock("@/utils/tvDiscovery/sync", () => ({
   updateTVDiscovery: () => {},
 }));
 
+const mockPlay = jest.fn();
+jest.mock("@/hooks/usePlayMedia", () => ({ usePlayMedia: () => mockPlay }));
+jest.mock("@/hooks/useMarkAsPlayed", () => ({
+  useMarkItemsPlayed: () => () => {},
+}));
+
 // A plain child of Home: it renders exactly when Home does, which makes it
 // the test's measure of Home's own renders.
 let mockStreamystatsRenders = 0;
@@ -150,7 +155,9 @@ jest.mock("@/features/home/StreamystatsRecommendations.tv", () => {
 // and the short wait before the fade starts.
 const PAST_BACKDROP = TV_BACKDROP_DEBOUNCE_MS + TV_BACKDROP_CROSSFADE_MS + 100;
 
-const api = getDefaultStore().get(apiAtom) as ReturnType<typeof makeApi>;
+const api = makeApi();
+getDefaultStore().set(apiAtom, api);
+getDefaultStore().set(userAtom, { Id: "user-1" });
 
 const ROW_LENGTH = 10;
 
@@ -207,8 +214,9 @@ const stubServer = (first?: (mock: typeof api.mock) => void) => {
   });
 };
 
+let client: QueryClient;
 const Wrapper = ({ children }: { children: React.ReactNode }) => {
-  const [client] = useState(
+  const [own] = useState(
     () =>
       new QueryClient({
         defaultOptions: {
@@ -216,7 +224,8 @@ const Wrapper = ({ children }: { children: React.ReactNode }) => {
         },
       }),
   );
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  client = own;
+  return <QueryClientProvider client={own}>{children}</QueryClientProvider>;
 };
 
 /**
@@ -252,6 +261,7 @@ describe("Home.tv behaviours", () => {
     resetHomeInitialFocus();
     jest.useFakeTimers({ doNotFake: ["performance"] });
     mockPush.mockClear();
+    mockPlay.mockClear();
     tvItemActionModalMock.showItemActions.mockClear();
     jest.mocked(prefetchServerImage).mockClear();
     stubServer();
@@ -301,9 +311,9 @@ describe("Home.tv behaviours", () => {
   test("a hero that turns up after the rows asks for no focus", async () => {
     withSettings({ showHeroCarousel: true, showHomeBackdrop: true });
     let heroItems: BaseItemDto[] = [];
-    // Only the hero's two requests ask for the overview.
+    // Only the hero's requests ask for the date added.
     stubServer((mock) =>
-      mock.onGet(/fields=Overview/).reply(() => [200, { Items: heroItems }]),
+      mock.onGet(/fields=DateCreated/).reply(() => [200, { Items: heroItems }]),
     );
     await render(<Home />, { wrapper: Wrapper });
     await screen.findByText("Resume 0");
@@ -311,9 +321,9 @@ describe("Home.tv behaviours", () => {
 
     heroItems = items("Hero", "Movie");
     await act(async () => {
-      jest.runOnlyPendingTimers();
+      await client.invalidateQueries({ queryKey: ["home", "adafin"] });
     });
-    // The hero shows the resumed items itself, so their row goes.
+    // The hero shows what to continue itself, so those rows go.
     await waitFor(() => expect(screen.queryByText("Resume 0")).toBeNull());
 
     expect(hasPreferredFocus(screen.toJSON())).toBe(false);
@@ -329,19 +339,19 @@ describe("Home.tv behaviours", () => {
       answerHero = resolve;
     });
     stubServer((mock) =>
-      mock.onGet(/fields=Overview/).reply(async () => {
+      mock.onGet(/fields=DateCreated/).reply(async () => {
         await heroAnswered;
         return [200, { Items: items("Hero", "Movie") }];
       }),
     );
     await render(<Home />, { wrapper: Wrapper });
-    await screen.findByText("Resume 0");
+    await screen.findByText("LatestMovie 0");
     expect(hasPreferredFocus(screen.toJSON())).toBe(false);
 
     await act(async () => {
       answerHero();
     });
-    await waitFor(() => expect(screen.queryByText("Resume 0")).toBeNull());
+    await waitFor(() => expect(card("Hero-0")).toBeTruthy());
 
     expect(hasPreferredFocus(screen.toJSON())).toBe(true);
   });
@@ -393,6 +403,44 @@ describe("Home.tv behaviours", () => {
     fireEvent.press(card("Resume-0"));
 
     expect(mockPush).toHaveBeenCalledWith("/items/Resume-0?from=(home)");
+  });
+
+  test("the hero's card plays from where it was left", async () => {
+    withSettings({ showHeroCarousel: true });
+    await render(<Home />, { wrapper: Wrapper });
+    await waitFor(() => expect(card("Resume-1")).toBeTruthy());
+
+    fireEvent.press(card("Resume-1"));
+
+    expect(mockPlay).toHaveBeenCalledWith(
+      { itemId: "Resume-1", offline: false },
+      { item: expect.objectContaining({ Id: "Resume-1" }) },
+    );
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  // The server groups new episodes under their show only when there are
+  // several; a single one came as itself.
+  test("a new episode stands for its show in Recently added", async () => {
+    withSettings({ showHeroCarousel: false });
+    stubServer((mock) =>
+      mock.onGet(/\/Items\/Latest.*parentId=shows/).reply(200, [
+        {
+          Id: "episode",
+          Type: "Episode",
+          Name: "The Undertow",
+          SeriesId: "show",
+          SeriesName: "Harbour Lights",
+          SeriesPrimaryImageTag: "tag",
+        },
+      ]),
+    );
+    await render(<Home />, { wrapper: Wrapper });
+
+    expect(await screen.findByText("Harbour Lights")).toBeTruthy();
+    expect(screen.queryByText("The Undertow")).toBeNull();
+    fireEvent.press(card("show"));
+    expect(mockPush).toHaveBeenCalledWith("/items/show?from=(home)");
   });
 
   test("long press opens the action modal", async () => {
@@ -501,6 +549,7 @@ describe("Home.tv behaviours", () => {
     await screen.findByText(
       "home.settings.plugins.streamystats.recommended_movies",
     );
+    await screen.findByText("Resume 0");
     await act(async () => {
       fireEvent(card("Resume-0"), "focus");
     });

@@ -9,6 +9,7 @@ import { tide, withAlpha } from "@/design/colors";
 import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
 import { radii } from "@/design/space";
 import { scaleSize } from "@/utils/scaleSize";
+import { useRememberedFocus } from "./hooks/useRememberedFocus";
 import { useTVFocusAnimation } from "./hooks/useTVFocusAnimation";
 import { TVText } from "./TVText";
 
@@ -37,13 +38,19 @@ export const TVPill: FC<TVPillProps> = ({
   onBlur,
   refSetter,
 }) => {
+  const { setView, reportFocus } = useRememberedFocus(refSetter, onFocus);
   const { focused, handleFocus, handleBlur, animatedStyle } =
-    useTVFocusAnimation({ scaleAmount: 1.05, duration: 120, onFocus, onBlur });
+    useTVFocusAnimation({
+      scaleAmount: 1.05,
+      duration: 120,
+      onFocus: reportFocus,
+      onBlur,
+    });
   const resting =
     look === "filled" ? withAlpha(tide.text, 0.14) : withAlpha(tide.text, 0);
   return (
     <Pressable
-      ref={refSetter}
+      ref={setView}
       onPress={onPress}
       onFocus={handleFocus}
       onBlur={handleBlur}

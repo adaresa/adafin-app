@@ -1,15 +1,26 @@
 import { act, fireEvent, screen } from "@testing-library/react-native";
+import type { TFunction } from "i18next";
 import { Provider as JotaiProvider } from "jotai";
 import type { ReactNode } from "react";
 import { measureRenders } from "reassure";
 import { makeItems } from "@/test-utils/baseItems";
 import { stubReactNative } from "@/test-utils/reactNative";
+import { fromJellyfin } from "@/utils/media/fromJellyfin";
 
 stubReactNative({ isTV: true });
 
 const { TVHeroCarousel } = require("./TVHeroCarousel");
 
-const items = makeItems(10, "Movie");
+const entries = makeItems(10, "Movie").map((item) => ({
+  card: fromJellyfin(item, {
+    api: null,
+    t: ((key: string) => key) as TFunction,
+  })!,
+  item,
+  eyebrow: "Continue watching",
+  meta: "",
+}));
+const noop = () => {};
 
 const Wrapper = ({ children }: { children: ReactNode }) => (
   <JotaiProvider>{children}</JotaiProvider>
@@ -17,29 +28,32 @@ const Wrapper = ({ children }: { children: ReactNode }) => (
 
 describe("TVHeroCarousel Performance", () => {
   test("focus moving across hero items updates active item and crossfades layers", async () => {
-    await measureRenders(<TVHeroCarousel items={items} />, {
-      wrapper: Wrapper,
-      scenario: async () => {
-        // Wait for first item to mount
-        await screen.findByText("Movie 0");
+    await measureRenders(
+      <TVHeroCarousel entries={entries} onPress={noop} onLongPress={noop} />,
+      {
+        wrapper: Wrapper,
+        scenario: async () => {
+          // Wait for first item to mount
+          await screen.findByText("Movie 0");
 
-        // Find all focusable card pressables in the hero carousel
-        const pressables = screen.container.queryAll(
-          (node) =>
-            node.props.accessible === true &&
-            typeof node.props.onFocus === "function",
-        );
+          // Find all focusable card pressables in the hero carousel
+          const pressables = screen.container.queryAll(
+            (node) =>
+              node.props.accessible === true &&
+              typeof node.props.onFocus === "function",
+          );
 
-        // Move focus across all items as the remote would, blurring the card it
-        // leaves, then advance past the 300ms debounce + 50ms crossfade
-        for (let i = 0; i < pressables.length; i++) {
-          if (i > 0) await fireEvent(pressables[i - 1], "blur");
-          await fireEvent(pressables[i], "focus");
-          await act(async () => {
-            jest.advanceTimersByTime(400);
-          });
-        }
+          // Move focus across all items as the remote would, blurring the card it
+          // leaves, then advance past the 300ms debounce + 50ms crossfade
+          for (let i = 0; i < pressables.length; i++) {
+            if (i > 0) await fireEvent(pressables[i - 1], "blur");
+            await fireEvent(pressables[i], "focus");
+            await act(async () => {
+              jest.advanceTimersByTime(400);
+            });
+          }
+        },
       },
-    });
+    );
   });
 });

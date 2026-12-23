@@ -1,12 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { ViewInstance } from "react-native";
 import { requestTVFocus } from "@/utils/requestTVFocus";
-
-/**
- * One request races the fade and the native focus engine and sometimes does
- * nothing, and Android TV takes none for a moment after a modal closes.
- */
-const ATTEMPTS_MS = [50, 120, 220, 350, 550, 800];
+import { TV_FOCUS_ATTEMPTS_MS } from "@/utils/tvFocusReturn";
 
 /**
  * Moves the focus to `target` whenever that changes, and back to it whenever
@@ -34,7 +29,7 @@ export function useTVFocusKeeper({
   useEffect(() => {
     if (target === null || !view) return;
     if (!lost && reached.current === target) return;
-    const timers = ATTEMPTS_MS.map((delay) =>
+    const timers = TV_FOCUS_ATTEMPTS_MS.map((delay) =>
       setTimeout(() => requestTVFocus(view), delay),
     );
     return () => timers.forEach(clearTimeout);
