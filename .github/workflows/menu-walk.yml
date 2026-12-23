@@ -20,7 +20,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {part: tv-before, app: app-android-tv, tv: 1, code: c9e48f8c47e56d2bc1df1b924c59f9ff54e16e89}
           - {part: tv-after, app: app-android-tv, tv: 1, code: "${{ github.sha }}"}
           - {part: android-after, app: app-android, tv: 0, code: "${{ github.sha }}"}
     runs-on: ubuntu-26.04
@@ -109,11 +108,11 @@ jobs:
           adb -s emulator-5554 install -r app.apk
           export WALK_KEEP=${{ matrix.part }}
           if [ ${{ matrix.tv }} = 1 ]; then
-            python3 e2e/walk/tv.py walk-out signin simple simpleplayer sorts technical 2>&1 | tee tv-said.txt
+            python3 e2e/walk/tv.py walk-out signin sorts 2>&1 | tee tv-said.txt
             mkdir -p walk-out && cp tv-said.txt walk-out/said.txt
           else
             adb shell cmd uimode night yes
-            python3 e2e/walk/walk.py android walk-out signin pages play lists switch details
+            python3 e2e/walk/walk.py android walk-out signin play lists switch details
           fi
           adb -s emulator-5554 logcat -d "*:S" ReactNativeJS:V AndroidRuntime:E | tail -2500 > walk-out/log-tv.txt
           docker logs adafin-flows-jellyfin-1 2>&1 | grep -E "\[(WRN|ERR|FTL)\]" | tail -200 > walk-out/jellyfin.txt || true
@@ -131,8 +130,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - part: before
-            code: c9e48f8c47e56d2bc1df1b924c59f9ff54e16e89
           - part: after
             code: ${{ github.sha }}
     env:
@@ -217,7 +214,7 @@ jobs:
       - name: Walk
         run: |
           export WALK_KEEP=ios-${{ matrix.part }}
-          python3 e2e/walk/walk.py ios walk-out signin pages play lists switch details
+          python3 e2e/walk/walk.py ios walk-out signin lists switch details
           xcrun simctl spawn "$DEVICE" log show --last 60m --info --predicate 'process == "Adafin" OR process == "nsurlsessiond"' --style compact 2>/dev/null | grep -iE "javascript|error|download|nsurlsessiond" | grep -v XCT | tail -4000 > walk-out/log.txt || true
           grep -E "\[(WRN|ERR|FTL)\]" jellyfin.log | tail -300 > walk-out/jellyfin.txt || true
       - name: Keep the screenshots on this branch

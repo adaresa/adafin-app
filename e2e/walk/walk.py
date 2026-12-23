@@ -1199,7 +1199,7 @@ def area_pages():
 
 def in_player(name):
     return [*start(), *link(FILM()), *pause(4), *tap("(?s)(Resume|Play).*", index=0), *pause(12), *tap("Got it"), *pause(5), *point(50, 50), *shot_now(f"{name}-controls"),
-            *tap("(?i)more.*", index=0), *pause(1.5), *shot_now(f"{name}-more")]
+            *(tap("(?i)more.*", index=0) if ios else point(66, 96)), *pause(1.5), *shot_now(f"{name}-more")]
 
 
 def area_play():
@@ -1220,7 +1220,7 @@ def area_lists():
 
 def area_switch():
     """Technical details on: the menus and the player with them."""
-    return [*start(), *link("settings/advanced/page"), *pause(2), *shot("advanced"), *tap("Show technical details", index=1), *tap("Show technical details", index=0), *pause(1), *shot("advanced-tapped"),
+    return [*start(), *link("settings/advanced/page"), *pause(2), *shot("advanced"), *tap("Show technical details", index=0), *pause(1), *shot("advanced-tapped"),
             *down(), *shot("advanced-end")]
 
 
