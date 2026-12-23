@@ -1,0 +1,65 @@
+--------- beginning of main
+12-23 06:32:17.671  4537  4622 I ReactNativeJS: Running "main"
+12-23 06:32:17.907  4537  4622 I ReactNativeJS: [TVDiscovery] No payload generated; clearing TV discovery
+12-23 06:32:17.907  4537  4622 I ReactNativeJS: [TVDiscovery] Clearing TV discovery for android TV
+12-23 06:32:17.907  4537  4622 I ReactNativeJS: [TVDiscovery] Android clear result: true
+12-23 06:32:54.925  4911  4947 I ReactNativeJS: Running "main"
+12-23 06:32:55.291  4911  4947 I ReactNativeJS: [TVDiscovery] No payload generated; clearing TV discovery
+12-23 06:32:55.291  4911  4947 I ReactNativeJS: [TVDiscovery] Clearing TV discovery for android TV
+12-23 06:32:55.293  4911  4947 I ReactNativeJS: [TVDiscovery] Android clear result: true
+12-23 06:32:55.381  4911  4947 I ReactNativeJS: [TVDiscovery] Clearing TV discovery for android TV
+12-23 06:32:55.381  4911  4947 I ReactNativeJS: [TVDiscovery] Android clear result: true
+12-23 06:32:55.454  4911  4947 I ReactNativeJS: [TVDiscovery] No payload generated; clearing TV discovery
+12-23 06:32:55.454  4911  4947 I ReactNativeJS: [TVDiscovery] Clearing TV discovery for android TV
+12-23 06:32:55.458  4911  4947 I ReactNativeJS: [TVDiscovery] Android clear result: true
+12-23 06:33:47.516  4911  4947 I ReactNativeJS: [TVDiscovery] No payload generated; clearing TV discovery
+12-23 06:33:47.516  4911  4947 I ReactNativeJS: [TVDiscovery] Clearing TV discovery for android TV
+12-23 06:33:47.516  4911  4947 I ReactNativeJS: [TVDiscovery] Android clear result: true
+12-23 06:33:47.897  4911  4947 I ReactNativeJS: [TVDiscovery] No payload generated; clearing TV discovery
+12-23 06:33:47.897  4911  4947 I ReactNativeJS: [TVDiscovery] Clearing TV discovery for android TV
+12-23 06:33:47.897  4911  4947 I ReactNativeJS: [TVDiscovery] Android clear result: true
+12-23 06:33:48.242  4911  4947 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:4
+12-23 06:33:48.356  4911  4947 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 06:33:48.359  4911  4947 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:4
+12-23 06:33:48.391  4911  4947 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 06:33:48.865  4911  4947 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 06:33:49.080  4911  4947 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 06:33:49.086  4911  4947 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 06:33:49.134  4911  4947 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 06:33:50.002  4911  4947 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 06:33:50.164  4911  4947 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 06:33:50.171  4911  4947 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 06:33:50.239  4911  4947 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 06:34:12.628  5509  5547 I ReactNativeJS: Running "main"
+12-23 06:34:12.984  5509  5547 I ReactNativeJS: [TVDiscovery] No payload generated; clearing TV discovery
+12-23 06:34:12.984  5509  5547 I ReactNativeJS: [TVDiscovery] Clearing TV discovery for android TV
+12-23 06:34:13.020  5509  5547 I ReactNativeJS: [TVDiscovery] Android clear result: true
+12-23 06:34:13.491  5509  5547 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 06:34:13.581  5509  5547 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 06:34:26.464  5509  5547 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/5d2c000c9956aecae888b0f249ce3c61/stream?static=true&container=mkv&mediaSourceId=5d2c000c9956aecae888b0f249ce3c61&subtitleStreamIndex=2&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-23 06:35:13.690  5509  5547 D ReactNativeJS: AutoSet Subtitle - Previous was 2 - English - Default - SUBRIP
+12-23 06:35:13.690  5509  5547 D ReactNativeJS: AutoSet Subtitle - Score 10 for 2 - English - Default - SUBRIP
+12-23 06:35:13.690  5509  5547 D ReactNativeJS: AutoSet Subtitle - Score 1 for 3 - French - SUBRIP
+12-23 06:35:13.690  5509  5547 D ReactNativeJS: AutoSet Subtitle - Score 1 for 4 - Estonian - SUBRIP
+12-23 06:35:13.690  5509  5547 D ReactNativeJS: AutoSet Subtitle - Using 2 score 10.
+12-23 06:35:13.690  5509  5547 D ReactNativeJS: AutoSet Audio - Previous was 1 - English - AAC - Mono
+12-23 06:35:13.690  5509  5547 D ReactNativeJS: AutoSet Audio - Score 7 for 1 - English - AAC - Mono
+12-23 06:35:13.690  5509  5547 D ReactNativeJS: AutoSet Audio - Using 1 score 7.
+12-23 06:35:14.339  5509  5547 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 06:35:14.434  5509  5547 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 06:35:14.607  5509  5547 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/d80aeee3c7f7430605b0da9cceebbab4/stream?static=true&container=mkv&mediaSourceId=d80aeee3c7f7430605b0da9cceebbab4&subtitleStreamIndex=2&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-23 06:38:13.877  5509  5547 D ReactNativeJS: AutoSet Subtitle - Previous was 2 - English - Default - SUBRIP
+12-23 06:38:13.877  5509  5547 D ReactNativeJS: AutoSet Subtitle - Score 10 for 2 - English - Default - SUBRIP
+12-23 06:38:13.877  5509  5547 D ReactNativeJS: AutoSet Subtitle - Score 1 for 3 - French - SUBRIP
+12-23 06:38:13.877  5509  5547 D ReactNativeJS: AutoSet Subtitle - Score 1 for 4 - Estonian - SUBRIP
+12-23 06:38:13.877  5509  5547 D ReactNativeJS: AutoSet Subtitle - Using 2 score 10.
+12-23 06:38:13.877  5509  5547 D ReactNativeJS: AutoSet Audio - Previous was 1 - English - AAC - Mono
+12-23 06:38:13.877  5509  5547 D ReactNativeJS: AutoSet Audio - Score 7 for 1 - English - AAC - Mono
+12-23 06:38:13.877  5509  5547 D ReactNativeJS: AutoSet Audio - Using 1 score 7.
+12-23 06:38:14.721  5509  5547 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/dd14bc8e897b48ce2304aa7708a012d3/stream?static=true&container=mkv&mediaSourceId=dd14bc8e897b48ce2304aa7708a012d3&subtitleStreamIndex=2&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=0&maxStreamingBitrate=140000000&userId=[redacted]'
+12-23 06:38:15.079  5509  5547 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 06:38:15.208  5509  5547 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 06:38:15.744  5509  5547 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 06:38:15.860  5509  5547 I ReactNativeJS: [TVDiscovery] Android sync result: true
+12-23 06:38:45.213  5509  5547 I ReactNativeJS: [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-23 06:38:45.255  5509  5547 I ReactNativeJS: [TVDiscovery] Android sync result: true
