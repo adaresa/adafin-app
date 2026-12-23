@@ -10,6 +10,7 @@ server log, the session the server records, the receiver on the TV.
 | --- | --- |
 | `bench/` | Shared tooling: configuration, Jellyfin client, sessions observer, device inventory, Cast sender, Maestro runner, reports |
 | `fixtures/` | Shared test data: receiver protocol vectors (replayed by Jest and the Python sender, later by JUnit and XCTest), media cases for the playback matrix |
+| `walk/` | The app on a simulator that stays open and takes steps from a session: its own README says how |
 | `suites/<name>/` | One folder per feature under test (`syncplay`, `cast`), each with its own README |
 | `reports/` | Local run output, ignored by git |
 
@@ -28,8 +29,8 @@ server log, the session the server records, the receiver on the TV.
   Expo dev client waiting for Metro. Then run `bun run e2e:smoke`, or
   `python3 e2e/bench/maestro.py --flow <flow> --device <id>`. Without `--device`, a flow runs on
   the one emulator or simulator running and never on a phone: the smoke flow clears the app's
-  data. Adafin's CI does not run them (upstream's emulator workflow was removed);
-  run them locally. For local
+  data. Adafin's CI does not run them. To look at a change on GitHub's
+  simulators, one step at a time, open a walk (`walk/README.md`). For local
   browsing flows, seed the optional throwaway catalog with `bun run e2e:seed` after the
   SyncPlay server setup (see `suites/syncplay/README.md`), pass `--syncplay` to the bench to hand
   the flow its sign-in, and remove it with `bun run e2e:down`.
