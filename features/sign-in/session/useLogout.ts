@@ -1,10 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
-import {
-  PUSH_DEVICE_PATH,
-  PUSH_REGISTRATION_TIMEOUT_MS,
-} from "@/constants/Notifications";
+import { PUSH_REGISTRATION_TIMEOUT_MS } from "@/constants/Notifications";
 import { endSessionOnServerAfter } from "@/utils/jellyfin/endSession";
 import { writeErrorLog, writeInfoLog } from "@/utils/log";
+import { notificationPaths } from "@/utils/notificationPaths";
 import { inRegistrationOrder, statusOf } from "@/utils/pushRegistration";
 import type { SessionEnv } from "./types";
 
@@ -19,9 +17,10 @@ export function useLogout(
       // Behind a registration still on its way, which would bring the row back.
       if (api) {
         const pushRowDeleted = inRegistrationOrder(() =>
-          api.pluginDelete(`${PUSH_DEVICE_PATH}/${deviceId}`, {
-            timeout: PUSH_REGISTRATION_TIMEOUT_MS,
-          }),
+          api.pluginDelete(
+            `${notificationPaths(api.basePath).device}/${deviceId}`,
+            { timeout: PUSH_REGISTRATION_TIMEOUT_MS },
+          ),
         )
           .then((_r) => writeInfoLog("Deleted expo push token for device"))
           .catch((error) =>

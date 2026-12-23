@@ -590,15 +590,17 @@
         },
         "actions": {
           "pause": "Pause for 8 hours",
-          "mute_show": "Turn off for this show",
+          "mute_show": "Turn off for this series",
           "paused": "Notifications paused for 8 hours",
-          "muted": "Notifications for this show turned off"
+          "muted": "Notifications for this series turned off"
         },
         "unsupported": "Your server's companion plugin does not offer notification choices yet.",
         "load_failed": "Couldn't load your notification choices.",
         "try_again": "Try again",
         "events": {
           "item_added": "New movies and episodes",
+          "chapter_added": "New chapters",
+          "chapter_added_help": "Of manhwa you are reading",
           "seerr_requests": "Your requests",
           "seerr_requests_help": "Approved, declined or available",
           "awaited_title": "A title you're waiting for arrives",
@@ -616,7 +618,7 @@
         "groups": {
           "new": "New on the server",
           "follow": "Shows you follow",
-          "muted": "Shows turned off",
+          "muted": "Series turned off",
           "yours": "Your requests and account",
           "awaited": "Titles you're waiting for",
           "server": "Server alerts"

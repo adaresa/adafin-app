@@ -8,7 +8,10 @@ import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { AxiosError, AxiosHeaders } from "axios";
 import type React from "react";
 import { toast } from "sonner-native";
-import { MY_NOTIFICATIONS_QUERY } from "@/constants/Notifications";
+import {
+  MY_NOTIFICATIONS_QUERY,
+  STREAMYFIN_NOTIFICATIONS_PATH,
+} from "@/constants/Notifications";
 import {
   type MyNotifications,
   toUpdate,
@@ -43,6 +46,7 @@ const cached = () =>
     MY_NOTIFICATIONS_QUERY,
     "https://jellyfin.example.com",
     "alice",
+    STREAMYFIN_NOTIFICATIONS_PATH,
   ]);
 
 const wrapper = ({ children }: { children: React.ReactNode }) => (

@@ -1,14 +1,15 @@
 import Constants from "expo-constants";
 import { Platform } from "react-native";
 
-/** Posted to on registration, deleted from on sign out with the device id after it. */
-export const PUSH_DEVICE_PATH = "/Streamyfin/device";
+/** Streamyfin's plugin, for a server without Adafin's: see `utils/notificationPaths.ts`. */
+export const STREAMYFIN_PUSH_DEVICE_PATH = "/Streamyfin/device";
+export const STREAMYFIN_NOTIFICATIONS_PATH =
+  "/Streamyfin/v1/notifications/mine";
 
 /** Created by _layout. */
 export const DOWNLOAD_NOTIFICATION_CHANNEL = "downloads";
 
-export const MY_NOTIFICATIONS_PATH = "/Streamyfin/v1/notifications/mine";
-export const MY_AWAITED_TITLES_PATH = `${MY_NOTIFICATIONS_PATH}/awaited`;
+export const ITEM_ADDED_EVENT = "itemAdded";
 export const AWAITED_TITLE_EVENT = "awaitedTitle";
 export const MY_NOTIFICATIONS_QUERY = "myNotifications";
 

@@ -6,7 +6,7 @@ import MockAdapter from "axios-mock-adapter";
 import { Provider as JotaiProvider } from "jotai";
 import type { ReactNode } from "react";
 import { SIGN_OUT_SESSION_END_TIMEOUT_MS } from "@/constants/Jellyfin";
-import { PUSH_DEVICE_PATH } from "@/constants/Notifications";
+import { STREAMYFIN_PUSH_DEVICE_PATH } from "@/constants/Notifications";
 import * as shownBadges from "@/design/shownBadges";
 import { clearMmkv } from "@/test-utils/mmkv";
 import { clearSecureStore } from "@/test-utils/secureStore";
@@ -191,7 +191,7 @@ beforeEach(() => {
   server = new MockAdapter(axios);
   // The launch check of the restored session.
   server.onGet(`${SERVER}/Users/Me`).reply(200, USER);
-  server.onDelete(new RegExp(`${PUSH_DEVICE_PATH}/`)).reply(204);
+  server.onDelete(new RegExp(`${STREAMYFIN_PUSH_DEVICE_PATH}/`)).reply(204);
   server.onPost(`${SERVER}/Sessions/Logout`).reply(204);
 });
 
@@ -245,7 +245,7 @@ describe("JellyfinProvider sign-out", () => {
     signedInAtLaunch();
     const pushDelete = held<[number]>([204]);
     server
-      .onDelete(new RegExp(`${PUSH_DEVICE_PATH}/`))
+      .onDelete(new RegExp(`${STREAMYFIN_PUSH_DEVICE_PATH}/`))
       .reply(() => pushDelete.answered);
     const { logout } = await renderProvider();
 
@@ -313,7 +313,7 @@ describe("JellyfinProvider sign-out", () => {
   // A server with no plugin that takes push devices never held the token.
   it("takes a 404 for the push row as nothing to delete", async () => {
     signedInAtLaunch();
-    server.onDelete(new RegExp(`${PUSH_DEVICE_PATH}/`)).reply(404);
+    server.onDelete(new RegExp(`${STREAMYFIN_PUSH_DEVICE_PATH}/`)).reply(404);
     const { logout } = await renderProvider();
 
     await signOut(logout);
@@ -326,7 +326,7 @@ describe("JellyfinProvider sign-out", () => {
 
   it("names the status when the push row's delete fails", async () => {
     signedInAtLaunch();
-    server.onDelete(new RegExp(`${PUSH_DEVICE_PATH}/`)).reply(500);
+    server.onDelete(new RegExp(`${STREAMYFIN_PUSH_DEVICE_PATH}/`)).reply(500);
     const { logout } = await renderProvider();
 
     await signOut(logout);
@@ -376,7 +376,7 @@ describe("JellyfinProvider sign-out", () => {
       // The push registration goes either way; the token stays with the account.
       await waitFor(() => expect(server.history.delete).toHaveLength(1));
       expect(server.history.delete[0].url).toMatch(
-        new RegExp(`^${address}${PUSH_DEVICE_PATH}/`),
+        new RegExp(`^${address}${STREAMYFIN_PUSH_DEVICE_PATH}/`),
       );
       await act(() => sessionEndsSettled(address));
       expect(sessionEnds()).toHaveLength(0);

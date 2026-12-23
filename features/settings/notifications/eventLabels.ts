@@ -1,7 +1,16 @@
-import { AWAITED_TITLE_EVENT } from "@/constants/Notifications";
+import {
+  AWAITED_TITLE_EVENT,
+  ITEM_ADDED_EVENT,
+} from "@/constants/Notifications";
 
 export const EVENT_LABELS: Record<string, { title: string; help?: string }> = {
-  itemAdded: { title: "home.settings.notifications.events.item_added" },
+  [ITEM_ADDED_EVENT]: {
+    title: "home.settings.notifications.events.item_added",
+  },
+  chapterAdded: {
+    title: "home.settings.notifications.events.chapter_added",
+    help: "home.settings.notifications.events.chapter_added_help",
+  },
   seerrRequests: {
     title: "home.settings.notifications.events.seerr_requests",
     help: "home.settings.notifications.events.seerr_requests_help",

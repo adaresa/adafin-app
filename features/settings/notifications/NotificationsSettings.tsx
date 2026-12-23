@@ -6,6 +6,7 @@ import { ListGroup } from "@/components/list/ListGroup";
 import { ListItem } from "@/components/list/ListItem";
 import {
   AWAITED_TITLE_EVENT,
+  ITEM_ADDED_EVENT,
   NOTIFICATION_FAMILIES,
 } from "@/constants/Notifications";
 import { TideText } from "@/design/components/TideText";
@@ -92,7 +93,10 @@ export const NotificationsSettings: React.FC = () => {
   };
 
   const newContent = family(NOTIFICATION_FAMILIES.newContent);
-  const newContentOn = newContent.some((event) => event.enabled);
+  // The libraries narrow this one alone.
+  const itemAddedOn = newContent.some(
+    (event) => event.key === ITEM_ADDED_EVENT && event.enabled,
+  );
   const yours = [
     ...family(NOTIFICATION_FAMILIES.requests),
     ...family(NOTIFICATION_FAMILIES.account),
@@ -128,12 +132,12 @@ export const NotificationsSettings: React.FC = () => {
                   <ListItem
                     key={library.id}
                     title={library.name}
-                    disabled={!newContentOn}
+                    disabled={!itemAddedOn}
                   >
                     <SettingSwitch
                       testID={`library-${library.id}`}
                       value={library.enabled}
-                      disabled={!newContentOn}
+                      disabled={!itemAddedOn}
                       onValueChange={(on) =>
                         update(withLibrary(mine, library.id, on))
                       }
