@@ -938,6 +938,7 @@
     "loading": "Loading the video",
     "error_title": "This video couldn't play",
     "error_message": "Something went wrong while playing it. Try again, or go back and pick something else.",
+    "error_not_trusted": "Couldn't make a secure connection to the video's server. It may be offline, or its certificate may have expired.",
     "connection_lost_message": "The video goes on by itself when your server can be reached again.",
     "connection_lost_title": "Connection lost",
     "error_no_stream": "Your server didn't send a stream for it. Try again in a moment.",

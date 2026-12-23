@@ -101,12 +101,11 @@ final class MPVLayerRenderer {
 
     var statusObservation: NSKeyValueObservation?
 
-    static let maxDecoderResets = 3
-    var _decoderResetCount = 0
-    var decoderResetCount: Int {
-        get { stateQueue.sync { _decoderResetCount } }
-        set { stateQueue.sync(flags: .barrier) { _decoderResetCount = newValue } }
-    }
+    /// Only touched on `queue`, like the wake recovery.
+    var decoderResetBudget = DecoderResetBudget()
+    #if os(iOS)
+    var videoToolboxRecovery = VideoToolboxRecovery()
+    #endif
 
     /// Recovery restores exactly this, so a device told to software-decode stays that way.
     var configuredHwdec = "videotoolbox"
@@ -129,6 +128,12 @@ final class MPVLayerRenderer {
     var pendingLoads: [(generation: UInt, entryId: Int64?)] = []
     var latestLoadGeneration: UInt = 0
     var activeLoadGeneration: UInt = 0
+    /// Queue-confined: what the latest load asked for, and whether it may still try once more with new CAs.
+    var latestLoadSource: (url: URL, headers: [String: String]?)?
+    var canRetryWithNewCAs = false
+    /// The latest load's subtitle servers that failed, and those asked once more; see `addSubtitle`.
+    var failedSubtitleServers: Set<String> = []
+    var subtitleServersAskedAgain: Set<String> = []
     /// Position updates dropped while a load waits for its file; logged at START_FILE.
     var skippedReplacedFileUpdates = 0
 
@@ -228,6 +233,9 @@ final class MPVLayerRenderer {
         checkError(mpv_set_option_string(handle, "hwdec-codecs", "all"))
         checkError(mpv_set_option_string(handle, "hwdec-software-fallback", "yes"))
 
+        // Each load then names the CAs iOS trusts for its server (see `prepareTls`).
+        checkError(mpv_set_option_string(handle, "tls-verify", "yes"))
+
         #if os(tvOS)
         checkError(mpv_set_option_string(handle, "target-colorspace-hint", "yes"))
         #endif
@@ -284,6 +292,7 @@ final class MPVLayerRenderer {
             self?.pendingLoads.removeAll()
             self?.latestLoadGeneration = 0
             self?.activeLoadGeneration = 0
+            self?.latestLoadSource = nil
             self?.skippedReplacedFileUpdates = 0
         }
 
@@ -346,7 +355,7 @@ final class MPVLayerRenderer {
             self.initialAudioId = initialAudioId
             self.isLoading = true
             self.isReadyToSeek = false
-            self.decoderResetCount = 0
+            self.decoderResetBudget = DecoderResetBudget()
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
                 self.delegate?.renderer(self, didChangeLoading: true)
@@ -397,17 +406,32 @@ final class MPVLayerRenderer {
             } else {
                 self.disableSubtitles()
             }
-            let target = url.isFileURL ? url.path : url.absoluteString
-            self.pendingLoads.append((loadGeneration, nil))
             self.latestLoadGeneration = loadGeneration
-            // Async like the stop above, so mpv runs them in order; the reply names the new entry.
-            let status = self.command(handle, ["loadfile", target, "replace"], replyUserdata: UInt64(loadGeneration))
-            if status < 0 {
-                // No reply or start will come; the old file's positions stay held back.
-                self.pendingLoads.removeAll { $0.generation == loadGeneration }
-                self.reportFailure(status, loadGeneration: loadGeneration)
-                Logger.shared.log("loadfile was refused (\(status)), positions stay held back", type: "Error")
+            self.latestLoadSource = (url, headers)
+            self.canRetryWithNewCAs = true
+            self.failedSubtitleServers = []
+            self.subtitleServersAskedAgain = []
+            let trusted = self.prepareTls(for: url, on: handle)
+            // The handshake can take seconds: the player may have been closed meanwhile.
+            guard self.mpv == handle else { return }
+            guard trusted else {
+                self.reportFailure(MpvTls.notTrusted, loadGeneration: loadGeneration)
+                return
             }
+            self.loadFile(url, on: handle, loadGeneration: loadGeneration)
+        }
+    }
+
+    /// On `queue`. Async like the stop before it, so mpv runs them in order; the reply names the new entry.
+    func loadFile(_ url: URL, on handle: OpaquePointer, loadGeneration: UInt) {
+        let target = url.isFileURL ? url.path : url.absoluteString
+        pendingLoads.append((loadGeneration, nil))
+        let status = command(handle, ["loadfile", target, "replace"], replyUserdata: UInt64(loadGeneration))
+        if status < 0 {
+            // No reply or start will come; the old file's positions stay held back.
+            pendingLoads.removeAll { $0.generation == loadGeneration }
+            reportFailure(status, loadGeneration: loadGeneration)
+            Logger.shared.log("loadfile was refused (\(status)), positions stay held back", type: "Error")
         }
     }
 

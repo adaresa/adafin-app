@@ -56,6 +56,11 @@ enum VideoDeinterlaceTests {
         expect(VideoDeinterlace.plan(height: 1080, configured: vt, active: copy),
                Plan(filterOn: false, hwdec: vt), "HD after SD")
 
+        // A decoder reset keeps the mode the filter needs.
+        expect(VideoDeinterlace.hwdecAfterReset(filterOn: true, configured: vt) == copy, true, "reset with the filter")
+        expect(VideoDeinterlace.hwdecAfterReset(filterOn: false, configured: vt) == vt, true, "reset without it")
+        expect(VideoDeinterlace.hwdecAfterReset(filterOn: true, configured: "no") == "no", true, "reset on software")
+
         // Before a new file loads, the copying mode a standard definition file asked for
         // goes back to zero-copy, so the next file does not start in it.
         expect(VideoDeinterlace.hwdecBeforeLoad(requested: copy, configured: vt) == vt, true,

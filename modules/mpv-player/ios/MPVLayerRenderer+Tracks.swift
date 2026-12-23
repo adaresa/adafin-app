@@ -102,7 +102,7 @@ extension MPVLayerRenderer {
         let flag = select ? "select" : "cached"
         onQueue { [weak self] in
             guard let self, let handle = self.mpv else { return }
-            self.commandSync(handle, ["sub-add", url, flag])
+            self.addSubtitle(url, flag: flag, on: handle)
             guard select else { return }
             self.applySubtitleLayout()
         }
