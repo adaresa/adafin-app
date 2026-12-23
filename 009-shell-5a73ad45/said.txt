@@ -1,0 +1,49 @@
+worked, 3 s at 23:43:44 UTC
+23:38:02 up as Living room TV
+getpwuid_r did not find a match for uid 501
+2026-12-23 23:41:51.380 Df Adafin[30978:15908] [com.apple.network:boringssl] boringssl_context_evaluate_trust_async(2249) [C5:1][0x12226cf60] Performing external trust evaluation
+2026-12-23 23:41:51.380 Df Adafin[30978:15908] [com.apple.network:boringssl] boringssl_context_evaluate_trust_async_external(2234) [C5:1][0x12226cf60] Asyncing for external verify block
+2026-12-23 23:41:51.385 Df Adafin[30978:15832] [com.apple.network:boringssl] boringssl_context_evaluate_trust_async_external_block_invoke_3(2148) [C5:1][0x12226cf60] Returning from external verify block with result: true
+2026-12-23 23:41:51.385 Df Adafin[30978:15832] [com.apple.network:boringssl] boringssl_context_certificate_verify_callback(2430) [C5:1][0x12226cf60] Certificate verification result: OK
+2026-12-23 23:41:51.386 Df Adafin[30978:15832] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C5:1][0x12226cf60] Client handshake state: TLS 1.3 client read_server_finished
+2026-12-23 23:41:51.386 Df Adafin[30978:15832] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C5:1][0x12226cf60] Client handshake state: TLS 1.3 client send_end_of_early_data
+2026-12-23 23:41:51.386 Df Adafin[30978:15832] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C5:1][0x12226cf60] Client handshake state: TLS 1.3 client send_client_encrypted_extensions
+2026-12-23 23:41:51.386 Df Adafin[30978:15832] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C5:1][0x12226cf60] Client handshake state: TLS 1.3 client send_client_certificate
+2026-12-23 23:41:51.386 Df Adafin[30978:15832] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C5:1][0x12226cf60] Client handshake state: TLS 1.3 client complete_second_flight
+2026-12-23 23:41:51.386 Df Adafin[30978:15832] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C5:1][0x12226cf60] Client handshake state: TLS 1.3 client done
+2026-12-23 23:41:51.387 Df Adafin[30978:15832] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C5:1][0x12226cf60] Client handshake state: TLS client finish_client_handshake
+2026-12-23 23:41:51.387 Df Adafin[30978:15832] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C5:1][0x12226cf60] Client handshake state: TLS client done
+2026-12-23 23:41:51.387 Df Adafin[30978:15832] [com.apple.network:boringssl] boringssl_context_info_handler(2812) [C5:1][0x12226cf60] Client handshake done
+2026-12-23 23:41:51.387 Df Adafin[30978:15832] [com.apple.network:boringssl] nw_protocol_boringssl_signal_connected(895) [C5:1][0x12226cf60] TLS connected [server(0) version(0x0304) ciphersuite(TLS_AES_256_GCM_SHA384) group(0x11ec) signature_alg(0x0403) alpn(h3) resumed(0) offered_ticket(0) in_early_data(0) early_data_accepted(0
+2026-12-23 23:41:51.400 Df Adafin[30978:15832] [com.apple.network:boringssl] boringssl_context_new_session_handler(1771) [C5:1][0x12226cf60] Asyncing for session update block
+2026-12-23 23:41:51.400 Df Adafin[30978:15832] [com.apple.network:boringssl] boringssl_context_new_session_handler(1771) [C5:1][0x12226cf60] Asyncing for session update block
+2026-12-23 23:41:51.400 Df Adafin[30978:15832] [com.apple.network:boringssl] nw_protocol_boringssl_signal_connected(895) [C5:1][0x12226cf60] TLS connected [server(0) version(0x0304) ciphersuite(TLS_AES_256_GCM_SHA384) group(0x11ec) signature_alg(0x0403) alpn(h3) resumed(0) offered_ticket(0) in_early_data(0) early_data_accepted(0
+2026-12-23 23:41:51.401 Df Adafin[30978:15832] [com.apple.network:boringssl] boringssl_context_new_session_handler_block_invoke(1774) [C5:1][0x12226cf60] Returning from session update block
+2026-12-23 23:41:51.401 Df Adafin[30978:15832] [com.apple.network:boringssl] boringssl_context_new_session_handler_block_invoke(1774) [C5:1][0x12226cf60] Returning from session update block
+2026-12-23 23:41:52.778 A  Adafin[30978:1590c] (Security) SecItemCopyMatching_ios
+2026-12-23 23:42:40.159 Df Adafin[30978:16e98] [com.apple.network:boringssl] boringssl_session_apply_protocol_options_for_transport_block_invoke_2(2367) [C22.1.1.1:2][0x1345fcce0] TLS configured [server(0) min_version(0x0303) max_version(0x0304) name(redacted) tickets(false) false_start(false) enforce_ev(false) enforce_ats(false
+2026-12-23 23:42:40.159 Df Adafin[30978:16e98] [com.apple.network:boringssl] boringssl_context_info_handler(2806) [C22.1.1.1:2][0x1345fcce0] Client handshake started
+2026-12-23 23:42:40.160 Df Adafin[30978:16e98] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C22.1.1.1:2][0x1345fcce0] Client handshake state: TLS client enter_early_data
+2026-12-23 23:42:40.160 Df Adafin[30978:16e98] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C22.1.1.1:2][0x1345fcce0] Client handshake state: TLS client read_server_hello
+2026-12-23 23:42:40.194 Df Adafin[30978:16f9b] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C22.1.1.1:2][0x1345fcce0] Client handshake state: TLS 1.3 client read_hello_retry_request
+2026-12-23 23:42:40.194 Df Adafin[30978:16f9b] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C22.1.1.1:2][0x1345fcce0] Client handshake state: TLS 1.3 client read_server_hello
+2026-12-23 23:42:40.194 Df Adafin[30978:16f9b] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C22.1.1.1:2][0x1345fcce0] Client handshake state: TLS 1.3 client read_encrypted_extensions
+2026-12-23 23:42:40.194 Df Adafin[30978:16f9b] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C22.1.1.1:2][0x1345fcce0] Client handshake state: TLS 1.3 client read_certificate_request
+2026-12-23 23:42:40.194 Df Adafin[30978:16f9b] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C22.1.1.1:2][0x1345fcce0] Client handshake state: TLS 1.3 client read_server_certificate
+2026-12-23 23:42:40.194 Df Adafin[30978:16f9b] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C22.1.1.1:2][0x1345fcce0] Client handshake state: TLS 1.3 client read_server_certificate_verify
+2026-12-23 23:42:40.194 Df Adafin[30978:16f9b] [com.apple.network:boringssl] boringssl_context_evaluate_trust_async(2249) [C22.1.1.1:2][0x1345fcce0] Performing external trust evaluation
+2026-12-23 23:42:40.195 Df Adafin[30978:16f9b] [com.apple.network:boringssl] boringssl_context_evaluate_trust_async_external(2234) [C22.1.1.1:2][0x1345fcce0] Asyncing for external verify block
+2026-12-23 23:42:40.269 Df Adafin[30978:1582b] [com.apple.network:boringssl] boringssl_context_evaluate_trust_async_external_block_invoke_3(2148) [C22.1.1.1:2][0x1345fcce0] Returning from external verify block with result: true
+2026-12-23 23:42:40.269 Df Adafin[30978:1582b] [com.apple.network:boringssl] boringssl_context_certificate_verify_callback(2430) [C22.1.1.1:2][0x1345fcce0] Certificate verification result: OK
+2026-12-23 23:42:40.269 Df Adafin[30978:1582b] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C22.1.1.1:2][0x1345fcce0] Client handshake state: TLS 1.3 client read_server_finished
+2026-12-23 23:42:40.317 Df Adafin[30978:1582b] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C22.1.1.1:2][0x1345fcce0] Client handshake state: TLS 1.3 client send_end_of_early_data
+2026-12-23 23:42:40.317 Df Adafin[30978:1582b] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C22.1.1.1:2][0x1345fcce0] Client handshake state: TLS 1.3 client send_client_encrypted_extensions
+2026-12-23 23:42:40.317 Df Adafin[30978:1582b] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C22.1.1.1:2][0x1345fcce0] Client handshake state: TLS 1.3 client send_client_certificate
+2026-12-23 23:42:40.318 Df Adafin[30978:1582b] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C22.1.1.1:2][0x1345fcce0] Client handshake state: TLS 1.3 client complete_second_flight
+2026-12-23 23:42:40.318 Df Adafin[30978:1582b] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C22.1.1.1:2][0x1345fcce0] Client handshake state: TLS 1.3 client done
+2026-12-23 23:42:40.328 Df Adafin[30978:1582b] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C22.1.1.1:2][0x1345fcce0] Client handshake state: TLS client finish_client_handshake
+2026-12-23 23:42:40.328 Df Adafin[30978:1582b] [com.apple.network:boringssl] boringssl_context_info_handler(2823) [C22.1.1.1:2][0x1345fcce0] Client handshake state: TLS client done
+2026-12-23 23:42:40.328 Df Adafin[30978:1582b] [com.apple.network:boringssl] boringssl_context_info_handler(2812) [C22.1.1.1:2][0x1345fcce0] Client handshake done
+2026-12-23 23:42:40.332 Df Adafin[30978:1582b] [com.apple.network:boringssl] nw_protocol_boringssl_signal_connected(895) [C22.1.1.1:2][0x1345fcce0] TLS connected [server(0) version(0x0304) ciphersuite(TLS_AES_128_GCM_SHA256) group(0x11ec) signature_alg(0x0403) alpn(h2) resumed(0) offered_ticket(0) in_early_data(0) early_data_acc
+2026-12-23 23:42:50.258 A  Adafin[30978:16f9a] (Security) SecItemCopyMatching_ios
+
