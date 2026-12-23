@@ -2056,6 +2056,7 @@
       "storage_chapters": "Chapters {{size}}",
       "storage_music": "Music {{size}}",
       "storage_spoken": "Downloads use {{used}}: {{parts}}. {{free}} free.",
+      "storage_spoken_empty": "Downloads use {{used}}. {{free}} free.",
       "bytes_progress": "{{done}} of {{total}}",
       "queued": "Queued",
       "queued_count": "{{count}} queued",

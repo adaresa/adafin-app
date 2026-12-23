@@ -27,10 +27,7 @@ import { useTideHaptic } from "@/design/haptics";
 import { layout, radii, sizes } from "@/design/space";
 import { useGridLayout } from "@/design/useGrid";
 import { savedCoverUri } from "@/features/manhwa/downloads/downloads";
-import {
-  manhwaSessionAtom,
-  manhwaTabVisibleAtom,
-} from "@/features/manhwa/session/state";
+import { manhwaSessionAtom } from "@/features/manhwa/session/state";
 import { MiniPlayerSpace } from "@/features/music/MiniPlayerSpace";
 import { MusicTile } from "@/features/music/MusicTile";
 import { musicCover } from "@/features/music/musicCover";
@@ -362,7 +359,6 @@ export function DownloadsScreen() {
   const { showActionSheetWithOptions } = useActionSheet();
   const hub = useDownloadsHub();
   const images = useDownloadImages();
-  const manhwa = useAtomValue(manhwaTabVisibleAtom);
   const grid = useGridLayout();
   const coverGrid = useGridLayout(layout.landscapeGap, MUSIC_GRID_MIN_CELL);
   const [editing, setEditing] = useState(false);
@@ -384,7 +380,7 @@ export function DownloadsScreen() {
   const rates = useDownloadRates(hub.jobs);
   // Nothing here or on its way: the page says only that. Settings stay in the menu.
   const empty = rows.length === 0 && hub.titles.length === 0;
-  const storageLines = storageText(t, hub.storage, manhwa);
+  const storageLines = storageText(t, hub.storage);
   const allPaused =
     hub.settings.paused ||
     (hub.jobs.length > 0 && hub.jobs.every((job) => job.state === "paused"));

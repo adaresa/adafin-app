@@ -62,7 +62,7 @@ export function DownloadSettings() {
   const hub = useDownloadsHub();
   const manhwa = useAtomValue(manhwaTabVisibleAtom);
   const chapterSettings = useAtomValue(downloadSettingsAtom);
-  const storage = storageText(t, hub.storage, manhwa);
+  const storage = storageText(t, hub.storage);
 
   const removeAll = () =>
     Alert.alert(t("adafin.hub.remove_everything_confirm"), undefined, [
