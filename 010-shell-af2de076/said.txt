@@ -1,0 +1,9 @@
+worked, 3 s at 23:32:45 UTC
+   11:18PM   0:36.11 /Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/Containers/Bundle/Application/EC01E627-4648-49C0-B207-9E6F1C4B1B23/maestro-driver-io
+   11:17PM   0:20.03 /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -xctestrun /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/8060E8D6-ADAF-40E7-B4A5-AB3667C
+   11:16PM   0:31.33 /Users/runner/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-100000002/aarch64/Contents/Home/bin/java --enable-native-access=ALL-UNNAMED -classpath /Users/runner/walk/maestro/lib
+COMMAND    PID   USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME
+jellyfin  3294 runner  507u  IPv4 0x381c58a5c0199bb7      0t0  TCP *:8096 (LISTEN)
+adb       6047 runner    8u  IPv4 0xb2e98393ccef651d      0t0  TCP 127.0.0.1:5037 (LISTEN)
+maestro-d 7181 runner    8u  IPv4 0x7c2c011132ecb56b      0t0  TCP 127.0.0.1:22087 (LISTEN)
+
