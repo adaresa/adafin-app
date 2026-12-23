@@ -6,13 +6,17 @@ import Security
 /// list is shipped (`scripts/ios/update-mozilla-cas.sh`) and iOS is asked about each entry, which also
 /// drops one it has stopped trusting since.
 enum MpvPublicCAs {
-	/// Asked once per app run, tens of milliseconds or more: warm it off the player's queue.
+	/// Asked once per app run; warm it off the player's queue.
 	static let trusted: [Data] = {
 		guard let file = bundledList, let pem = try? String(contentsOf: file, encoding: .utf8) else {
 			Logger.shared.log("The list of public CAs is missing", type: "Error")
 			return []
 		}
-		return MpvTls.certificates(inPem: pem).filter(isTrusted)
+		let startedAt = ProcessInfo.processInfo.systemUptime
+		let trusted = MpvTls.certificates(inPem: pem).filter(isTrusted)
+		let milliseconds = Int((ProcessInfo.processInfo.systemUptime - startedAt) * 1000)
+		Logger.shared.log("\(trusted.count) public CAs ready for mpv in \(milliseconds) ms", type: "Info")
+		return trusted
 	}()
 
 	/// Also keeps out what cannot be parsed: GnuTLS refuses the whole file for one bad entry.
