@@ -1,0 +1,7 @@
+{
+  "name": "shell-305c9211",
+  "kind": "shell",
+  "text": "S=~/walk/shots; A=com.kvaus.adafin; k() { for x in \"$@\"; do adb shell input keyevent $x; sleep 0.5; done; }\nadb logcat -c; adb shell am force-stop $A; adb shell monkey -p $A -c android.intent.category.LEANBACK_LAUNCHER 1 >/dev/null 2>&1; sleep 13\nadb shell \"am start -a android.intent.action.VIEW -d 'adafin://settings' $A\" >/dev/null 2>&1; sleep 6; k 20 20 20 20 23; k 20 20 20 23; sleep 2\nfor i in $(seq 22); do k 20; done; sleep 1; adb exec-out screencap -p > $S/ver.png\nadb logcat -d | grep -oE \"(launch|Launch|Loaded).{0,120}01a2a52e[-0-9a-f]*\" | head -3",
+  "device": "",
+  "run": "51461958988"
+}
