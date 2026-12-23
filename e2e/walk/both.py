@@ -175,7 +175,7 @@ def pair_short():
     phone("stop", tap("Stop playing.*"), pause(3), s("stopped"), wait_for=2, tv_picture="stopped")
 
 
-CAST = tap("Cast button", index=0) + pause(3)
+CAST = tap("Cast button.*", index=0) + pause(3)
 FILM2 = f"items/page?id={movie('Charade')}"
 PLAY = tap("(?s)(Resume|Play).*", index=0)
 
@@ -184,7 +184,7 @@ def ios_move():
     """Playback between the phone and the TV, both ways."""
     fake = fake_tv()
     phone("signin", area_signin)
-    phone("choose", start, HOME, s("home"), link(FILM), pause(8), s("film"), CAST, s("play-on"), tap(TV_NAME, index=0), pause(3), s("chosen"), CAST, s("play-on-chosen"), dismiss())
+    phone("choose", start, HOME, s("home"), link(FILM), pause(8), s("film"), CAST, s("play-on"), tap(TV_NAME, index=0), pause(3), s("chosen"), CAST, s("play-on-chosen"), dismiss(), pause(1), SEND, s("more"))
     phone("playthere", PLAY, pause(8), s("playing-there"), wait_for=3)
     phone("here", REMOTE, now_("remote"), tap("Continue on this iPhone"), pause(14), tap("Got it"), pause(2), now_("playing-here"), wait_for=2)
     phone("leave", point(50, 50), now_("controls"), tap("(?i)close.*", index=0), pause(4), s("offer"), wait_for=1)
