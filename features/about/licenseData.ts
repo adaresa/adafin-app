@@ -1,4 +1,5 @@
 // The generated licence list is close to a megabyte: required on first use, never at import.
+import { UPSTREAM_PROJECT } from "@/constants/Identity";
 import type { LicenseDocument, LicensedComponent } from "@/scripts/licenses";
 
 export type { LicensedComponent };
@@ -12,7 +13,8 @@ export const licenseDocument = (): LicenseDocument => {
   return document;
 };
 
-export type LicenseTextKey = number | "app";
+/** "app" is Adafin's own licence, "upstream" that of the project it is based on. */
+export type LicenseTextKey = number | "app" | "upstream";
 
 export const licenseHref = (key: LicenseTextKey) =>
   ({
@@ -32,7 +34,7 @@ export const aboutHrefs = {
 export interface ResolvedLicense {
   title: string;
   /** Null for Adafin's own. */
-  component: LicensedComponent | null;
+  component: Omit<LicensedComponent, "source" | "textId"> | null;
   text: string | null;
 }
 
@@ -43,6 +45,14 @@ export const resolveLicense = (
   const doc = licenseDocument();
   if (key === "app") {
     return { title: appTitle, component: null, text: doc.texts[doc.appTextId] };
+  }
+  if (key === "upstream") {
+    return {
+      title: UPSTREAM_PROJECT.name,
+      component: { ...UPSTREAM_PROJECT, version: null },
+      // The same licence as Adafin's own.
+      text: doc.texts[doc.appTextId],
+    };
   }
   const component =
     key && /^\d+$/.test(key) ? doc.components[Number(key)] : undefined;

@@ -18,8 +18,6 @@ import { useCardGrid } from "@/components/cards/useCardGrid";
 import { HeaderButton } from "@/components/common/HeaderButton";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
-import { useScaledTVPosterSizes } from "@/constants/TVPosterSizes";
-import { useScaledTVTypography } from "@/constants/TVTypography";
 import { TAB_HEIGHT } from "@/constants/Values";
 import useRouter from "@/hooks/useAppRouter";
 import { useFilterReset } from "@/hooks/useFilterReset";
@@ -30,8 +28,6 @@ import { useOfficialRatingOptions } from "@/hooks/useOfficialRatingOptions";
 import { useOrientation } from "@/hooks/useOrientation";
 import { useRefreshLibraryOnFocus } from "@/hooks/useRefreshLibraryOnFocus";
 import { useServerVersion } from "@/hooks/useServerVersion";
-import { useTVItemActionModal } from "@/hooks/useTVItemActionModal";
-import { useTVLibrarySheet } from "@/hooks/useTVLibrarySheet";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { sortOptionsFor, useFilterOptions } from "@/utils/atoms/filters";
 import { AlphabetRail } from "./AlphabetRail";
@@ -53,7 +49,7 @@ import {
   useLibraryItems,
 } from "./library/useLibraryItems";
 import { useTVLibrarySheets } from "./library/useTVLibrarySheets";
-import { renderTVLibraryItem, TVLibraryView } from "./TVLibraryView";
+import { TVLibraryView } from "./TVLibraryView";
 
 export const LibraryPage = () => {
   const searchParams = useLocalSearchParams() as {
@@ -65,8 +61,6 @@ export const LibraryPage = () => {
   };
   const { libraryId, fromSeeAll } = searchParams;
 
-  const typography = useScaledTVTypography();
-  const posterSizes = useScaledTVPosterSizes();
   const [api] = useAtom(apiAtom);
   const [user] = useAtom(userAtom);
   const { width: windowWidth } = useWindowDimensions();
@@ -92,7 +86,6 @@ export const LibraryPage = () => {
 
   const { t } = useTranslation();
   const router = useRouter();
-  const { openSheet } = useTVLibrarySheet();
 
   // Opened from Home's "See All", the libraries stack is just this screen, so
   // TV Back would exit to Home: it goes to the library list instead.
@@ -106,7 +99,6 @@ export const LibraryPage = () => {
       return () => sub.remove();
     }, [fromSeeAll, router]),
   );
-  const { showItemActions } = useTVItemActionModal();
 
   const {
     genres: tvGenreOptions,
@@ -246,18 +238,6 @@ export const LibraryPage = () => {
     onPressItem: activeTab === "playlists" ? openPlaylistAsGrid : undefined,
   });
 
-  const renderTVItem = useCallback(
-    (item: BaseItemDto) =>
-      renderTVLibraryItem(item, {
-        api,
-        router,
-        showItemActions,
-        typography,
-        posterSizes,
-      }),
-    [router, showItemActions, api, typography, posterSizes],
-  );
-
   const generalFilters = useFilterOptions(filterBy);
   const languageFilterEntries = useLanguageFilterEntries({
     languageFilters,
@@ -324,7 +304,7 @@ export const LibraryPage = () => {
   // Shared with the phone's ResetFiltersButton, so sort and order can't be forgotten on one path.
   const { hasActiveFilters, resetAllFilters } = useFilterReset(libraryId);
 
-  const { tvFilterGroups, tvFocusRequest, showTVSheet } = useTVLibrarySheets({
+  const { tvFilterGroups, showTVSheet } = useTVLibrarySheets({
     t,
     tvGenreOptions,
     tvYearOptions,
@@ -351,7 +331,6 @@ export const LibraryPage = () => {
     resetAllFilters,
     jumpLetter,
     jumpTo,
-    openSheet,
   });
 
   const insets = useSafeAreaInsets();
@@ -419,9 +398,9 @@ export const LibraryPage = () => {
         hasTabs={hasTabs}
         hasFilterBar={hasFilterBar}
         tvFilterGroups={tvFilterGroups}
-        tvFocusRequest={tvFocusRequest}
         showTVSheet={showTVSheet}
         canQueue={canQueue}
+        isPlaylist={!library?.CollectionType}
         isEmpty={isEmpty}
         playAll={playAll}
         shuffle={shuffle}
@@ -429,7 +408,6 @@ export const LibraryPage = () => {
         openUpcoming={openUpcoming}
         canJumpToLetter={canJumpToLetter}
         items={flatData}
-        renderItem={renderTVItem}
         isLoading={isLoading}
         isFetching={isFetching}
         hasNextPage={hasNextPage}

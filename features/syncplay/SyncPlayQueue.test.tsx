@@ -141,3 +141,16 @@ test("outside a group there is no queue", async () => {
   await render(<SyncPlayQueue items={items} />);
   expect(screen.queryByText("syncplay.queue")).toBeNull();
 });
+
+test("a title still being looked up does not read as unavailable", async () => {
+  await render(
+    <SyncPlayQueue items={{ ...items, [Object.keys(items)[0]]: null }} />,
+  );
+  expect(await screen.findAllByText("syncplay.unavailable_video")).toBeTruthy();
+  await screen.unmount();
+  await render(<SyncPlayQueue items={{}} />);
+  expect((await screen.findAllByText("common.loading")).length).toBeGreaterThan(
+    0,
+  );
+  expect(screen.queryByText("syncplay.unavailable_video")).toBeNull();
+});

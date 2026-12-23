@@ -34,6 +34,7 @@ import { duration, PRESS_SCALE_SMALL, popFrom, spring } from "@/design/motion";
 import { elevation, radii, sizes } from "@/design/space";
 import { FIXED_SHAPE_MAX_FONT_SCALE, type } from "@/design/type";
 import { useReduceMotion } from "@/design/useReduceMotion";
+import { useSerifLine } from "@/design/useSerifLine";
 import { useMusicCast } from "@/features/music/useMusicCast";
 import useRouter from "@/hooks/useAppRouter";
 import { useFavorite } from "@/hooks/useFavorite";
@@ -301,6 +302,7 @@ function SongTitle() {
     currentTrack ?? { Id: "" },
   );
   const artist = artistLine(currentTrack);
+  const serifLine = useSerifLine();
   const line = (text: string, style: object, delay: number) => (
     <TextTicker
       key={text}
@@ -329,7 +331,7 @@ function SongTitle() {
           .filter(Boolean)
           .join(", ")}
       >
-        {line(currentTrack?.Name ?? "", styles.title, 1500)}
+        {line(currentTrack?.Name ?? "", [styles.title, serifLine], 1500)}
         {artist ? line(artist, styles.artist, 2000) : null}
       </View>
       <PressableScale

@@ -3,14 +3,12 @@ import { useLocalSearchParams, usePreventRemove } from "expo-router";
 import { useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Platform, useWindowDimensions, View } from "react-native";
+import { Platform, useWindowDimensions, View } from "react-native";
 import {
   runOnJS,
   useAnimatedReaction,
   useSharedValue,
 } from "react-native-reanimated";
-import { Text } from "@/components/common/Text";
-import { Loader } from "@/components/Loader";
 import { PROGRESS_REPORT_INTERVAL } from "@/constants/Playback";
 import { AutoSubtitleNotice } from "@/features/player/controls/AutoSubtitleNotice";
 import { Controls } from "@/features/player/controls/Controls";
@@ -42,6 +40,10 @@ import {
   isPlaceholderTick,
   needsResumeSeek,
 } from "@/features/player/sessionPosition";
+import {
+  TVPlayerError,
+  TVPlayerLoading,
+} from "@/features/player/TVPlayerStates";
 import { VideoPlayerView } from "@/features/player/VideoPlayerView";
 import { createVolumeStepper } from "@/features/player/volumeStepper";
 import useRouter from "@/hooks/useAppRouter";
@@ -77,16 +79,8 @@ import { useVideoSession } from "@/utils/videoSession";
 // So a remount resumes near where it left.
 const URL_UPDATE_INTERVAL = 30000;
 
-const fullScreen = {
-  position: "absolute",
-  top: 0,
-  left: 0,
-  right: 0,
-  bottom: 0,
-  backgroundColor: "black",
-  justifyContent: "center",
-  alignItems: "center",
-} as const;
+const LoadingScreen = Platform.isTV ? TVPlayerLoading : PlayerLoading;
+const ErrorScreen = Platform.isTV ? TVPlayerError : PlayerError;
 
 export default function DirectPlayerPage() {
   const videoRef = useRef<MpvPlayerViewRef>(null);
@@ -569,8 +563,7 @@ export default function DirectPlayerPage() {
     handleBitrateChange,
     autoSubtitleNotice,
     clearAutoSubtitleNotice,
-    goToPreviousItem,
-    goToNextItem,
+    goToItem,
     addSubtitleFile,
     handleRefreshSubtitleTracks,
   } = useDirectPlayerTracks({
@@ -597,8 +590,6 @@ export default function DirectPlayerPage() {
     isVideoLoaded,
     isMounted,
     isPlaybackStopped,
-    previousItem,
-    nextItem,
     windowWidth,
     windowHeight,
   });
@@ -649,29 +640,17 @@ export default function DirectPlayerPage() {
     });
   };
 
-  if (!Platform.isTV && (itemStatus.isError || streamStatus.isError)) {
+  if (itemStatus.isError || streamStatus.isError) {
     return (
-      <PlayerError
+      <ErrorScreen
         item={item}
         message={failure ?? t("player.error_message")}
         onRetry={retry}
       />
     );
   }
-  if (itemStatus.isError || streamStatus.isError) {
-    return (
-      <View className='w-screen h-screen flex flex-col items-center justify-center bg-black'>
-        <Text className='text-white'>{t("player.error")}</Text>
-      </View>
-    );
-  }
   if (itemStatus.isLoading || streamStatus.isLoading || !item || !stream) {
-    if (!Platform.isTV) return <PlayerLoading item={item} />;
-    return (
-      <View className='w-screen h-screen flex flex-col items-center justify-center bg-black'>
-        <Loader />
-      </View>
-    );
+    return <LoadingScreen item={item} />;
   }
 
   const sharedControls = {
@@ -682,7 +661,12 @@ export default function DirectPlayerPage() {
     isSeeking,
     progress,
     cacheProgress,
-    isBuffering,
+    // The engine reports neither until its first frame.
+    isBuffering: isBuffering || !hasPlaybackStarted,
+    isZoomedToFill,
+    onZoomToggle: handleZoomToggle,
+    playbackSpeed: currentPlaybackSpeed,
+    setPlaybackSpeed: handleSetPlaybackSpeed,
     showControls,
     setShowControls,
     play,
@@ -745,14 +729,7 @@ export default function DirectPlayerPage() {
                 }}
                 onError={(e: { nativeEvent: MpvOnErrorEventPayload }) => {
                   console.error("Video Error:", e.nativeEvent);
-                  if (Platform.isTV) {
-                    Alert.alert(
-                      t("player.error"),
-                      t("player.an_error_occurred_while_playing_the_video"),
-                    );
-                  } else {
-                    setPlaybackFailed(true);
-                  }
+                  setPlaybackFailed(true);
                   writeErrorLog(
                     "Video playback error",
                     e.nativeEvent?.error ?? e.nativeEvent,
@@ -768,19 +745,18 @@ export default function DirectPlayerPage() {
                 notice={autoSubtitleNotice}
                 onDismiss={clearAutoSubtitleNotice}
               />
-              {!hasPlaybackStarted &&
-                (Platform.isTV ? (
-                  <View style={fullScreen}>
-                    <Loader />
-                  </View>
-                ) : (
-                  // The controls over it carry the title and the spinner.
-                  <PlayerBackdrop item={item} />
-                ))}
+              {/* The controls over it carry the title and the spinner. */}
+              {!hasPlaybackStarted && <PlayerBackdrop item={item} />}
             </View>
             {isMounted &&
               !isPipMode &&
-              (Platform.isTV ? (
+              (playbackFailed ? (
+                <ErrorScreen
+                  item={item}
+                  message={t("player.error_message")}
+                  onRetry={retry}
+                />
+              ) : Platform.isTV ? (
                 <TVControls
                   {...sharedControls}
                   audioIndex={currentAudioIndex}
@@ -792,28 +768,15 @@ export default function DirectPlayerPage() {
                   onToggleMute={toggleMute}
                   previousItem={previousItem}
                   nextItem={nextItem}
-                  goToPreviousItem={goToPreviousItem}
-                  goToNextItem={goToNextItem}
+                  goToItem={goToItem}
                   onRefreshSubtitleTracks={handleRefreshSubtitleTracks}
                   addSubtitleFile={addSubtitleFile}
-                />
-              ) : playbackFailed ? (
-                <PlayerError
-                  item={item}
-                  message={t("player.error_message")}
-                  onRetry={retry}
                 />
               ) : (
                 <Controls
                   {...sharedControls}
-                  // The engine reports neither until its first frame.
-                  isBuffering={isBuffering || !hasPlaybackStarted}
                   startPictureInPicture={startPictureInPicture}
-                  isZoomedToFill={isZoomedToFill}
-                  onZoomToggle={handleZoomToggle}
                   api={api}
-                  playbackSpeed={currentPlaybackSpeed}
-                  setPlaybackSpeed={handleSetPlaybackSpeed}
                   onHoldSpeedStart={handleHoldSpeedStart}
                   onHoldSpeedEnd={handleHoldSpeedEnd}
                 />

@@ -232,7 +232,7 @@ function VideoItemBody({
           <View>
             <ItemPeopleSections item={item} />
             {!isOffline ? <ItemCollections itemId={item.Id} /> : null}
-            {!isOffline ? <SimilarItems item={item} /> : null}
+            {!isOffline ? <SimilarItems item={item} className='mt-4' /> : null}
           </View>
         ) : null}
       </ScrollView>
@@ -242,6 +242,6 @@ function VideoItemBody({
 }
 
 const styles = StyleSheet.create({
-  ratings: { paddingHorizontal: layout.screenMargin, paddingTop: 12 },
+  ratings: { paddingHorizontal: layout.screenMargin, paddingTop: 16 },
   credits: { paddingHorizontal: layout.screenMargin, paddingVertical: 16 },
 });

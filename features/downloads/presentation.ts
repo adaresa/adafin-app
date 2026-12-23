@@ -317,39 +317,36 @@ export const titleCard = (
   };
 };
 
-export const storageText = (
-  t: TFunction,
-  storage: StorageUse,
-  withChapters: boolean,
-) => {
-  const { videoBytes, chapterBytes, musicBytes } = storage;
+/** What the downloads take, by kind; a kind with nothing in it isn't named. */
+export const storageText = (t: TFunction, storage: StorageUse) => {
   const used = formatBytes(storage.usedBytes);
-  // Large text breaks the line between the parts, not inside one.
-  const part = (key: string, bytes: number) =>
-    t(key, { size: formatBytes(bytes) }).replaceAll(" ", "\u00a0");
   const free = formatBytes(storage.freeBytes);
-  const chapters = withChapters || chapterBytes > 0;
-  const parts = [
-    // Someone who only keeps music needs no "Video 0 KB".
-    videoBytes > 0 || musicBytes === 0
-      ? part("adafin.hub.storage_video", videoBytes)
-      : undefined,
-    chapters && (chapterBytes > 0 || musicBytes === 0)
-      ? part("adafin.hub.storage_chapters", chapterBytes)
-      : undefined,
-    musicBytes > 0 ? part("adafin.hub.storage_music", musicBytes) : undefined,
-  ].filter((part) => part !== undefined);
+  const parts = (
+    [
+      ["adafin.hub.storage_video", storage.videoBytes],
+      ["adafin.hub.storage_chapters", storage.chapterBytes],
+      ["adafin.hub.storage_music", storage.musicBytes],
+    ] as const
+  )
+    .filter(([, bytes]) => bytes > 0)
+    // Large text breaks the line between the parts, not inside one.
+    .map(([key, bytes]) =>
+      t(key, { size: formatBytes(bytes) }).replaceAll(" ", "\u00a0"),
+    );
   return {
     used,
     lines: [
-      parts.join(" · "),
+      ...(parts.length > 0 ? [parts.join(" · ")] : []),
       t("adafin.downloads.space_free", { size: free }),
     ],
-    accessibilityLabel: t("adafin.hub.storage_spoken", {
-      used,
-      parts: parts.join(", "),
-      free,
-    }),
+    accessibilityLabel:
+      parts.length > 0
+        ? t("adafin.hub.storage_spoken", {
+            used,
+            parts: parts.join(", "),
+            free,
+          })
+        : t("adafin.hub.storage_spoken_empty", { used, free }),
   };
 };
 

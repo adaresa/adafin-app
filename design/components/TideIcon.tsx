@@ -2,15 +2,14 @@
  * Tide's glyphs: SF Symbols on iOS, Material Symbols on Android. Every SF Symbol here exists in iOS 16 (the deployment target).
  * A `.fill` symbol draws filled on Android too (`symbolWeight`).
  */
-import { SymbolView } from "expo-symbols";
 import {
-  Platform,
   type StyleProp,
   useWindowDimensions,
   type ViewStyle,
 } from "react-native";
 import { tide } from "../colors";
 import { symbolWeight } from "../symbolFill";
+import { SizedSymbol } from "./SizedSymbol";
 
 const ICONS = {
   show: { ios: "tv", android: "tv" },
@@ -57,6 +56,7 @@ const ICONS = {
   showPassword: { ios: "eye", android: "visibility" },
   hidePassword: { ios: "eye.slash", android: "visibility_off" },
   lock: { ios: "lock", android: "lock" },
+  backspace: { ios: "delete.left", android: "backspace" },
   keypad: { ios: "circle.grid.3x3", android: "dialpad" },
   copy: { ios: "doc.on.doc", android: "content_copy" },
   key: { ios: "key", android: "key" },
@@ -90,6 +90,7 @@ const ICONS = {
   },
   sort: { ios: "arrow.up.arrow.down", android: "swap_vert" },
   trash: { ios: "trash", android: "delete" },
+  calendar: { ios: "calendar", android: "calendar_month" },
   // A title to request.
   trailer: { ios: "play.rectangle", android: "smart_display" },
   bell: { ios: "bell", android: "notifications" },
@@ -140,24 +141,19 @@ export function TideIcon({
   style,
   scaleWithText,
 }: TideIconProps) {
-  // Android draws the glyph as text that grows with the font size until it is
-  // cut off, so it is asked for at size / fontScale.
   const { fontScale } = useWindowDimensions();
   const scale = !scaleWithText
     ? 1
     : scaleWithText === true
       ? fontScale
       : Math.min(fontScale, scaleWithText);
-  const side = size * Math.max(1, scale);
-  const android = Platform.OS === "android" && fontScale > 0;
   return (
-    <SymbolView
+    <SizedSymbol
       name={ICONS[name]}
       weight={symbolWeight(ICONS[name].ios)}
-      size={android ? side / fontScale : side}
+      size={size * Math.max(1, scale)}
       tintColor={color}
-      resizeMode='scaleAspectFit'
-      style={android ? [{ width: side, height: side }, style] : style}
+      style={style}
       accessibilityElementsHidden
       importantForAccessibility='no-hide-descendants'
     />

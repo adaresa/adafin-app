@@ -1,77 +1,23 @@
-import { Ionicons } from "@expo/vector-icons";
-import React from "react";
-import { Animated, Pressable, View } from "react-native";
-import { Text } from "@/components/common/Text";
-import { useScaledTVTypography } from "@/constants/TVTypography";
+import { StyleSheet, View } from "react-native";
 import { scaleSize } from "@/utils/scaleSize";
-import { useTVFocusAnimation } from "../hooks/useTVFocusAnimation";
+import { TVText } from "../TVText";
+import { TVSettingsLabel, tvSettingsRow } from "./TVSettingsItem";
 
-export interface TVSettingsRowProps {
-  label: string;
-  value: string;
-  onPress?: () => void;
-  showChevron?: boolean;
-  disabled?: boolean;
-}
-
-export const TVSettingsRow: React.FC<TVSettingsRowProps> = ({
+/** Something to read, with nothing to do: the remote passes over it. */
+export const TVSettingsRow: React.FC<{ label: string; value?: string }> = ({
   label,
   value,
-  onPress,
-  showChevron = true,
-  disabled,
-}) => {
-  const typography = useScaledTVTypography();
-  const { focused, handleFocus, handleBlur, animatedStyle } =
-    useTVFocusAnimation({ scaleAmount: 1.02 });
+}) => (
+  <View style={tvSettingsRow.row}>
+    <TVSettingsLabel label={label} color={value ? "text" : "text2"} />
+    {value ? (
+      <TVText color='text2' numberOfLines={1} style={styles.value}>
+        {value}
+      </TVText>
+    ) : null}
+  </View>
+);
 
-  return (
-    <Pressable
-      onPress={onPress}
-      onFocus={handleFocus}
-      onBlur={handleBlur}
-      disabled={disabled}
-      focusable={!disabled}
-    >
-      <Animated.View
-        style={[
-          animatedStyle,
-          {
-            backgroundColor: focused
-              ? "rgba(255, 255, 255, 0.15)"
-              : "rgba(255, 255, 255, 0.05)",
-            borderRadius: scaleSize(12),
-            paddingVertical: scaleSize(16),
-            paddingHorizontal: scaleSize(24),
-            marginBottom: scaleSize(8),
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-          },
-        ]}
-      >
-        <Text style={{ fontSize: typography.body, color: "#FFFFFF" }}>
-          {label}
-        </Text>
-        <View style={{ flexDirection: "row", alignItems: "center" }}>
-          <Text
-            style={{
-              fontSize: typography.callout,
-              color: "#9CA3AF",
-              marginRight: showChevron ? scaleSize(12) : 0,
-            }}
-          >
-            {value}
-          </Text>
-          {showChevron && (
-            <Ionicons
-              name='chevron-forward'
-              size={scaleSize(20)}
-              color='#6B7280'
-            />
-          )}
-        </View>
-      </Animated.View>
-    </Pressable>
-  );
-};
+const styles = StyleSheet.create({
+  value: { maxWidth: "65%", paddingLeft: scaleSize(16) },
+});

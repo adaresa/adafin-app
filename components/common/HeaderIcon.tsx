@@ -1,7 +1,7 @@
 // Every SF Symbol here must exist in iOS 16 (the deployment target is 16.4): a newer one renders as a blank box.
 
 import { Feather } from "@expo/vector-icons";
-import { SymbolView } from "expo-symbols";
+import { SizedSymbol } from "@/design/components/SizedSymbol";
 import { symbolWeight } from "@/design/symbolFill";
 import { HEADER_ICON_SIZE } from "./HeaderButton";
 
@@ -65,12 +65,11 @@ export const HeaderIcon: React.FC<Props> = ({
   const icon = HEADER_ICONS[name];
 
   return (
-    <SymbolView
+    <SizedSymbol
       name={icon}
       weight={symbolWeight("ios" in icon ? icon.ios : undefined)}
       size={size}
       tintColor={tintColor}
-      resizeMode='scaleAspectFit'
       fallback={
         fallbackGlyph ? (
           <Feather name={fallbackGlyph} size={size} color={tintColor} />

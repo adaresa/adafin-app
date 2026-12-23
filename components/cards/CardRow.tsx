@@ -10,6 +10,7 @@ import {
 import { SectionHeader } from "@/components/common/SectionHeader";
 import { Text } from "@/components/common/Text";
 import { tide } from "@/design/colors";
+import { layout as screenLayout } from "@/design/space";
 import { Card } from "./Card";
 import {
   CARD_LAYOUTS,
@@ -28,7 +29,7 @@ interface Props extends ViewProps {
   seeAllLabel?: string;
   /** In place of the heading the title draws. */
   header?: React.ReactNode;
-  /** The screen's margin, where it is not the cards' own. */
+  /** The screen's margin, where it is not the design's. */
   contentInset?: number;
   kind?: CardKind;
 
@@ -68,7 +69,7 @@ export const CardRow: React.FC<Props> = ({
   onPressSeeAll,
   seeAllLabel,
   header,
-  contentInset,
+  contentInset = screenLayout.screenMargin,
   kind = "wide",
   items,
   cards: providedCards,
@@ -163,6 +164,7 @@ export const CardRow: React.FC<Props> = ({
             actionDisabled={loading}
             onPressAction={onPressSeeAll}
             accessory={headerAccessory}
+            inset={contentInset}
           />
         ))}
 
@@ -172,7 +174,7 @@ export const CardRow: React.FC<Props> = ({
         </View>
       ) : isEmpty ? (
         emptyText ? (
-          <View className='px-4'>
+          <View style={{ paddingHorizontal: contentInset }}>
             <Text className='text-neutral-500'>{emptyText}</Text>
           </View>
         ) : null
@@ -209,7 +211,7 @@ export const CardRow: React.FC<Props> = ({
               ) : null
             }
             contentContainerStyle={{
-              paddingHorizontal: contentInset ?? layout.contentInset,
+              paddingHorizontal: contentInset,
               paddingVertical: layout.verticalPadding,
             }}
           />

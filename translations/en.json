@@ -10,13 +10,11 @@
     "error_title": "Error",
     "login_title": "Log in",
     "login_to_title": "Log in to",
-    "select_user": "Select a user to log in",
     "add_user_to_login": "Add a user to log in",
     "add_user": "Add user",
     "username_placeholder": "Username",
     "password_placeholder": "Password",
     "login_button": "Log in",
-    "quick_connect": "Quick Connect",
     "more_ways": "More ways to log in",
     "login_with_browser": "Log in with your browser",
     "login_with_browser_hint": "For single sign-on (SSO) and passkeys",
@@ -77,7 +75,6 @@
     "title": "Save account",
     "save_for_later": "Save this account",
     "not_saved": "Account was not saved",
-    "security_option": "Security option",
     "how_to_switch": "How should {{username}} log in next time?",
     "no_protection": "No protection",
     "no_protection_desc": "Log in with one tap",
@@ -89,11 +86,10 @@
     "save_button": "Save"
   },
   "pin": {
+    "digits_entered": "{{count}} of {{total}} digits entered",
     "enter_pin": "Enter PIN",
     "enter_pin_for": "Enter the PIN for {{username}}",
-    "enter_4_digits": "Enter 4 digits",
     "invalid_pin": "That PIN isn't right",
-    "setup_pin": "Set up PIN",
     "choose_pin": "Choose a PIN",
     "choose_pin_for": "You'll be asked for it to log in as {{username}}.",
     "confirm_pin": "Confirm PIN",
@@ -119,7 +115,6 @@
     "oops": "Oops!",
     "error_message": "Something went wrong.\nPlease log out and in again.",
     "continue_watching": "Continue watching",
-    "continue": "Continue",
     "next_up": "Next up",
     "continue_and_next_up": "Continue & Next up",
     "recently_added": "Recently added",
@@ -147,8 +142,7 @@
       "switch_user": {
         "title": "Switch user",
         "account": "Account",
-        "switch_user": "Switch user on this server",
-        "current": "current"
+        "switch_user": "Switch user on this server"
       },
       "advanced": {
         "title": "Advanced",
@@ -218,8 +212,6 @@
         "open_location_settings": "Open Location settings"
       },
       "user_info": {
-        "user_info_title": "User info",
-        "user": "User",
         "server": "Server"
       },
       "quick_connect": {
@@ -894,6 +886,10 @@
     "subtitles_off": "Off",
     "episodes": "Episodes",
     "more": "More",
+    "mute": "Mute",
+    "start_over": "Start over",
+    "toggle_on": "On",
+    "toggle_off": "Off",
     "next_item": "Next",
     "previous_episode": "Previous episode",
     "keep_watching": "Watch the credits",
@@ -919,7 +915,6 @@
     "auto_subtitles_restart_required": "These subtitles need playback to restart. Enable it in Settings, Audio and subtitles.",
     "auto_subtitles_none": "No subtitles available for this item",
     "shuffle": "Shuffle",
-    "entire_series": "Entire series",
     "episode_count": "{{count}} episodes",
     "menu": {
       "quality": "Quality",
@@ -948,7 +943,6 @@
     "still_watching": "Are you still watching?",
     "error": "Error",
     "unsupported_item_type": "Adafin can't play this type of item",
-    "an_error_occurred_while_playing_the_video": "An error occurred while playing the video. Check logs in settings.",
     "client_error": "Client error",
     "could_not_create_stream_for_chromecast": "Could not create a stream for Chromecast",
     "chromecast_playback_failed": "Chromecast could not play this stream",
@@ -980,25 +974,21 @@
     "sleep_timer": "Sleep timer",
     "sleep_timer_off": "Turn off",
     "search_subtitles": "Search subtitles",
+    "subtitle_style": "Subtitle size and timing",
     "subtitle_tracks": "Tracks",
     "subtitle_search": "Search & download",
-    "download": "Download",
     "subtitle_download_hint": "Downloaded subtitles will be saved to your library",
     "using_jellyfin_server": "Using Jellyfin server",
     "language": "Language",
-    "results": "Results",
     "search_failed": "Search failed",
     "no_subtitle_provider": "No subtitle provider configured on server",
     "subtitle_search_not_allowed": "Your account is not allowed to search for subtitles on this server",
     "no_subtitles_found": "No subtitles found",
     "now_playing": "Now playing",
     "subtitle_apply_failed": "The subtitle was downloaded but couldn't be applied",
-    "add_opensubtitles_key_hint": "Add OpenSubtitles API key in settings for client-side fallback",
-    "settings": "Settings",
     "stopPlayback": "Stop playback",
     "stopPlayingTitle": "Stop playing \"{{title}}\"?",
     "stopPlayingConfirm": "Are you sure you want to stop playback?",
-    "downloaded": "Downloaded",
     "missing_parameters": "Missing playback parameters",
     "skip_intro": "Skip intro",
     "skip_credits": "Skip credits",
@@ -1017,25 +1007,19 @@
     "open": "Open chapters"
   },
   "item_card": {
-    "next_up": "Next up",
-    "no_items_to_display": "No items to display",
     "cast_and_crew": "Cast & crew",
+    "crew": "Made by",
     "series": "Series",
     "seasons": "Seasons",
     "episode_number": "Episode {{episode_number}}",
-    "from_this_series": "From this series",
     "more_from_this_season": "More from this season",
-    "view_series": "View series",
-    "view_season": "View season",
-    "select_season": "Select season",
     "no_episodes_for_this_season": "No episodes for this season",
     "episodes_load_failed": "Couldn't load the episodes.",
     "missing": "Missing",
     "not_yet_aired": "Not yet aired",
     "overview": "Overview",
     "more_with": "More with {{name}}",
-    "similar_items": "Similar items",
-    "no_similar_items_found": "No similar items found",
+    "similar_items": "More like this",
     "collections": "Collections",
     "video": "Video",
     "more_details": "More details",
@@ -1045,12 +1029,10 @@
     "audio": "Audio",
     "subtitles": {
       "label": "Subtitles",
-      "none": "None",
-      "tracks": "Tracks"
+      "none": "None"
     },
     "show_more": "Show more",
     "show_less": "Show less",
-    "left": "left",
     "cast": "Cast",
     "credits": {
       "Director_one": "Director",
@@ -1091,7 +1073,6 @@
       "Translator": "Translator",
       "Narrator": "Narrator"
     },
-    "technical_details": "Technical details",
     "appeared_in": "Appeared in",
     "movies": "Movies",
     "shows": "Shows",
@@ -1146,7 +1127,6 @@
       "action": "Notify me",
       "action_on": "Notifying you"
     },
-    "cancel": "Cancel",
     "whats_wrong": "What's wrong?",
     "issue_type": "What is it about?",
     "issue_details": "Tell us what happened",
@@ -1154,20 +1134,8 @@
     "report_issue_button": "Report issue",
     "request_button": "Request",
     "request_more": "Request more",
-    "request_status": {
-      "available": "Available",
-      "partially_available": "Partially available",
-      "requested": "Requested",
-      "processing": "Processing",
-      "pending": "Pending",
-      "declined": "Declined",
-      "failed": "Failed",
-      "blocklisted": "Blocklisted",
-      "deleted": "Deleted"
-    },
     "request_card_seasons_one": "Season",
     "request_card_seasons_other": "Seasons",
-    "request_card_seasons": "Seasons",
     "failed_to_login": "Failed to log in",
     "cast": "Cast",
     "details": "Details",
@@ -1528,7 +1496,6 @@
   "custom_headers": {
     "title": "Custom headers",
     "description": "Extra HTTP headers sent with every request to this server. Needed when it sits behind an access gateway such as Cloudflare Zero Trust or Pangolin.",
-    "advanced_title": "Advanced: custom headers",
     "integration_description": "Which headers to send to this service. Reuse the Jellyfin headers when it sits behind the same gateway.",
     "no_headers": "No headers configured",
     "header_key": "Header name",
@@ -1634,7 +1601,8 @@
   "adafin": {
     "player": {
       "episode_failed": "Couldn't start that episode. Try again.",
-      "change_failed": "Couldn't make that change. Playback continues as before."
+      "change_failed": "Couldn't make that change. Playback continues as before.",
+      "native": "Native"
     },
     "about": {
       "title": "About",
@@ -1646,10 +1614,8 @@
       "source_code": "Source code",
       "privacy_policy": "Privacy policy",
       "support": "Support",
-      "based_on": "Adafin is based on {{upstream}}, an open-source Jellyfin client, and is published under the same licence, the Mozilla Public License 2.0. Adafin is not affiliated with or endorsed by the {{upstream}} project.",
       "licenses": "Licences",
       "app_license": "Adafin licence (MPL-2.0)",
-      "upstream_project": "{{upstream}} on GitHub",
       "player_notice": "Video player (GPL notice)",
       "player_title": "Video player",
       "open_source_licenses": "Open-source licences",
@@ -1658,6 +1624,8 @@
       "player_gpl": "Because Adafin for iPhone includes MPVKit, the app as a whole is distributed under the terms of the GPL-3.0. You may copy, change and share it under that licence. The complete source code of this version, including its build configuration, is at {{url}}.",
       "player_warranty": "Adafin comes with absolutely no warranty, to the extent permitted by law. The licence texts below give the details.",
       "player_components": "Components",
+      "section_upstream": "Based on",
+      "upstream_note": "Adafin is based on {{upstream}} but is not affiliated with or endorsed by it.",
       "section_player": "Video player",
       "section_fonts": "Fonts",
       "section_ios": "iOS libraries",
@@ -2025,8 +1993,11 @@
         "watchlist": "Add to a watchlist",
         "remote_session": "Play on another device",
         "watch_together": "Watch together",
-        "file_details": "File details"
+        "file_details": "File details",
+        "episode": "Go to episode",
+        "refresh": "Refresh"
       },
+      "load_failed_message": "Check the connection and try again.",
       "quality_4k": "4K",
       "quality_hdr": "HDR",
       "file": {
@@ -2056,6 +2027,7 @@
       "storage_chapters": "Chapters {{size}}",
       "storage_music": "Music {{size}}",
       "storage_spoken": "Downloads use {{used}}: {{parts}}. {{free}} free.",
+      "storage_spoken_empty": "Downloads use {{used}}. {{free}} free.",
       "bytes_progress": "{{done}} of {{total}}",
       "queued": "Queued",
       "queued_count": "{{count}} queued",
@@ -2106,6 +2078,7 @@
     "search": {
       "placeholder": "Search your library",
       "placeholder_all": "Films, shows and manhwa",
+      "placeholder_tv": "Films, shows and people",
       "scope_all": "All",
       "scope_movies": "Movies",
       "scope_shows": "Shows",

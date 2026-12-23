@@ -1,5 +1,7 @@
 import { TouchableOpacity, View } from "react-native";
 import { tide } from "@/design/colors";
+import { TideText } from "@/design/components/TideText";
+import { layout } from "@/design/space";
 import { Text } from "./Text";
 
 type Props = {
@@ -9,6 +11,8 @@ type Props = {
   onPressAction?: () => void;
   /** Drawn at the end of the row — a count pill, a small action. */
   accessory?: React.ReactNode;
+  /** The screen's margin. */
+  inset?: number;
 };
 
 export const SectionHeader: React.FC<Props> = ({
@@ -17,12 +21,23 @@ export const SectionHeader: React.FC<Props> = ({
   actionDisabled = false,
   onPressAction,
   accessory,
+  inset = layout.screenMargin,
 }) => {
   const shouldShowAction = Boolean(actionLabel) && Boolean(onPressAction);
 
   return (
-    <View className='px-4 flex flex-row items-center justify-between mb-2'>
-      <Text className='text-lg font-bold text-neutral-100'>{title}</Text>
+    <View
+      className='flex flex-row items-center justify-between mb-2'
+      style={{ paddingHorizontal: inset }}
+    >
+      <TideText
+        variant='sectionTitle'
+        numberOfLines={2}
+        accessibilityRole='header'
+        style={{ flexShrink: 1 }}
+      >
+        {title}
+      </TideText>
       {accessory}
       {shouldShowAction && (
         <TouchableOpacity

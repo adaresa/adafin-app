@@ -2,12 +2,12 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useAtom } from "jotai";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, ScrollView, TextInput, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Text } from "@/components/common/Text";
-import { TV_SKELETON } from "@/constants/Colors";
+import { Platform, ScrollView, StyleSheet, View } from "react-native";
+import { TVPageNote } from "@/components/tv/TVPageNote";
+import { TV_SNAP_TOP, TV_SNAPS } from "@/constants/TVScroll";
 import { useScaledTVSizes } from "@/constants/TVSizes";
-import { useScaledTVTypography } from "@/constants/TVTypography";
+import { tide } from "@/design/colors";
+import { aspect, radii } from "@/design/space";
 import { TVDiscover } from "@/features/seerr/discover/TVDiscover";
 import type {
   DiscoverSlider,
@@ -19,6 +19,7 @@ import { TvSearchView } from "@/modules/tv-search";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { scaleSize } from "@/utils/scaleSize";
+import { TVSearchField } from "./TVSearchField";
 import { TVSearchSection } from "./TVSearchSection";
 import {
   type TVSearchSortButtons,
@@ -26,70 +27,27 @@ import {
 } from "./TVSearchTabBadges";
 import { TVSeerrSearchResults } from "./TVSeerrSearchResults";
 
-const TOP_PADDING = 100;
+// Under the TV's bar, which is drawn over the page.
+const TOP_PADDING = scaleSize(200);
 // Only the bar: the tvOS grid keyboard presents as its own overlay.
 const SEARCH_AREA_HEIGHT = 250;
-const SECTION_GAP = 10;
-const SCALE_PADDING = 20;
+const SKELETON_CARDS = 7;
 
-// Mirrors TVSearchSection's scaled layout so the placeholder lines up.
 const TVLoadingSkeleton: React.FC = () => {
-  const typography = useScaledTVTypography();
-  const sizes = useScaledTVSizes();
-  const itemWidth = sizes.posters.poster;
+  const { padding, posters, gaps } = useScaledTVSizes();
   return (
-    <View style={{ overflow: "visible" }}>
-      <View
-        style={{
-          width: itemWidth,
-          height: typography.heading,
-          backgroundColor: TV_SKELETON,
-          borderRadius: 8,
-          marginBottom: 20,
-          marginLeft: sizes.padding.horizontal,
-        }}
-      />
-      <View
-        style={{
-          flexDirection: "row",
-          gap: sizes.gaps.item,
-          paddingLeft: sizes.padding.horizontal,
-          paddingVertical: SCALE_PADDING,
-        }}
-      >
-        {[1, 2, 3, 4, 5].map((i) => (
-          <View key={i} style={{ width: itemWidth }}>
-            <View
-              style={{
-                backgroundColor: TV_SKELETON,
-                width: itemWidth,
-                aspectRatio: 10 / 15,
-                borderRadius: scaleSize(24),
-                marginBottom: scaleSize(8),
-              }}
-            />
-            <View
-              style={{
-                borderRadius: 6,
-                overflow: "hidden",
-                alignSelf: "flex-start",
-              }}
-            >
-              <Text
-                style={{
-                  color: TV_SKELETON,
-                  backgroundColor: TV_SKELETON,
-                  borderRadius: 6,
-                  fontSize: typography.callout,
-                }}
-                numberOfLines={1}
-              >
-                Placeholder text here
-              </Text>
-            </View>
-          </View>
-        ))}
-      </View>
+    <View
+      style={[
+        styles.skeleton,
+        { paddingLeft: padding.horizontal, gap: gaps.item },
+      ]}
+    >
+      {Array.from({ length: SKELETON_CARDS }, (_, index) => (
+        <View
+          key={index}
+          style={[styles.skeletonCard, { width: posters.poster }]}
+        />
+      ))}
     </View>
   );
 };
@@ -160,10 +118,8 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
   onSeerrPersonPress,
   discoverSliders,
 }) => {
-  const typography = useScaledTVTypography();
   const sizes = useScaledTVSizes();
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
   const [api] = useAtom(apiAtom);
 
   const getImageUrl = useMemo(() => {
@@ -224,70 +180,49 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
     t,
   ]);
 
+  const asked = debouncedSearch.length > 0;
   const isLibraryMode = searchType === "Library";
   const isDiscoverMode = searchType === "Discover";
   const currentLoading = isLibraryMode ? loading : seerrLoading;
   const currentNoResults = isLibraryMode ? noResults : seerrNoResults;
 
   return (
-    <View style={{ flex: 1 }}>
-      <View
-        style={{
-          paddingTop: insets.top + TOP_PADDING,
-        }}
-      >
+    <View style={styles.page}>
+      <View style={styles.top}>
         {/* The native module is Apple-only: a TextInput on Android TV. */}
         {Platform.OS === "ios" ? (
-          <View
-            style={{
-              marginBottom: 24,
-              height: SEARCH_AREA_HEIGHT,
-            }}
-          >
-            {/* The native tvOS search bar centers itself: no horizontal margin. */}
-            <TvSearchView
-              style={{ width: "100%", height: "100%" }}
-              placeholder={t("search.search")}
-              onChangeText={(e) => setSearch(e.nativeEvent.text)}
-            />
-          </View>
+          // The native tvOS search bar centers itself: no horizontal margin.
+          <TvSearchView
+            style={styles.appleField}
+            placeholder={t("search.search")}
+            onChangeText={(e) => setSearch(e.nativeEvent.text)}
+          />
         ) : (
-          <View
-            style={{
-              marginHorizontal: sizes.padding.horizontal,
-              marginBottom: 24,
-            }}
-          >
-            <TextInput
-              style={{
-                minHeight: 56,
-                width: "100%",
-                backgroundColor: "#262626",
-                borderRadius: 12,
-                paddingHorizontal: 20,
-                fontSize: typography.body,
-                color: "#fff",
-              }}
-              placeholder={t("search.search")}
-              placeholderTextColor='rgba(255,255,255,0.4)'
+          <View style={{ paddingHorizontal: sizes.padding.horizontal }}>
+            <TVSearchField
+              placeholder={t(
+                showDiscover
+                  ? "adafin.search.placeholder_tv"
+                  : "adafin.search.placeholder",
+              )}
               onChangeText={setSearch}
-              defaultValue=''
-              autoFocus={false}
             />
           </View>
         )}
       </View>
 
       <ScrollView
+        {...TV_SNAPS}
         nestedScrollEnabled
         showsVerticalScrollIndicator={false}
         keyboardDismissMode='on-drag'
-        contentContainerStyle={{
-          paddingBottom: insets.bottom + 60,
-        }}
+        contentContainerStyle={styles.content}
       >
-        {(showDiscover || sortButtons) && (
-          <View style={{ marginHorizontal: sizes.padding.horizontal }}>
+        {showDiscover || sortButtons ? (
+          <View
+            {...TV_SNAP_TOP}
+            style={{ marginHorizontal: sizes.padding.horizontal }}
+          >
             <TVSearchTabBadges
               searchType={searchType}
               setSearchType={setSearchType}
@@ -295,26 +230,18 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
               sortButtons={sortButtons}
             />
           </View>
-        )}
+        ) : null}
 
-        {currentLoading && (
-          <View style={{ gap: SECTION_GAP }}>
-            <TVLoadingSkeleton />
-            <TVLoadingSkeleton />
-          </View>
-        )}
+        {currentLoading ? <TVLoadingSkeleton /> : null}
 
-        {isLibraryMode && !loading && (
-          <View style={{ gap: SECTION_GAP }}>
+        {isLibraryMode && !loading ? (
+          <View style={styles.sections}>
             {sections.map((section) => (
               <TVSearchSection
                 key={section.key}
                 title={section.title}
                 items={section.items!}
                 orientation={section.orientation || "vertical"}
-                // Never auto-focus a result: hasTVPreferredFocus would take the focus
-                // from the native search field on every keystroke.
-                isFirstSection={false}
                 onItemPress={onItemPress}
                 // The long press marks an item played, which a studio is not.
                 onItemLongPress={
@@ -330,49 +257,50 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
               />
             ))}
           </View>
-        )}
+        ) : null}
 
-        {isDiscoverMode && !seerrLoading && debouncedSearch.length > 0 && (
-          <TVSeerrSearchResults
-            movieResults={seerrMovies}
-            tvResults={seerrTv}
-            personResults={seerrPersons}
-            loading={seerrLoading}
-            noResults={seerrNoResults}
-            searchQuery={debouncedSearch}
-            onMoviePress={onSeerrMoviePress || (() => {})}
-            onTvPress={onSeerrTvPress || (() => {})}
-            onPersonPress={onSeerrPersonPress || (() => {})}
+        {isDiscoverMode && !seerrLoading ? (
+          asked ? (
+            <TVSeerrSearchResults
+              movieResults={seerrMovies}
+              tvResults={seerrTv}
+              personResults={seerrPersons}
+              onMoviePress={onSeerrMoviePress || (() => {})}
+              onTvPress={onSeerrTvPress || (() => {})}
+              onPersonPress={onSeerrPersonPress || (() => {})}
+            />
+          ) : (
+            <TVDiscover sliders={discoverSliders} />
+          )
+        ) : null}
+
+        {isLibraryMode && !asked ? (
+          <TVPageNote
+            title={t("adafin.search.start_title")}
+            message={t("adafin.search.start_message")}
           />
-        )}
-
-        {isDiscoverMode && !seerrLoading && debouncedSearch.length === 0 && (
-          <TVDiscover sliders={discoverSliders} />
-        )}
-
-        {!currentLoading && currentNoResults && debouncedSearch.length > 0 && (
-          <View style={{ alignItems: "center", paddingTop: 40 }}>
-            <Text
-              style={{
-                fontSize: typography.heading,
-                fontWeight: "bold",
-                color: "#FFFFFF",
-                marginBottom: 8,
-              }}
-            >
-              {t("search.no_results_found_for")}
-            </Text>
-            <Text
-              style={{
-                fontSize: typography.body,
-                color: "rgba(255,255,255,0.6)",
-              }}
-            >
-              "{debouncedSearch}"
-            </Text>
-          </View>
-        )}
+        ) : null}
+        {!currentLoading && currentNoResults && asked ? (
+          <TVPageNote
+            title={t("adafin.search.no_results", { query: debouncedSearch })}
+            message={t("adafin.search.no_results_message")}
+          />
+        ) : null}
       </ScrollView>
     </View>
   );
 };
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: tide.bg },
+  top: { paddingTop: TOP_PADDING, paddingBottom: scaleSize(24) },
+  appleField: { width: "100%", height: SEARCH_AREA_HEIGHT },
+  content: { paddingBottom: scaleSize(120) },
+  sections: { gap: scaleSize(36) },
+  skeleton: { flexDirection: "row", paddingTop: scaleSize(64) },
+  skeletonCard: {
+    aspectRatio: aspect.poster,
+    borderRadius: radii.image,
+    backgroundColor: tide.surface,
+  },
+});

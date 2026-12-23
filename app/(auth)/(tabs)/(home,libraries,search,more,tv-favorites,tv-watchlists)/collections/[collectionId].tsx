@@ -1,5 +1,4 @@
 import type {
-  BaseItemDto,
   BaseItemDtoQueryResult,
   ItemSortBy,
 } from "@jellyfin/sdk/lib/generated-client/models";
@@ -15,34 +14,25 @@ import { useAtom, useSetAtom } from "jotai";
 import type React from "react";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { FlatList, Platform, useWindowDimensions, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Platform, useWindowDimensions, View } from "react-native";
 import { posterGridColumns } from "@/components/cards/posterGridColumns";
 import { useCardGrid } from "@/components/cards/useCardGrid";
 import { Text } from "@/components/common/Text";
-import { getItemNavigation } from "@/components/common/TouchableItemRouter";
 import { ResetFiltersButton } from "@/components/filters/ResetFiltersButton";
 import { Loader } from "@/components/Loader";
-import { TVFilterButton } from "@/components/tv";
-import { TVPosterCard } from "@/components/tv/TVPosterCard";
-import { useScaledTVPosterSizes } from "@/constants/TVPosterSizes";
 import {
   FilterChipBar,
   parentFilterChips,
   sortChip,
 } from "@/features/watch/LibraryFilterChips";
-import { useTVFilterValues } from "@/features/watch/library/filterValues";
 import { serverSortBy } from "@/features/watch/library/libraryItemsQuery";
-import { optionsWithAll, toggled } from "@/features/watch/library/librarySheet";
 import {
   flattenPages,
   nextPageStart,
 } from "@/features/watch/library/pagedItems";
 import { resolveSortKey } from "@/features/watch/library/sortOption";
-import useRouter from "@/hooks/useAppRouter";
+import { TVCollectionView } from "@/features/watch/TVCollectionView";
 import { useServerVersion } from "@/hooks/useServerVersion";
-import { useTVItemActionModal } from "@/hooks/useTVItemActionModal";
-import { useTVOptionModal } from "@/hooks/useTVOptionModal";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import {
   audioLanguageFilterAtom,
@@ -54,32 +44,22 @@ import {
   sortByAtom,
   sortOptionsFor,
   sortOrderAtom,
-  sortOrderOptions,
   subtitleLanguageFilterAtom,
   tagsFilterAtom,
   yearFilterAtom,
 } from "@/utils/atoms/filters";
-import type { TVOptionItem } from "@/utils/atoms/tvOptionModal";
-
-const TV_ITEM_GAP = 16;
-const TV_SCALE_PADDING = 20;
 
 const page: React.FC = () => {
   const searchParams = useLocalSearchParams();
   const { collectionId } = searchParams as { collectionId: string };
 
-  const posterSizes = useScaledTVPosterSizes();
   const [api] = useAtom(apiAtom);
   const [user] = useAtom(userAtom);
   const serverVersion = useServerVersion();
   const navigation = useNavigation();
-  const router = useRouter();
-  const { showOptions } = useTVOptionModal();
-  const { showItemActions } = useTVItemActionModal();
   const { width: windowWidth } = useWindowDimensions();
 
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
 
   const [selectedGenres, setSelectedGenres] = useAtom(genreFilterAtom);
   const [selectedYears, setSelectedYears] = useAtom(yearFilterAtom);
@@ -111,12 +91,6 @@ const page: React.FC = () => {
   const sortOptions = sortOptionsFor(collection?.CollectionType);
   const activeSortBy = resolveSortKey(sortBy[0], sortOptions);
   const activeSortByValues = useMemo(() => [activeSortBy], [activeSortBy]);
-
-  const {
-    genres: tvGenreOptions,
-    years: tvYearOptions,
-    tags: tvTagOptions,
-  } = useTVFilterValues(api, user?.Id, collectionId);
 
   // On focus, not mount: the atoms are global, and a library opened on top overwrites them.
   useFocusEffect(
@@ -158,16 +132,7 @@ const page: React.FC = () => {
     ]),
   );
 
-  const nrOfCols = useMemo(() => {
-    if (Platform.isTV) {
-      const itemWidth = posterSizes.poster + TV_ITEM_GAP;
-      return Math.max(
-        1,
-        Math.floor((windowWidth - TV_SCALE_PADDING * 2) / itemWidth),
-      );
-    }
-    return posterGridColumns(windowWidth);
-  }, [windowWidth, posterSizes.poster]);
+  const nrOfCols = posterGridColumns(windowWidth);
 
   const fetchItems = useCallback(
     async ({
@@ -216,22 +181,23 @@ const page: React.FC = () => {
     ],
   );
 
-  const { data, fetchNextPage, hasNextPage, isLoading } = useInfiniteQuery({
-    queryKey: [
-      "collection-items",
-      collectionId,
-      selectedGenres,
-      selectedYears,
-      selectedTags,
-      activeSortBy,
-      sortOrder,
-      serverVersion,
-    ],
-    queryFn: fetchItems,
-    getNextPageParam: nextPageStart,
-    initialPageParam: 0,
-    enabled: !!api && !!user?.Id && !!collection,
-  });
+  const { data, fetchNextPage, hasNextPage, isFetching, isLoading } =
+    useInfiniteQuery({
+      queryKey: [
+        "collection-items",
+        collectionId,
+        selectedGenres,
+        selectedYears,
+        selectedTags,
+        activeSortBy,
+        sortOrder,
+        serverVersion,
+      ],
+      queryFn: fetchItems,
+      getNextPageParam: nextPageStart,
+      initialPageParam: 0,
+      enabled: !!api && !!user?.Id && !!collection,
+    });
 
   const flatData = useMemo(() => flattenPages(data), [data]);
 
@@ -240,35 +206,6 @@ const page: React.FC = () => {
     columns: nrOfCols,
     enableActionSheet: true,
   });
-
-  const keyExtractor = useCallback((item: BaseItemDto) => item.Id || "", []);
-
-  const renderTVItem = useCallback(
-    ({ item }: { item: BaseItemDto }) => {
-      const handlePress = () => {
-        const navTarget = getItemNavigation(item, "(home)");
-        router.push(navTarget as any);
-      };
-
-      return (
-        <View
-          style={{
-            marginRight: TV_ITEM_GAP,
-            marginBottom: TV_ITEM_GAP,
-          }}
-        >
-          <TVPosterCard
-            item={item}
-            orientation='vertical'
-            onPress={handlePress}
-            onLongPress={() => showItemActions(item)}
-            width={posterSizes.poster}
-          />
-        </View>
-      );
-    },
-    [router, showItemActions, posterSizes.poster],
-  );
 
   const ListHeaderComponent = useCallback(
     () => (
@@ -323,102 +260,8 @@ const page: React.FC = () => {
     ],
   );
 
-  const tvGenreFilterOptions = useMemo(
-    () =>
-      optionsWithAll(t("library.filters.all"), tvGenreOptions, selectedGenres),
-    [tvGenreOptions, selectedGenres, t],
-  );
-
-  const tvYearFilterOptions = useMemo(
-    () =>
-      optionsWithAll(t("library.filters.all"), tvYearOptions, selectedYears),
-    [tvYearOptions, selectedYears, t],
-  );
-
-  const tvTagFilterOptions = useMemo(
-    () => optionsWithAll(t("library.filters.all"), tvTagOptions, selectedTags),
-    [tvTagOptions, selectedTags, t],
-  );
-
-  const tvSortByOptions = useMemo(
-    (): TVOptionItem<SortByOption>[] =>
-      sortOptions.map((option) => ({
-        label: option.value,
-        value: option.key,
-        selected: activeSortBy === option.key,
-      })),
-    [sortOptions, activeSortBy],
-  );
-
-  const tvSortOrderOptions = useMemo(
-    (): TVOptionItem<SortOrderOption>[] =>
-      sortOrderOptions.map((option) => ({
-        label: option.value,
-        value: option.key,
-        selected: sortOrder[0] === option.key,
-      })),
-    [sortOrder],
-  );
-
-  const handleShowGenreFilter = useCallback(() => {
-    showOptions({
-      title: t("library.filters.genres"),
-      options: tvGenreFilterOptions,
-      onSelect: (value: string) =>
-        setSelectedGenres(toggled(selectedGenres, value)),
-    });
-  }, [showOptions, t, tvGenreFilterOptions, selectedGenres, setSelectedGenres]);
-
-  const handleShowYearFilter = useCallback(() => {
-    showOptions({
-      title: t("library.filters.years"),
-      options: tvYearFilterOptions,
-      onSelect: (value: string) =>
-        setSelectedYears(toggled(selectedYears, value)),
-    });
-  }, [showOptions, t, tvYearFilterOptions, selectedYears, setSelectedYears]);
-
-  const handleShowTagFilter = useCallback(() => {
-    showOptions({
-      title: t("library.filters.tags"),
-      options: tvTagFilterOptions,
-      onSelect: (value: string) =>
-        setSelectedTags(toggled(selectedTags, value)),
-    });
-  }, [showOptions, t, tvTagFilterOptions, selectedTags, setSelectedTags]);
-
-  const handleShowSortByFilter = useCallback(() => {
-    showOptions({
-      title: t("library.filters.sort_by"),
-      options: tvSortByOptions,
-      onSelect: (value: SortByOption) => {
-        setSortBy([value]);
-      },
-    });
-  }, [showOptions, t, tvSortByOptions, setSortBy]);
-
-  const handleShowSortOrderFilter = useCallback(() => {
-    showOptions({
-      title: t("library.filters.sort_order"),
-      options: tvSortOrderOptions,
-      onSelect: (value: SortOrderOption) => {
-        setSortOrder([value]);
-      },
-    });
-  }, [showOptions, t, tvSortOrderOptions, setSortOrder]);
-
-  const hasActiveFilters =
-    selectedGenres.length > 0 ||
-    selectedYears.length > 0 ||
-    selectedTags.length > 0;
-
-  const resetAllFilters = useCallback(() => {
-    setSelectedGenres([]);
-    setSelectedYears([]);
-    setSelectedTags([]);
-  }, [setSelectedGenres, setSelectedYears, setSelectedTags]);
-
-  if (isLoading || isCollectionLoading) {
+  // On TV the head stays while the list loads: remounted, it would lose the focus.
+  if (isCollectionLoading || (isLoading && !Platform.isTV)) {
     return (
       <View className='w-full h-full flex items-center justify-center'>
         <Loader />
@@ -428,113 +271,32 @@ const page: React.FC = () => {
 
   if (!collection) return null;
 
-  if (!Platform.isTV) {
+  if (Platform.isTV) {
     return (
-      <>
-        <FlashList
-          ListEmptyComponent={
-            <View className='flex flex-col items-center justify-center h-full'>
-              <Text className='font-bold text-xl text-neutral-500'>
-                {t("search.no_results")}
-              </Text>
-            </View>
-          }
-          extraData={[
-            selectedGenres,
-            selectedYears,
-            selectedTags,
-            sortBy,
-            sortOrder,
-          ]}
-          contentInsetAdjustmentBehavior='automatic'
-          data={grid.data}
-          renderItem={grid.renderItem}
-          keyExtractor={grid.keyExtractor}
-          numColumns={nrOfCols}
-          onEndReached={() => {
-            if (hasNextPage) {
-              fetchNextPage();
-            }
-          }}
-          onEndReachedThreshold={0.5}
-          ListHeaderComponent={ListHeaderComponent}
-          contentContainerStyle={{ paddingBottom: 24 }}
-          ItemSeparatorComponent={() => (
-            <View style={{ height: grid.rowGap }} />
-          )}
-        />
-        {grid.actionSheet}
-      </>
+      <TVCollectionView
+        collectionId={collectionId}
+        title={collection.Name ?? ""}
+        items={flatData}
+        total={data?.pages[0]?.TotalRecordCount ?? 0}
+        isLoading={isLoading}
+        isFetching={isFetching}
+        hasNextPage={hasNextPage}
+        fetchNextPage={fetchNextPage}
+        genres={{ picked: selectedGenres, set: setSelectedGenres }}
+        years={{ picked: selectedYears, set: setSelectedYears }}
+        tags={{ picked: selectedTags, set: setSelectedTags }}
+        sortOptions={sortOptions}
+        sortBy={activeSortBy}
+        setSortBy={setSortBy}
+        sortOrder={sortOrder[0]}
+        setSortOrder={setSortOrder}
+      />
     );
   }
 
   return (
-    <View style={{ flex: 1 }}>
-      <View
-        style={{
-          flexDirection: "row",
-          flexWrap: "nowrap",
-          marginTop: insets.top + 100,
-          paddingBottom: 8,
-          paddingHorizontal: TV_SCALE_PADDING,
-          gap: 12,
-        }}
-      >
-        {hasActiveFilters && (
-          <TVFilterButton
-            label=''
-            value={t("library.filters.reset")}
-            onPress={resetAllFilters}
-            hasActiveFilter
-          />
-        )}
-        <TVFilterButton
-          label={t("library.filters.genres")}
-          value={
-            selectedGenres.length > 0
-              ? `${selectedGenres.length} selected`
-              : t("library.filters.all")
-          }
-          onPress={handleShowGenreFilter}
-          hasTVPreferredFocus={!hasActiveFilters}
-          hasActiveFilter={selectedGenres.length > 0}
-        />
-        <TVFilterButton
-          label={t("library.filters.years")}
-          value={
-            selectedYears.length > 0
-              ? `${selectedYears.length} selected`
-              : t("library.filters.all")
-          }
-          onPress={handleShowYearFilter}
-          hasActiveFilter={selectedYears.length > 0}
-        />
-        <TVFilterButton
-          label={t("library.filters.tags")}
-          value={
-            selectedTags.length > 0
-              ? `${selectedTags.length} selected`
-              : t("library.filters.all")
-          }
-          onPress={handleShowTagFilter}
-          hasActiveFilter={selectedTags.length > 0}
-        />
-        <TVFilterButton
-          label={t("library.filters.sort_by")}
-          value={sortOptions.find((o) => o.key === activeSortBy)?.value || ""}
-          onPress={handleShowSortByFilter}
-        />
-        <TVFilterButton
-          label={t("library.filters.sort_order")}
-          value={
-            sortOrderOptions.find((o) => o.key === sortOrder[0])?.value || ""
-          }
-          onPress={handleShowSortOrderFilter}
-        />
-      </View>
-
-      <FlatList
-        key={`columns-${nrOfCols}`}
+    <>
+      <FlashList
         ListEmptyComponent={
           <View className='flex flex-col items-center justify-center h-full'>
             <Text className='font-bold text-xl text-neutral-500'>
@@ -542,35 +304,30 @@ const page: React.FC = () => {
             </Text>
           </View>
         }
+        extraData={[
+          selectedGenres,
+          selectedYears,
+          selectedTags,
+          sortBy,
+          sortOrder,
+        ]}
         contentInsetAdjustmentBehavior='automatic'
-        data={flatData}
-        renderItem={renderTVItem}
-        extraData={nrOfCols}
-        keyExtractor={keyExtractor}
+        data={grid.data}
+        renderItem={grid.renderItem}
+        keyExtractor={grid.keyExtractor}
         numColumns={nrOfCols}
-        removeClippedSubviews={false}
         onEndReached={() => {
           if (hasNextPage) {
             fetchNextPage();
           }
         }}
-        onEndReachedThreshold={1}
-        contentContainerStyle={{
-          paddingBottom: 24,
-          paddingLeft: TV_SCALE_PADDING,
-          paddingRight: TV_SCALE_PADDING,
-          paddingTop: 20,
-        }}
-        ItemSeparatorComponent={() => (
-          <View
-            style={{
-              width: 10,
-              height: 10,
-            }}
-          />
-        )}
+        onEndReachedThreshold={0.5}
+        ListHeaderComponent={ListHeaderComponent}
+        contentContainerStyle={{ paddingBottom: 24 }}
+        ItemSeparatorComponent={() => <View style={{ height: grid.rowGap }} />}
       />
-    </View>
+      {grid.actionSheet}
+    </>
   );
 };
 

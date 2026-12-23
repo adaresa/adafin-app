@@ -1,5 +1,0 @@
---------- beginning of main
-12-22 14:44:17.359  7265  7297 I ReactNativeJS: Running "main"
-12-22 14:44:19.621  7265  7297 I ReactNativeJS: Background fetch sessions task already registered
-12-22 14:44:34.058  7265  7297 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 6162, prevDt: 7861, contentLength: 2468.571533203125 }
-12-22 14:44:56.459  7265  7297 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/b1eefaa05b41a9b583ea980d5a60b8d7/stream?static=true&container=mkv&mediaSourceId=b1eefaa05b41a9b583ea980d5a60b8d7&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=23958547200&maxStreamingBitrate=140000000&userId=[redacted]'

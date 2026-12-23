@@ -1,6 +1,6 @@
 import type { CultureDto } from "@jellyfin/sdk/lib/generated-client";
 import type { TFunction } from "i18next";
-import type { TVOptionItem } from "@/components/tv";
+import type { TVOptionItem } from "@/utils/atoms/tvOptionModal";
 
 export const cultureChoices = (
   t: TFunction,

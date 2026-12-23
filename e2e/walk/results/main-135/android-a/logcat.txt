@@ -1,7 +1,0 @@
---------- beginning of main
-12-22 12:38:33.469  8014  8050 I ReactNativeJS: Running "main"
-12-22 12:38:36.220  8014  8050 I ReactNativeJS: Background fetch sessions task already registered
-12-22 12:39:24.829  8359  8392 I ReactNativeJS: Running "main"
-12-22 12:39:26.328  8359  8392 I ReactNativeJS: Background fetch sessions task already registered
-12-22 12:40:26.053  8705  8738 I ReactNativeJS: Running "main"
-12-22 12:40:27.053  8705  8738 I ReactNativeJS: Background fetch sessions task already registered

@@ -33,7 +33,9 @@ appId: com.kvaus.adafin
 - inputText: ${PASSWORD}
 - hideKeyboard:
     optional: true
-- tapOn: Log in
+# By id: the page's title reads "Log in" too.
+- tapOn:
+    id: login-submit
 - extendedWaitUntil:
     visible:
       id: intro-done

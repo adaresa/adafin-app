@@ -2,9 +2,13 @@ import { render, screen } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { TVInput } from "./TVInput";
 
+// The buttons' focus animation reaches the session through the screensaver's timer.
+jest.mock("@/providers/JellyfinProvider", () =>
+  jest.requireActual("@/test-utils/realSessionAtoms"),
+);
 // The real scale reads the settings atom, which loads the whole settings UI.
 jest.mock("@/constants/TVTypography", () => ({
-  useScaledTVTypography: () => ({ heading: 31 }),
+  useScaledTVTypography: () => ({ body: 31 }),
 }));
 
 // The text follows the TV text size setting. A fixed height cut the top of it

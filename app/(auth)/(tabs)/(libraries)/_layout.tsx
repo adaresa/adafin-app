@@ -1,6 +1,7 @@
 import { Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
+import { barTitleOptions } from "@/components/common/BarTitle";
 import {
   nestedTabPageScreenOptions,
   useTabStackScreenOptions,
@@ -48,6 +49,7 @@ export default function IndexLayout() {
         name='upcoming'
         options={{
           title: t("upcoming.title"),
+          ...barTitleOptions,
           headerShown: !Platform.isTV,
           headerBlurEffect: "none",
           headerTransparent: Platform.OS === "ios",

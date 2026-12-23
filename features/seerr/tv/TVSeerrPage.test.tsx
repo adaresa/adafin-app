@@ -1,6 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { createStore, Provider as JotaiProvider } from "jotai";
-import type React from "react";
 import { MediaType, type TvDetails } from "@/features/seerr/types";
 import { pendingIdleCallbacks } from "@/test-utils/idleCallback";
 import { QueryWrapper } from "@/test-utils/queryWrapper";
@@ -42,6 +41,10 @@ jest.mock(
   () => jest.requireActual("@/test-utils/stubModules").appRouterModule,
 );
 
+jest.mock("@/providers/JellyfinProvider", () =>
+  jest.requireActual("@/test-utils/realSessionAtoms"),
+);
+
 const mockSeerrApi = {
   tvDetails: jest.fn(),
   imageProxy: (path: string) => `proxy:${path}`,
@@ -72,42 +75,22 @@ jest.mock(
 
 /** Mounts of the action row's buttons: a remount of the row re-mounts them. */
 let mockButtonMounts = 0;
-jest.mock("@/components/tv", () => ({
-  TVButton: ({
-    children,
-    onPress,
-    disabled,
-  }: {
-    children: React.ReactNode;
-    onPress: () => void;
-    disabled?: boolean;
-  }) => {
+jest.mock("@/components/tv/TVPill", () => ({
+  TVPill: ({ label, onPress }: { label: string; onPress: () => void }) => {
     jest.requireActual("react").useEffect(() => {
       mockButtonMounts++;
     }, []);
-    const { Pressable: MockPressable } = jest.requireActual("react-native");
+    const { Pressable: MockPressable, Text: MockText } =
+      jest.requireActual("react-native");
     return (
-      <MockPressable onPress={onPress} disabled={disabled}>
-        {children}
+      <MockPressable onPress={onPress}>
+        <MockText>{label}</MockText>
       </MockPressable>
     );
   },
 }));
-jest.mock("@/components/tv/hooks/useTVFocusAnimation", () => ({
-  useTVFocusAnimation: () => ({
-    focused: false,
-    handleFocus: () => {},
-    handleBlur: () => {},
-    animatedStyle: {},
-  }),
-}));
 jest.mock("@/features/seerr/tv/TVSeerrSeasons", () => ({
   TVSeerrSeasons: () => null,
-}));
-jest.mock("@/components/GenreTags", () => ({ GenreTags: () => null }));
-jest.mock("@/components/Ratings", () => ({
-  Ratings: () => null,
-  SeerrRatings: () => null,
 }));
 
 const DETAILS = {

@@ -7,12 +7,18 @@ import {
   DiscoverSliderType,
 } from "@/features/seerr/types";
 import { useSeerrRecentRequests } from "@/features/seerr/useSeerrDiscoverData";
+import useRouter from "@/hooks/useAppRouter";
 
 export const TVRecentRequestsSlide: React.FC<{
   slide: DiscoverSlider;
-  isFirstSlide?: boolean;
-}> = ({ slide, isFirstSlide = false }) => {
+}> = ({ slide }) => {
   const { t } = useTranslation();
+  const router = useRouter();
+  const open = (id: number, mediaType: string) =>
+    router.push({
+      pathname: "/(auth)/(tabs)/(search)/seerr/page",
+      params: { id: String(id), mediaType },
+    });
 
   const { data: requests } = useSeerrRecentRequests();
 
@@ -25,12 +31,7 @@ export const TVRecentRequestsSlide: React.FC<{
       )}
       data={requests.results}
       keyExtractor={(item) => item.id.toString()}
-      renderItem={(item, index) => (
-        <TVRequestCard
-          request={item}
-          hasTVPreferredFocus={isFirstSlide && index === 0}
-        />
-      )}
+      renderItem={(item) => <TVRequestCard request={item} onPress={open} />}
     />
   );
 };

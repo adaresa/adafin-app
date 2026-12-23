@@ -13,7 +13,10 @@ jest.mock("@/components/tv/TVPosterCard", () => {
   const { Pressable, Text } = jest.requireActual("react-native");
   return {
     TVPosterCard: ({ item, onPress, onLongPress }: any) => (
-      <Pressable onPress={onPress} onLongPress={onLongPress}>
+      <Pressable
+        onPress={() => onPress(item)}
+        onLongPress={onLongPress && (() => onLongPress(item))}
+      >
         <Text>{item.Name}</Text>
       </Pressable>
     ),
@@ -27,6 +30,7 @@ jest.mock("@/features/seerr/discover/TVDiscover", () => ({
 jest.mock("./TVSeerrSearchResults", () => ({
   TVSeerrSearchResults: () => null,
 }));
+jest.mock("./TVSearchField", () => ({ TVSearchField: () => null }));
 jest.mock("./TVSearchTabBadges", () => ({ TVSearchTabBadges: () => null }));
 
 const studio: BaseItemDto = { Id: "studio-1", Type: "Studio", Name: "Pixar" };

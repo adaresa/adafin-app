@@ -5,13 +5,9 @@ import { tide } from "@/design/colors";
 import { PressableScale } from "@/design/components/PressableScale";
 import { TideText } from "@/design/components/TideText";
 import { radii, sizes } from "@/design/space";
-import { refusalMessage } from "@/features/seerr/requestFlow";
 import type { MediaRequest, MediaType } from "@/features/seerr/types";
-import { useSeerr } from "@/features/seerr/useSeerr";
+import { useCancelRequests } from "@/features/seerr/useCancelRequests";
 import { useActionSheet } from "@/hooks/useActionSheet";
-
-const isGone = (error: unknown): boolean =>
-  (error as { response?: { status?: number } })?.response?.status === 404;
 
 /** Takes the user's waiting requests for a title back, once they confirm. */
 export function CancelRequest({
@@ -27,34 +23,13 @@ export function CancelRequest({
   requests: readonly MediaRequest[];
 }) {
   const { t } = useTranslation();
-  const { seerrApi, refreshAfterRequest } = useSeerr();
+  const { cancel, busy } = useCancelRequests({ mediaType, tmdbId });
   const { showActionSheetWithOptions } = useActionSheet();
-  const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
 
-  const cancel = async () => {
-    if (!seerrApi) return;
-    setBusy(true);
+  const run = async () => {
     setProblem(undefined);
-    try {
-      for (const request of requests) {
-        await seerrApi.deleteRequest(request.id).catch((error: unknown) => {
-          // Deleted elsewhere in the meantime: what was asked for.
-          if (!isGone(error)) throw error;
-        });
-      }
-    } catch (error) {
-      // Approved in the meantime, most likely: the refresh below shows it.
-      const reason = refusalMessage(error);
-      setProblem(
-        reason
-          ? t("adafin.search.cancel_refused", { reason })
-          : t("adafin.search.cancel_failed"),
-      );
-    }
-    // Waited for, so the button never comes back for a request that is gone.
-    await refreshAfterRequest({ mediaType, mediaId: tmdbId }).catch(() => {});
-    setBusy(false);
+    setProblem(await cancel(requests));
   };
 
   const confirm = () => {
@@ -74,7 +49,7 @@ export function CancelRequest({
           cancelButtonIndex: 1,
         },
         (index) => {
-          if (index === 0) void cancel();
+          if (index === 0) void run();
         },
       );
       return;
@@ -84,7 +59,7 @@ export function CancelRequest({
       {
         text: cancelRequest,
         style: "destructive",
-        onPress: () => void cancel(),
+        onPress: () => void run(),
       },
     ]);
   };

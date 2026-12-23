@@ -87,23 +87,45 @@ describe("native-tests.yml", () => {
   });
 });
 
-describe.each(["native-tests.yml", "eas-update.yml", "eas-build.yml"])(
-  "%s checkouts",
-  (name) => {
-    // Every job installs and builds the pull request's own code after its
-    // checkout, which would otherwise leave a usable token in .git/config.
-    const checkouts = withoutComments(readWorkflow(name))
-      .split(/\n(?=[ \t]*- (?:name|uses): )/)
-      .filter((step) => /uses: actions\/checkout@/.test(step));
+describe.each([
+  "native-tests.yml",
+  "eas-update.yml",
+  "eas-build.yml",
+  "eas-status.yml",
+])("%s checkouts", (name) => {
+  // Every job installs and builds the pull request's own code after its
+  // checkout, which would otherwise leave a usable token in .git/config.
+  const checkouts = withoutComments(readWorkflow(name))
+    .split(/\n(?=[ \t]*- (?:name|uses): )/)
+    .filter((step) => /uses: actions\/checkout@/.test(step));
 
-    test("none keeps the token after the checkout", () => {
-      expect(checkouts).not.toEqual([]);
-      expect(
-        checkouts.filter((step) => !/persist-credentials: false\b/.test(step)),
-      ).toEqual([]);
-    });
-  },
-);
+  test("none keeps the token after the checkout", () => {
+    expect(checkouts).not.toEqual([]);
+    expect(
+      checkouts.filter((step) => !/persist-credentials: false\b/.test(step)),
+    ).toEqual([]);
+  });
+});
+
+describe("eas-update.yml", () => {
+  // The iPhone publish pins a runtime in app.json, and the Android fingerprint
+  // hashes that file: publishing both once refused a commit the Android build
+  // could take.
+  test("restores app.json before it fingerprints the commit for Android", () => {
+    const steps = withoutComments(readWorkflow("eas-update.yml")).split(
+      /\n(?=[ \t]*- (?:name|uses): )/,
+    );
+    const pins = steps.findIndex((step) => step.includes("mv app.json.tmp"));
+    const checks = steps.findIndex((step) =>
+      step.includes("fingerprint:generate --platform android"),
+    );
+    expect(pins).toBeGreaterThan(-1);
+    expect(checks).toBeGreaterThan(pins);
+    expect(steps[checks]).toMatch(
+      /git checkout -- app\.json[\s\S]*fingerprint:generate --platform android/,
+    );
+  });
+});
 
 describe("linting.yml", () => {
   // CONTRIBUTING.md asks for `bun run test` before a pull request, and CI runs

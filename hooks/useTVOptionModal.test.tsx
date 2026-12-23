@@ -36,13 +36,13 @@ jest.mock("@/hooks/useTVBackPress", () => ({
 }));
 // The real scale reads the settings atom, which loads the whole settings UI.
 jest.mock("@/constants/TVTypography", () => ({
-  useScaledTVTypography: () => ({ callout: 20 }),
+  useScaledTVTypography: () => ({ title: 40, heading: 30 }),
 }));
 /** How many times one press fires onPress, to stand for a remote that fires twice. */
 let mockSelectFires = 1;
-// The real card pulls the TV focus animation and, through it, the whole
+// The real row pulls the TV focus animation and, through it, the whole
 // provider tree. The sheet only needs something to press.
-const MockOptionCard = (props: { label: string; onPress: () => void }) => (
+const MockOptionRow = (props: { label: string; onPress: () => void }) => (
   <Pressable
     onPress={() => {
       for (let fire = 0; fire < mockSelectFires; fire++) props.onPress();
@@ -51,9 +51,10 @@ const MockOptionCard = (props: { label: string; onPress: () => void }) => (
     <Text>{props.label}</Text>
   </Pressable>
 );
-jest.mock("@/components/tv", () => ({
-  TVOptionCard: (props: { label: string; onPress: () => void }) =>
-    MockOptionCard(props),
+jest.mock("@/components/tv/TVOptionRow", () => ({
+  TV_OPTION_ROW_HEIGHT: 46,
+  TVOptionRow: (props: { label: string; onPress: () => void }) =>
+    MockOptionRow(props),
 }));
 
 const openSheet = async (
@@ -80,7 +81,7 @@ const openSheet = async (
       <TVOptionModal />
     </Provider>,
   );
-  // The cards mount once the sheet has laid out.
+  // The rows mount once the sheet has laid out.
   await act(async () => {
     jest.advanceTimersByTime(TVSheetTiming.contentDelayMs);
   });
@@ -168,5 +169,54 @@ describe("TV option sheet", () => {
       "choice failed",
     );
     expect(mockCalls).toEqual(["back"]);
+  });
+
+  // The player's More menu: its qualities open in the panel that is already up.
+  test("opens a row's own page in place, and back returns to the first", async () => {
+    const { result } = await renderHook(() => useTVOptionModal());
+    await act(async () => {
+      result.current.showOptions({
+        title: "More",
+        options: [
+          {
+            label: "Quality",
+            value: "quality",
+            selected: false,
+            page: {
+              title: "Quality",
+              options: [{ label: "8 Mb/s", value: 8, selected: false }],
+              onSelect: (value) => {
+                mockCalls.push(`quality ${value}`);
+              },
+            },
+          },
+        ],
+        onSelect: () => {
+          mockCalls.push("more");
+        },
+      });
+    });
+    await render(
+      <Provider store={store}>
+        <TVOptionModal />
+      </Provider>,
+    );
+    await act(async () => {
+      jest.advanceTimersByTime(TVSheetTiming.contentDelayMs);
+    });
+
+    await fireEvent.press(screen.getAllByText("Quality")[0]);
+    expect(screen.getByText("8 Mb/s")).toBeTruthy();
+    expect(mockCalls).toEqual([]);
+
+    await act(async () => {
+      mockBackPress();
+    });
+    expect(screen.queryByText("8 Mb/s")).toBeNull();
+    expect(mockCalls).toEqual([]);
+
+    await fireEvent.press(screen.getByText("Quality"));
+    await fireEvent.press(screen.getByText("8 Mb/s"));
+    expect(mockCalls).toEqual(["quality 8", "back"]);
   });
 });

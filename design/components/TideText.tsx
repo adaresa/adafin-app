@@ -1,11 +1,21 @@
 import { Text, type TextProps } from "react-native";
 import { type TideColor, tide } from "../colors";
-import { type TypeStyle, tabularNums, type } from "../type";
+import { fontFamily, type TypeStyle, tabularNums, type } from "../type";
+import { useSerifLine } from "../useSerifLine";
 
 export interface TideTextProps extends TextProps {
   variant?: TypeStyle;
   color?: TideColor;
   tabular?: boolean;
+}
+
+const isSerif = (variant: TypeStyle) =>
+  "fontFamily" in type[variant] &&
+  type[variant].fontFamily === fontFamily.serif;
+
+function SerifText({ style, ...props }: TextProps) {
+  const serifLine = useSerifLine();
+  return <Text style={[style, serifLine]} {...props} />;
 }
 
 /** Text in Tide's type and colour; unlike `Text`, it follows Dynamic Type. */
@@ -16,8 +26,9 @@ export function TideText({
   style,
   ...props
 }: TideTextProps) {
+  const Line = isSerif(variant) ? SerifText : Text;
   return (
-    <Text
+    <Line
       style={[
         type[variant],
         { color: tide[color] },

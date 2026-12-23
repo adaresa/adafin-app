@@ -3,19 +3,13 @@ import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
 import { useAtom } from "jotai";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import heart from "@/assets/icons/heart.fill.png";
-import { Image } from "@/components/common/ServerImage";
-import { Text } from "@/components/common/Text";
-import { Colors } from "@/constants/Colors";
-import { useScaledTVTypography } from "@/constants/TVTypography";
+import { ScrollView, StyleSheet } from "react-native";
+import { TVBelowTabBar } from "@/components/tv/TVBelowTabBar";
+import { TVMessage } from "@/components/tv/TVMessage";
+import { TV_SNAPS } from "@/constants/TVScroll";
 import { InfiniteScrollingCollectionList } from "@/features/home/InfiniteScrollingCollectionList.tv";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
-
-const HORIZONTAL_PADDING = 60;
-const TOP_PADDING = 100;
-const SECTION_GAP = 10;
+import { scaleSize } from "@/utils/scaleSize";
 
 type FavoriteTypes =
   | "Series"
@@ -27,9 +21,7 @@ type FavoriteTypes =
 type EmptyState = Record<FavoriteTypes, boolean>;
 
 export const Favorites = () => {
-  const typography = useScaledTVTypography();
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
   const [api] = useAtom(apiAtom);
   const [user] = useAtom(userAtom);
   // Sign-out clears the session while this tab stays mounted.
@@ -132,60 +124,22 @@ export const Favorites = () => {
     [fetchFavoritesByType, pageSize],
   );
 
-  if (areAllEmpty()) {
+  if (areAllEmpty())
     return (
-      <View
-        style={{
-          flex: 1,
-          alignItems: "center",
-          justifyContent: "center",
-          paddingHorizontal: HORIZONTAL_PADDING,
-        }}
-      >
-        <Image
-          style={{
-            width: 64,
-            height: 64,
-            marginBottom: 16,
-            tintColor: Colors.primary,
-          }}
-          contentFit='contain'
-          source={heart}
-        />
-        <Text
-          style={{
-            fontSize: typography.heading,
-            fontWeight: "bold",
-            marginBottom: 8,
-            color: "#FFFFFF",
-          }}
-        >
-          {t("favorites.noDataTitle")}
-        </Text>
-        <Text
-          style={{
-            textAlign: "center",
-            opacity: 0.7,
-            fontSize: typography.body,
-            color: "#FFFFFF",
-          }}
-        >
-          {t("favorites.noData")}
-        </Text>
-      </View>
+      <TVMessage
+        title={t("favorites.noDataTitle")}
+        message={t("favorites.noData")}
+      />
     );
-  }
 
   return (
-    <ScrollView
-      nestedScrollEnabled
-      showsVerticalScrollIndicator={false}
-      contentContainerStyle={{
-        paddingTop: insets.top + TOP_PADDING,
-        paddingBottom: insets.bottom + 60,
-      }}
-    >
-      <View style={{ gap: SECTION_GAP }}>
+    <TVBelowTabBar>
+      <ScrollView
+        {...TV_SNAPS}
+        nestedScrollEnabled
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.rows}
+      >
         <InfiniteScrollingCollectionList
           queryFn={fetchFavoriteSeries}
           queryKey={["home", "favorites", "series"]}
@@ -235,7 +189,15 @@ export const Favorites = () => {
           enabled={hasSession}
           pageSize={pageSize}
         />
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </TVBelowTabBar>
   );
 };
+
+const styles = StyleSheet.create({
+  rows: {
+    gap: scaleSize(40),
+    paddingTop: scaleSize(32),
+    paddingBottom: scaleSize(120),
+  },
+});

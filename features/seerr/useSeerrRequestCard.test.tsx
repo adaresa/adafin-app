@@ -30,9 +30,6 @@ jest.mock("@/features/seerr/useSeerr", () => ({
     getYear: () => "",
   }),
 }));
-jest.mock("@/features/seerr/useSeerrCanRequest", () => ({
-  useSeerrCanRequest: () => [false],
-}));
 jest.mock("@/features/seerr/useSeerrDiscoverData", () => ({
   useSeerrTitleDetails: () => mockDetails,
 }));
@@ -92,7 +89,7 @@ describe("useSeerrRequestCard", () => {
 
     const { result } = await renderCard(listed([]));
 
-    expect(result.current.backdropSrc).toBe(
+    expect(result.current.imageUrl).toBe(
       `${SEERR_CARD_BACKDROP_SIZE}/backdrop.jpg`,
     );
     expect(SEERR_CARD_BACKDROP_SIZE).toBe("w710_and_h400_multi_faces");

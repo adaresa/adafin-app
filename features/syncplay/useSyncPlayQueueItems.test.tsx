@@ -37,6 +37,21 @@ test("a reordered queue is not looked up again", async () => {
   expect(mockState.resolveVideos).toHaveBeenCalledTimes(1);
 });
 
+test("a video is unavailable only once the library has been asked", async () => {
+  mockState.playlist = [{ ItemId: "gone", PlaylistItemId: "1" }];
+  mockState.resolveVideos.mockResolvedValue([]);
+  const { result } = await renderHook(() => useSyncPlayQueueItems());
+  await waitFor(() => expect(result.current.items.gone).toBeNull());
+});
+
+test("a queue that is away for a moment keeps its titles", async () => {
+  const { result, rerender } = await renderHook(() => useSyncPlayQueueItems());
+  await waitFor(() => expect(result.current.items.a?.Name).toBe("Arrival"));
+  mockState.playlist = [];
+  await rerender({});
+  expect(result.current.items.a?.Name).toBe("Arrival");
+});
+
 test("a failed lookup can be tried again", async () => {
   mockState.resolveVideos.mockRejectedValueOnce(new Error("offline"));
   const { result } = await renderHook(() => useSyncPlayQueueItems());

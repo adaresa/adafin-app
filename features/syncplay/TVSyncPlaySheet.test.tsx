@@ -13,7 +13,15 @@ jest.mock("react-i18next", () => ({
   }),
 }));
 jest.mock("@/constants/TVTypography", () => ({
-  useScaledTVTypography: () => ({ heading: 22, callout: 18 }),
+  useScaledTVTypography: () => ({ title: 30, body: 22, callout: 18 }),
+}));
+jest.mock("@/components/tv/hooks/useTVFocusAnimation", () => ({
+  useTVFocusAnimation: () => ({
+    focused: false,
+    handleFocus: () => {},
+    handleBlur: () => {},
+    animatedStyle: {},
+  }),
 }));
 jest.mock("@/providers/JellyfinProvider", () => ({
   userAtom: jest.requireActual("jotai").atom({ Name: "Fredrik" }),
@@ -188,7 +196,7 @@ describe("in a group", () => {
   test("names what plays and controls it without opening the player", async () => {
     watchingGroup();
     await open();
-    expect(screen.getByText("Arrival")).toBeTruthy();
+    expect(screen.getByText("syncplay.now_playing Arrival")).toBeTruthy();
     await press("syncplay.pause");
     expect(mockState.requestPause).toHaveBeenCalledTimes(1);
     await press("live_tv.next");
@@ -206,7 +214,7 @@ describe("in a group", () => {
     );
   });
 
-  // A disabled card would drop TV focus: it stays pressable and does nothing.
+  // A disabled row would drop TV focus: it stays pressable and does nothing.
   test.each([
     [
       "previous at the start of the queue",
@@ -257,7 +265,7 @@ describe("in a group", () => {
   });
 });
 
-test("exactly one card asks for the initial focus", async () => {
+test("exactly one row asks for the initial focus", async () => {
   watchingGroup();
   await open();
   type Node = ReturnType<typeof screen.toJSON>;

@@ -1,8 +1,0 @@
---------- beginning of main
-12-22 04:31:36.191  7570  7601 I ReactNativeJS: Running "main"
-12-22 04:31:38.349  7570  7601 I ReactNativeJS: Background fetch sessions task already registered
-12-22 04:31:58.298  7570  7601 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/b1eefaa05b41a9b583ea980d5a60b8d7/stream?static=true&container=mkv&mediaSourceId=b1eefaa05b41a9b583ea980d5a60b8d7&subtitleStreamIndex=3&audioStreamIndex=1&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=23958547200&maxStreamingBitrate=140000000&userId=[redacted]'
-12-22 04:33:26.090  7951  7985 I ReactNativeJS: Running "main"
-12-22 04:33:27.905  7951  7985 I ReactNativeJS: Background fetch sessions task already registered
-12-22 04:33:55.145  7951  7985 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow React performance best practices like PureComponent, shouldComponentUpdate, etc.', { dt: 6368, prevDt: 581, contentLength: 2468.571533203125 }
-12-22 04:34:10.570  7951  7985 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:18400/Videos/b1eefaa05b41a9b583ea980d5a60b8d7/stream?static=true&container=mkv&mediaSourceId=b1eefaa05b41a9b583ea980d5a60b8d7&subtitleStreamIndex=-1&audioStreamIndex=0&deviceId=[redacted]&ApiKey=[redacted]&startTimeTicks=24203399999&maxStreamingBitrate=140000000&userId=[redacted]'

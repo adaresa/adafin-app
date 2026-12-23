@@ -1,6 +1,7 @@
 import { Redirect, Stack, useSegments } from "expo-router";
 import { NativeTabs } from "expo-router/native-tabs";
-import { useCallback, useEffect, useMemo } from "react";
+import { useAtomValue } from "jotai";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, View } from "react-native";
 import { SystemBars } from "react-native-edge-to-edge";
@@ -21,6 +22,7 @@ import {
   useTVTabRootBackHandler,
 } from "@/hooks/useTVBackHandler";
 import { useSettings } from "@/utils/atoms/settings";
+import { tvHomeScrolledAtom } from "@/utils/atoms/tvNavBar";
 import { eventBus } from "@/utils/eventBus";
 import {
   isTVTabGone,
@@ -61,6 +63,11 @@ function TVTabLayout() {
 
   const currentTab = segments.find(isTabRoute);
   const atTabRoot = isAtTabRoot(segments);
+  // A panel or the player lies over the tabs and names none of them: the bar
+  // stays as the page under it left it.
+  const covered = !currentTab;
+  const under = useRef({ tab: "(home)" as string, atRoot: true });
+  if (currentTab) under.current = { tab: currentTab, atRoot: atTabRoot };
   const { settings } = useSettings();
   const watchlists = showsWatchlists(settings);
 
@@ -76,7 +83,8 @@ function TVTabLayout() {
     return tvTabGroups(watchlists).map((key) => ({ key, label: labels[key] }));
   }, [t, watchlists]);
 
-  const activeTabKey = currentTab ?? "(home)";
+  const activeTabKey = under.current.tab;
+  const homeScrolled = useAtomValue(tvHomeScrolledAtom);
 
   const handleTabChange = useCallback(
     (key: string) => {
@@ -109,6 +117,10 @@ function TVTabLayout() {
         tabs={tabs}
         activeTabKey={activeTabKey}
         onTabChange={handleTabChange}
+        // A page opened from a tab has the screen to itself; Back brings the bar.
+        hidden={!under.current.atRoot}
+        covered={covered}
+        stepsAside={homeScrolled && activeTabKey === "(home)"}
         style={{
           position: "absolute",
           top: 0,

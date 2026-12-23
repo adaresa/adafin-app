@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import type { TVOptionItem } from "@/components/tv";
 import { TVSectionHeader, TVSettingsToggle } from "@/components/tv";
 import { APP_LANGUAGES } from "@/i18n";
 import { TVTypographyScale, useSettings } from "@/utils/atoms/settings";
+import type { TVOptionItem } from "@/utils/atoms/tvOptionModal";
 import { choices, TVSettingsSelect } from "./TVSettingsSelect";
 
 export function TVAppearanceSettings() {

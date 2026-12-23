@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { Platform, StyleSheet } from "react-native";
 import WatchlistsPage from "@/app/(auth)/(tabs)/(more)/watchlists/index";
+import { TVWatchlists } from "./TVWatchlists";
 
 /** What the watchlists query answers, set by each test. */
 let mockQuery: {
@@ -18,6 +18,23 @@ jest.mock("@/hooks/useWatchlists", () => ({
 }));
 jest.mock("@/providers/JellyfinProvider", () => ({
   userAtom: jest.requireActual("jotai").atom({ Id: "user" }),
+}));
+jest.mock("@/utils/atoms/api", () => ({
+  apiAtom: jest.requireActual("jotai").atom(null),
+  userAtom: jest.requireActual("jotai").atom({ Id: "user" }),
+}));
+const mockPush = jest.fn();
+jest.mock("@/hooks/useAppRouter", () => ({
+  __esModule: true,
+  default: () => ({ push: mockPush }),
+}));
+jest.mock("@/components/tv/hooks/useTVFocusAnimation", () => ({
+  useTVFocusAnimation: () => ({
+    focused: false,
+    handleFocus: () => {},
+    handleBlur: () => {},
+    animatedStyle: {},
+  }),
 }));
 jest.mock("@/constants/TVTypography", () => ({
   useScaledTVTypography: () => ({
@@ -110,29 +127,46 @@ test("keeps the failure and its Retry on screen while it is retried", async () =
   expect(screen.queryByTestId("watchlists-loading")).toBeNull();
 });
 
-// No purple accent on TV, and TV text follows the TV
-// type scale.
-test("on TV the failure has a black Retry and TV-sized text", async () => {
-  jest.spyOn(Platform, "isTV", "get").mockReturnValue(true);
-  mockQuery = {
-    data: undefined,
-    isLoading: false,
-    isError: true,
-    errorUpdateCount: 1,
-    refetch: async () => {},
-  };
+describe("on the TV", () => {
+  const list = (id: number, userId: string, name: string) => ({
+    id,
+    userId,
+    name,
+    itemCount: 2,
+  });
 
-  await render(<WatchlistsPage />);
+  test("puts one's own lists first and opens one", async () => {
+    mockQuery = {
+      data: [list(1, "other", "Family"), list(2, "user", "Mine")],
+      isLoading: false,
+      errorUpdateCount: 0,
+      refetch: async () => {},
+    };
+    await render(<TVWatchlists />);
 
-  expect(screen.getByTestId("button-black")).toBeTruthy();
-  expect(
-    StyleSheet.flatten(
-      screen.getByText("watchlists.load_failed_title").props.style,
-    ).fontSize,
-  ).toBe(50);
-  expect(
-    StyleSheet.flatten(
-      screen.getByText("watchlists.load_failed_description").props.style,
-    ).fontSize,
-  ).toBe(24);
+    expect(
+      screen
+        .getAllByRole("button")
+        .map((card) => card.props.accessibilityLabel),
+    ).toEqual(["Mine, watchlists.item_count", "Family, watchlists.item_count"]);
+    await fireEvent.press(screen.getByText("Mine"));
+    expect(mockPush).toHaveBeenCalledWith("/watchlists/2");
+  });
+
+  test("keeps the failure up while it is retried, so Retry keeps the focus", async () => {
+    mockQuery = {
+      data: undefined,
+      isLoading: true,
+      isFetching: true,
+      errorUpdateCount: 1,
+      refetch: async () => {},
+    };
+    await render(<TVWatchlists />);
+
+    expect(screen.getByText("watchlists.load_failed_title")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "home.retry" }).props.focusable,
+    ).toBe(true);
+    expect(screen.queryByTestId("watchlists-loading")).toBeNull();
+  });
 });

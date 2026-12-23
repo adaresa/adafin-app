@@ -344,6 +344,21 @@ export abstract class SyncPlayPlaybackSync extends SyncPlayControllerState {
     return report;
   }
 
+  /** Any other answer is left to the server's own messages, which this one could be older than. */
+  private async askIfPaused() {
+    this.quietPause = false;
+    const { generation } = this;
+    const groupId = this.snapshot.group?.GroupId;
+    if (!groupId) return;
+    const group = await this.transport.getGroup(groupId).catch(() => undefined);
+    if (
+      generation === this.generation &&
+      group?.State === "Paused" &&
+      this.snapshot.groupState === "Waiting"
+    )
+      this.update({ groupState: "Paused" });
+  }
+
   notifyReady = (force = false) => {
     const request = this.readinessRequest();
     const state = this.player?.getState();
@@ -384,6 +399,7 @@ export abstract class SyncPlayPlaybackSync extends SyncPlayControllerState {
           if (this.readyTimer) clearTimeout(this.readyTimer);
           this.readyTimer = null;
         }
+        if (this.quietPause) void this.askIfPaused();
       })
       .catch(() => {
         if (current()) {

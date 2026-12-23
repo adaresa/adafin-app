@@ -47,16 +47,16 @@ export const useNativeSyncPlay = (
   const syncIds = syncPlayLookupKey(syncPlay.playlist);
   useEffect(() => {
     let current = true;
-    if (!syncIds) {
-      setDisplay({});
-      return;
-    }
+    if (!syncIds) return;
+    const wanted = syncIds.split(",");
+    const missing = Object.fromEntries(wanted.map((id) => [id, {}]));
     void syncPlay
-      .resolveVideos(syncIds.split(","))
+      .resolveVideos(wanted)
       .then((items) => {
         if (!current) return;
-        setDisplay(
-          Object.fromEntries(
+        setDisplay({
+          ...missing,
+          ...Object.fromEntries(
             items.map((item) => [
               item.Id,
               {
@@ -68,9 +68,11 @@ export const useNativeSyncPlay = (
               },
             ]),
           ),
-        );
+        });
       })
-      .catch(() => {});
+      .catch(() => {
+        if (current) setDisplay((known) => ({ ...missing, ...known }));
+      });
     return () => {
       current = false;
     };

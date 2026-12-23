@@ -1,4 +1,3 @@
-import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
 import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -13,15 +12,17 @@ import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
 import { hairline, radii, sizes } from "@/design/space";
 import {
+  type SyncPlayQueueItems,
   syncPlayQueuePosterUrl,
   syncPlayQueueSubtitle,
+  syncPlayQueueTitle,
 } from "@/features/syncplay/queueDisplay";
 import { nextSyncPlayRepeatMode } from "@/features/syncplay/repeatMode";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { useSyncPlay } from "@/providers/SyncPlayProvider";
 
 interface Props {
-  items: Record<string, BaseItemDto>;
+  items: SyncPlayQueueItems;
   onClose?: () => void;
 }
 
@@ -100,7 +101,7 @@ export function SyncPlayPlayback({ items, onClose }: Props) {
             {t("syncplay.now_playing")}
           </TideText>
           <TideText variant='rowTitle' numberOfLines={2}>
-            {item?.Name || t("syncplay.unavailable_video")}
+            {syncPlayQueueTitle(t, item)}
           </TideText>
           {!!item && !!syncPlayQueueSubtitle(item) && (
             <TideText variant='secondary' color='text2' numberOfLines={1}>

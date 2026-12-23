@@ -42,12 +42,12 @@ import { ReportIssueSheet } from "@/features/seerr/ReportIssueSheet";
 import RequestModal from "@/features/seerr/RequestModal";
 import { SeerrScores } from "@/features/seerr/SeerrScores";
 import type { SeerrDetailRouteParams } from "@/features/seerr/seriesRequest";
+import { seerrFacts } from "@/features/seerr/titleFacts";
 import {
   type MediaRequest,
   type MediaRequestBody,
   MediaRequestStatus,
   MediaType,
-  type MovieDetails,
   type TvDetails,
 } from "@/features/seerr/types";
 import { useAwaitTitleAction } from "@/features/seerr/useAwaitTitleAction";
@@ -59,7 +59,6 @@ import { useDismissKeyboardOnLeave } from "@/hooks/useDismissKeyboardOnLeave";
 import { mediaLabel } from "@/utils/media/format";
 
 const POSTER_SIZE = "w342";
-const GENRES_SHOWN = 3;
 
 /** A film or show in Seerr: what it is, where its request stands, and asking for it. */
 export function SeerrTitleScreen() {
@@ -286,7 +285,7 @@ export function SeerrTitleScreen() {
               .filter(Boolean)
               .join(" · ")}
             title={title}
-            meta={factsLine(t, details, isTv)}
+            meta={seerrFacts(t, details, isTv)}
             onTitleLayout={onTitleLayout}
           />
           {details && state !== "none" ? (
@@ -371,25 +370,6 @@ export function SeerrTitleScreen() {
     </DetailPage>
   );
 }
-
-const factsLine = (
-  t: ReturnType<typeof useTranslation>["t"],
-  details: MovieDetails | TvDetails | undefined,
-  isTv: boolean,
-): string[] => {
-  if (!details) return [];
-  const seasons = (details as TvDetails).numberOfSeasons;
-  const minutes = (details as MovieDetails).runtime;
-  const length = isTv
-    ? seasons && t("adafin.search.season_count", { count: seasons })
-    : minutes && t("adafin.search.runtime", { minutes });
-  const genres = (details.genres ?? [])
-    .slice(0, GENRES_SHOWN)
-    .map((genre) => genre.name)
-    .filter(Boolean)
-    .join(", ");
-  return [length, genres].filter((fact): fact is string => Boolean(fact));
-};
 
 const styles = StyleSheet.create({
   status: {

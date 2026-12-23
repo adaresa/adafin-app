@@ -21,8 +21,8 @@ interface RenderingEngine {
     fun detachSurface()
     /** Engine target size (viewport dims), used to size the surface / zoom. */
     fun updateSurfaceSize(width: Int, height: Int)
-    fun isVideoOutputBroken(): Boolean
-    fun recoverVideoOutput(surface: Surface?)
+    /** Back on screen: reloads the video if it is paused or its output broke, not if it plays on. */
+    fun recoverAfterResume(surface: Surface?)
 
     // MARK: - Subtitle rendering
     fun setSubtitlePosition(position: Int)            // mpv-only; no-op elsewhere

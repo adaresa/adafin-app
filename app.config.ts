@@ -67,6 +67,17 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         },
       ]);
     }
+  } else {
+    // The launcher's tile. Set here, not in app.json, whose every word is in
+    // the phones' fingerprint.
+    config.plugins = config.plugins?.map((plugin) =>
+      Array.isArray(plugin) && plugin[0] === "@react-native-tvos/config-tv"
+        ? [
+            plugin[0],
+            { ...plugin[1], androidTVBanner: "./assets/images/tv-banner.png" },
+          ]
+        : plugin,
+    );
   }
 
   // TODO: app.json has no `ios.appleTeamId` yet.

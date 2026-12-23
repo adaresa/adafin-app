@@ -67,4 +67,14 @@ describe("ItemCredits", () => {
 
     expect(screen.toJSON()).toBeNull();
   });
+
+  test("the names grow with the text size, as the page around them does", async () => {
+    await render(<ItemCredits people={PEOPLE} />);
+
+    for (const text of ["item_card.credits.Director:1", "Jonathan Nolan"])
+      expect(screen.getByText(text).props).toMatchObject({
+        allowFontScaling: true,
+        maxFontSizeMultiplier: 1.5,
+      });
+  });
 });

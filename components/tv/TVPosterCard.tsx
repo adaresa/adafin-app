@@ -1,12 +1,9 @@
-import { Ionicons } from "@expo/vector-icons";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useAtomValue } from "jotai";
-import React, { useCallback, useMemo, useRef, useState } from "react";
+import React, { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  Animated,
-  Easing,
-  Pressable,
+  StyleSheet,
   View,
   type ViewInstance,
   type ViewStyle,
@@ -14,11 +11,14 @@ import {
 import { ProgressBar } from "@/components/common/ProgressBar";
 import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
+import { TVArtworkButton } from "@/components/tv/TVArtworkButton";
+import { TVText } from "@/components/tv/TVText";
 import { WatchedIndicator } from "@/components/WatchedIndicator";
 import { Colors } from "@/constants/Colors";
 import { useScaledTVPosterSizes } from "@/constants/TVPosterSizes";
 import { useScaledTVTypography } from "@/constants/TVTypography";
-import { tailwindPalette } from "@/design/colors";
+import { tide } from "@/design/colors";
+import { aspect } from "@/design/space";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { resolveItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { isLiveBroadcast } from "@/utils/jellyfin/media/isLiveBroadcast";
@@ -39,9 +39,6 @@ export interface TVPosterCardProps {
   /** When true, the item remains focusable even when disabled (for navigation purposes) */
   focusableWhenDisabled?: boolean;
 
-  isCurrent?: boolean;
-  showPlayButton?: boolean;
-
   // Called with the card's item, so a row can give every card one function
   // instead of a new closure that re-renders the memoized card.
   onPress: ((item: BaseItemDto) => void) | (() => void);
@@ -55,8 +52,6 @@ export interface TVPosterCardProps {
 
   style?: ViewStyle;
 
-  glowColor?: "white" | "purple";
-
   scaleAmount?: number;
 
   imageUrlGetter?: (item: BaseItemDto) => string | undefined;
@@ -65,9 +60,31 @@ export interface TVPosterCardProps {
   preferEpisodeImage?: boolean;
 
   overlay?: React.ReactNode;
-
-  titleLines?: number;
 }
+
+/** The line under the name; an episode without its show's name leads with its place and length. */
+const subtitleOf = (item: BaseItemDto, namesShow: boolean) => {
+  switch (item.Type) {
+    case "Episode": {
+      const { ParentIndexNumber: season, IndexNumber: episode } = item;
+      const place =
+        season != null && episode != null ? `S${season}:E${episode}` : null;
+      // Without a show's name the title is already the episode's.
+      const rest = namesShow
+        ? item.SeriesName && item.Name
+        : item.RunTimeTicks && runtimeTicksToMinutes(item.RunTimeTicks);
+      return [place, rest].filter(Boolean).join(" · ");
+    }
+    case "Program":
+      return item.ChannelName;
+    case "MusicAlbum":
+      return item.AlbumArtist || item.Artists?.join(", ");
+    case "Audio":
+      return item.Artists?.join(", ") || item.AlbumArtist;
+    default:
+      return item.ProductionYear ? String(item.ProductionYear) : undefined;
+  }
+};
 
 const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
   item,
@@ -79,8 +96,6 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
   hasTVPreferredFocus = false,
   disabled = false,
   focusableWhenDisabled = false,
-  isCurrent = false,
-  showPlayButton = false,
   onPress,
   onLongPress,
   onFocus: onFocusProp,
@@ -88,20 +103,15 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
   refSetter,
   width: customWidth,
   style,
-  glowColor = "white",
   scaleAmount = 1.05,
   imageUrlGetter,
   preferEpisodeImage = false,
   overlay,
-  titleLines = 3,
 }) => {
   const api = useAtomValue(apiAtom);
   const posterSizes = useScaledTVPosterSizes();
   const typography = useScaledTVTypography();
   const { t } = useTranslation();
-
-  const [focused, setFocused] = useState(false);
-  const scale = useRef(new Animated.Value(1)).current;
 
   const width = useMemo(() => {
     if (customWidth) return customWidth;
@@ -110,7 +120,8 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
       : posterSizes.poster;
   }, [customWidth, orientation, posterSizes]);
 
-  const aspectRatio = orientation === "horizontal" ? 16 / 9 : 10 / 15;
+  const aspectRatio =
+    orientation === "horizontal" ? aspect.landscape : aspect.poster;
 
   const image = useMemo(() => {
     // A custom getter supplies a URL whose image the card cannot know.
@@ -138,17 +149,6 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
   ]);
   const imageUrl = image.url;
 
-  const animateTo = useCallback(
-    (value: number) =>
-      Animated.timing(scale, {
-        toValue: value,
-        duration: 150,
-        easing: Easing.out(Easing.quad),
-        useNativeDriver: true,
-      }).start(),
-    [scale],
-  );
-
   const handlePress = useCallback(() => {
     onPress(item);
   }, [onPress, item]);
@@ -158,188 +158,18 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
   }, [onLongPress, item]);
 
   const handleFocus = useCallback(() => {
-    setFocused(true);
-    animateTo(scaleAmount);
     onFocusProp?.(item);
-  }, [animateTo, onFocusProp, item, scaleAmount]);
+  }, [onFocusProp, item]);
 
   const handleBlur = useCallback(() => {
-    setFocused(false);
-    animateTo(1);
     onBlurProp?.(item);
-  }, [animateTo, onBlurProp, item]);
+  }, [onBlurProp, item]);
 
-  const shadowColor =
-    glowColor === "white" ? "#ffffff" : tailwindPalette.accent["500"];
-
-  const renderSubtitle = () => {
-    if (!showText) return null;
-
-    if (item.Type === "Episode") {
-      const season = item.ParentIndexNumber;
-      const ep = item.IndexNumber;
-      const episodeLabel =
-        season !== undefined && ep !== undefined ? `S${season}:E${ep}` : null;
-      const duration = item.RunTimeTicks
-        ? runtimeTicksToMinutes(item.RunTimeTicks)
-        : null;
-      const textColor = displayShowName ? "#9CA3AF" : "#FFFFFF";
-      // With the show name as the title, the episode name takes the duration's
-      // slot. Without a SeriesName the title is already the episode name.
-      const episodeNameSlot = item.SeriesName ? item.Name : null;
-      const trailingText = displayShowName ? episodeNameSlot : duration;
-
-      return (
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            gap: scaleSize(8),
-          }}
-        >
-          {episodeLabel && (
-            <Text
-              style={{
-                fontSize: typography.callout,
-                color: textColor,
-                fontWeight: "500",
-              }}
-            >
-              {episodeLabel}
-            </Text>
-          )}
-          {trailingText && (
-            <>
-              <Text style={{ fontSize: typography.callout, color: textColor }}>
-                •
-              </Text>
-              <Text
-                numberOfLines={1}
-                style={{
-                  fontSize: typography.callout,
-                  color: textColor,
-                  flexShrink: 1,
-                }}
-              >
-                {trailingText}
-              </Text>
-            </>
-          )}
-        </View>
-      );
-    }
-
-    if (item.Type === "Program" && item.ChannelName) {
-      return (
-        <Text
-          numberOfLines={1}
-          style={{
-            fontSize: typography.callout,
-            color: "#9CA3AF",
-            marginTop: scaleSize(4),
-          }}
-        >
-          {item.ChannelName}
-        </Text>
-      );
-    }
-
-    if (item.Type === "MusicAlbum") {
-      const artist = item.AlbumArtist || item.Artists?.join(", ");
-      if (artist) {
-        return (
-          <Text
-            numberOfLines={1}
-            style={{
-              fontSize: typography.callout,
-              color: "#9CA3AF",
-              marginTop: scaleSize(4),
-            }}
-          >
-            {artist}
-          </Text>
-        );
-      }
-    }
-
-    if (item.Type === "Audio") {
-      const artist = item.Artists?.join(", ") || item.AlbumArtist;
-      if (artist) {
-        return (
-          <Text
-            numberOfLines={1}
-            style={{
-              fontSize: typography.callout,
-              color: "#9CA3AF",
-              marginTop: scaleSize(4),
-            }}
-          >
-            {artist}
-          </Text>
-        );
-      }
-    }
-
-    if (item.Type === "Playlist" && item.ChildCount) {
-      return (
-        <Text
-          style={{
-            fontSize: typography.callout,
-            color: "#9CA3AF",
-            marginTop: scaleSize(4),
-          }}
-        >
-          {item.ChildCount} tracks
-        </Text>
-      );
-    }
-
-    if (item.ProductionYear) {
-      return (
-        <Text
-          numberOfLines={1}
-          style={{
-            fontSize: typography.callout,
-            color: "#9CA3AF",
-            marginTop: scaleSize(4),
-          }}
-        >
-          {item.ProductionYear}
-        </Text>
-      );
-    }
-
-    return null;
-  };
-
-  const NowPlayingBadge = isCurrent ? (
-    <View
-      style={{
-        position: "absolute",
-        top: scaleSize(12),
-        left: scaleSize(12),
-        backgroundColor: "#FFFFFF",
-        borderRadius: scaleSize(8),
-        flexDirection: "row",
-        alignItems: "center",
-        paddingHorizontal: scaleSize(12),
-        paddingVertical: scaleSize(8),
-        gap: scaleSize(6),
-        zIndex: 10,
-      }}
-    >
-      <Ionicons name='play' size={scaleSize(16)} color='#000000' />
-      <Text
-        style={{
-          color: "#000000",
-          fontSize: typography.callout,
-          fontWeight: "700",
-        }}
-      >
-        {t("player.now_playing")}
-      </Text>
-    </View>
-  ) : null;
+  const isEpisode = item.Type === "Episode";
+  // SeriesName is absent, or empty, on some episode payloads; keep a title either way.
+  const title =
+    isEpisode && displayShowName ? item.SeriesName || item.Name : item.Name;
+  const subtitle = subtitleOf(item, isEpisode && displayShowName);
 
   // A Live TV program broadcast live. Top right, where the watched state of
   // library items sits: a program has none.
@@ -358,7 +188,7 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
     >
       <Text
         style={{
-          color: "#FFFFFF",
+          color: tide.text,
           fontSize: typography.callout,
           fontWeight: "700",
         }}
@@ -368,183 +198,81 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
     </View>
   ) : null;
 
-  const PlayButtonOverlay = showPlayButton ? (
-    <View
-      style={{
-        position: "absolute",
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-    >
-      <Ionicons name='play-circle' size={scaleSize(56)} color='white' />
-    </View>
-  ) : null;
-
-  const renderPosterImage = () => {
-    if (!imageUrl) {
-      return (
-        <View
-          style={{
-            width,
-            aspectRatio,
-            borderRadius: scaleSize(24),
-            backgroundColor: "#1a1a1a",
-            borderWidth: scaleSize(2),
-            borderColor: focused ? "#FFFFFF" : "transparent",
-          }}
+  const artwork = imageUrl ? (
+    <>
+      <Image
+        placeholder={{ blurhash: image.blurhash }}
+        key={item.Id}
+        source={{ uri: imageUrl }}
+        recyclingKey={item.Id}
+        cachePolicy='memory-disk'
+        contentFit='cover'
+        style={StyleSheet.absoluteFill}
+      />
+      {LiveBadge}
+      {overlay}
+      {showWatchedIndicator && <WatchedIndicator item={item} />}
+      {showProgress && <ProgressBar item={item} />}
+    </>
+  ) : (
+    <>
+      <View style={styles.placeholder}>
+        <TVText
+          variant='caption'
+          color='text3'
+          numberOfLines={3}
+          style={styles.placeholderText}
+          accessibilityElementsHidden
+          importantForAccessibility='no-hide-descendants'
         >
-          {overlay}
-          {/* Without artwork the badge is what says what the card is. */}
-          {LiveBadge}
-        </View>
-      );
-    }
-
-    return (
-      <View
-        style={{
-          position: "relative",
-          width,
-          aspectRatio,
-          borderRadius: scaleSize(24),
-          overflow: "hidden",
-          backgroundColor: "#1a1a1a",
-          borderWidth: scaleSize(2),
-          borderColor: focused ? "#FFFFFF" : "transparent",
-        }}
-      >
-        <Image
-          placeholder={{ blurhash: image.blurhash }}
-          key={item.Id}
-          source={{ uri: imageUrl }}
-          recyclingKey={item.Id}
-          cachePolicy='memory-disk'
-          contentFit='cover'
-          style={{
-            width: "100%",
-            height: "100%",
-          }}
-        />
-        {PlayButtonOverlay}
-        {NowPlayingBadge}
-        {LiveBadge}
-        {overlay}
-        {showWatchedIndicator && <WatchedIndicator item={item} />}
-        {showProgress && <ProgressBar item={item} />}
+          {showText ? "" : item.Name}
+        </TVText>
       </View>
-    );
-  };
-
-  const renderTitle = () => {
-    if (!showText) return null;
-
-    if (item.Type === "Episode") {
-      // SeriesName is absent, or empty, on some episode payloads; keep a title
-      // either way.
-      const title = displayShowName ? item.SeriesName || item.Name : item.Name;
-      return (
-        <Text
-          numberOfLines={displayShowName ? 1 : 2}
-          style={{
-            fontSize: typography.callout,
-            color: "#FFFFFF",
-            marginTop: scaleSize(4),
-            fontWeight: "500",
-          }}
-        >
-          {title}
-        </Text>
-      );
-    }
-
-    if (item.Type === "MusicArtist") {
-      return (
-        <Text
-          numberOfLines={2}
-          style={{
-            fontSize: typography.callout,
-            color: "#FFFFFF",
-            textAlign: "center",
-          }}
-        >
-          {item.Name}
-        </Text>
-      );
-    }
-
-    return (
-      <Text
-        numberOfLines={titleLines}
-        style={{
-          fontSize: typography.callout,
-          color: "#FFFFFF",
-          marginTop: scaleSize(4),
-          fontWeight: "500",
-        }}
-      >
-        {item.Name}
-      </Text>
-    );
-  };
+      {overlay}
+      {/* Without artwork the badge is what says what the card is. */}
+      {LiveBadge}
+    </>
+  );
 
   return (
     <View
       style={[
         {
           width,
-          opacity: isCurrent
-            ? 0.75
-            : disabled && !focusableWhenDisabled
-              ? 0.5
-              : 1,
+          opacity: disabled && !focusableWhenDisabled ? 0.5 : 1,
         },
         style,
       ]}
     >
-      <Pressable
-        ref={refSetter}
+      <TVArtworkButton
+        width={width}
+        aspectRatio={aspectRatio}
+        refSetter={refSetter}
         onPress={handlePress}
         onLongPress={onLongPress ? handleLongPress : undefined}
         onFocus={handleFocus}
         onBlur={handleBlur}
-        hasTVPreferredFocus={hasTVPreferredFocus && !disabled}
-        disabled={disabled && !focusableWhenDisabled}
-        focusable={!disabled || focusableWhenDisabled}
+        hasTVPreferredFocus={hasTVPreferredFocus}
+        disabled={disabled}
+        focusableWhenDisabled={focusableWhenDisabled}
+        scaleAmount={scaleAmount}
+        accessibilityLabel={[title, subtitle].filter(Boolean).join(", ")}
       >
-        <Animated.View
-          style={{
-            transform: [{ scale }],
-            shadowColor,
-            shadowOffset: { width: 0, height: 0 },
-            shadowOpacity: focused ? 0.3 : 0,
-            shadowRadius: focused ? scaleSize(12) : 0,
-          }}
-        >
-          {renderPosterImage()}
-        </Animated.View>
-      </Pressable>
+        {artwork}
+      </TVArtworkButton>
 
-      {showText && (
-        <View
-          style={{ marginTop: scaleSize(12), paddingHorizontal: scaleSize(4) }}
-        >
-          {item.Type === "Episode" && !displayShowName ? (
-            <>
-              {renderSubtitle()}
-              {renderTitle()}
-            </>
-          ) : (
-            <>
-              {renderTitle()}
-              {renderSubtitle()}
-            </>
-          )}
+      {showText ? (
+        <View style={styles.text}>
+          <TVText variant='caption' numberOfLines={1} style={styles.title}>
+            {title}
+          </TVText>
+          {subtitle ? (
+            <TVText variant='caption' color='text2' numberOfLines={1}>
+              {subtitle}
+            </TVText>
+          ) : null}
         </View>
-      )}
+      ) : null}
     </View>
   );
 };
@@ -552,3 +280,15 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
 export const TVPosterCard: React.FC<TVPosterCardProps> = React.memo(
   TVPosterCardComponent,
 );
+
+const styles = StyleSheet.create({
+  placeholder: {
+    ...StyleSheet.absoluteFill,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: scaleSize(16),
+  },
+  placeholderText: { textAlign: "center" },
+  text: { marginTop: scaleSize(12), paddingHorizontal: scaleSize(4) },
+  title: { fontWeight: "600" },
+});

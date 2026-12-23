@@ -1,108 +1,63 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
-import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useQuery } from "@tanstack/react-query";
-import orderBy from "lodash/orderBy";
-import type React from "react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FlatList, ScrollView, View, type ViewInstance } from "react-native";
-import { Text } from "@/components/common/Text";
-import { Loader } from "@/components/Loader";
-import { TVButton } from "@/components/tv";
-import { TVFocusablePoster } from "@/components/tv/TVFocusablePoster";
-import { TVPosterCard } from "@/components/tv/TVPosterCard";
-import { SeerrStatusBadgeColors } from "@/constants/Colors";
 import {
-  SEERR_TV_ROW_CARD_GAP,
-  SEERR_TV_ROW_PADDING,
-  SEERR_TV_ROW_TITLE_GAP,
-  SEERR_TV_SEASON_CARD_WIDTH,
-  SEERR_TV_SECTION_GAP,
-} from "@/constants/Seerr";
-import { useScaledTVTypography } from "@/constants/TVTypography";
-import { tide } from "@/design/colors";
-import { SeerrRequestIcon } from "@/features/seerr/SeerrRequestIcon";
+  FlatList,
+  ScrollView,
+  StyleSheet,
+  TVFocusGuideView,
+  View,
+  type ViewInstance,
+} from "react-native";
+import { TVMediaCard } from "@/components/tv/TVMediaCard";
+import { TVPill } from "@/components/tv/TVPill";
+import { TVText } from "@/components/tv/TVText";
+import { TV_SNAP_ROW } from "@/constants/TVScroll";
+import { useScaledTVSizes } from "@/constants/TVSizes";
+import { aspect } from "@/design/space";
 import {
-  seasonsWithStatus,
+  TV_EPISODE_GAP,
+  TV_EPISODE_WIDTH,
+  TVEpisodeCard,
+} from "@/features/detail/tv/TVEpisodeCard";
+import { TVEpisodesSkeleton } from "@/features/detail/tv/TVEpisodeRow";
+import { formatSeerrDate, seerrLocaleTag } from "@/features/seerr/dates";
+import {
+  type SeasonRow,
+  seasonRows,
   unrequestedSeasons,
 } from "@/features/seerr/seasons";
-import { seerrStatusBadge } from "@/features/seerr/statusBadge";
-import type { TvDetails } from "@/features/seerr/types";
+import type { SeasonWithEpisodes, TvDetails } from "@/features/seerr/types";
 import { useSeerr } from "@/features/seerr/useSeerr";
 import { useSeerrPublicSettings } from "@/features/seerr/useSeerrPublicSettings";
+import type { CardModel } from "@/utils/media/cardModel";
 import { scaleSize } from "@/utils/scaleSize";
+import { seasonRequestState, TVRequestStatus } from "./TVRequestStatus";
 
-const TVSeasonEpisodes: React.FC<{
-  details: TvDetails;
-  seasonNumber: number;
-}> = ({ details, seasonNumber }) => {
-  const { seerrApi } = useSeerr();
-  const { data, isLoading } = useQuery({
-    queryKey: ["seerr", details.id, "season", seasonNumber],
-    queryFn: async () => seerrApi?.tvSeason(details.id, seasonNumber),
-    enabled: !!seerrApi,
-  });
+type Episode = NonNullable<SeasonWithEpisodes["episodes"]>[number];
 
-  if (isLoading) return <Loader />;
+const nothing = () => {};
 
-  return (
-    <FlatList
-      horizontal
-      data={data?.episodes ?? []}
-      keyExtractor={(episode) => String(episode.id)}
-      showsHorizontalScrollIndicator={false}
-      style={{ overflow: "visible" }}
-      contentContainerStyle={{
-        paddingVertical: scaleSize(SEERR_TV_ROW_PADDING),
-        gap: scaleSize(SEERR_TV_ROW_CARD_GAP),
-      }}
-      renderItem={({ item: episode }) => {
-        const still = seerrApi?.episodeStill(episode.stillPath);
-        const card: BaseItemDto = {
-          Id: String(episode.id),
-          Name: episode.name,
-          Type: "Episode",
-          IndexNumber: episode.episodeNumber,
-          ParentIndexNumber: seasonNumber,
-        };
-        // Nothing to open, as on the phone: focusable only to be browsed.
-        return (
-          <TVPosterCard
-            item={card}
-            orientation='horizontal'
-            disabled
-            focusableWhenDisabled
-            showProgress={false}
-            showWatchedIndicator={false}
-            imageUrlGetter={() => still}
-            onPress={() => {}}
-          />
-        );
-      }}
-    />
-  );
-};
-
-export const TVSeerrSeasons: React.FC<{
+/** A show's seasons as Seerr has them: where each stands, asking for one, and its episodes. */
+export function TVSeerrSeasons({
+  details,
+  offersRequest,
+  onRequestSeason,
+}: {
   details: TvDetails;
   offersRequest: boolean;
   onRequestSeason: (seasonNumber: number) => void;
-  firstCardRef?: (ref: ViewInstance | null) => void;
-}> = ({ details, offersRequest, onRequestSeason, firstCardRef }) => {
+}) {
   const { t } = useTranslation();
-  const typography = useScaledTVTypography();
+  const margin = useScaledTVSizes().padding.horizontal;
   const publicSettings = useSeerrPublicSettings();
   const specials = publicSettings?.enableSpecialEpisodes === true;
   const partial = publicSettings?.partialRequestsEnabled !== false;
 
-  const seasons = useMemo(
+  const rows = useMemo(
     () =>
-      orderBy(
-        seasonsWithStatus(details).filter(
-          (s) => s.seasonNumber !== 0 || (specials && s.episodeCount !== 0),
-        ),
-        "seasonNumber",
-        "asc",
+      seasonRows(details, { specials }).sort(
+        (a, b) => a.seasonNumber - b.seasonNumber,
       ),
     [details, specials],
   );
@@ -111,159 +66,144 @@ export const TVSeerrSeasons: React.FC<{
     [details, specials],
   );
   const [chosen, setChosen] = useState<number>();
+  const [chosenPill, setChosenPill] = useState<ViewInstance | null>(null);
   const current =
-    chosen ??
-    seasons.find((s) => s.seasonNumber > 0)?.seasonNumber ??
-    seasons[0]?.seasonNumber;
+    rows.find((row) => row.seasonNumber === chosen) ??
+    rows.find((row) => row.seasonNumber > 0) ??
+    rows[0];
+  if (!current) return null;
 
-  if (seasons.length === 0) return null;
-
-  const name = (seasonNumber: number) =>
+  const requestable =
+    offersRequest && partial && unrequested.includes(current.seasonNumber);
+  const name = ({ seasonNumber }: SeasonRow) =>
     seasonNumber === 0
       ? t("seerr.specials")
       : t("seerr.season_number", { season_number: seasonNumber });
-  const requestable = (seasonNumber: number) =>
-    offersRequest && partial && unrequested.includes(seasonNumber);
+  const status = seasonRequestState(current);
 
   return (
-    <View style={{ marginTop: scaleSize(SEERR_TV_SECTION_GAP) }}>
-      <Text
-        style={{
-          fontSize: typography.heading,
-          fontWeight: "bold",
-          color: "#FFFFFF",
-          marginBottom: scaleSize(SEERR_TV_ROW_TITLE_GAP),
-        }}
+    <View {...TV_SNAP_ROW}>
+      <TVFocusGuideView
+        autoFocus
+        destinations={chosenPill ? [chosenPill] : undefined}
+        style={{ marginHorizontal: -margin }}
       >
-        {t("item_card.seasons")}
-      </Text>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={{ overflow: "visible" }}
-        contentContainerStyle={{
-          paddingVertical: scaleSize(SEERR_TV_ROW_PADDING),
-          gap: scaleSize(SEERR_TV_ROW_CARD_GAP),
-        }}
-      >
-        {seasons.map((season, index) => {
-          const badge = seerrStatusBadge(
-            season.status,
-            requestable(season.seasonNumber),
-          );
-          const selected = season.seasonNumber === current;
-          return (
-            <TVFocusablePoster
-              key={season.seasonNumber}
-              onPress={() => setChosen(season.seasonNumber)}
-              refSetter={index === 0 ? firstCardRef : undefined}
-            >
-              <View
-                style={{
-                  width: scaleSize(SEERR_TV_SEASON_CARD_WIDTH),
-                  padding: scaleSize(18),
-                  borderRadius: scaleSize(16),
-                  backgroundColor: selected
-                    ? "rgba(255,255,255,0.22)"
-                    : "rgba(255,255,255,0.08)",
-                  borderWidth: 1,
-                  borderColor: selected
-                    ? "rgba(255,255,255,0.5)"
-                    : "rgba(255,255,255,0.1)",
-                  flexDirection: "row",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: scaleSize(12),
-                }}
-              >
-                <View style={{ flexShrink: 1 }}>
-                  <Text
-                    numberOfLines={1}
-                    style={{
-                      fontSize: typography.callout,
-                      fontWeight: "600",
-                      color: "#FFFFFF",
-                    }}
-                  >
-                    {name(season.seasonNumber)}
-                  </Text>
-                  <Text
-                    style={{
-                      fontSize: typography.callout * 0.8,
-                      color: "rgba(255,255,255,0.6)",
-                    }}
-                  >
-                    {t("seerr.number_episodes", {
-                      count: season.episodeCount,
-                      episode_number: season.episodeCount,
-                    })}
-                  </Text>
-                </View>
-                {badge && (
-                  <View
-                    style={{
-                      width: scaleSize(32),
-                      height: scaleSize(32),
-                      borderRadius: scaleSize(16),
-                      alignItems: "center",
-                      justifyContent: "center",
-                      backgroundColor: SeerrStatusBadgeColors[badge.tone],
-                    }}
-                  >
-                    <MaterialCommunityIcons
-                      name={badge.icon}
-                      size={scaleSize(20)}
-                      color={badge.tone === "request" ? tide.onAccent : "white"}
-                    />
-                  </View>
-                )}
-              </View>
-            </TVFocusablePoster>
-          );
-        })}
-      </ScrollView>
-      {current !== undefined && (
-        <>
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: scaleSize(20),
-              marginTop: scaleSize(SEERR_TV_ROW_TITLE_GAP),
-            }}
-          >
-            <Text
-              style={{
-                fontSize: typography.callout,
-                fontWeight: "bold",
-                color: "#FFFFFF",
-              }}
-            >
-              {name(current)}
-            </Text>
-            {requestable(current) && (
-              <TVButton
-                variant='secondary'
-                onPress={() => onRequestSeason(current)}
-              >
-                <View style={{ marginRight: 8 }}>
-                  <SeerrRequestIcon size={22} color='#FFFFFF' />
-                </View>
-                <Text
-                  style={{
-                    fontSize: typography.callout,
-                    fontWeight: "bold",
-                    color: "#FFFFFF",
-                  }}
-                >
-                  {t("seerr.request_button")}
-                </Text>
-              </TVButton>
-            )}
-          </View>
-          <TVSeasonEpisodes details={details} seasonNumber={current} />
-        </>
-      )}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.list}
+          contentContainerStyle={[styles.pills, { paddingHorizontal: margin }]}
+        >
+          {rows.map((row) => {
+            const isCurrent = row === current;
+            return (
+              <TVPill
+                key={row.seasonNumber}
+                label={name(row)}
+                look={isCurrent ? "chosen" : "bare"}
+                onPress={() => setChosen(row.seasonNumber)}
+                refSetter={isCurrent ? setChosenPill : undefined}
+              />
+            );
+          })}
+        </ScrollView>
+      </TVFocusGuideView>
+      <TVFocusGuideView autoFocus style={styles.about}>
+        <TVText color='text2' tabular>
+          {t("adafin.detail.episodes_count", { count: current.episodeCount })}
+        </TVText>
+        {status ? <TVRequestStatus state={status} /> : null}
+        {requestable ? (
+          <TVPill
+            icon='add'
+            label={t("adafin.search.request_title", {
+              title: name(current),
+            })}
+            onPress={() => onRequestSeason(current.seasonNumber)}
+          />
+        ) : null}
+      </TVFocusGuideView>
+      <Episodes
+        key={current.seasonNumber}
+        showId={details.id}
+        seasonNumber={current.seasonNumber}
+      />
     </View>
   );
-};
+}
+
+function Episodes({
+  showId,
+  seasonNumber,
+}: {
+  showId: number;
+  seasonNumber: number;
+}) {
+  const { t } = useTranslation();
+  const margin = useScaledTVSizes().padding.horizontal;
+  const { seerrApi, seerrLocale, seerrRegion } = useSeerr();
+  const dateTag = seerrLocaleTag(seerrLocale, seerrRegion);
+  const { data, isLoading } = useQuery({
+    queryKey: ["seerr", showId, "season", seasonNumber],
+    queryFn: async () => seerrApi?.tvSeason(showId, seasonNumber),
+    enabled: !!seerrApi,
+  });
+  if (isLoading) return <TVEpisodesSkeleton />;
+
+  const cardOf = (episode: Episode): CardModel => {
+    const image = {
+      uri: seerrApi?.episodeStill(episode.stillPath),
+      aspect: aspect.landscape,
+      fit: "fill" as const,
+    };
+    const title = `${episode.episodeNumber}. ${episode.name}`;
+    return {
+      id: String(episode.id),
+      kind: "episode",
+      mediaKind: "show",
+      mediaLabel: t("adafin.media.kind_show"),
+      title,
+      subtitle: formatSeerrDate(episode.airDate, dateTag) ?? " ",
+      poster: image,
+      wide: image,
+      badges: { newCount: 0, downloaded: false, finished: false },
+      accessibilityLabel: title,
+    };
+  };
+
+  return (
+    <FlatList
+      horizontal
+      data={data?.episodes ?? []}
+      keyExtractor={(episode) => String(episode.id)}
+      showsHorizontalScrollIndicator={false}
+      style={[styles.list, { marginHorizontal: -margin }]}
+      contentContainerStyle={[styles.cards, { paddingHorizontal: margin }]}
+      removeClippedSubviews={false}
+      renderItem={({ item }) => (
+        <TVEpisodeCard overview={item.overview}>
+          {/* Nothing to open, as on the phone: there to be read along. */}
+          <TVMediaCard
+            card={cardOf(item)}
+            shape='wide'
+            width={TV_EPISODE_WIDTH}
+            onPress={nothing}
+          />
+        </TVEpisodeCard>
+      )}
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  list: { overflow: "visible" },
+  pills: { gap: scaleSize(12), paddingVertical: scaleSize(8) },
+  cards: { gap: TV_EPISODE_GAP, paddingVertical: scaleSize(14) },
+  about: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: scaleSize(20),
+    // As tall with the button as without it: the episodes stay where they are.
+    minHeight: scaleSize(88),
+  },
+});

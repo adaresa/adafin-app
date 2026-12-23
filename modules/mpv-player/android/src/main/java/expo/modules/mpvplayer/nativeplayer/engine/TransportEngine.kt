@@ -51,6 +51,12 @@ interface TransportEngine {
     fun setMute(muted: Boolean)
     fun getChapters(): List<Map<String, Any>>
 
+    /**
+     * Runs [read] once the calls made before it have taken effect, off the main thread where those
+     * wait for the engine. For the getters below that ask the engine itself.
+     */
+    fun whenSettled(read: () -> Unit) = read()
+
     fun getSubtitleTracks(): List<Map<String, Any>>
     fun setSubtitleTrack(trackId: Int)
     fun disableSubtitles()

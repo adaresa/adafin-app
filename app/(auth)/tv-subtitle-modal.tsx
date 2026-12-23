@@ -1,85 +1,77 @@
-import { BlurView } from "expo-blur";
+import { useAtomValue } from "jotai";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Animated, TVFocusGuideView, View } from "react-native";
-import { Text } from "@/components/common/Text";
-import { TVTabButton } from "@/components/tv";
-import { useScaledTVTypography } from "@/constants/TVTypography";
-import { SubtitleDownloadTab } from "@/features/player/subtitleModal/SubtitleDownloadTab";
-import { SubtitleSettingsTab } from "@/features/player/subtitleModal/SubtitleSettingsTab";
-import { SubtitleTracksTab } from "@/features/player/subtitleModal/SubtitleTracksTab";
-import { styles } from "@/features/player/subtitleModal/styles";
-import { useTVSubtitleSheet } from "@/features/player/subtitleModal/useTVSubtitleSheet";
+import { TVSidePanel } from "@/components/tv/TVSidePanel";
+import { TVSubtitleSearch } from "@/features/player/tv/TVSubtitleSearch";
+import { TVSubtitleStyle } from "@/features/player/tv/TVSubtitleStyle";
+import {
+  type TVSubtitleSearchRequest,
+  useTVSubtitleSearch,
+} from "@/features/player/tv/useTVSubtitleSearch";
+import { useTVPanelRoute } from "@/hooks/useTVPanelRoute";
+import { tvSubtitleModalAtom } from "@/utils/atoms/tvSubtitleModal";
+import { deferToMicrotask } from "@/utils/deferToMicrotask";
+import { COMMON_SUBTITLE_LANGUAGES } from "@/utils/opensubtitles/api";
 
-export default function TVSubtitleModal() {
+function SearchPanel({ request }: { request: TVSubtitleSearchRequest }) {
   const { t } = useTranslation();
-  const typography = useScaledTVTypography();
-  const sheet = useTVSubtitleSheet();
-  const {
-    modalState,
-    activeTab,
-    setActiveTab,
-    isTabContentReady,
-    overlayOpacity,
-    sheetTranslateY,
-  } = sheet;
-
-  if (!modalState) {
-    return null;
-  }
-
+  const [choosingLanguage, setChoosingLanguage] = useState(false);
+  const leaveLanguages = useCallback(() => {
+    setChoosingLanguage(false);
+    return choosingLanguage;
+  }, [choosingLanguage]);
+  const { close } = useTVPanelRoute(tvSubtitleModalAtom, leaveLanguages);
+  const search = useTVSubtitleSearch(request, (show) => {
+    // Showing it can replace the player's route, and a replace while the panel
+    // is the active route is swallowed: close first.
+    close();
+    void deferToMicrotask(show);
+  });
+  const languageName =
+    COMMON_SUBTITLE_LANGUAGES.find(({ code }) => code === search.language)
+      ?.name ?? search.language;
   return (
-    <Animated.View style={[styles.overlay, { opacity: overlayOpacity }]}>
-      <Animated.View
-        style={[
-          styles.sheetContainer,
-          { transform: [{ translateY: sheetTranslateY }] },
-        ]}
-      >
-        <BlurView intensity={90} tint='dark' style={styles.blurContainer}>
-          <TVFocusGuideView
-            autoFocus
-            trapFocusUp
-            trapFocusDown
-            trapFocusLeft
-            trapFocusRight
-            style={styles.content}
-          >
-            <View style={styles.header}>
-              <Text style={[styles.title, { fontSize: typography.heading }]}>
-                {t("item_card.subtitles.label") || "Subtitles"}
-              </Text>
+    <TVSidePanel
+      title={
+        choosingLanguage ? t("player.language") : t("player.search_subtitles")
+      }
+      subtitle={choosingLanguage ? undefined : (request.item.Name ?? undefined)}
+      width={860}
+    >
+      <TVSubtitleSearch
+        search={search}
+        languageName={languageName}
+        choosingLanguage={choosingLanguage}
+        setChoosingLanguage={setChoosingLanguage}
+      />
+    </TVSidePanel>
+  );
+}
 
-              <View style={styles.tabRow}>
-                <TVTabButton
-                  label={t("item_card.subtitles.tracks") || "Tracks"}
-                  active={activeTab === "tracks"}
-                  onSelect={() => setActiveTab("tracks")}
-                />
-                <TVTabButton
-                  label={t("player.download") || "Download"}
-                  active={activeTab === "download"}
-                  onSelect={() => setActiveTab("download")}
-                />
-                <TVTabButton
-                  label={t("player.settings") || "Settings"}
-                  active={activeTab === "settings"}
-                  onSelect={() => setActiveTab("settings")}
-                />
-              </View>
-            </View>
+function StylePanel({
+  delay,
+  onDelayChange,
+}: {
+  delay: number;
+  onDelayChange?: (seconds: number) => void;
+}) {
+  const { t } = useTranslation();
+  useTVPanelRoute(tvSubtitleModalAtom);
+  return (
+    <TVSidePanel title={t("player.subtitle_style")} width={860}>
+      <TVSubtitleStyle delay={delay} onDelayChange={onDelayChange} />
+    </TVSidePanel>
+  );
+}
 
-            {activeTab === "tracks" && isTabContentReady && (
-              <SubtitleTracksTab sheet={sheet} />
-            )}
-            {activeTab === "download" && isTabContentReady && (
-              <SubtitleDownloadTab sheet={sheet} />
-            )}
-            {activeTab === "settings" && isTabContentReady && (
-              <SubtitleSettingsTab sheet={sheet} />
-            )}
-          </TVFocusGuideView>
-        </BlurView>
-      </Animated.View>
-    </Animated.View>
+// Spec: hooks/useTVSubtitleModal.test.tsx. It cannot sit next to this file,
+// Expo Router turns everything under app/ into a route.
+export default function TVSubtitleModal() {
+  const state = useAtomValue(tvSubtitleModalAtom);
+  if (!state) return null;
+  return state.kind === "search" ? (
+    <SearchPanel request={state} />
+  ) : (
+    <StylePanel {...state} />
   );
 }

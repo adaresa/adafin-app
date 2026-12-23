@@ -1,5 +1,6 @@
-import type React from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { tide, withAlpha } from "@/design/colors";
+import { radii } from "@/design/space";
 import { scaleSize } from "@/utils/scaleSize";
 import { TVSettingsItem, type TVSettingsItemBaseProps } from "./TVSettingsItem";
 
@@ -11,28 +12,38 @@ export interface TVSettingsToggleProps extends TVSettingsItemBaseProps {
 export const TVSettingsToggle: React.FC<TVSettingsToggleProps> = ({
   value,
   onToggle,
-  ...rowProps
+  ...row
 }) => (
-  <TVSettingsItem onPress={() => onToggle(!value)} {...rowProps}>
-    <View
-      style={{
-        width: scaleSize(56),
-        height: scaleSize(32),
-        borderRadius: scaleSize(16),
-        backgroundColor: value ? "#FFFFFF" : "#4B5563",
-        justifyContent: "center",
-        paddingHorizontal: scaleSize(2),
-      }}
-    >
+  <TVSettingsItem onPress={() => onToggle(!value)} {...row}>
+    {(focused) => (
       <View
-        style={{
-          width: scaleSize(28),
-          height: scaleSize(28),
-          borderRadius: scaleSize(14),
-          backgroundColor: value ? "#000000" : "#FFFFFF",
-          alignSelf: value ? "flex-end" : "flex-start",
-        }}
-      />
-    </View>
+        style={[
+          styles.track,
+          value ? styles.on : focused ? styles.offOnLight : styles.off,
+        ]}
+      >
+        <View style={styles.thumb} />
+      </View>
+    )}
   </TVSettingsItem>
 );
+
+const styles = StyleSheet.create({
+  track: {
+    width: scaleSize(76),
+    height: scaleSize(44),
+    justifyContent: "center",
+    alignItems: "flex-start",
+    padding: scaleSize(4),
+    borderRadius: radii.capsule,
+  },
+  on: { backgroundColor: tide.accent, alignItems: "flex-end" },
+  off: { backgroundColor: withAlpha(tide.text, 0.2) },
+  offOnLight: { backgroundColor: withAlpha(tide.bg, 0.35) },
+  thumb: {
+    width: scaleSize(36),
+    height: scaleSize(36),
+    borderRadius: radii.capsule,
+    backgroundColor: tide.text,
+  },
+});

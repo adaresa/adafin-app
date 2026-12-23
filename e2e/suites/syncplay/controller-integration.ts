@@ -927,6 +927,37 @@ try {
     return { groupState: host.snapshot.groupState, serverState };
   });
   await step(
+    "joining an idle group shows its queue and opens nothing",
+    async () => {
+      const queue = host.snapshot.playlist.map((entry) => entry.PlaylistItemId);
+      const { repeatMode, shuffleMode } = host.snapshot;
+      await guest.controller.leaveGroup();
+      await guest.controller.joinGroup(groupId);
+      await waitFor(
+        () => guest.snapshot.playlist.length === queue.length,
+        "idle group's queue",
+      );
+      check(
+        JSON.stringify(
+          guest.snapshot.playlist.map((entry) => entry.PlaylistItemId),
+        ) === JSON.stringify(queue),
+        "Another queue than the group's",
+      );
+      await sleep(1000);
+      check(
+        !guest.state.itemId && !host.state.itemId,
+        "A video opened from an idle queue",
+      );
+      check(
+        host.snapshot.repeatMode === repeatMode &&
+          host.snapshot.shuffleMode === shuffleMode &&
+          host.snapshot.playlist.length === queue.length,
+        "Asking changed the group's queue",
+      );
+      return { queue };
+    },
+  );
+  await step(
     "lobby Play after Stop restarts current entry and preserves queue",
     async () => {
       const playlistIds = host.snapshot.playlist.map(
@@ -975,6 +1006,58 @@ try {
     await guest.connect();
     check(!guest.snapshot.group, "Reconnect rejoined stale group");
   });
+  await step(
+    "a lone member's group is made again with its queue and position",
+    async () => {
+      const before = host.snapshot.playlist.map((entry) => entry.ItemId);
+      const index = host.snapshot.playingItemIndex;
+      const position = host.getState().positionTicks;
+      host.socket?.close();
+      await waitFor(
+        () => !host.snapshot.connected && !host.snapshot.group,
+        "disconnect cleared the lone member's group",
+      );
+      await host.connect();
+      await guest.controller.refreshGroups();
+      await host.controller.resumeGroup();
+      await waitFor(
+        () => !!host.snapshot.group && host.state.isPlaying,
+        "group made again and playing",
+      );
+      check(host.snapshot.group!.GroupId !== groupId, "Old group survived");
+      check(
+        host.snapshot.group!.GroupName === `Protocol ${run}`,
+        "New group has another name",
+      );
+      check(
+        JSON.stringify(host.snapshot.playlist.map((entry) => entry.ItemId)) ===
+          JSON.stringify(before) && host.snapshot.playingItemIndex === index,
+        "New group has another queue",
+      );
+      check(
+        host.getState().positionTicks >= position - 5_000_000,
+        "New group went back in the video",
+      );
+      groupId = host.snapshot.group!.GroupId;
+      await host.controller.requestPause();
+      await waitFor(
+        () => host.snapshot.groupState === "Paused" && !host.state.isPlaying,
+        "lone member paused",
+      );
+      host.socket?.close();
+      await waitFor(() => !host.snapshot.group, "paused group cleared");
+      await host.connect();
+      await host.controller.resumeGroup();
+      await waitFor(
+        () => host.snapshot.groupState === "Paused",
+        "paused group made again paused",
+      );
+      await sleep(1500);
+      check(!host.state.isPlaying, "Paused video started on the way back");
+      groupId = host.snapshot.group!.GroupId;
+      return { before, index, position, groupId };
+    },
+  );
   await step("missing group websocket error clears pending join", async () => {
     await guest.controller.joinGroup("00000000-0000-0000-0000-000000000001");
     await waitFor(

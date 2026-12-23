@@ -123,13 +123,15 @@ jest.mock("@/features/watch/LibraryPlayButtons", () => ({
 jest.mock("@/features/watch/LibraryTabs", () => ({
   LibraryTabs: () => null,
 }));
-jest.mock("@/features/watch/TVLibraryTabs", () => ({
-  TVLibraryTabs: () => null,
-}));
 jest.mock("@/features/watch/TVLibraryToolbar", () => ({
   TVLibraryToolbar: () => null,
 }));
-jest.mock("@/components/tv", () => ({ TVFocusablePoster: () => null }));
+jest.mock("@/hooks/useTVOptionModal", () => ({
+  useTVOptionModal: () => ({ showOptions: () => {} }),
+}));
+jest.mock("@/components/tv/TVArtworkButton", () => ({
+  TVArtworkButton: () => null,
+}));
 jest.mock("@/components/tv/TVPosterCard", () => ({ TVPosterCard: () => null }));
 
 const LIBRARY_ID = "f137a2dd21bbc1b99aa5c0f6bf02a805";

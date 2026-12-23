@@ -1,5 +1,0 @@
-on screen: Close; Night of the Living Dead; 1968; Picture in Picture; Audio; Subtitles; More; Seek Backward; Play; Seek Forward; 39:56; Ends at 5:32 AM; 1:35:04; Brightness; Volume; ; MOVIE; Night of the Living Dead; 1968 · Horror · NR · 1 h 36 min; Resume; ; Resume; 56 min left; 56 min left; Download, ; Download; Mark as watched; ; Watched; Add to favorites; ; Favorite; More options; ; More; A ragtag group barricade themselves in an old Pennsylvania farmhouse to remain safe from a horde of flesh-eating ghouls ravaging the Northeast.; ; 7.6; 95; Director; George A. Romero; Writers; John A. Russo, George A. Romero; John A. Russo; George A. Romero; Cast &amp; crew; Judith O'Dea, Barbra; Duane Jones, Ben; Marilyn Eastman, Helen Cooper; Karl Hardman, Harry Cooper, Producer; Navigate up; Northbound, Harbour Lights; Northbound; Harbour Lights; Play; ; Next song; ; Home; Home; Watch; Watch; Read; Read; Downloads; Downloads; Search
-(?i)(audio.*)?subtitles.*: [[860, 190, 923, 253]]
-(?i)audio.*: [[755, 190, 818, 253]]
-(?i).*speed.*: []
-(?i)(more|settings|options).*: [[794, 1221, 1049, 1384]]

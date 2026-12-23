@@ -6,7 +6,7 @@ rm -rf keep && mkdir -p "keep/$name"
 find "$out" -name '*.png' | sort | while read -r shot; do
   # Only the walk's own shots, not the ones Maestro takes of its steps.
   case $(basename "$shot") in ${area:-[a-z]}*-[0-9][0-9]-*) ;; *) continue ;; esac
-  ffmpeg -nostdin -loglevel error -y -i "$shot" -vf scale=540:-2 -q:v 6 "keep/$name/$(basename "$shot" .png).jpg"
+  ffmpeg -nostdin -loglevel error -y -i "$shot" -vf scale=1280:-2 -q:v 4 "keep/$name/$(basename "$shot" .png).jpg"
 done
 cp "$out"/*.txt "keep/$name/" 2> /dev/null || true
 git config user.name "app walk" && git config user.email "noreply@github.com"
