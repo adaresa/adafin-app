@@ -1,12 +1,12 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import type { LibrarySeries } from "@/features/manhwa/api/library";
 import {
-  buildClientFeed,
+  type HomeEntries,
   type HomeEntry,
+  layOutFeed,
   mergeContinue,
   mergeNewForYou,
   mergeRecentlyAdded,
-  pickHero,
   seriesActivity,
   type VideoSources,
 } from "./feed";
@@ -362,87 +362,94 @@ describe("mergeRecentlyAdded", () => {
   });
 });
 
-describe("pickHero", () => {
-  const newEntry = (
-    key: string,
-    titleKey: string,
-    started: boolean,
-  ): HomeEntry => ({
+describe("layOutFeed", () => {
+  const fresh = (id: string, started = true, newCount = 1): HomeEntry => ({
     source: "manhwa",
-    key,
-    titleKey,
-    series: series(key),
+    key: `new-${id}`,
+    titleKey: id,
+    series: series(id),
     started,
-    newCount: 1,
+    newCount,
   });
-  const continueEntry = (key: string, titleKey: string): HomeEntry => ({
+  const going = (id: string): HomeEntry => ({
     source: "jellyfin",
-    key,
-    titleKey,
-    item: movie(key),
-    play: movie(key),
+    key: `continue-${id}`,
+    titleKey: id,
+    item: movie(id),
+    play: movie(id),
+  });
+  const lay = (entries: Partial<HomeEntries>) => {
+    const feed = layOutFeed({
+      continue: [],
+      newForYou: [],
+      latest: [],
+      ...entries,
+    });
+    return {
+      hero: feed.hero.map(({ entry }) => entry.key),
+      continue: keys(feed.continue),
+      newForYou: keys(feed.newForYou),
+      recentlyAdded: keys(feed.recentlyAdded),
+      feed,
+    };
+  };
+
+  test("nothing new: the latest thing stands in the hero, the rest in Continue", () => {
+    const page = lay({ continue: [going("a"), going("b"), going("c")] });
+    expect(page.hero).toEqual(["continue-a"]);
+    expect(page.continue).toEqual(["continue-b", "continue-c"]);
+    // Its menu is the only place left to remove it from Continue.
+    expect(page.feed.hero[0].continuing?.key).toBe("continue-a");
   });
 
-  test("the newest thing in a title you follow first, then Continue fills the pages", () => {
-    const hero = pickHero(
-      [newEntry("n1", "t1", true), newEntry("n2", "t2", false)],
-      [
-        continueEntry("c1", "t3"),
-        continueEntry("c2", "t1"),
-        continueEntry("c3", "t4"),
+  test("one new title stands in the hero and leaves Continue and New for you", () => {
+    const page = lay({
+      continue: [going("a"), going("b")],
+      newForYou: [fresh("b"), fresh("x", false)],
+    });
+    expect(page.hero).toEqual(["new-b"]);
+    expect(page.continue).toEqual(["continue-a"]);
+    expect(page.newForYou).toEqual(["new-x"]);
+    expect(page.feed.hero[0].continuing?.key).toBe("continue-b");
+  });
+
+  test("a hero that turns takes nothing out of Continue", () => {
+    const page = lay({
+      continue: [going("a"), going("b")],
+      newForYou: [fresh("a", true, 3), fresh("b")],
+    });
+    expect(page.hero).toEqual(["new-a", "new-b"]);
+    expect(page.continue).toEqual(["continue-a", "continue-b"]);
+    expect(page.feed.continue[0].newCount).toBe(3);
+    expect(page.newForYou).toEqual([]);
+  });
+
+  test("New for you keeps a title that is only further along Continue", () => {
+    const newForYou = ["1", "2", "3", "4", "c", "d"].map((id) => fresh(id));
+    const page = lay({
+      continue: ["a", "c", "d"].map(going),
+      newForYou,
+    });
+    expect(page.hero).toHaveLength(4);
+    expect(page.newForYou).toEqual(["new-d"]);
+  });
+
+  test("Recently added leaves out what is above it anywhere", () => {
+    const page = lay({
+      continue: ["a", "b", "c", "m1"].map((id) =>
+        going(id === "m1" ? "jellyfin:m1" : id),
+      ),
+      latest: [
+        movie("m1", { DateCreated: at(1) }),
+        movie("m2", { DateCreated: at(2) }),
       ],
-      3,
-    );
-    expect(hero.map((page) => [page.entry.key, page.reason])).toEqual([
-      ["n1", "new"],
-      ["c1", "continue"],
-      // c2 is t1 again: the hero shows a title once.
-      ["c3", "continue"],
-    ]);
+    });
+    expect(page.recentlyAdded).toEqual(["jellyfin:recent:m2"]);
   });
 
-  test("nothing new: the most recent Continue items", () => {
-    const hero = pickHero(
-      [],
-      [continueEntry("c1", "t1"), continueEntry("c2", "t2")],
-    );
-    expect(hero.map((page) => page.reason)).toEqual(["continue", "continue"]);
-  });
-
-  test("nothing at all: no hero", () => {
-    expect(pickHero([], [])).toEqual([]);
-  });
-});
-
-describe("buildClientFeed", () => {
-  test("plain Jellyfin, no manhwa: video rows only", () => {
-    const feed = buildClientFeed(
-      video({
-        resume: [episode("e4", "s1", played(1))],
-        latest: [movie("m9", { DateCreated: at(1) })],
-      }),
-      undefined,
-      NOW,
-    );
-    expect(keys(feed.continue)).toEqual(["jellyfin:e4"]);
-    expect(feed.newForYou).toEqual([]);
-    expect(keys(feed.recentlyAdded)).toEqual(["jellyfin:recent:m9"]);
-    expect(feed.hero.map((page) => page.entry.key)).toEqual(["jellyfin:e4"]);
-  });
-
-  test("a new chapter of a series you read heads the hero", () => {
-    const feed = buildClientFeed(
-      video({ resume: [episode("e4", "s1", played(0.1))] }),
-      {
-        series: [
-          series("tidebound", { lastReadAt: at(2), newChapters: ["53"] }),
-        ],
-      },
-      NOW,
-    );
-    expect(feed.hero.map((page) => [page.entry.key, page.reason])).toEqual([
-      ["manhwa:new:tidebound", "new"],
-      ["jellyfin:e4", "continue"],
-    ]);
+  test("an unstarted title is no hero", () => {
+    const page = lay({ newForYou: [fresh("x", false)] });
+    expect(page.hero).toEqual([]);
+    expect(page.newForYou).toEqual(["new-x"]);
   });
 });

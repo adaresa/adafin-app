@@ -468,15 +468,14 @@ export const Controls: FC<Props> = ({
       options.push({
         icon: "chapters",
         label: t("chapters.title"),
-        detail: chapters[chapter]?.chapter.Name ?? undefined,
+        detail: chapters[chapter]?.name,
         selected: false,
         value: () => {},
         page: {
           title: t("chapters.title"),
           options: chapters.map((entry, index) => ({
             label:
-              entry.chapter.Name ||
-              t("chapters.chapter_number", { number: index + 1 }),
+              entry.name ?? t("chapters.chapter_number", { number: index + 1 }),
             detail: formatChapterTime(entry.positionMs),
             selected: index === chapter,
             value: entry.positionMs,

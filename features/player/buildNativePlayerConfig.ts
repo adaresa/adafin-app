@@ -37,6 +37,7 @@ import {
   toNativeQualityIndex,
   withDefaultBitrate,
 } from "@/utils/bitrate";
+import { chapterName } from "@/utils/chapters";
 import {
   getJellyfinHeaders,
   getJellyfinHeadersForUrl,
@@ -575,8 +576,10 @@ export async function buildNativePlayerConfig(params: {
           return hasHeaders(headers) ? headers : undefined;
         })(),
     chapters:
-      item.Chapters?.map((c) => ({
-        name: c.Name ?? undefined,
+      item.Chapters?.map((c, index) => ({
+        name:
+          chapterName(c.Name, index) ??
+          params.t("chapters.chapter_number", { number: index + 1 }),
         startSec: ticksToSeconds(c.StartPositionTicks ?? 0),
       })) ?? [],
     trickplay: buildTrickplayDescriptor(item, {

@@ -36,6 +36,10 @@ jest.mock("@/providers/MusicPlayerProvider", () => ({
   useMusicPlayer: () => ({ currentTrack: null }),
 }));
 jest.mock("@/features/shell/TabBarTop", () => ({ useTabBarTop: () => 82 }));
+jest.mock(
+  "@/hooks/useNetworkStatus",
+  () => jest.requireActual("@/test-utils/appProviders").networkStatusModule,
+);
 jest.mock("@/hooks/useAppActive", () => ({ useAppActive: () => true }));
 jest.mock("@/hooks/useActionSheet", () => ({
   useActionSheet: () => ({ showActionSheetWithOptions: mockShowSheet }),
@@ -101,6 +105,13 @@ describe("the Downloads page", () => {
     expect(screen.getByText(EMPTY)).toBeTruthy();
     expect(screen.queryByText(READY)).toBeNull();
     expect(screen.queryByText(MOBILE_DATA)).toBeNull();
+  });
+
+  test("an empty page leads on to something to download", async () => {
+    mockHub = hub([]);
+    await render(<DownloadsScreen />);
+    await fireEvent.press(screen.getByText("adafin.hub.empty_action"));
+    expect(mockPush).toHaveBeenCalledWith("/(auth)/(tabs)/(libraries)");
   });
 
   test("shows storage and the downloads once there is one", async () => {

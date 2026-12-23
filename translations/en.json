@@ -74,6 +74,7 @@
   "save_account": {
     "title": "Save account",
     "save_for_later": "Save this account",
+    "save_for_later_hint": "You won't have to type everything next time.",
     "not_saved": "Account was not saved",
     "how_to_switch": "How should {{username}} log in next time?",
     "no_protection": "No protection",
@@ -1524,8 +1525,8 @@
   "syncplay": {
     "pause": "Pause",
     "play": "Play",
-    "online_video_only": "SyncPlay supports online videos only. Leave the group to watch downloaded videos or cast.",
-    "title": "SyncPlay",
+    "online_video_only": "Watch together only plays videos from your server. Leave the group to watch downloaded videos or cast.",
+    "title": "Watch together",
     "watch": "Watch",
     "new_group": "New group",
     "new_group_queues": "Starts with {{title}} · {{count}} videos",
@@ -1552,10 +1553,10 @@
     "no_groups": "No groups yet. Create one and invite friends to join.",
     "no_other_groups": "No other groups right now.",
     "no_participants": "Waiting for participants",
-    "unavailable": "SyncPlay is unavailable for this account. Ask your server administrator to enable it.",
-    "disconnected": "Connect to your server to use SyncPlay. Groups will be available when the connection returns.",
+    "unavailable": "Watch together isn't available for this account. Ask whoever runs your server to turn it on.",
+    "disconnected": "Connect to your server to watch together. Your groups come back with the connection.",
     "reconnecting": "Reconnecting…",
-    "error": "SyncPlay could not complete the request",
+    "error": "That didn't work. Please try again.",
     "states": {
       "Idle": "Ready to watch",
       "Waiting": "Waiting for everyone",
@@ -1565,11 +1566,11 @@
     "errors": {
       "disconnected": "The server connection was lost. Reconnect to continue watching together.",
       "request_failed": "The request failed. Please try again.",
-      "create_denied": "This account does not have permission to create SyncPlay groups.",
+      "create_denied": "This account does not have permission to create groups.",
       "join_denied": "This account does not have permission to join this group.",
       "group_missing": "This group is no longer available. Refresh the group list.",
       "library_denied": "This account does not have access to the video selected by the group.",
-      "disabled": "SyncPlay is disabled for this account.",
+      "disabled": "Watch together is turned off for this account.",
       "playback_failed": "The group video could not be played. Choose another video or try again.",
       "invalid_name": "Enter a group name.",
       "timeout": "The server did not respond in time. Please try again."
@@ -1858,7 +1859,6 @@
       "download_hint_choose": "Hold to choose quality, audio and subtitles",
       "download_hint_cancel": "Stops the download",
       "progress_value": "{{percent}} percent",
-      "up_to_date": "You're up to date",
       "offline_title": "You're offline",
       "offline_message": "Downloaded episodes and chapters are still here.",
       "open_downloads": "Open Downloads",
@@ -1922,7 +1922,9 @@
       "menu_go_to_series": "Go to series",
       "menu_mark_episode_watched": "Mark {{episode}} as watched",
       "remove_from_continue": "Remove from Continue",
-      "remove_from_continue_reading": "Remove from Continue reading"
+      "remove_from_continue_reading": "Remove from Continue reading",
+      "removed_from_continue": "Removed from Continue",
+      "removed_from_continue_reading": "Removed from Continue reading"
     },
     "read": {
       "continue_reading": "Continue reading",
@@ -2051,6 +2053,7 @@
       "unnamed_songs_hint": "Their names aren't known yet. They show here once your server finds them.",
       "empty_title": "Nothing downloaded yet",
       "empty_message": "Episodes, films, chapters and songs you download show up here, ready without a connection.",
+      "empty_action": "Find something",
       "selected": "selected",
       "not_selected": "not selected",
       "remove_selected": "Remove ({{count}})",

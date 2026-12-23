@@ -10,6 +10,7 @@ export const SWITCH_ACCOUNT_HREF = "/switch-account" as const;
 
 // Spelled out with the group: a phone tab has to be named to be switched to
 // from the account sheet.
+export const WATCH_HREF = "/(auth)/(tabs)/(libraries)" as const;
 export const WATCH_FAVORITES_HREF =
   "/(auth)/(tabs)/(libraries)/favorites" as const;
 export const WATCH_WATCHLISTS_HREF =

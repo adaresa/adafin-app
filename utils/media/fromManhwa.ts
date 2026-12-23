@@ -142,6 +142,7 @@ export const fromManhwaResume = (
   const label = mediaLabel(t, "manhwa");
   const where = chapterLabel(t, resume.number);
   const progress = pageProgress(t, where, resume.page, resume.pages);
+  const newCount = series.newChapters.length;
   return {
     id: resume.bookId,
     kind: "chapter",
@@ -153,7 +154,8 @@ export const fromManhwaResume = (
     wide: cover(series.coverUrl, options, "wide"),
     progress,
     badges: {
-      newCount: 0,
+      newCount,
+      newLabel: newBadgeLabel(t, newCount),
       downloaded: options.downloaded ?? false,
       finished: false,
     },
@@ -163,6 +165,7 @@ export const fromManhwaResume = (
       label,
       where,
       progress.left,
+      newCount > 0 && newBadgeLabel(t, newCount),
       options.downloaded && t("adafin.media.downloaded"),
     ),
   };
