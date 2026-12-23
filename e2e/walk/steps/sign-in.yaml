@@ -1,8 +1,13 @@
 # Signs in through the app's own link: about a minute, against several for typing into the form.
 appId: com.kvaus.adafin
 ---
+# Clearing the app takes two minutes on an iPhone, and one just installed has nothing to clear.
+- runFlow:
+    when:
+      true: ${CLEAR != 'no'}
+    commands:
+      - clearState
 - launchApp:
-    clearState: true
     permissions:
       all: allow
 - extendedWaitUntil:

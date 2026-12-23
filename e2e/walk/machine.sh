@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Sets a hosted runner up for a walk. machine.sh <what>:
-#   tools   Maestro, Jellyfin, its ffmpeg and the Adafin plugin, into ~/walk
+#   maestro Maestro, into ~/walk
+#   tools   Jellyfin, its ffmpeg and the Adafin plugin, into ~/walk
 #   device  creates and boots the simulator or emulators of $WALK_ON, and writes which to
 #           $RUNNER_TEMP/devices; it runs beside the other steps, and run.py waits for it
 #   serve   starts the test server, and fills it first when it is empty; `serve seed` stops it
@@ -15,9 +16,12 @@ mac=$([ "$(uname)" = Darwin ] && echo 1 || echo 0)
 android_sdk="${ANDROID_HOME:-}"
 devices="$RUNNER_TEMP/devices"
 
-tools() {
+maestro() {
   curl -fsSL -o "$home/maestro.zip" "https://github.com/mobile-dev-inc/Maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
   unzip -q "$home/maestro.zip" -d "$home" && rm "$home/maestro.zip"
+}
+
+tools() {
   if [ "$mac" = 1 ]; then kind=macos/stable/v$JELLYFIN_VERSION/arm64; else kind=linux/stable/v$JELLYFIN_VERSION/amd64; fi
   base="https://repo.jellyfin.org/files/server/$kind"
   file=$(curl -fsSL "$base/" | grep -oE "jellyfin_[^\"<>/]*\.tar\.(xz|gz)" | head -1)

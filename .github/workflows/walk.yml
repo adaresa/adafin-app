@@ -217,18 +217,38 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: 💾 Get Maestro
+        id: maestro
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/walk/maestro
+          key: walk-maestro-${{ runner.os }}-${{ env.MAESTRO_VERSION }}
+      # Beside the steps below: Maestro takes minutes to start on an iPhone. It goes on to the app
+      # once the last step says everything is there.
+      - name: 🎬 Start Maestro
+        env:
+          FETCHED: ${{ steps.maestro.outputs.cache-hit }}
+          GH_TOKEN: ${{ github.token }}
+          WALKS: ${{ inputs.walks }}
+          WALK_IDLE: ${{ inputs.idle }}
+          WALK_APPS: ${{ env.APPS }}
+        run: |
+          [ "$FETCHED" = true ] || bash e2e/walk/machine.sh maestro
+          (code=0; nohup python3 -u e2e/walk/run.py > "$RUNNER_TEMP/walk.log" 2>&1 || code=$?; echo "$code" > "$RUNNER_TEMP/walk.code") &
       # The filled server is the slowest part of a machine to make, and the same for every walk.
       - name: 🔑 What the server is made of
         id: made
         run: |
           plugin=$(git ls-remote https://github.com/adaresa/jellyfin-plugin-adafin HEAD | cut -c1-12)
-          echo "key=walk-$RUNNER_OS-$plugin-$(git rev-parse --short=12 HEAD:e2e/walk/seed.py)-$SERVER_LAYOUT-$MAESTRO_VERSION-$JELLYFIN_VERSION" >> "$GITHUB_OUTPUT"
+          echo "key=walk-$RUNNER_OS-$plugin-$(git rev-parse --short=12 HEAD:e2e/walk/seed.py)-$SERVER_LAYOUT-$JELLYFIN_VERSION" >> "$GITHUB_OUTPUT"
       - name: 💾 Get the filled server
         id: kept
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            ~/walk
+            ~/walk/data
+            ~/walk/ffmpeg
+            ~/walk/server
             e2e/flows/.state
           key: ${{ steps.made.outputs.key }}
       - name: 🌱 Make and fill the server
@@ -242,7 +262,9 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
-            ~/walk
+            ~/walk/data
+            ~/walk/ffmpeg
+            ~/walk/server
             e2e/flows/.state
           key: ${{ steps.made.outputs.key }}
       - name: 🖥️ Start the server
@@ -262,12 +284,12 @@ jobs:
             gh run download "$run" -R "$GITHUB_REPOSITORY" -n "$name" -D ~/walk/built/"$app"
           done
       - name: 🚶 Walk
-        env:
-          GH_TOKEN: ${{ github.token }}
-          WALKS: ${{ inputs.walks }}
-          WALK_IDLE: ${{ inputs.idle }}
-          WALK_APPS: ${{ env.APPS }}
-        run: python3 e2e/walk/run.py
+        run: |
+          touch "$RUNNER_TEMP/ready"
+          tail -n +1 -f "$RUNNER_TEMP/walk.log" &
+          until [ -s "$RUNNER_TEMP/walk.code" ]; do sleep 1; done
+          sleep 1
+          exit "$(cat "$RUNNER_TEMP/walk.code")"
       - name: 🩺 What the machine said
         if: always()
         run: |
