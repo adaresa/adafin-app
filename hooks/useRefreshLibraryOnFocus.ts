@@ -35,7 +35,12 @@ export function useRefreshLibraryOnFocus(throttleMs = 30_000) {
       lastRefreshRef.current = now;
 
       for (const queryKey of LIBRARY_QUERY_KEYS) {
-        queryClient.invalidateQueries({ queryKey });
+        queryClient.invalidateQueries({
+          queryKey,
+          // Drawn at random: a refresh would put another film where the user
+          // just came back to.
+          predicate: (query) => query.queryKey[1] !== "suggestedMovies",
+        });
       }
     }, [queryClient, throttleMs]),
   );

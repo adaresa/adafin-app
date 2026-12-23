@@ -1,4 +1,3 @@
-import { Permission } from "./permissions";
 import {
   discoverRows,
   genresOf,
@@ -18,14 +17,11 @@ const slider = (
 // where the TV puts the focus, so it has to be one that shows.
 describe("discoverRows", () => {
   test("keeps the rows the server enables, in its order", () => {
-    const rows = discoverRows(
-      [
-        slider(DiscoverSliderType.POPULAR_TV, 2),
-        slider(DiscoverSliderType.TRENDING, 0),
-        slider(DiscoverSliderType.UPCOMING_MOVIES, 1, false),
-      ],
-      Permission.REQUEST,
-    );
+    const rows = discoverRows([
+      slider(DiscoverSliderType.POPULAR_TV, 2),
+      slider(DiscoverSliderType.TRENDING, 0),
+      slider(DiscoverSliderType.UPCOMING_MOVIES, 1, false),
+    ]);
     expect(rows.map((row) => row.type)).toEqual([
       DiscoverSliderType.TRENDING,
       DiscoverSliderType.POPULAR_TV,
@@ -33,33 +29,25 @@ describe("discoverRows", () => {
   });
 
   test("leaves out the rows the app does not draw", () => {
-    const rows = discoverRows(
-      [
-        slider(DiscoverSliderType.PLEX_WATCHLIST, 0),
-        slider(DiscoverSliderType.TMDB_MOVIE_KEYWORD, 1),
-        slider(DiscoverSliderType.TRENDING, 2),
-      ],
-      Permission.REQUEST,
-    );
+    const rows = discoverRows([
+      slider(DiscoverSliderType.PLEX_WATCHLIST, 0),
+      slider(DiscoverSliderType.TMDB_MOVIE_KEYWORD, 1),
+      slider(DiscoverSliderType.TRENDING, 2),
+    ]);
     expect(rows.map((row) => row.type)).toEqual([DiscoverSliderType.TRENDING]);
   });
 
-  // Seerr's default Discover opens on it, and a plain user may not see it.
-  test("shows recently added only to those Seerr shows it to", () => {
-    const sliders = [
+  // Seerr's default Discover opens on it.
+  test("leaves out what was recently added", () => {
+    const rows = discoverRows([
       slider(DiscoverSliderType.RECENTLY_ADDED, 0),
       slider(DiscoverSliderType.TRENDING, 1),
-    ];
-    expect(discoverRows(sliders, Permission.REQUEST)[0].type).toBe(
-      DiscoverSliderType.TRENDING,
-    );
-    expect(discoverRows(sliders, Permission.RECENT_VIEW)[0].type).toBe(
-      DiscoverSliderType.RECENTLY_ADDED,
-    );
+    ]);
+    expect(rows.map(({ type }) => type)).toEqual([DiscoverSliderType.TRENDING]);
   });
 
   test("has no rows without sliders", () => {
-    expect(discoverRows(undefined, Permission.REQUEST)).toEqual([]);
+    expect(discoverRows(undefined)).toEqual([]);
   });
 
   // The cache is kept on the device for a day, so a body stored before
@@ -69,7 +57,7 @@ describe("discoverRows", () => {
     ["an empty body", ""],
     ["an object", { message: "Not found" }],
   ])("has no rows when what was cached is %s", (_name, cached) => {
-    expect(discoverRows(cached, Permission.REQUEST)).toEqual([]);
+    expect(discoverRows(cached)).toEqual([]);
   });
 });
 
