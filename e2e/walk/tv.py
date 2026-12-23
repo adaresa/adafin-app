@@ -138,13 +138,17 @@ def go(direction, pattern, most=10):
 
 def tab(name):
     """Up to the bar, then along it to a tab."""
+    if APP not in shell("dumpsys window | grep mCurrentFocus"):
+        say("Another app is in front: " + shell("dumpsys window | grep mCurrentFocus").strip())
+        start()
     for _ in range(12):
         page = nodes()
         held = next((ident or label for label, focused, _, ident in page if focused), "")
         if "tv-nav" in held:
             break
         key("up")
-    key("left", "left", "left", "left", "left", "left", pause=0.25)
+    key("left", "left", "left", "left", "left", "left", pause=0.3)
+    say(f"bar's start: {focus()}")
     for _ in range(7):
         held = next((ident + label for label, focused, _, ident in nodes() if focused), "")
         if name.lower() in held.lower():
@@ -173,18 +177,17 @@ def area_signin():
     link(f"login?{query}", 14)
     snap("log-in")
     say(focus())
+    key("ok")
     type_(state["user"])
-    key("down", told=True)
+    key("back", "down", told=True)
+    key("ok")
     type_(state["password"])
-    key("down", told=True)
-    key("ok")
     snap("typed", 0.5)
-    key("down", told=True)
+    key("back", "down", told=True)
+    key("ok", "down", told=True)
+    snap("form-done", 0.5)
     key("right", told=True)
-    key("ok")
-    snap("code-protect", 1.5)
-    key("back", told=True)
-    go("left", "^Log in")
+    go("left", r"^Log in +\[")
     key("ok", told=True)
     snap("protect", 1.5)
     key("down", told=True)
@@ -218,8 +221,13 @@ def area_home():
         snap(f"row-{index + 1}", 1.2)
     key("right", "right", "right", told=True)
     snap("row-along", 1)
-    key("up", "up", "up", "up", "up", "up", "up", told=True)
+    for _ in range(7):
+        key("up", told=True)
     snap("back-up", 1)
+    key("down", "down", "down", told=True)
+    snap("down-again", 1)
+    key("back", told=True)
+    snap("back-to-bar", 1)
 
 
 def area_tabs():
@@ -262,7 +270,8 @@ def area_show():
     for index in range(7):
         key("down", told=True)
         snap(f"down-{index + 1}", 1)
-    key("up", "up", "up", "up", "up", "up", "up", told=True)
+    for _ in range(8):
+        key("up", told=True)
     for _ in range(4):
         key("right", told=True)
     snap("buttons-end", 0.5)

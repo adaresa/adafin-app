@@ -27,7 +27,9 @@ jobs:
           - part: a
             areas: signin home tabs library show film
           - part: b
-            areas: signin player playerseries search requests settings
+            areas: signin player playerseries
+          - part: c
+            areas: signin search requests settings
     env:
       GH_TOKEN: ${{ github.token }}
       IMAGE: system-images;android-34;android-tv;x86
