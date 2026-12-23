@@ -1,0 +1,7 @@
+{
+  "name": "shell-3d524a88",
+  "kind": "shell",
+  "text": "ps -Axo pid,ppid,command | grep -iE \"log stream|spindump|xcodebuild|simctl|log collect\" | grep -v grep | cut -c1-300; D=$(xcrun simctl list devices booted | grep -oE \"[0-9A-F-]{36}\"|head -1); echo ---; (xcrun simctl spawn $D log stream --level debug 2>/dev/null & P=$!; sleep 5; kill $P) > /tmp/l.txt; wc -l /tmp/l.txt; awk \"{print \\$8}\" /tmp/l.txt | sort | uniq -c | sort -rn | head -12; grep apsd /tmp/l.txt | cut -c60-260 | head -12; xcrun simctl spawn $D launchctl list | grep -iE \"apsd|diagnosticd\"",
+  "device": "",
+  "run": "51458098880"
+}
