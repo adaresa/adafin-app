@@ -1,0 +1,170 @@
+worked, 0 s at 23:12:11 UTC
+23:12  up 15 mins, 1 user, load averages: 58.58 109.53 105.55
+total 776
+drwxr-xr-x  3 runner  staff      96 Dec 23 23:03 .
+drwxr-xr-x  3 runner  staff      96 Dec 23 23:03 ..
+-rw-r--r--  1 runner  staff  372658 Dec 23 23:12 xctest_runner_2026-12-23_230347.log
+/Users/runner/.maestro/tests/2026-12-23_230346/xctest_runner_2026-12-23_230347.log
+_github_workflow
+_runner_file_commands
+03fba793-3d75-4c36-8248-488ab7c3fce2
+0fba5072-4307-441c-b33a-1bb6c5b57f29
+169bdcb1-0586-4f3c-91ad-84839c6e4498.sh
+775bf2aa-9c11-4748-ad36-927365229a1e
+b4ab1ecc-3829-46a2-a4da-b039f5ac63a8.sh
+db3f23d9-f2f9-4df6-83d7-b5415e9b3046.sh
+device.log
+devices
+fb0be2ca-4593-4e55-9e7b-00657c1ae229.sh
+ff26383f-adcd-4cd9-99cc-1cc376be5561.sh
+2026-12-23 23:03:54.676 xcodebuild[5349:22612] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+2026-12-23 23:03:54.823 xcodebuild[5349:22612] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+2026-12-23 23:03:56.917 xcodebuild[5349:22612] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+--- xcodebuild: WARNING2026-12-23 23:05:09.648853+0000 maestro-driver-iosUITests-Runner[7184:28021] [Default] Running tests...
+2026-12-23 23:05:09.742385+0000 maestro-driver-iosUITests-Runner[7184:28335] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name
+2026-12-23 23:05:09.787623+0000 maestro-driver-iosUITests-Runner[7184:28336] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name
+2026-12-23 23:05:10.200782+0000 maestro-driver-iosUITests-Runner[7184:28021] snapshotKeyHonorModalViews configured to value: (null)
+objc[7184]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtim
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-23 23:05:17.296.
+Test Suite 'maestro-driver-iosUITests.xctest' started at 2026-12-23 23:05:17.299.
+Test Suite 'SwipeRouteHandlerV2ClassificationTests' started at 2026-12-23 23:05:17.299.
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testClassifiedTimeoutPreservesTheRealMessage]' started.
+    t =     0.00s Start Test at 2026-12-23 23:05:17.302
+    t =     0.01s Set Up
+    t =     0.01s Tear Down
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testClassifiedTimeoutPreservesTheRealMessage]' passed (0.009 seconds).
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testMainThreadBusyIsClassifiedAsTimeout]' started.
+    t =     0.00s Start Test at 2026-12-23 23:05:17.311
+    t =     0.00s Set Up
+    t =     0.00s Tear Down
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testMainThreadBusyIsClassifiedAsTimeout]' passed (0.005 seconds).
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testTimeoutMessageWithWrongDomainStaysInternal]' started.
+    t =     0.00s Start Test at 2026-12-23 23:05:17.316
+    t =     0.04s Set Up
+    t =     0.04s Tear Down
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testTimeoutMessageWithWrongDomainStaysInternal]' passed (0.044 seconds).
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testUIQueryTimeoutIsClassifiedAsTimeout]' started.
+    t =     0.00s Start Test at 2026-12-23 23:05:17.361
+    t =     0.00s Set Up
+    t =     0.01s Tear Down
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testUIQueryTimeoutIsClassifiedAsTimeout]' passed (0.013 seconds).
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testUnrelatedXCTFutureErrorStaysInternal]' started.
+    t =     0.00s Start Test at 2026-12-23 23:05:17.375
+    t =     0.00s Set Up
+    t =     0.00s Tear Down
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testUnrelatedXCTFutureErrorStaysInternal]' passed (0.003 seconds).
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testXCTFutureCode1000WithUnrelatedMessageStaysInternal]' started.
+    t =     0.00s Start Test at 2026-12-23 23:05:17.400
+    t =     0.00s Set Up
+    t =     0.00s Tear Down
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testXCTFutureCode1000WithUnrelatedMessageStaysInternal]' passed (0.003 seconds).
+Test Suite 'SwipeRouteHandlerV2ClassificationTests' passed at 2026-12-23 23:05:17.403.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.077 (0.104) seconds
+Test Suite 'maestro_driver_iosUITests' started at 2026-12-23 23:05:17.403.
+    t =      nans Suite Set Up
+Test Case '-[maestro_driver_iosUITests.maestro_driver_iosUITests testHttpServer]' started.
+    t =     0.00s Start Test at 2026-12-23 23:05:17.405
+    t =     0.00s Set Up
+2026-12-23 23:05:17.460269+0000 maestro-driver-iosUITests-Runner[7184:28338] [maestro_driver_iosUITests] Will start HTTP server
+2026-12-23 23:05:17.601527+0000 maestro-driver-iosUITests-Runner[7184:28329] [FlyingFox] starting server 127.0.0.1:22087
+2026-12-23 23:05:17.703976+0000 maestro-driver-iosUITests-Runner[7184:28329] [FlyingFox] <127.0.0.1> open connection
+2026-12-23 23:05:17.719316+0000 maestro-driver-iosUITests-Runner[7184:28338] [FlyingFox] <127.0.0.1> request: GET /status
+    t =     0.93s Getting device orientation
+2026-12-23 23:05:21.967223+0000 maestro-driver-iosUITests-Runner[7184:28021] Using singleton test manager
+2026-12-23 23:05:21.993576+0000 maestro-driver-iosUITests-Runner[7184:28021] Detected running apps: ["com.apple.springboard"]
+    t =     4.60s Getting device orientation
+    t =     4.63s Find the Application 'com.apple.springboard'
+2026-12-23 23:05:22.695255+0000 maestro-driver-iosUITests-Runner[7184:28021] Device orientation is 1
+2026-12-23 23:07:28.292332+0000 maestro-driver-iosUITests-Runner[7184:28328] [FlyingFox] <127.0.0.1> request: POST /setPermissions
+2026-12-23 23:07:31.772861+0000 maestro-driver-iosUITests-Runner[7184:28329] [FlyingFox] <127.0.0.1> request: POST /terminateApp
+2026-12-23 23:07:37.507660+0000 maestro-driver-iosUITests-Runner[7184:28021] [Start] Terminating app com.kvaus.adafin
+    t =   143.53s Terminate com.kvaus.adafin:0
+2026-12-23 23:07:40.947127+0000 maestro-driver-iosUITests-Runner[7184:28021] [End] Terminating app com.kvaus.adafin
+2026-12-23 23:08:12.708343+0000 maestro-driver-iosUITests-Runner[7184:28329] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =   175.31s Getting device orientation
+2026-12-23 23:08:12.795253+0000 maestro-driver-iosUITests-Runner[7184:28021] Detected running apps: ["com.kvaus.adafin"]
+    t =   175.39s Getting device orientation
+    t =   175.40s Find the Application 'com.kvaus.adafin'
+2026-12-23 23:08:13.258563+0000 maestro-driver-iosUITests-Runner[7184:28021] Device orientation is 1
+2026-12-23 23:08:14.941012+0000 maestro-driver-iosUITests-Runner[7184:28021] Detected running apps: ["com.kvaus.adafin"]
+    t =   177.54s Find the Application 'com.kvaus.adafin'
+2026-12-23 23:08:28.243863+0000 maestro-driver-iosUITests-Runner[7184:28021] Foreground app is not springboard skipping auto tapping on permissions
+    t =   190.86s Checking existence of `StatusBar (First Match)`
+    t =   190.94s Get all elements bound by index for: Descendants matching type StatusBar
+    t =   191.04s Find the StatusBar (Element at index 0)
+    t =   191.15s Find the StatusBar (Element at index 1)
+2026-12-23 23:08:29.360302+0000 maestro-driver-iosUITests-Runner[7184:28335] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =   191.96s Getting device orientation
+2026-12-23 23:08:29.368268+0000 maestro-driver-iosUITests-Runner[7184:28021] Detected running apps: ["com.kvaus.adafin"]
+    t =   191.97s Getting device orientation
+2026-12-23 23:08:29.371751+0000 maestro-driver-iosUITests-Runner[7184:28021] Returning cached screen size
+2026-12-23 23:08:29.371932+0000 maestro-driver-iosUITests-Runner[7184:28021] Device orientation is 1
+2026-12-23 23:08:29.381113+0000 maestro-driver-iosUITests-Runner[7184:28021] Detected running apps: ["com.kvaus.adafin"]
+    t =   191.98s Find the Application 'com.kvaus.adafin'
+2026-12-23 23:08:29.420963+0000 maestro-driver-iosUITests-Runner[7184:28021] Foreground app is not springboard skipping auto tapping on permissions
+    t =   192.02s Checking existence of `StatusBar (First Match)`
+    t =   192.03s Get all elements bound by index for: Descendants matching type StatusBar
+    t =   192.09s Find the StatusBar (Element at index 0)
+    t =   192.14s Find the StatusBar (Element at index 1)
+2026-12-23 23:08:29.640783+0000 maestro-driver-iosUITests-Runner[7184:28327] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =   192.24s Getting device orientation
+2026-12-23 23:08:29.646222+0000 maestro-driver-iosUITests-Runner[7184:28021] Detected running apps: ["com.kvaus.adafin"]
+    t =   192.24s Getting device orientation
+2026-12-23 23:08:29.647911+0000 maestro-driver-iosUITests-Runner[7184:28021] Returning cached screen size
+2026-12-23 23:08:29.648035+0000 maestro-driver-iosUITests-Runner[7184:28021] Device orientation is 1
+2026-12-23 23:08:29.655746+0000 maestro-driver-iosUITests-Runner[7184:28021] Detected running apps: ["com.kvaus.adafin"]
+    t =   192.25s Find the Application 'com.kvaus.adafin'
+2026-12-23 23:08:29.850561+0000 maestro-driver-iosUITests-Runner[7184:28021] Foreground app is not springboard skipping auto tapping on permissions
+    t =   192.45s Checking existence of `StatusBar (First Match)`
+    t =   192.48s Get all elements bound by index for: Descendants matching type StatusBar
+    t =   192.54s Find the StatusBar (Element at index 0)
+    t =   192.62s Find the StatusBar (Element at index 1)
+2026-12-23 23:08:30.179796+0000 maestro-driver-iosUITests-Runner[7184:28327] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =   192.78s Getting device orientation
+2026-12-23 23:08:30.188659+0000 maestro-driver-iosUITests-Runner[7184:28021] Detected running apps: ["com.kvaus.adafin"]
+    t =   192.78s Getting device orientation
+2026-12-23 23:08:30.190250+0000 maestro-driver-iosUITests-Runner[7184:28021] Returning cached screen size
+2026-12-23 23:08:30.190641+0000 maestro-driver-iosUITests-Runner[7184:28021] Device orientation is 1
+2026-12-23 23:08:30.195476+0000 maestro-driver-iosUITests-Runner[7184:28021] Detected running apps: ["com.kvaus.adafin"]
+    t =   192.79s Find the Application 'com.kvaus.adafin'
+2026-12-23 23:08:30.239063+0000 maestro-driver-iosUITests-Runner[7184:28021] Foreground app is not springboard skipping auto tapping on permissions
+    t =   192.83s Checking existence of `StatusBar (First Match)`
+    t =   192.86s Get all elements bound by index for: Descendants matching type StatusBar
+    t =   192.89s Find the StatusBar (Element at index 0)
+    t =   192.92s Find the StatusBar (Element at index 1)
+2026-12-23 23:08:30.435416+0000 maestro-driver-iosUITests-Runner[7184:28335] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =   193.03s Getting device orientation
+2026-12-23 23:08:30.443031+0000 maestro-driver-iosUITests-Runner[7184:28021] Detected running apps: ["com.kvaus.adafin"]
+    t =   193.04s Getting device orientation
+2026-12-23 23:08:30.445187+0000 maestro-driver-iosUITests-Runner[7184:28021] Returning cached screen size
+2026-12-23 23:08:30.445544+0000 maestro-driver-iosUITests-Runner[7184:28021] Device orientation is 1
+2026-12-23 23:08:30.455166+0000 maestro-driver-iosUITests-Runner[7184:28021] Detected running apps: ["com.kvaus.adafin"]
+    t =   193.05s Find the Application 'com.kvaus.adafin'
+2026-12-23 23:08:30.507106+0000 maestro-driver-iosUITests-Runner[7184:28021] Foreground app is not springboard skipping auto tapping on permissions
+    t =   193.10s Checking existence of `StatusBar (First Match)`
+    t =   193.15s Get all elements bound by index for: Descendants matching type StatusBar
+    t =   193.18s Find the StatusBar (Element at index 0)
+    t =   193.22s Find the StatusBar (Element at index 1)
+2026-12-23 23:08:43.643879+0000 maestro-driver-iosUITests-Runner[7184:28328] [FlyingFox] <127.0.0.1> request: GET /isScreenStatic
+2026-12-23 23:08:44.237322+0000 maestro-driver-iosUITests-Runner[7184:28335] [FlyingFox] <127.0.0.1> request: GET /isScreenStatic
+2026-12-23 23:08:44.589251+0000 maestro-driver-iosUITests-Runner[7184:28327] [FlyingFox] <127.0.0.1> request: GET /isScreenStatic
+2026-12-23 23:08:44.919956+0000 maestro-driver-iosUITests-Runner[7184:28327] [FlyingFox] <127.0.0.1> request: GET /isScreenStatic
+    t =   208.77s Getting device orientation
+2026-12-23 23:08:46.184619+0000 maestro-driver-iosUITests-Runner[7184:28021] Detected running apps: ["com.kvaus.adafin"]
+    t =   208.78s Getting device orientation
+2026-12-23 23:08:46.188821+0000 maestro-driver-iosUITests-Runner[7184:28021] Returning cached screen size
+2026-12-23 23:08:46.189015+0000 maestro-driver-iosUITests-Runner[7184:28021] Device orientation is 1
+2026-12-23 23:08:46.198691+0000 maestro-driver-iosUITests-Runner[7184:28021] Detected running apps: ["com.kvaus.adafin"]
+    t =   208.80s Find the Application 'com.kvaus.adafin'
+2026-12-23 23:08:52.868160+0000 maestro-driver-iosUITests-Runner[7184:28021] Foreground app is not springboard skipping auto tapping on permissions
+    t =   215.48s Checking existence of `StatusBar (First Match)`
+    t =   215.53s Get all elements bound by index for: Descendants matching type StatusBar
+    t =   215.81s Find the StatusBar (Element at index 0)
+    t =   215.89s Find the StatusBar (Element at index 1)
+2026-12-23 23:08:54.372722+0000 maestro-driver-iosUITests-Runner[7184:28329] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =   216.97s Getting device orientation
+2026-12-23 23:08:54.392454+0000 maestro-driver-iosUITests-Runner[7184:28021] Detected running apps: ["com.apple.springboard"]
+    t =   216.99s Getting device orientation
+    t =   216.99s Find the Application 'com.apple.springboard'
+
