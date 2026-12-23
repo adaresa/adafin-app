@@ -1,0 +1,7 @@
+{
+  "name": "shell-cb5efe0f",
+  "kind": "shell",
+  "text": "cat /tmp/standin/log; xcrun simctl spawn booted log show --last 2m --predicate 'process == \"securityd\" AND eventMessage CONTAINS \"Adafin\"' --style compact 2>/dev/null | tail -4 | cut -c1-300",
+  "device": "",
+  "run": "51466523957"
+}
