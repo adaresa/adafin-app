@@ -16,6 +16,8 @@ export interface DetailPrimaryProps {
   accessibilityHint?: string;
   /** Beside the button: SyncPlay's queue button while in a group. */
   accessory?: ReactNode;
+  /** Where Play plays, when not on this phone: "Plays on SHIELD". */
+  playsOn?: string;
   /** The progress line under it: "12 of 18 episodes watched". */
   progressLine?: string;
   /** The line's right side: "18 min left", "page 14 of 63". */
@@ -36,6 +38,7 @@ export function DetailPrimary({
   disabled,
   accessibilityHint,
   accessory,
+  playsOn,
   progressLine,
   progressSide,
   fraction,
@@ -56,6 +59,18 @@ export function DetailPrimary({
             style={styles.button}
           />
           {accessory}
+        </View>
+      ) : null}
+      {label && playsOn ? (
+        <View style={styles.release}>
+          <TideIcon name='playOnDevice' size={14} color={tide.accentText} />
+          <TideText
+            variant='secondary'
+            color='accentText'
+            style={styles.lineLeft}
+          >
+            {playsOn}
+          </TideText>
         </View>
       ) : null}
       {notice ? (

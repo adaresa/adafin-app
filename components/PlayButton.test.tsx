@@ -25,6 +25,7 @@ const mockPlayMedia = jest.fn(async (..._args: unknown[]) => {});
 const mockDetectBitrate = jest.fn(
   async (_api: unknown, _force?: unknown, _options?: unknown) => 12_000_000,
 );
+let mockInGroup = false;
 let mockClient: object | null = { getMediaStatus: async () => null };
 /** The receiver the phone is connected to. */
 let mockDevice: {
@@ -77,7 +78,7 @@ jest.mock("@/providers/OfflineModeProvider", () => ({
   useOfflineMode: () => false,
 }));
 jest.mock("@/providers/SyncPlayProvider", () => ({
-  useSyncPlay: () => ({ enabled: false }),
+  useSyncPlay: () => ({ enabled: mockInGroup }),
 }));
 jest.mock("@/utils/atoms/primaryColor", () => ({
   itemThemeColorAtom: jest
@@ -292,6 +293,15 @@ describe("Auto settings changed while the item page is open", () => {
 });
 
 describe("playing on the device from the item page", () => {
+  test("a Watch together group comes before a connected Chromecast", async () => {
+    mockInGroup = true;
+    await play(MAX, "Chromecast");
+    mockInGroup = false;
+
+    await waitFor(() => expect(mockPlayMedia).toHaveBeenCalled());
+    expect(mockCast).not.toHaveBeenCalled();
+  });
+
   test("a connected speaker takes no video", async () => {
     mockDevice = { ...mockDevice, videoOut: false };
     await play(MAX, "Chromecast");

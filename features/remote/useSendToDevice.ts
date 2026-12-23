@@ -12,15 +12,21 @@ import {
   leaveVideo,
   readLocalPlayback,
 } from "./localPlayback";
-import { type LeftVideo, leftVideoAtom, type PlayDevice } from "./playDevices";
+import {
+  chosenDeviceIdAtom,
+  type LeftVideo,
+  leftVideoAtom,
+  type PlayDevice,
+} from "./playDevices";
 import {
   remoteSnapshotAtom,
   sentToSessionAtom,
+  sessionsLiveAtom,
   stoppedSessionAtom,
 } from "./remoteAtoms";
 
 /** The server takes a video for an app that was just closed: by now one that plays would show. */
-const START_MS = 20_000;
+const START_MS = 30_000;
 
 /** One at a time: a second tap would start it over. */
 let moving = false;
@@ -93,7 +99,9 @@ export const useMoveToDevice = () => {
       // Only now: when it doesn't get there, it goes on here.
       if (moved && readLocalPlayback()?.item.Id === itemId)
         closeMovedPlayback(itemId);
-      if (moved)
+      // What plays next goes there too, as after any choice of a TV.
+      if (moved) {
+        store.set(chosenDeviceIdAtom, device.deviceId);
         setTimeout(() => {
           const shown = store.get(remoteSnapshotAtom)?.session.Id;
           const stopped = store.get(stoppedSessionAtom)?.id;
@@ -101,13 +109,16 @@ export const useMoveToDevice = () => {
             shown === device.sessionId ||
             stopped === device.sessionId ||
             store.get(sentToSessionAtom) !== device.sessionId ||
+            !store.get(sessionsLiveAtom) ||
             readLocalPlayback() ||
             AppState.currentState !== "active"
           )
             return;
+          store.set(chosenDeviceIdAtom, null);
           toast.error(t("play_on.not_started", { device: device.name }));
           leaveVideo(video);
         }, START_MS);
+      }
       return moved;
     },
     [send, store, t],

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 import { MINI_PLAYER_ARTWORK_SIZE } from "@/constants/Music";
+import { tide } from "@/design/colors";
 import {
   PressableScale,
   usePressFeedback,
@@ -123,6 +124,7 @@ function Offer({
             {title}
           </TideText>
         </View>
+        <TideIcon name='playOnDevice' size={22} color={tide.accentText} />
       </Pressable>
       <PressableScale
         onPress={onClose}

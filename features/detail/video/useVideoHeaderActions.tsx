@@ -40,5 +40,6 @@ export function useVideoHeaderActions({
     ),
     [showCast, showSyncPlay, items, title],
   );
-  return useDetailHeader(title, showCast || showSyncPlay ? headerRight : null);
+  const buttons = Number(showCast) + Number(showSyncPlay);
+  return useDetailHeader(title, buttons > 0 ? headerRight : null, buttons);
 }

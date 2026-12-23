@@ -881,6 +881,7 @@
     "title": "Play on",
     "this_device": "This {{device}}",
     "phone": "phone",
+    "plays_on": "Plays on {{device}}",
     "chosen": "Videos now play on {{device}}",
     "continue": "Continue on {{device}}",
     "continue_here": "Continue on this {{device}}",

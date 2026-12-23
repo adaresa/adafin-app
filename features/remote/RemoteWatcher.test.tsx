@@ -259,10 +259,26 @@ test("a TV chosen long ago is let go, also by a phone that slept", async () => {
   await sleep(31);
   expect(store.get(chosenDeviceIdAtom)).toBeNull();
 
+  // A film that ended while the phone slept is no use of it.
+  await act(async () => store.set(chosenDeviceIdAtom, "shield"));
+  await report(tv("film"));
+  await sleep(10 * 60);
+  expect(store.get(chosenDeviceIdAtom)).toBeNull();
+  // Still playing when the phone wakes.
+  await report(tv("film"));
+  expect(store.get(chosenDeviceIdAtom)).toBe("shield");
+  // Picked by hand, this phone stays picked.
+  await act(async () => store.set(chosenDeviceIdAtom, null));
+  await report(tv("film"));
+  expect(store.get(chosenDeviceIdAtom)).toBeNull();
+
   // What plays there keeps it.
   await act(async () => store.set(chosenDeviceIdAtom, "shield"));
   await report(tv("film"));
-  await wait(3 * 60 * 60_000);
+  for (let minutes = 0; minutes < 180; minutes += 30) {
+    await wait(30 * 60_000);
+    await report(tv("film"));
+  }
   expect(store.get(chosenDeviceIdAtom)).toBe("shield");
   await report();
   await wait(60 * 60_000);

@@ -39,9 +39,12 @@ export function PlayOnSheet() {
   const castStatus = useCastMediaStatus();
   const move = useMoveToDevice();
   // The app on a TV does more than its Chromecast: one line for both.
+  // A Chromecast can't take over what plays here.
+  const playsHere = readLocalPlayback() !== null;
   const receivers = useCastDevices().filter(
     ({ friendlyName, videoOut }) =>
       videoOut &&
+      !playsHere &&
       !devices.some(({ name, adafin }) => adafin && name === friendlyName),
   );
 

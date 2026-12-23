@@ -14,3 +14,6 @@ export const stoppedSessionAtom = atom<{ id: string; at: number } | null>(null);
 
 /** The remote is open: the device's state is asked for more often. */
 export const remoteOpenAtom = atom(false);
+
+/** The server can be heard, so a device that shows nothing plays nothing. */
+export const sessionsLiveAtom = atom(false);

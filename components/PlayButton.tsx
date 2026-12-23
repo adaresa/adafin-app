@@ -72,6 +72,7 @@ export const useCastOrDevicePlay = () => {
   const user = useAtomValue(userAtom);
   const { settings } = useSettings();
   const playMedia = usePlayMedia();
+  const { enabled: inGroup } = useSyncPlay();
   const store = useStore();
 
   return useCallback(
@@ -88,8 +89,9 @@ export const useCastOrDevicePlay = () => {
         playRequest.bitrateValue ??
         toBitrateRequest(settings?.defaultBitrate ?? AUTO_BITRATE);
 
-      // A speaker has no picture to show.
+      // A group plays together, whatever is connected. A speaker has no picture to show.
       if (
+        inGroup ||
         !client ||
         castDevice?.videoOut === false ||
         store.get(chosenDeviceAtom)
@@ -192,7 +194,18 @@ export const useCastOrDevicePlay = () => {
         }
       });
     },
-    [client, castDevice, api, user, mediaStatus, playMedia, settings, t, store],
+    [
+      inGroup,
+      client,
+      castDevice,
+      api,
+      user,
+      mediaStatus,
+      playMedia,
+      settings,
+      t,
+      store,
+    ],
   );
 };
 
@@ -212,7 +225,8 @@ export const usePlayButtonPress = (
   const playMedia = usePlayMedia();
 
   const castOrDevice = useCastOrDevicePlay();
-  const casting = useCastClient() !== null;
+  const castClient = useCastClient();
+  const casting = useCastDevice()?.videoOut !== false && castClient !== null;
   const store = useStore();
 
   const handleNormalPlayFlow = useCallback(

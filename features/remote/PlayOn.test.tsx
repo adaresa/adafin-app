@@ -18,7 +18,7 @@ import {
   leftVideoShownAtom,
   playDevicesAtom,
 } from "./playDevices";
-import { sentToSessionAtom } from "./remoteAtoms";
+import { sentToSessionAtom, sessionsLiveAtom } from "./remoteAtoms";
 
 jest.mock(
   "react-native-reanimated",
@@ -204,6 +204,8 @@ describe("a video just closed here", () => {
     );
     expect(store.get(sentToSessionAtom)).toBe("tv");
     expect(offer()).toBeNull();
+    // And so does what plays next.
+    expect(store.get(chosenDeviceIdAtom)).toBe("shield");
   });
 
   test("is sent once, however quick the taps", async () => {
@@ -227,7 +229,8 @@ describe("a video just closed here", () => {
     await fireEvent.press(screen.getByLabelText(/play_on.continue/));
     await wait(0);
     expect(offer()).toBeNull();
-    await wait(21_000);
+    store.set(sessionsLiveAtom, true);
+    await wait(31_000);
     expect(offer()).toBeTruthy();
     await act(async () => store.set(leftVideoAtom, null));
   });
