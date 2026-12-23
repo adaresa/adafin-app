@@ -1,0 +1,2 @@
+FAILED, 78 s at 23:55:46 UTC
+Assertion is false: "Opening Adafin on.*" is not visible
