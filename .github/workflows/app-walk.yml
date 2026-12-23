@@ -24,21 +24,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - part: polish-home
-            areas: signinform signin homenew homelargest homeseen homeone signinformlargest
+          - part: polish2-home
+            areas: signin homenew homelargest homeseen homeone signinformlarge signinformlargest
             user: alex # administrator
             gpu: swangle
-            app: f6e773caeb54e1f4a953b7484b7d77257542ba70 # the code to walk
-          - part: polish-pages
-            areas: signin readpolish watchpolish chapters searchmissing
-            user: alex
+            app: 0223aa0f4454a5a7beebccc129ef865fe30993af # the code to walk
+          - part: polish2-pages
+            areas: signin readpolish chapters
+            user: alex # administrator
             gpu: swangle
-            app: f6e773caeb54e1f4a953b7484b7d77257542ba70 # the code to walk
-          - part: polish-sam
-            areas: signin searchmissing
-            user: sam # may not request
-            gpu: swangle
-            app: f6e773caeb54e1f4a953b7484b7d77257542ba70 # the code to walk
+            app: 0223aa0f4454a5a7beebccc129ef865fe30993af # the code to walk
     env:
       GH_TOKEN: ${{ github.token }}
       WALK_USER: ${{ matrix.user }}

@@ -576,6 +576,11 @@ def area_signinform():
             *tap("Password"), *type_("secret"), *pause(1), *shot("password-keyboard"), *close_keyboard(), *pause(2), *shot("filled"), *lift(1, "filled-lower")]
 
 
+def area_signinformlarge():
+    """The same with larger system text."""
+    return area_signinform()
+
+
 def area_signinformlargest():
     """The same at the largest text size of the system."""
     return area_signinform()
@@ -604,12 +609,12 @@ def adb_chapters():
     snap("controls")
     press("Audio & subtitles", playing=False)
     snap("tracks")
-    press("Close", playing=False)
+    press("Close", playing=False, index=1)  # the first one is all of the screen behind the panel
     press("Open chapters.*", playing=False)
     snap("panel")
     press("Chapter 3.*", playing=False)
     snap("chapter-3")
-    press("Close", playing=False)
+    press("Close", playing=False, index=1)  # the first one is all of the screen behind the panel
     press("Show controls", playing=False)
     snap("controls-chapter-3")
     bar = find("(?i)(playback )?position.*|.*[0-9] of [0-9].*", playing=False)
@@ -655,7 +660,7 @@ def prepare(area):
             jellyfin(f"/UserItems/{item}/UserData?userId={me}", "POST", {"LastPlayedDate": stamp(30 + turn * 7)})
         library = jellyfin("/adafin/v1/manhwa/library")["series"]
         for turn, series in enumerate(entry for entry in library if entry.get("lastReadAt") and entry.get("resume")):
-            jellyfin(f"/UserItems/{series['resume']['bookId']}/UserData?userId={me}", "POST", {"PlaybackPositionTicks": 20_000, "LastPlayedDate": stamp(33 + turn * 7)})
+            jellyfin(f"/UserItems/{series['resume']['chapterId']}/UserData?userId={me}", "POST", {"PlaybackPositionTicks": 20_000, "LastPlayedDate": stamp(33 + turn * 7)})
         return
     keep = {movie("Night of the Living Dead"), show("The Beverly Hillbillies")}
     for item in videos("IsPlayed") + videos("IsResumable"):

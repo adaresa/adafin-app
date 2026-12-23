@@ -13,7 +13,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -24,12 +24,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - part: polish-home
-            areas: signinform signin homenew homelargest homeseen homeone signinformlargest
-            app: f6e773caeb54e1f4a953b7484b7d77257542ba70 # the code walked
-          - part: polish-pages
-            areas: signin readpolish watchpolish chapters join
-            app: f6e773caeb54e1f4a953b7484b7d77257542ba70 # the code walked
+          - part: polish2-home
+            areas: signin homenew homelargest homeseen homeone signinformlarge signinformlargest
+            app: 0223aa0f4454a5a7beebccc129ef865fe30993af # the code walked
     env:
       GH_TOKEN: ${{ github.token }}
       MAESTRO_CLI_NO_ANALYTICS: "1"
