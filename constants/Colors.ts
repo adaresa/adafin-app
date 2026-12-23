@@ -12,9 +12,6 @@ export const Colors = {
   live: "#EF4444",
 };
 
-/** Android TV's BlurView only tints, so a TV sheet needs its own backing. */
-export const TV_PANEL_BACKING = "rgba(18, 18, 20, 0.96)";
-
 export const TV_SKELETON = "#262626";
 
 /** Requested means approved and on its way. */

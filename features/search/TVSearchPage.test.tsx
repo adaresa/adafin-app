@@ -13,7 +13,10 @@ jest.mock("@/components/tv/TVPosterCard", () => {
   const { Pressable, Text } = jest.requireActual("react-native");
   return {
     TVPosterCard: ({ item, onPress, onLongPress }: any) => (
-      <Pressable onPress={onPress} onLongPress={onLongPress}>
+      <Pressable
+        onPress={() => onPress(item)}
+        onLongPress={onLongPress && (() => onLongPress(item))}
+      >
         <Text>{item.Name}</Text>
       </Pressable>
     ),

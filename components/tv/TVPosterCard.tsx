@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useAtomValue } from "jotai";
 import React, { useCallback, useMemo } from "react";
@@ -39,9 +38,6 @@ export interface TVPosterCardProps {
   disabled?: boolean;
   /** When true, the item remains focusable even when disabled (for navigation purposes) */
   focusableWhenDisabled?: boolean;
-
-  isCurrent?: boolean;
-  showPlayButton?: boolean;
 
   // Called with the card's item, so a row can give every card one function
   // instead of a new closure that re-renders the memoized card.
@@ -100,8 +96,6 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
   hasTVPreferredFocus = false,
   disabled = false,
   focusableWhenDisabled = false,
-  isCurrent = false,
-  showPlayButton = false,
   onPress,
   onLongPress,
   onFocus: onFocusProp,
@@ -177,35 +171,6 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
     isEpisode && displayShowName ? item.SeriesName || item.Name : item.Name;
   const subtitle = subtitleOf(item, isEpisode && displayShowName);
 
-  const NowPlayingBadge = isCurrent ? (
-    <View
-      style={{
-        position: "absolute",
-        top: scaleSize(12),
-        left: scaleSize(12),
-        backgroundColor: tide.text,
-        borderRadius: scaleSize(8),
-        flexDirection: "row",
-        alignItems: "center",
-        paddingHorizontal: scaleSize(12),
-        paddingVertical: scaleSize(8),
-        gap: scaleSize(6),
-        zIndex: 10,
-      }}
-    >
-      <Ionicons name='play' size={scaleSize(16)} color='#000000' />
-      <Text
-        style={{
-          color: "#000000",
-          fontSize: typography.callout,
-          fontWeight: "700",
-        }}
-      >
-        {t("player.now_playing")}
-      </Text>
-    </View>
-  ) : null;
-
   // A Live TV program broadcast live. Top right, where the watched state of
   // library items sits: a program has none.
   const LiveBadge = isLiveBroadcast(item) ? (
@@ -233,22 +198,6 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
     </View>
   ) : null;
 
-  const PlayButtonOverlay = showPlayButton ? (
-    <View
-      style={{
-        position: "absolute",
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-    >
-      <Ionicons name='play-circle' size={scaleSize(56)} color='white' />
-    </View>
-  ) : null;
-
   const artwork = imageUrl ? (
     <>
       <Image
@@ -260,8 +209,6 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
         contentFit='cover'
         style={StyleSheet.absoluteFill}
       />
-      {PlayButtonOverlay}
-      {NowPlayingBadge}
       {LiveBadge}
       {overlay}
       {showWatchedIndicator && <WatchedIndicator item={item} />}
@@ -292,11 +239,7 @@ const TVPosterCardComponent: React.FC<TVPosterCardProps> = ({
       style={[
         {
           width,
-          opacity: isCurrent
-            ? 0.75
-            : disabled && !focusableWhenDisabled
-              ? 0.5
-              : 1,
+          opacity: disabled && !focusableWhenDisabled ? 0.5 : 1,
         },
         style,
       ]}

@@ -237,9 +237,6 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
                 title={section.title}
                 items={section.items!}
                 orientation={section.orientation || "vertical"}
-                // Never auto-focus a result: hasTVPreferredFocus would take the focus
-                // from the search field on every keystroke.
-                isFirstSection={false}
                 onItemPress={onItemPress}
                 // The long press marks an item played, which a studio is not.
                 onItemLongPress={
