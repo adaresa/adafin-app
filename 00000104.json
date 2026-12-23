@@ -1,0 +1,7 @@
+{
+  "name": "steps-8616029a",
+  "kind": "steps",
+  "text": "appId: com.kvaus.adafin\n---\n- swipe:\n    start: 50%,40%\n    end: 50%,90%\n    duration: 400\n- extendedWaitUntil:\n    visible: \"never\"\n    timeout: 1500\n    optional: true\n- tapOn: \"Play\"\n- extendedWaitUntil:\n    visible: \"Pause\"\n    timeout: 10000\n- takeScreenshot: playing\n- tapOn: \"Pause\"\n- extendedWaitUntil:\n    visible: \"Play\"\n    timeout: 10000\n- tapOn: \"Next\"\n- extendedWaitUntil:\n    visible: \"never\"\n    timeout: 9000\n    optional: true\n- takeScreenshot: next\n- tapOn: \"Close\"\n- tapOn: \"Rotate\"\n- extendedWaitUntil:\n    visible: \"never\"\n    timeout: 2000\n    optional: true\n- takeScreenshot: rotated\n",
+  "device": "",
+  "run": "51464566737"
+}
