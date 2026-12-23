@@ -67,7 +67,13 @@ export function StatusPill({
       announce={announce ? text : undefined}
       style={styles.slot}
     >
-      <View style={[styles.pill, { backgroundColor: look.fill }]}>
+      <View
+        style={[
+          styles.pill,
+          tone === "progress" && styles.percent,
+          { backgroundColor: look.fill },
+        ]}
+      >
         <TideText
           variant='caption'
           style={[styles.text, { color: look.text }]}
@@ -112,5 +118,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: PILL_PADDING_V,
   },
+  // One width for "8%" and "62%", so the bars beside them end together.
+  percent: { minWidth: 50, alignItems: "center" },
   text: { fontWeight: "600" },
 });
