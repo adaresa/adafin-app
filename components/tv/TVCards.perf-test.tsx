@@ -8,7 +8,6 @@ stubReactNative({ isTV: true });
 const { TVActorCard } = require("@/components/tv/TVActorCard");
 const { TVOptionCard } = require("@/components/tv/TVOptionCard");
 const { TVPosterCard } = require("@/components/tv/TVPosterCard");
-const { TVSeriesSeasonCard } = require("@/components/tv/TVSeriesSeasonCard");
 const { TVUserCard } = require("@/components/tv/TVUserCard");
 
 const noop = () => {};
@@ -25,14 +24,6 @@ const CARDS = {
   "a TVActorCard": () => (
     <TVActorCard
       person={{ Id: "p1", Name: "Actor", Role: "Role" }}
-      onPress={noop}
-    />
-  ),
-  "a TVSeriesSeasonCard": () => (
-    <TVSeriesSeasonCard
-      title='Season 1'
-      subtitle='10 episodes'
-      imageUrl={null}
       onPress={noop}
     />
   ),

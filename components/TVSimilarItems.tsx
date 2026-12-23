@@ -3,22 +3,18 @@ import { useSegments } from "expo-router";
 import React, { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { View, type ViewProps } from "react-native";
-import { Text } from "@/components/common/Text";
 import { getItemNavigation } from "@/components/common/TouchableItemRouter";
 import { TVHorizontalList } from "@/components/tv/TVHorizontalList";
 import { TVPosterCard } from "@/components/tv/TVPosterCard";
-import { useScaledTVTypography } from "@/constants/TVTypography";
+import { TVSectionTitle } from "@/components/tv/TVSectionTitle";
 import useRouter from "@/hooks/useAppRouter";
 import { useSimilarItems } from "@/hooks/useSimilarItems";
 import { useTVItemActionModal } from "@/hooks/useTVItemActionModal";
-import { scaleSize } from "@/utils/scaleSize";
 
 interface TVSimilarItemsProps extends ViewProps {
   item?: Pick<BaseItemDto, "Id" | "Type"> | null;
-  disabled?: boolean;
   /** Horizontal padding of the page, so the row can scroll under it */
   horizontalPadding?: number;
-  titleInset?: number;
 }
 
 /**
@@ -28,12 +24,9 @@ interface TVSimilarItemsProps extends ViewProps {
  */
 export const TVSimilarItems: React.FC<TVSimilarItemsProps> = ({
   item,
-  disabled = false,
   horizontalPadding,
-  titleInset = 0,
   ...props
 }) => {
-  const typography = useScaledTVTypography();
   const { t } = useTranslation();
   const router = useRouter();
   const segments = useSegments();
@@ -46,12 +39,11 @@ export const TVSimilarItems: React.FC<TVSimilarItemsProps> = ({
       <TVPosterCard
         item={similar}
         orientation='vertical'
-        disabled={disabled}
         onPress={() => router.push(getItemNavigation(similar, from) as any)}
         onLongPress={() => showItemActions(similar)}
       />
     ),
-    [disabled, from, router, showItemActions],
+    [from, router, showItemActions],
   );
 
   const keyExtractor = useCallback((similar: BaseItemDto) => similar.Id!, []);
@@ -60,17 +52,7 @@ export const TVSimilarItems: React.FC<TVSimilarItemsProps> = ({
 
   return (
     <View {...props}>
-      <Text
-        style={{
-          fontSize: typography.heading,
-          fontWeight: "600",
-          color: "#FFFFFF",
-          marginBottom: scaleSize(24),
-          marginLeft: titleInset,
-        }}
-      >
-        {t("item_card.similar_items")}
-      </Text>
+      <TVSectionTitle>{t("item_card.similar_items")}</TVSectionTitle>
 
       <TVHorizontalList
         data={similarItems}

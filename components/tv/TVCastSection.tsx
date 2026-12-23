@@ -1,80 +1,50 @@
-import React from "react";
+import { memo } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  ScrollView,
-  TVFocusGuideView,
-  View,
-  type ViewInstance,
-} from "react-native";
-import { Text } from "@/components/common/Text";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { useScaledTVSizes } from "@/constants/TVSizes";
-import { useScaledTVTypography } from "@/constants/TVTypography";
 import type { CastCrewPerson } from "@/hooks/useCastCrew";
+import { scaleSize } from "@/utils/scaleSize";
 import { TVActorCard } from "./TVActorCard";
+import { TVSectionTitle } from "./TVSectionTitle";
 
 export interface TVCastSectionProps {
   cast: CastCrewPerson[];
   onActorPress: (personId: string) => void;
-  firstActorRefSetter?: (ref: ViewInstance | null) => void;
-  upwardFocusDestination?: ViewInstance | null;
-  /** Custom horizontal padding (overrides default 80) */
-  horizontalPadding?: number;
+  /** The page's margin, which the row scrolls through. */
+  horizontalPadding: number;
 }
 
-export const TVCastSection: React.FC<TVCastSectionProps> = React.memo(
-  ({
-    cast,
-    onActorPress,
-    firstActorRefSetter,
-    upwardFocusDestination,
-    horizontalPadding = 80,
-  }) => {
-    const typography = useScaledTVTypography();
-    const sizes = useScaledTVSizes();
-    const { t } = useTranslation();
-
-    if (cast.length === 0) {
-      return null;
-    }
-
-    return (
-      <View style={{ marginBottom: 40 }}>
-        <Text
-          style={{
-            fontSize: typography.heading,
-            fontWeight: "600",
-            color: "#FFFFFF",
-            marginBottom: 24,
-          }}
-        >
-          {t("item_card.cast")}
-        </Text>
-        {upwardFocusDestination && (
-          <TVFocusGuideView
-            destinations={[upwardFocusDestination]}
-            style={{ height: 1, width: "100%" }}
+export const TVCastSection = memo(function TVCastSection({
+  cast,
+  onActorPress,
+  horizontalPadding,
+}: TVCastSectionProps) {
+  const sizes = useScaledTVSizes();
+  const { t } = useTranslation();
+  if (cast.length === 0) return null;
+  return (
+    <View>
+      <TVSectionTitle>{t("item_card.cast")}</TVSectionTitle>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={[styles.list, { marginHorizontal: -horizontalPadding }]}
+        contentContainerStyle={{
+          paddingHorizontal: horizontalPadding,
+          paddingVertical: scaleSize(14),
+          gap: sizes.gaps.item,
+        }}
+      >
+        {cast.map((person) => (
+          <TVActorCard
+            key={person.Id}
+            person={person}
+            onPress={() => onActorPress(person.Id)}
           />
-        )}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={{ marginHorizontal: -horizontalPadding, overflow: "visible" }}
-          contentContainerStyle={{
-            paddingHorizontal: horizontalPadding,
-            paddingVertical: 16,
-            gap: sizes.gaps.item,
-          }}
-        >
-          {cast.map((person, index) => (
-            <TVActorCard
-              key={person.Id}
-              ref={index === 0 ? firstActorRefSetter : undefined}
-              person={person}
-              onPress={() => onActorPress(person.Id)}
-            />
-          ))}
-        </ScrollView>
-      </View>
-    );
-  },
-);
+        ))}
+      </ScrollView>
+    </View>
+  );
+});
+
+const styles = StyleSheet.create({ list: { overflow: "visible" } });

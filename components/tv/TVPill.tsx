@@ -5,7 +5,7 @@ import {
   StyleSheet,
   type ViewInstance,
 } from "react-native";
-import { tide, withAlpha } from "@/design/colors";
+import { type TideColor, tide, withAlpha } from "@/design/colors";
 import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
 import { radii } from "@/design/space";
 import { scaleSize } from "@/utils/scaleSize";
@@ -16,9 +16,14 @@ import { TVText } from "./TVText";
 export interface TVPillProps {
   icon?: TideIconName;
   label: string;
+  /** Spoken instead of the label, where the label does not say what OK does. */
+  accessibilityLabel?: string;
   onPress: () => void;
-  /** `bare` has no fill until it is focused: for buttons over a picture. */
-  look?: "filled" | "bare";
+  /**
+   * `primary` is the page's one accent button; `chosen` is the one in use of
+   * several; `bare` has no fill until it is focused: for buttons over a picture.
+   */
+  look?: "filled" | "primary" | "chosen" | "bare";
   focusable?: boolean;
   hasTVPreferredFocus?: boolean;
   onFocus?: () => void;
@@ -26,10 +31,21 @@ export interface TVPillProps {
   refSetter?: (ref: ViewInstance | null) => void;
 }
 
+const RESTING = {
+  filled: { fill: withAlpha(tide.text, 0.14), color: "text" },
+  primary: { fill: tide.accent, color: "onAccent" },
+  chosen: { fill: withAlpha(tide.text, 0.3), color: "text" },
+  bare: { fill: withAlpha(tide.text, 0), color: "text" },
+} as const satisfies Record<
+  NonNullable<TVPillProps["look"]>,
+  { fill: string; color: TideColor }
+>;
+
 /** The TV's named button: a capsule that turns white under the focus. */
 export const TVPill: FC<TVPillProps> = ({
   icon,
   label,
+  accessibilityLabel = label,
   onPress,
   look = "filled",
   focusable = true,
@@ -46,8 +62,8 @@ export const TVPill: FC<TVPillProps> = ({
       onFocus: reportFocus,
       onBlur,
     });
-  const resting =
-    look === "filled" ? withAlpha(tide.text, 0.14) : withAlpha(tide.text, 0);
+  const resting = RESTING[look];
+  const color = focused ? "bg" : resting.color;
   return (
     <Pressable
       ref={setView}
@@ -57,27 +73,19 @@ export const TVPill: FC<TVPillProps> = ({
       focusable={focusable}
       hasTVPreferredFocus={hasTVPreferredFocus && focusable}
       accessibilityRole='button'
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel}
     >
       <Animated.View
         style={[
           styles.pill,
           animatedStyle,
-          { backgroundColor: focused ? tide.text : resting },
+          { backgroundColor: focused ? tide.text : resting.fill },
         ]}
       >
         {icon ? (
-          <TideIcon
-            name={icon}
-            size={scaleSize(34)}
-            color={focused ? tide.bg : tide.text}
-          />
+          <TideIcon name={icon} size={scaleSize(34)} color={tide[color]} />
         ) : null}
-        <TVText
-          variant='label'
-          color={focused ? "bg" : "text"}
-          numberOfLines={1}
-        >
+        <TVText variant='label' color={color} numberOfLines={1}>
           {label}
         </TVText>
       </Animated.View>

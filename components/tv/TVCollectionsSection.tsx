@@ -2,11 +2,9 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import React, { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
-import { Text } from "@/components/common/Text";
-import { useScaledTVTypography } from "@/constants/TVTypography";
-import { scaleSize } from "@/utils/scaleSize";
 import { TVHorizontalList } from "./TVHorizontalList";
 import { TVPosterCard } from "./TVPosterCard";
+import { TVSectionTitle } from "./TVSectionTitle";
 
 export interface TVCollectionsSectionProps {
   collections: BaseItemDto[];
@@ -17,7 +15,6 @@ export interface TVCollectionsSectionProps {
 
 export const TVCollectionsSection: React.FC<TVCollectionsSectionProps> =
   React.memo(({ collections, onCollectionPress, horizontalPadding }) => {
-    const typography = useScaledTVTypography();
     const { t } = useTranslation();
 
     const renderItem = useCallback(
@@ -41,17 +38,8 @@ export const TVCollectionsSection: React.FC<TVCollectionsSectionProps> =
     }
 
     return (
-      <View style={{ marginBottom: scaleSize(40) }}>
-        <Text
-          style={{
-            fontSize: typography.heading,
-            fontWeight: "600",
-            color: "#FFFFFF",
-            marginBottom: scaleSize(24),
-          }}
-        >
-          {t("item_card.collections")}
-        </Text>
+      <View>
+        <TVSectionTitle>{t("item_card.collections")}</TVSectionTitle>
         <TVHorizontalList
           data={collections}
           keyExtractor={keyExtractor}

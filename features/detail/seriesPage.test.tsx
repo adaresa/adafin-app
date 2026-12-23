@@ -91,44 +91,14 @@ jest.mock("@/hooks/useShuffleQueue", () => ({
   playableQueueItems: () => [],
   useShuffleQueue: () => ({ startShuffle: () => {} }),
 }));
-jest.mock("@/components/ParallaxPage", () => {
-  const { View: MockView } = jest.requireActual("react-native");
-  return {
-    ParallaxScrollView: ({
-      headerImage,
-      children,
-    }: {
-      headerImage: React.ReactNode;
-      children: React.ReactNode;
-    }) => (
-      <MockView>
-        <MockView testID='header'>{headerImage}</MockView>
-        {children}
-      </MockView>
-    ),
-  };
-});
-jest.mock("@/features/detail/SeriesHeader", () => {
-  const { Text: MockText } = jest.requireActual("react-native");
-  return {
-    SeriesHeader: ({ item }: { item: BaseItemDto }) => (
-      <MockText>{item.Name}</MockText>
-    ),
-  };
-});
-jest.mock("@/features/detail/NextUp", () => ({ NextUp: () => null }));
 jest.mock("@/features/detail/SeasonPicker", () => ({
   SeasonPicker: () => null,
   seasonIndexAtom: jest.requireActual("jotai").atom({}),
 }));
 jest.mock("@/components/SimilarItems", () => ({ SimilarItems: () => null }));
-jest.mock("@/features/detail/TVSeriesPage", () => ({
-  TVSeriesPage: () => null,
+jest.mock("@/features/detail/tv/TVShowScreen", () => ({
+  TVShowScreen: () => null,
 }));
-jest.mock("@/components/AddToFavorites", () => ({
-  AddToFavorites: () => null,
-}));
-jest.mock("@/components/DownloadItem", () => ({ DownloadItems: () => null }));
 jest.mock("@/features/syncplay/SyncPlayButton", () => ({
   SyncPlayButton: () => null,
 }));

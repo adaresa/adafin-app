@@ -1,15 +1,24 @@
-import { Ionicons } from "@expo/vector-icons";
 import type { BaseItemPerson } from "@jellyfin/sdk/lib/generated-client/models";
 import { useAtomValue } from "jotai";
-import React from "react";
-import { Animated, Pressable, View, type ViewInstance } from "react-native";
+import { forwardRef } from "react";
+import {
+  Animated,
+  Pressable,
+  StyleSheet,
+  View,
+  type ViewInstance,
+} from "react-native";
 import { Image } from "@/components/common/ServerImage";
-import { Text } from "@/components/common/Text";
-import { useScaledTVTypography } from "@/constants/TVTypography";
+import { tide } from "@/design/colors";
+import { TideIcon } from "@/design/components/TideIcon";
+import { radii } from "@/design/space";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { scaleSize } from "@/utils/scaleSize";
 import { useTVFocusAnimation } from "./hooks/useTVFocusAnimation";
+import { TVText } from "./TVText";
+
+const PHOTO = scaleSize(180);
 
 export interface TVActorCardProps {
   person: Pick<BaseItemPerson, "Id" | "Name" | "Role" | "PrimaryImageTag">;
@@ -17,17 +26,15 @@ export interface TVActorCardProps {
   hasTVPreferredFocus?: boolean;
 }
 
-export const TVActorCard = React.forwardRef<ViewInstance, TVActorCardProps>(
-  ({ person, onPress, hasTVPreferredFocus }, ref) => {
-    const typography = useScaledTVTypography();
+/** Someone in the title: their photo in a circle, their name, and who they play. */
+export const TVActorCard = forwardRef<ViewInstance, TVActorCardProps>(
+  function TVActorCard({ person, onPress, hasTVPreferredFocus }, ref) {
     const { focused, handleFocus, handleBlur, animatedStyle } =
       useTVFocusAnimation();
-
     const api = useAtomValue(apiAtom);
-    const photoSize = scaleSize(140);
     const imageUrl = getItemImageUrl(api, person, "primary", {
-      width: photoSize,
-      height: photoSize,
+      width: PHOTO,
+      height: PHOTO,
     });
 
     return (
@@ -37,85 +44,62 @@ export const TVActorCard = React.forwardRef<ViewInstance, TVActorCardProps>(
         onFocus={handleFocus}
         onBlur={handleBlur}
         hasTVPreferredFocus={hasTVPreferredFocus}
+        accessibilityRole='button'
+        accessibilityLabel={[person.Name, person.Role]
+          .filter(Boolean)
+          .join(", ")}
+        style={styles.card}
       >
-        <Animated.View
-          style={[
-            animatedStyle,
-            {
-              alignItems: "center",
-              width: scaleSize(160),
-              shadowColor: "#fff",
-              shadowOffset: { width: 0, height: 0 },
-              shadowOpacity: focused ? 0.5 : 0,
-              shadowRadius: focused ? scaleSize(16) : 0,
-            },
-          ]}
-        >
-          <View
-            style={{
-              width: photoSize,
-              height: photoSize,
-              borderRadius: scaleSize(70),
-              overflow: "hidden",
-              backgroundColor: "rgba(255,255,255,0.1)",
-              marginBottom: scaleSize(14),
-              borderWidth: scaleSize(2),
-              borderColor: focused ? "#FFFFFF" : "transparent",
-            }}
-          >
+        <Animated.View style={animatedStyle}>
+          <View style={styles.photo}>
             {imageUrl ? (
               <Image
                 source={{ uri: imageUrl }}
-                style={{ width: "100%", height: "100%" }}
+                style={StyleSheet.absoluteFill}
                 contentFit='cover'
               />
             ) : (
-              <View
-                style={{
-                  flex: 1,
-                  justifyContent: "center",
-                  alignItems: "center",
-                }}
-              >
-                <Ionicons
-                  name='person'
-                  size={scaleSize(56)}
-                  color='rgba(255,255,255,0.4)'
-                />
-              </View>
+              <TideIcon name='person' size={scaleSize(64)} color={tide.text3} />
             )}
+            <View style={[styles.edge, focused && styles.focusedEdge]} />
           </View>
-
-          <Text
-            style={{
-              fontSize: typography.callout,
-              fontWeight: "500",
-              color: focused ? "#fff" : "rgba(255,255,255,0.9)",
-              textAlign: "center",
-              marginBottom: scaleSize(4),
-            }}
-            numberOfLines={2}
-          >
-            {person.Name}
-          </Text>
-
-          {person.Role && (
-            <Text
-              style={{
-                fontSize: typography.callout,
-                color: focused
-                  ? "rgba(255,255,255,0.8)"
-                  : "rgba(255,255,255,0.5)",
-                textAlign: "center",
-                fontWeight: "500",
-              }}
-              numberOfLines={2}
-            >
-              {person.Role}
-            </Text>
-          )}
         </Animated.View>
+        <TVText variant='caption' numberOfLines={2} style={styles.name}>
+          {person.Name}
+        </TVText>
+        {person.Role ? (
+          <TVText
+            variant='caption'
+            color='text2'
+            numberOfLines={2}
+            style={styles.centred}
+          >
+            {person.Role}
+          </TVText>
+        ) : null}
       </Pressable>
     );
   },
 );
+
+const styles = StyleSheet.create({
+  card: { width: scaleSize(212), alignItems: "center" },
+  photo: {
+    width: PHOTO,
+    height: PHOTO,
+    borderRadius: radii.capsule,
+    overflow: "hidden",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: tide.surface2,
+  },
+  edge: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: radii.capsule,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: tide.imageEdge,
+  },
+  focusedEdge: { borderWidth: scaleSize(5), borderColor: tide.text },
+  name: { marginTop: scaleSize(16), textAlign: "center", fontWeight: "600" },
+  centred: { textAlign: "center" },
+});

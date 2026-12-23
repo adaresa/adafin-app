@@ -119,7 +119,6 @@
     "oops": "Oops!",
     "error_message": "Something went wrong.\nPlease log out and in again.",
     "continue_watching": "Continue watching",
-    "continue": "Continue",
     "next_up": "Next up",
     "continue_and_next_up": "Continue & Next up",
     "recently_added": "Recently added",
@@ -923,7 +922,6 @@
     "auto_subtitles_restart_required": "These subtitles need playback to restart. Enable it in Settings, Audio and subtitles.",
     "auto_subtitles_none": "No subtitles available for this item",
     "shuffle": "Shuffle",
-    "entire_series": "Entire series",
     "episode_count": "{{count}} episodes",
     "menu": {
       "quality": "Quality",
@@ -952,7 +950,6 @@
     "still_watching": "Are you still watching?",
     "error": "Error",
     "unsupported_item_type": "Adafin can't play this type of item",
-    "an_error_occurred_while_playing_the_video": "An error occurred while playing the video. Check logs in settings.",
     "client_error": "Client error",
     "could_not_create_stream_for_chromecast": "Could not create a stream for Chromecast",
     "chromecast_playback_failed": "Chromecast could not play this stream",
@@ -1022,17 +1019,11 @@
     "open": "Open chapters"
   },
   "item_card": {
-    "next_up": "Next up",
-    "no_items_to_display": "No items to display",
     "cast_and_crew": "Cast & crew",
     "series": "Series",
     "seasons": "Seasons",
     "episode_number": "Episode {{episode_number}}",
-    "from_this_series": "From this series",
     "more_from_this_season": "More from this season",
-    "view_series": "View series",
-    "view_season": "View season",
-    "select_season": "Select season",
     "no_episodes_for_this_season": "No episodes for this season",
     "episodes_load_failed": "Couldn't load the episodes.",
     "missing": "Missing",
@@ -1054,7 +1045,6 @@
     },
     "show_more": "Show more",
     "show_less": "Show less",
-    "left": "left",
     "cast": "Cast",
     "credits": {
       "Director_one": "Director",
@@ -1095,7 +1085,6 @@
       "Translator": "Translator",
       "Narrator": "Narrator"
     },
-    "technical_details": "Technical details",
     "appeared_in": "Appeared in",
     "movies": "Movies",
     "shows": "Shows",
@@ -2029,8 +2018,11 @@
         "watchlist": "Add to a watchlist",
         "remote_session": "Play on another device",
         "watch_together": "Watch together",
-        "file_details": "File details"
+        "file_details": "File details",
+        "episode": "Go to episode",
+        "refresh": "Refresh"
       },
+      "load_failed_message": "Check the connection and try again.",
       "quality_4k": "4K",
       "quality_hdr": "HDR",
       "file": {

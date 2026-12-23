@@ -31,19 +31,6 @@ describe("TVCastCrewText", () => {
     expect(onPersonPress).toHaveBeenCalledWith("gould");
   });
 
-  // The series page keeps its season modal on top of these names: the remote
-  // must not reach, let alone open, what sits behind it.
-  test("a disabled name cannot be opened", async () => {
-    const onPersonPress = jest.fn();
-    await render(
-      <TVCastCrewText people={PEOPLE} onPersonPress={onPersonPress} disabled />,
-    );
-
-    fireEvent.press(screen.getByText("Peter Gould"));
-
-    expect(onPersonPress).not.toHaveBeenCalled();
-  });
-
   // Offline there is no person page to open: the names stay readable.
   test("without a handler the names are plain text", async () => {
     await render(<TVCastCrewText people={PEOPLE} />);

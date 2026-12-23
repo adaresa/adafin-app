@@ -1,5 +1,5 @@
 import { memo, useCallback } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, View, type ViewInstance } from "react-native";
 import { tide, withAlpha } from "@/design/colors";
 import { CardImage } from "@/design/components/CardImage";
 import { ProgressBar } from "@/design/components/ProgressBar";
@@ -22,6 +22,7 @@ export interface TVMediaCardProps {
   plays?: boolean;
   /** Off where the page tells the focused card's name elsewhere. */
   showText?: boolean;
+  refSetter?: (view: ViewInstance | null) => void;
 }
 
 /** The TV's card for a CardModel, the shape the phones' cards render from. */
@@ -35,6 +36,7 @@ export const TVMediaCard = memo(function TVMediaCard({
   hasTVPreferredFocus,
   plays = false,
   showText = true,
+  refSetter,
 }: TVMediaCardProps) {
   const press = useCallback(() => onPress(card), [onPress, card]);
   const longPress = useCallback(() => onLongPress?.(card), [onLongPress, card]);
@@ -47,6 +49,7 @@ export const TVMediaCard = memo(function TVMediaCard({
       <TVArtworkButton
         width={width}
         aspectRatio={shape === "wide" ? aspect.landscape : aspect.poster}
+        refSetter={refSetter}
         onPress={press}
         onLongPress={onLongPress ? longPress : undefined}
         onFocus={focus}

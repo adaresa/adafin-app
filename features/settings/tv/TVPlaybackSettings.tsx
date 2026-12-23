@@ -168,13 +168,6 @@ export function TVPlaybackSettings({
       )}
 
       <TVSettingsToggle
-        disabledByAdmin={pluginSettings?.showResumeDialog?.locked}
-        label={t("home.settings.other.resume_dialog")}
-        value={settings.showResumeDialog}
-        onToggle={(value) => updateSettings({ showResumeDialog: value })}
-      />
-
-      <TVSettingsToggle
         disabledByAdmin={pluginSettings?.confirmBeforeStoppingPlayback?.locked}
         label={t("home.settings.other.confirm_before_stopping_playback")}
         value={settings.confirmBeforeStoppingPlayback}
