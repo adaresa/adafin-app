@@ -111,6 +111,7 @@ export function FeedEnd({
           variant='secondary'
           label={action.label}
           onPress={action.onPress}
+          style={styles.endAction}
         />
       ) : null}
     </View>
@@ -136,4 +137,5 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   endWave: { opacity: 0.6 },
+  endAction: { alignSelf: "center" },
 });
