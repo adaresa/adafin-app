@@ -1,4 +1,10 @@
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react-native";
 import { useState } from "react";
 import { JotaiQueryWrapper } from "@/test-utils/queryWrapper";
 import { makeSharedValue } from "@/test-utils/reanimated";
@@ -198,7 +204,7 @@ test("up or down brings the controls, and left and right seek without them", asy
     screen.getByLabelText("player.more").props.focusable !== false;
   expect(reachable()).toBe(false);
   await remote("right");
-  expect(on.seek).toHaveBeenLastCalledWith(10_000);
+  await waitFor(() => expect(on.seek).toHaveBeenLastCalledWith(10_000));
   expect(reachable()).toBe(false);
   await remote("down");
   expect(reachable()).toBe(true);

@@ -110,6 +110,26 @@ describe("with the controls hidden", () => {
     expect(view.result.current.showMinimalSeekBar).toBe(false);
   });
 
+  // A seek redraws no subtitle until its new frame is there.
+  it("lifts the subtitles before it seeks, and only for the first press", async () => {
+    const { view, seek } = await setup({ showControls: false });
+    await act(() => view.result.current.minimalSeekRight());
+    expect(seek).not.toHaveBeenCalled();
+    await act(() => jest.advanceTimersByTime(60));
+    expect(seek.mock.calls).toEqual([[70_000]]);
+
+    await act(() => view.result.current.minimalSeekRight());
+    expect(seek.mock.calls).toEqual([[70_000], [80_000]]);
+  });
+
+  it("sends only the last of two quick presses", async () => {
+    const { view, seek } = await setup({ showControls: false });
+    await act(() => view.result.current.minimalSeekRight());
+    await act(() => view.result.current.minimalSeekRight());
+    await act(() => jest.advanceTimersByTime(200));
+    expect(seek.mock.calls).toEqual([[80_000]]);
+  });
+
   it("drops the minimal bar as soon as the controls show", async () => {
     const { view } = await setup({ showControls: false });
     await act(() => view.result.current.minimalSeekLeft());

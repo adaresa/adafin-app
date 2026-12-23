@@ -10,37 +10,24 @@ jest.mock("@/components/tv/hooks/useTVFocusAnimation", () => ({
   }),
 }));
 
-const onSortPress = jest.fn();
-const onOrderPress = jest.fn();
-const sortButtons = {
-  sortValue: "Name",
-  onSortPress,
-  orderValue: "Ascending",
-  onOrderPress,
-};
+const sort = { label: "A to Z", onPress: jest.fn() };
 
 describe("TVSearchTabBadges", () => {
-  // As the TV library page does: one button for the sort, one for the order,
-  // each opening its sheet.
-  test("shows the sort and the order beside the tabs", async () => {
+  test("shows one sort button beside the tabs", async () => {
     await render(
       <TVSearchTabBadges
         searchType='Library'
         setSearchType={() => {}}
         showDiscover
-        sortButtons={sortButtons}
+        sort={sort}
       />,
     );
 
     expect(screen.getByText("search.library")).toBeTruthy();
     await fireEvent.press(
-      screen.getByLabelText("library.filters.sort_by: Name"),
+      screen.getByLabelText("library.filters.sort_by: A to Z"),
     );
-    expect(onSortPress).toHaveBeenCalled();
-    await fireEvent.press(
-      screen.getByLabelText("library.filters.sort_order: Ascending"),
-    );
-    expect(onOrderPress).toHaveBeenCalled();
+    expect(sort.onPress).toHaveBeenCalled();
   });
 
   // Without Seerr there are no tabs, but the Library results still sort.
@@ -50,26 +37,14 @@ describe("TVSearchTabBadges", () => {
         searchType='Library'
         setSearchType={() => {}}
         showDiscover={false}
-        sortButtons={sortButtons}
+        sort={sort}
       />,
     );
 
     expect(screen.queryByText("search.library")).toBeNull();
-    expect(screen.getByLabelText("library.filters.sort_by: Name")).toBeTruthy();
-  });
-
-  test("leaves the order out for a sort that has none", async () => {
-    await render(
-      <TVSearchTabBadges
-        searchType='Library'
-        setSearchType={() => {}}
-        showDiscover
-        sortButtons={{ ...sortButtons, orderValue: undefined }}
-      />,
-    );
-
-    expect(screen.getByLabelText("library.filters.sort_by: Name")).toBeTruthy();
-    expect(screen.queryByLabelText(/library\.filters\.sort_order/)).toBeNull();
+    expect(
+      screen.getByLabelText("library.filters.sort_by: A to Z"),
+    ).toBeTruthy();
   });
 
   test("shows nothing without Discover and without a search", async () => {

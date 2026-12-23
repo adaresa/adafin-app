@@ -6,19 +6,17 @@ import { scaleSize } from "@/utils/scaleSize";
 
 type SearchType = "Library" | "Discover";
 
-export interface TVSearchSortButtons {
-  sortValue: string;
-  onSortPress: () => void;
-  /** The current order's label, left out for a sort that has none. */
-  orderValue?: string;
-  onOrderPress: () => void;
+export interface TVSearchSort {
+  /** The sort chosen now. */
+  label: string;
+  onPress: () => void;
 }
 
 export interface TVSearchTabBadgesProps {
   searchType: SearchType;
   setSearchType: (type: SearchType) => void;
   showDiscover: boolean;
-  sortButtons?: TVSearchSortButtons;
+  sort?: TVSearchSort;
 }
 
 /** What is searched, and in what order it comes. */
@@ -26,10 +24,10 @@ export const TVSearchTabBadges: React.FC<TVSearchTabBadgesProps> = ({
   searchType,
   setSearchType,
   showDiscover,
-  sortButtons,
+  sort,
 }) => {
   const { t } = useTranslation();
-  if (!showDiscover && !sortButtons) return null;
+  if (!showDiscover && !sort) return null;
 
   const tab = (type: SearchType, label: string) => (
     <TVPill
@@ -46,22 +44,13 @@ export const TVSearchTabBadges: React.FC<TVSearchTabBadgesProps> = ({
           {tab("Discover", t("search.discover"))}
         </View>
       ) : null}
-      {sortButtons ? (
-        <View style={styles.group}>
-          <TVPill
-            icon='sort'
-            label={sortButtons.sortValue}
-            accessibilityLabel={`${t("library.filters.sort_by")}: ${sortButtons.sortValue}`}
-            onPress={sortButtons.onSortPress}
-          />
-          {sortButtons.orderValue ? (
-            <TVPill
-              label={sortButtons.orderValue}
-              accessibilityLabel={`${t("library.filters.sort_order")}: ${sortButtons.orderValue}`}
-              onPress={sortButtons.onOrderPress}
-            />
-          ) : null}
-        </View>
+      {sort ? (
+        <TVPill
+          icon='sort'
+          label={sort.label}
+          accessibilityLabel={`${t("library.filters.sort_by")}: ${sort.label}`}
+          onPress={sort.onPress}
+        />
       ) : null}
     </View>
   );

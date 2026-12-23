@@ -31,8 +31,8 @@ import { type SearchType, showSearchSort } from "./searchFilters";
 import {
   LIBRARY_SORTS,
   type LibrarySort,
-  SeerrSearchSort,
-  type SortOrder,
+  SEERR_SORTS,
+  type SeerrSort,
 } from "./searchSort";
 import { TVSearchPage } from "./TVSearchPage";
 import { useDebouncedValue } from "./useDebouncedValue";
@@ -65,13 +65,8 @@ export function TVSearchScreen() {
 
   const { settings } = useSettings();
   const { seerrApi } = useSeerr();
-  const [seerrOrderBy, setSeerrOrderBy] = useState<SeerrSearchSort>(
-    SeerrSearchSort[SeerrSearchSort.DEFAULT] as unknown as SeerrSearchSort,
-  );
-  const [seerrSortOrder, setSeerrSortOrder] = useState<SortOrder>("desc");
-  // Relevance is the engine's own order.
+  const [seerrSort, setSeerrSort] = useState<SeerrSort>("Relevance");
   const [librarySort, setLibrarySort] = useState<LibrarySort>("Relevance");
-  const [librarySortOrder, setLibrarySortOrder] = useState<SortOrder>("asc");
 
   const searchEngine = useMemo(() => {
     return settings?.searchEngine || "Jellyfin";
@@ -127,7 +122,6 @@ export function TVSearchScreen() {
     query: debouncedSearch,
     enabled: searchType === "Library",
     librarySort,
-    librarySortOrder,
   });
 
   const handleItemPress = useCallback(
@@ -142,8 +136,7 @@ export function TVSearchScreen() {
     seerrApi,
     query: debouncedSearch,
     enabled: searchType === "Discover",
-    seerrOrderBy,
-    seerrSortOrder,
+    sort: seerrSort,
   });
 
   const handleSeerrMoviePress = useCallback(
@@ -183,71 +176,29 @@ export function TVSearchScreen() {
     [router],
   );
 
-  // Relevance has no order to pick.
-  const seerrSorts = useMemo(
-    () =>
-      Object.keys(SeerrSearchSort)
-        .filter((v) => Number.isNaN(Number(v)))
-        .map((value) => ({
-          value,
-          label: t(`home.settings.plugins.seerr.order_by.${value}`),
-        })),
-    [t],
-  );
-  const librarySorts = useMemo(
-    () =>
-      LIBRARY_SORTS.map((value) => ({
-        value: value as string,
-        label: t(`search.library_sort.${value}`),
+  const sortLabel = (sort: SeerrSort | LibrarySort) => t(`search.sort.${sort}`);
+  const openSort = <T extends SeerrSort | LibrarySort>(
+    sorts: readonly T[],
+    current: T,
+    onSelect: (sort: T) => void,
+  ) =>
+    showOptions({
+      title: t("library.filters.sort_by"),
+      options: sorts.map((value) => ({
+        label: sortLabel(value),
+        value,
+        selected: value === current,
       })),
-    [t],
-  );
-  const sortMenu =
-    searchType === "Discover"
-      ? {
-          sorts: seerrSorts,
-          sort: seerrOrderBy as unknown as string,
-          onSort: (value: string) =>
-            setSeerrOrderBy(value as unknown as SeerrSearchSort),
-          order: seerrSortOrder as SortOrder | undefined,
-          onOrder: setSeerrSortOrder,
-        }
-      : {
-          sorts: librarySorts,
-          sort: librarySort as string,
-          onSort: (value: string) => setLibrarySort(value as LibrarySort),
-          order: librarySort === "Relevance" ? undefined : librarySortOrder,
-          onOrder: setLibrarySortOrder,
-        };
-
-  // As on the TV library page.
-  const tvSortButtons = showSearchSort(debouncedSearch)
+      onSelect,
+    });
+  const discover = searchType === "Discover";
+  const sort = showSearchSort(debouncedSearch)
     ? {
-        sortValue:
-          sortMenu.sorts.find((s) => s.value === sortMenu.sort)?.label ?? "",
-        onSortPress: () =>
-          showOptions({
-            title: t("library.filters.sort_by"),
-            options: sortMenu.sorts.map((s) => ({
-              label: s.label,
-              value: s.value,
-              selected: s.value === sortMenu.sort,
-            })),
-            onSelect: sortMenu.onSort,
-          }),
-        orderValue: sortMenu.order
-          ? t(`library.filters.${sortMenu.order}`)
-          : undefined,
-        onOrderPress: () =>
-          showOptions({
-            title: t("library.filters.sort_order"),
-            options: (["asc", "desc"] as const).map((order) => ({
-              label: t(`library.filters.${order}`),
-              value: order,
-              selected: order === sortMenu.order,
-            })),
-            onSelect: sortMenu.onOrder,
-          }),
+        label: sortLabel(discover ? seerrSort : librarySort),
+        onPress: () =>
+          discover
+            ? openSort(SEERR_SORTS, seerrSort, setSeerrSort)
+            : openSort(LIBRARY_SORTS, librarySort, setLibrarySort),
       }
     : undefined;
 
@@ -264,7 +215,7 @@ export function TVSearchScreen() {
       searchType={searchType}
       setSearchType={setSearchType}
       showDiscover={!!seerrApi}
-      sortButtons={tvSortButtons}
+      sort={sort}
       seerrMovies={seerr.movies}
       seerrTv={seerr.tv}
       seerrPersons={seerr.persons}

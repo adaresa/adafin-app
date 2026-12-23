@@ -19,8 +19,7 @@ import type { Settings } from "@/utils/atoms/settings";
 import { searchPeople, searchStudios } from "@/utils/jellyfin/search";
 import {
   type LibrarySort,
-  type SeerrSearchSort,
-  type SortOrder,
+  type SeerrSort,
   sortLibraryResults,
   sortSeerrResults,
 } from "./searchSort";
@@ -35,7 +34,6 @@ export const useTVLibrarySearch = ({
   query,
   enabled,
   librarySort,
-  librarySortOrder,
 }: {
   api: Api | null;
   userId: string | undefined;
@@ -45,7 +43,6 @@ export const useTVLibrarySearch = ({
   query: string;
   enabled: boolean;
   librarySort: LibrarySort;
-  librarySortOrder: SortOrder;
 }) => {
   const on = enabled && query.length > 0;
   const engine = (types: BaseItemKind[], signal: AbortSignal) =>
@@ -126,7 +123,7 @@ export const useTVLibrarySearch = ({
 
   const results = useMemo(() => {
     const sorted = (items?: BaseItemDto[]) =>
-      sortLibraryResults(items, librarySort, librarySortOrder);
+      sortLibraryResults(items, librarySort);
     return {
       movies: sorted(moviesFound),
       series: sorted(seriesFound),
@@ -151,7 +148,6 @@ export const useTVLibrarySearch = ({
     songsFound,
     playlistsFound,
     librarySort,
-    librarySortOrder,
   ]);
 
   const noResults = useMemo(
@@ -170,14 +166,12 @@ export const useTVSeerrSearch = ({
   seerrApi,
   query,
   enabled,
-  seerrOrderBy,
-  seerrSortOrder,
+  sort,
 }: {
   seerrApi: SeerrApi | undefined;
   query: string;
   enabled: boolean;
-  seerrOrderBy: SeerrSearchSort;
-  seerrSortOrder: SortOrder;
+  sort: SeerrSort;
 }) => {
   const { data: seerrTVResults, isFetching: loading } = useQuery({
     queryKey: ["search", "seerr", "tv", query],
@@ -193,12 +187,11 @@ export const useTVSeerrSearch = ({
         seerrTVResults?.filter(
           (r) => r.mediaType === MediaType.MOVIE,
         ) as MovieResult[],
-        seerrOrderBy,
-        seerrSortOrder,
+        sort,
         (m) => m?.title,
         query,
       ),
-    [seerrTVResults, seerrOrderBy, seerrSortOrder, query],
+    [seerrTVResults, sort, query],
   );
 
   const tv = useMemo(
@@ -207,12 +200,11 @@ export const useTVSeerrSearch = ({
         seerrTVResults?.filter(
           (r) => r.mediaType === MediaType.TV,
         ) as TvResult[],
-        seerrOrderBy,
-        seerrSortOrder,
+        sort,
         (t) => t?.name,
         query,
       ),
-    [seerrTVResults, seerrOrderBy, seerrSortOrder, query],
+    [seerrTVResults, sort, query],
   );
 
   const persons = useMemo(
@@ -221,12 +213,11 @@ export const useTVSeerrSearch = ({
         seerrTVResults?.filter(
           (r) => r.mediaType === "person",
         ) as PersonResult[],
-        seerrOrderBy,
-        seerrSortOrder,
+        sort,
         (p) => p?.name,
         query,
       ),
-    [seerrTVResults, seerrOrderBy, seerrSortOrder, query],
+    [seerrTVResults, sort, query],
   );
 
   const noResults = useMemo(() => {

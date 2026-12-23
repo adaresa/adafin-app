@@ -1,5 +1,4 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Alert, Linking } from "react-native";
 import type { SelectedOptions } from "@/components/ItemContent";
@@ -74,7 +73,6 @@ export function useTVDetailMore({
 }: MoreOptions) {
   const { t } = useTranslation();
   const router = useRouter();
-  const queryClient = useQueryClient();
   const isOffline = useOfflineMode();
   const { showOptions } = useTVOptionModal();
   const { startShuffle } = useShuffleQueue();
@@ -213,17 +211,6 @@ export function useTVDetailMore({
     }
     if (entries.includes("fileDetails")) {
       rows.push(entryRow("fileDetails") as Row);
-    }
-    if (!isOffline) {
-      rows.push({
-        label: t("adafin.detail.menu.refresh"),
-        icon: "restart",
-        selected: false,
-        value: () => {
-          const name = item.Type === "Series" ? "series" : "item";
-          void queryClient.invalidateQueries({ queryKey: [name, item.Id] });
-        },
-      });
     }
     showOptions<() => void>({
       title: item.Name ?? "",

@@ -5,11 +5,11 @@ import {
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { TVSectionHeader, TVSettingsToggle } from "@/components/tv";
+import { SUBTITLE_SIZE_PRESETS } from "@/constants/Playback";
 import type { MediaPreferences } from "@/hooks/useMediaPreferences";
 import { useSettings } from "@/utils/atoms/settings";
 import type { TVOptionItem } from "@/utils/atoms/tvOptionModal";
 import { cultureChoices } from "./cultureChoices";
-import { TVSettingsRangeStepper } from "./TVSettingsRangeStepper";
 import { choices, TVSettingsSelect } from "./TVSettingsSelect";
 
 export function TVSubtitleSettings({ media }: { media: MediaPreferences }) {
@@ -61,26 +61,26 @@ export function TVSubtitleSettings({ media }: { media: MediaPreferences }) {
     [t, currentSubtitleMode],
   );
 
-  const fontOptions = useMemo(
-    () =>
-      choices(settings.subtitleFont, [
-        { label: t("home.settings.subtitles.fonts.system"), value: "System" },
-        {
-          label: t("home.settings.subtitles.fonts.sans_serif"),
-          value: "sans-serif",
-        },
-        { label: t("home.settings.subtitles.fonts.serif"), value: "serif" },
-        {
-          label: t("home.settings.subtitles.fonts.monospace"),
-          value: "monospace",
-        },
-        {
-          label: t("home.settings.subtitles.fonts.dyslexic"),
-          value: "opendyslexic",
-        },
-      ]),
-    [settings.subtitleFont, t],
-  );
+  const sizeOptions = useMemo(() => {
+    const presets = SUBTITLE_SIZE_PRESETS.map(({ size, labelKey }) => ({
+      label: t(labelKey),
+      value: size as number,
+    }));
+    const size = settings.subtitleSize;
+    // One set in the player or under Advanced stays, under its own name.
+    return choices(
+      size,
+      presets.some(({ value }) => value === size)
+        ? presets
+        : [
+            ...presets,
+            {
+              label: t("home.settings.subtitles.sizes.custom", { size }),
+              value: size,
+            },
+          ],
+    );
+  }, [settings.subtitleSize, t]);
 
   const subtitleColorOptions = useMemo(
     () =>
@@ -100,7 +100,6 @@ export function TVSubtitleSettings({ media }: { media: MediaPreferences }) {
 
   return (
     <>
-      <TVSectionHeader title={t("home.settings.subtitles.subtitle_title")} />
       <TVSettingsSelect
         label={t("home.settings.subtitles.subtitle_language")}
         title={t("home.settings.subtitles.language")}
@@ -118,35 +117,15 @@ export function TVSubtitleSettings({ media }: { media: MediaPreferences }) {
         disabledByAdmin={pluginSettings?.subtitleMode?.locked}
         onSelect={(value) => updateMediaSettings({ subtitleMode: value })}
       />
-      <TVSettingsToggle
-        label={t("home.settings.subtitles.set_subtitle_track")}
-        value={settings.rememberSubtitleSelections}
-        disabledByAdmin={pluginSettings?.rememberSubtitleSelections?.locked}
-        onToggle={(value) =>
-          updateMediaSettings({ rememberSubtitleSelections: value })
-        }
-      />
       <TVSectionHeader
         title={t("home.settings.subtitles.subtitle_appearance_title")}
       />
-      <TVSettingsRangeStepper
-        label={t("home.settings.subtitles.subtitle_size")}
-        value={settings.subtitleSize}
-        step={0.1}
-        min={0.1}
-        max={3.0}
-        disabledByAdmin={pluginSettings?.subtitleSize?.locked}
-        onChange={(value) =>
-          updateSettings({ subtitleSize: Math.round(value * 10) / 10 })
-        }
-        formatValue={(v) => `${v.toFixed(1)}x`}
-      />
       <TVSettingsSelect
-        label={t("home.settings.subtitles.subtitle_font")}
-        options={fontOptions}
-        fallback={t("home.settings.subtitles.fonts.system")}
-        disabledByAdmin={pluginSettings?.subtitleFont?.locked}
-        onSelect={(value) => updateSettings({ subtitleFont: value })}
+        label={t("home.settings.subtitles.subtitle_size")}
+        options={sizeOptions}
+        fallback={t("home.settings.subtitles.sizes.medium")}
+        disabledByAdmin={pluginSettings?.subtitleSize?.locked}
+        onSelect={(value) => updateSettings({ subtitleSize: value })}
       />
       <TVSettingsSelect
         label={t("home.settings.subtitles.subtitle_color")}
@@ -161,20 +140,6 @@ export function TVSubtitleSettings({ media }: { media: MediaPreferences }) {
         disabledByAdmin={pluginSettings?.subtitleBackground?.locked}
         onToggle={(value) => updateSettings({ subtitleBackground: value })}
       />
-      {settings.subtitleBackground && (
-        <TVSettingsRangeStepper
-          label={t("home.settings.subtitles.subtitle_background_opacity")}
-          value={settings.subtitleBackgroundOpacity ?? 60}
-          step={5}
-          min={0}
-          max={100}
-          disabledByAdmin={pluginSettings?.subtitleBackgroundOpacity?.locked}
-          onChange={(value) =>
-            updateSettings({ subtitleBackgroundOpacity: value })
-          }
-          formatValue={(v) => `${v}%`}
-        />
-      )}
     </>
   );
 }

@@ -1,6 +1,6 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import {
-  SeerrSearchSort,
+  type SeerrSort,
   sortLibraryResults,
   sortSeerrResults,
 } from "@/features/search/searchSort";
@@ -31,7 +31,7 @@ describe("sortLibraryResults", () => {
 
   // Relevance is the order the server answered with.
   test("keeps the server's order for relevance", () => {
-    expect(names(sortLibraryResults(items, "Relevance", "asc"))).toEqual([
+    expect(names(sortLibraryResults(items, "Relevance"))).toEqual([
       "Big Buck Bunny",
       "sintel",
       "Elephants Dream",
@@ -39,20 +39,15 @@ describe("sortLibraryResults", () => {
   });
 
   test("sorts by name, whatever the case", () => {
-    expect(names(sortLibraryResults(items, "Name", "asc"))).toEqual([
+    expect(names(sortLibraryResults(items, "Name"))).toEqual([
       "Big Buck Bunny",
       "Elephants Dream",
       "sintel",
-    ]);
-    expect(names(sortLibraryResults(items, "Name", "desc"))).toEqual([
-      "sintel",
-      "Elephants Dream",
-      "Big Buck Bunny",
     ]);
   });
 
   test("sorts by year", () => {
-    expect(names(sortLibraryResults(items, "ProductionYear", "desc"))).toEqual([
+    expect(names(sortLibraryResults(items, "Year"))).toEqual([
       "sintel",
       "Big Buck Bunny",
       "Elephants Dream",
@@ -60,72 +55,61 @@ describe("sortLibraryResults", () => {
   });
 
   test("sorts by date added", () => {
-    expect(names(sortLibraryResults(items, "DateCreated", "desc"))).toEqual([
+    expect(names(sortLibraryResults(items, "Added"))).toEqual([
       "Big Buck Bunny",
       "sintel",
       "Elephants Dream",
     ]);
   });
 
-  // A title without a rating says nothing about where it ranks: it goes
-  // after the rated ones in either order.
-  test("puts what has no value last, in both orders", () => {
-    expect(names(sortLibraryResults(items, "CommunityRating", "asc"))).toEqual([
-      "Big Buck Bunny",
+  // A title without a rating says nothing about where it ranks.
+  test("sorts by rating, what has none last", () => {
+    expect(names(sortLibraryResults(items, "Rating"))).toEqual([
       "sintel",
+      "Big Buck Bunny",
       "Elephants Dream",
     ]);
-    expect(names(sortLibraryResults(items, "CommunityRating", "desc"))).toEqual(
-      ["sintel", "Big Buck Bunny", "Elephants Dream"],
-    );
   });
 
   test("leaves the results it was given alone", () => {
     const before = names(items);
-    sortLibraryResults(items, "Name", "desc");
+    sortLibraryResults(items, "Name");
     expect(names(items)).toEqual(before);
   });
 });
 
 describe("sortSeerrResults", () => {
   const results = [
-    { title: "Barbie Mysteries", voteCount: 10, voteAverage: 7, popularity: 5 },
+    { title: "Barbie Mysteries", voteCount: 3, voteAverage: 10, popularity: 5 },
     { title: "Barbie", voteCount: 900, voteAverage: 6, popularity: 80 },
-    { title: "Barbie 2", voteCount: 900, voteAverage: 8, popularity: 20 },
+    { title: "Barbie 2", voteCount: 400, voteAverage: 8, popularity: 20 },
   ];
-  const titles = (sorted?: { title: string }[]) => sorted?.map((r) => r.title);
-  const title = (r: { title: string }) => r.title;
+  const sorted = (sort: SeerrSort) =>
+    sortSeerrResults(results, sort, (r) => r.title, "barbie").map(
+      (r) => r.title,
+    );
 
-  // The default puts the exact title first.
-  test("puts the exact title first by default", () => {
-    expect(
-      titles(sortSeerrResults(results, "DEFAULT", "desc", title, "barbie")),
-    ).toEqual(["Barbie", "Barbie Mysteries", "Barbie 2"]);
+  test("keeps the server's order for relevance, the exact title first", () => {
+    expect(sorted("Relevance")).toEqual([
+      "Barbie",
+      "Barbie Mysteries",
+      "Barbie 2",
+    ]);
   });
 
-  // lodash applies the one order to the first field only: the second one
-  // breaks ties ascending. That is how the phone has sorted so far, and the
-  // TV now sorts the same way.
-  test("sorts by vote count, then average", () => {
-    expect(
-      titles(
-        sortSeerrResults(
-          results,
-          SeerrSearchSort[
-            SeerrSearchSort.VOTE_COUNT_AND_AVERAGE
-          ] as unknown as SeerrSearchSort,
-          "desc",
-          title,
-          "barbie",
-        ),
-      ),
-    ).toEqual(["Barbie", "Barbie 2", "Barbie Mysteries"]);
+  test("puts the most popular first", () => {
+    expect(sorted("Popularity")).toEqual([
+      "Barbie",
+      "Barbie 2",
+      "Barbie Mysteries",
+    ]);
   });
 
-  // As the phone has sorted it so far: vote count first (#2249).
-  test("sorts by vote count, then popularity, for popularity", () => {
-    expect(
-      titles(sortSeerrResults(results, "POPULARITY", "desc", title, "barbie")),
-    ).toEqual(["Barbie 2", "Barbie", "Barbie Mysteries"]);
+  test("puts the best rated first, but not on a handful of votes", () => {
+    expect(sorted("Rating")).toEqual([
+      "Barbie 2",
+      "Barbie",
+      "Barbie Mysteries",
+    ]);
   });
 });

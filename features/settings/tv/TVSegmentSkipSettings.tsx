@@ -1,8 +1,8 @@
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { TVSectionHeader, TVSettingsOptionButton } from "@/components/tv";
-import { useTVOptionModal } from "@/hooks/useTVOptionModal";
+import { TVSectionHeader } from "@/components/tv";
 import { type SegmentSkipMode, useSettings } from "@/utils/atoms/settings";
-import type { TVOptionItem } from "@/utils/atoms/tvOptionModal";
+import { choices, TVSettingsSelect } from "./TVSettingsSelect";
 
 const SEGMENT_SKIP_ROWS: {
   key:
@@ -20,58 +20,64 @@ const SEGMENT_SKIP_ROWS: {
   { key: "skipPreview", labelKey: "skip_preview" },
 ];
 
-export function TVSegmentSkipSettings() {
+const MODES: SegmentSkipMode[] = ["auto", "ask", "none"];
+
+const useSegmentSkip = () => {
   const { t } = useTranslation();
   const { settings, updateSettings, pluginSettings } = useSettings();
-  const { showOptions } = useTVOptionModal();
+  const labels = useMemo(
+    () =>
+      MODES.map((value) => ({
+        label: t(`home.settings.other.segment_skip_${value}`),
+        value,
+      })),
+    [t],
+  );
+  const rows = SEGMENT_SKIP_ROWS.map((row) => ({
+    ...row,
+    mode: (settings[row.key] ?? "ask") as SegmentSkipMode,
+    locked: pluginSettings?.[row.key]?.locked ?? false,
+  }));
+  return { t, labels, rows, updateSettings };
+};
 
-  const segmentSkipModeLabel = (mode: SegmentSkipMode) =>
-    t(`home.settings.other.segment_skip_${mode}`);
+/** One answer for every kind of segment. */
+export function TVSegmentSkipSetting() {
+  const { t, labels, rows, updateSettings } = useSegmentSkip();
+  const open = rows.filter(({ locked }) => !locked);
+  const modes = new Set(rows.map(({ mode }) => mode));
+  return (
+    <TVSettingsSelect
+      label={t("home.settings.other.segment_skip_settings")}
+      options={choices<SegmentSkipMode | undefined>(
+        modes.size === 1 ? rows[0].mode : undefined,
+        labels,
+      )}
+      fallback={t("home.settings.other.segment_skip_mixed")}
+      disabledByAdmin={open.length === 0}
+      onSelect={(mode) =>
+        updateSettings(Object.fromEntries(open.map(({ key }) => [key, mode])))
+      }
+    />
+  );
+}
 
-  const buildSegmentSkipOptions = (
-    current: SegmentSkipMode,
-  ): TVOptionItem<SegmentSkipMode>[] => [
-    {
-      label: t("home.settings.other.segment_skip_auto"),
-      value: "auto",
-      selected: current === "auto",
-    },
-    {
-      label: t("home.settings.other.segment_skip_ask"),
-      value: "ask",
-      selected: current === "ask",
-    },
-    {
-      label: t("home.settings.other.segment_skip_none"),
-      value: "none",
-      selected: current === "none",
-    },
-  ];
-
+/** An answer for each. */
+export function TVSegmentSkipSettings() {
+  const { t, labels, rows, updateSettings } = useSegmentSkip();
   return (
     <>
       <TVSectionHeader title={t("home.settings.other.segment_skip_settings")} />
-      {SEGMENT_SKIP_ROWS.map((row) => {
-        const current = (settings[row.key] ?? "ask") as SegmentSkipMode;
-        const rowLabel = t(`home.settings.other.${row.labelKey}`);
-        const lockedByAdmin = pluginSettings?.[row.key]?.locked ?? false;
-        return (
-          <TVSettingsOptionButton
-            key={row.key}
-            label={rowLabel}
-            value={segmentSkipModeLabel(current)}
-            disabledByAdmin={lockedByAdmin}
-            onPress={() => {
-              if (lockedByAdmin) return;
-              showOptions({
-                title: rowLabel,
-                options: buildSegmentSkipOptions(current),
-                onSelect: (value) => updateSettings({ [row.key]: value }),
-              });
-            }}
-          />
-        );
-      })}
+      {rows.map(({ key, labelKey, mode, locked }) => (
+        <TVSettingsSelect
+          key={key}
+          label={t(`home.settings.other.${labelKey}`)}
+          options={choices(mode, labels)}
+          fallback={t("home.settings.other.segment_skip_ask")}
+          disabledByAdmin={locked}
+          onSelect={(value) => updateSettings({ [key]: value })}
+        />
+      ))}
     </>
   );
 }

@@ -14,6 +14,8 @@ import { scaleSize } from "@/utils/scaleSize";
 
 /** Leaves the name of the first section on screen, and the tops of its cards. */
 const HEADER_HEIGHT_RATIO = 0.82;
+/** Lets "Made by" and "More like this" end the page alone, with no cast cut in half over them. */
+const LAST_ROW_SPACE = scaleSize(360);
 const POSTER_WIDTH = scaleSize(400);
 
 export interface TVDetailPageProps {
@@ -108,7 +110,7 @@ export function TVDetailPage({
         scrollEventThrottle={16}
         contentContainerStyle={{
           paddingHorizontal: margin,
-          paddingBottom: scaleSize(80),
+          paddingBottom: LAST_ROW_SPACE,
         }}
       >
         <View

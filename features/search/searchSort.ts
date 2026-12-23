@@ -1,50 +1,52 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import orderBy from "lodash/orderBy";
 
-export type SortOrder = "asc" | "desc";
+/** Fewer votes than this say little: one fan's 10 would lead the list. */
+const ENOUGH_VOTES = 20;
 
-export enum SeerrSearchSort {
-  DEFAULT = 0,
-  VOTE_COUNT_AND_AVERAGE = 1,
-  POPULARITY = 2,
+/** The sorts Discover's search offers. Each has the one order that makes sense. */
+export const SEERR_SORTS = ["Relevance", "Popularity", "Rating"] as const;
+export type SeerrSort = (typeof SEERR_SORTS)[number];
+
+interface SeerrResult {
+  popularity?: number;
+  voteAverage?: number;
+  voteCount?: number;
 }
 
-// The screens hold the sort by its name ("POPULARITY").
-const seerrSortFields = (sort: SeerrSearchSort | string | undefined) => {
-  if (sort === undefined) return undefined;
-  switch (Number(SeerrSearchSort[sort as keyof typeof SeerrSearchSort])) {
-    case SeerrSearchSort.VOTE_COUNT_AND_AVERAGE:
-      return ["voteCount", "voteAverage"];
-    case SeerrSearchSort.POPULARITY:
-      return ["voteCount", "popularity"];
-    default:
-      return undefined;
-  }
-};
-
-// Shared by the phone and TV. The default puts the exact title first.
-export const sortSeerrResults = <T>(
+/** Relevance is the server's order, the exact title first. */
+export const sortSeerrResults = <T extends object>(
   results: T[] | undefined,
-  sort: SeerrSearchSort | string | undefined,
-  order: SortOrder | undefined,
+  sort: SeerrSort,
   title: (result: T) => string | undefined,
   query: string,
-): T[] =>
-  orderBy(
-    results,
-    seerrSortFields(sort) || [
-      (result: T) => title(result)?.toLowerCase() === query.toLowerCase(),
+): T[] => {
+  // A person has no votes.
+  const facts = (result: T) => result as SeerrResult;
+  const values: Record<SeerrSort, ((result: T) => number | boolean)[]> = {
+    Relevance: [
+      (result) => title(result)?.toLowerCase() === query.toLowerCase(),
     ],
-    order || "desc",
+    Popularity: [(result) => facts(result).popularity ?? 0],
+    Rating: [
+      (result) => (facts(result).voteCount ?? 0) >= ENOUGH_VOTES,
+      (result) => facts(result).voteAverage ?? 0,
+    ],
+  };
+  return orderBy(
+    results,
+    values[sort],
+    values[sort].map(() => "desc" as const),
   );
+};
 
 /** The sorts the Library search offers. Relevance is the server's order. */
 export const LIBRARY_SORTS = [
   "Relevance",
+  "Rating",
+  "Year",
+  "Added",
   "Name",
-  "CommunityRating",
-  "ProductionYear",
-  "DateCreated",
 ] as const;
 export type LibrarySort = (typeof LIBRARY_SORTS)[number];
 
@@ -52,31 +54,29 @@ const libraryValue: Record<
   Exclude<LibrarySort, "Relevance">,
   (item: BaseItemDto) => string | number | undefined
 > = {
-  Name: (item) => (item.SortName ?? item.Name ?? undefined)?.toLowerCase(),
-  CommunityRating: (item) => item.CommunityRating ?? undefined,
-  ProductionYear: (item) => item.ProductionYear ?? undefined,
-  DateCreated: (item) =>
+  Rating: (item) => item.CommunityRating ?? undefined,
+  Year: (item) => item.ProductionYear ?? undefined,
+  Added: (item) =>
     item.DateCreated ? Date.parse(item.DateCreated) : undefined,
+  Name: (item) => (item.SortName ?? item.Name ?? undefined)?.toLowerCase(),
 };
 
 // Sorted in the app, so the same ten results come back whatever the engine.
-// What has no value for the sort goes last, in either order.
+// Names go from A to Z, the rest from the most; what has no value goes last.
 export const sortLibraryResults = (
   items: BaseItemDto[] | undefined,
   sort: LibrarySort,
-  order: SortOrder,
 ): BaseItemDto[] | undefined => {
   if (!items || sort === "Relevance") return items;
   const value = libraryValue[sort];
-  const direction = order === "asc" ? 1 : -1;
   return [...items].sort((a, b) => {
     const x = value(a);
     const y = value(b);
     if (x === undefined) return y === undefined ? 0 : 1;
     if (y === undefined) return -1;
     if (typeof x === "string" && typeof y === "string") {
-      return x.localeCompare(y) * direction;
+      return x.localeCompare(y);
     }
-    return ((x as number) - (y as number)) * direction;
+    return (y as number) - (x as number);
   });
 };

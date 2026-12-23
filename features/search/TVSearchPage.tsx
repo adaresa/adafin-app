@@ -21,10 +21,7 @@ import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { scaleSize } from "@/utils/scaleSize";
 import { TVSearchField } from "./TVSearchField";
 import { TVSearchSection } from "./TVSearchSection";
-import {
-  type TVSearchSortButtons,
-  TVSearchTabBadges,
-} from "./TVSearchTabBadges";
+import { type TVSearchSort, TVSearchTabBadges } from "./TVSearchTabBadges";
 import { TVSeerrSearchResults } from "./TVSeerrSearchResults";
 
 // Under the TV's bar, which is drawn over the page.
@@ -75,7 +72,7 @@ interface TVSearchPageProps {
   searchType: SearchType;
   setSearchType: (type: SearchType) => void;
   showDiscover: boolean;
-  sortButtons?: TVSearchSortButtons;
+  sort?: TVSearchSort;
   seerrMovies?: MovieResult[];
   seerrTv?: TvResult[];
   seerrPersons?: PersonResult[];
@@ -107,7 +104,7 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
   searchType,
   setSearchType,
   showDiscover,
-  sortButtons,
+  sort,
   seerrMovies = [],
   seerrTv = [],
   seerrPersons = [],
@@ -218,7 +215,7 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
         keyboardDismissMode='on-drag'
         contentContainerStyle={styles.content}
       >
-        {showDiscover || sortButtons ? (
+        {showDiscover || sort ? (
           <View
             {...TV_SNAP_TOP}
             style={{ marginHorizontal: sizes.padding.horizontal }}
@@ -227,7 +224,7 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
               searchType={searchType}
               setSearchType={setSearchType}
               showDiscover={showDiscover}
-              sortButtons={sortButtons}
+              sort={sort}
             />
           </View>
         ) : null}
