@@ -6,6 +6,7 @@ usage: both.py android|ios <output folder>   (ios: faketv.mjs stands in for the 
 import os
 import subprocess
 import sys
+import threading
 import time
 import urllib.parse
 from pathlib import Path
@@ -64,6 +65,8 @@ def phone(area, *steps, wait_for=0.0, tv_picture=None):
     """One Maestro flow on the phone, then what the TV made of it."""
     global area_name, shot_number
     area_name, shot_number = area, 0
+    if area in ("move", "offer", "here"):
+        threading.Thread(target=at_move, daemon=True).start()
     built = [step for part in steps for step in (part() if callable(part) else part)]
     folder = out / "flows"
     folder.mkdir(exist_ok=True)
@@ -183,6 +186,17 @@ PLAY = tap("(?s)(Resume|Play).*", index=0)
 def shut():
     """Paused, the player keeps its controls long enough for them to be found."""
     return [*point(50, 50), *pause(1), *point(50, 50), *pause(2), *shot_now("before-close"), *tap("(?i)close.*", index=0)]
+
+
+def at_move():
+    """The second each device was at when the server last heard from it, twice a second around a move."""
+    seen = []
+    for _ in range(240):
+        now = playing()
+        if not seen or seen[-1].split(" at ")[0] != now.split(" at ")[0]:
+            seen.append(now)
+            note(f"    {now}")
+        time.sleep(0.5)
 
 
 def ios_move():
