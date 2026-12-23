@@ -5,6 +5,7 @@ import {
   StyleSheet,
   type ViewInstance,
 } from "react-native";
+import { TV_SNAPS } from "@/constants/TVScroll";
 import { TVSheetTiming } from "@/constants/TVSheet";
 import type { TVOptionItem } from "@/utils/atoms/tvOptionModal";
 import { requestTVFocus } from "@/utils/requestTVFocus";
@@ -63,6 +64,7 @@ export const TVOptionList: FC<{
   if (options.length > VIRTUALIZE_ABOVE) {
     return (
       <FlatList
+        {...TV_SNAPS}
         data={options}
         contentContainerStyle={styles.content}
         keyExtractor={(_, index) => String(index)}
@@ -84,6 +86,7 @@ export const TVOptionList: FC<{
 
   return (
     <ScrollView
+      {...TV_SNAPS}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >

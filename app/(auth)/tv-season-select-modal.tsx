@@ -6,6 +6,7 @@ import { TVOptionRow } from "@/components/tv/TVOptionRow";
 import { TVPill } from "@/components/tv/TVPill";
 import { TVSidePanel } from "@/components/tv/TVSidePanel";
 import { TVText } from "@/components/tv/TVText";
+import { TV_SNAPS } from "@/constants/TVScroll";
 import { seasonQuotaText } from "@/features/seerr/quota";
 import { seasonRequestState } from "@/features/seerr/tv/TVRequestStatus";
 import type { MediaRequestBody } from "@/features/seerr/types";
@@ -149,6 +150,7 @@ export default function TVSeasonSelectModalPage() {
         </View>
       ) : null}
       <ScrollView
+        {...TV_SNAPS}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.list}
       >

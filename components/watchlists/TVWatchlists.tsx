@@ -4,7 +4,11 @@ import { useTranslation } from "react-i18next";
 import { ActivityIndicator } from "react-native";
 import { TVBelowTabBar } from "@/components/tv/TVBelowTabBar";
 import { TVMessage } from "@/components/tv/TVMessage";
-import { TVNamedCard, useTVNamedCardWidth } from "@/components/tv/TVNamedCard";
+import {
+  TV_NAMED_CARD_COLUMNS,
+  TVNamedCard,
+  useTVNamedCardWidth,
+} from "@/components/tv/TVNamedCard";
 import { TVGrid, TVPage } from "@/components/tv/TVPage";
 import { TVPageNote } from "@/components/tv/TVPageNote";
 import { TVText } from "@/components/tv/TVText";
@@ -67,10 +71,10 @@ export function TVWatchlists() {
             message={t("watchlists.empty_description")}
           />
         ) : (
-          groups.map(({ title, lists }) => (
+          groups.map(({ title, lists }, group) => (
             <Fragment key={title}>
               <TVText variant='heading'>{title}</TVText>
-              <TVGrid>
+              <TVGrid columns={TV_NAMED_CARD_COLUMNS} underRows={group > 0}>
                 {lists.map((list) => (
                   <TVNamedCard
                     key={list.id}

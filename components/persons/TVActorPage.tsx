@@ -18,6 +18,7 @@ import { TV_PERSON_PHOTO } from "@/components/tv/TVPersonCard";
 import { TVPersonHead } from "@/components/tv/TVPersonHead";
 import { TVPosterCard } from "@/components/tv/TVPosterCard";
 import { TVSectionTitle } from "@/components/tv/TVSectionTitle";
+import { TV_SNAP_ROW, TV_SNAP_TOP } from "@/constants/TVScroll";
 import { useScaledTVSizes } from "@/constants/TVSizes";
 import { tide } from "@/design/colors";
 import useRouter from "@/hooks/useAppRouter";
@@ -112,7 +113,8 @@ export const TVActorPage: React.FC<{ personId: string }> = ({ personId }) => {
         <TVPageNote title={t("common.no_results")} />
       ) : (
         rows.map(({ title, items }, row) => (
-          <View key={title}>
+          // The first row shares the screen with whose page it is.
+          <View key={title} {...(row === 0 ? TV_SNAP_TOP : TV_SNAP_ROW)}>
             <TVSectionTitle>{title}</TVSectionTitle>
             <TVHorizontalList
               data={items}

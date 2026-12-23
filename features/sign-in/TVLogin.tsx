@@ -318,7 +318,6 @@ export const TVLogin: React.FC = () => {
     password: string,
     saveAccount: boolean,
   ) => {
-    if (!currentServer) return;
     setQuickConnectSave(null);
 
     if (saveAccount) {
@@ -362,7 +361,7 @@ export const TVLogin: React.FC = () => {
       return;
     }
 
-    if (pendingLogin && currentServer) {
+    if (pendingLogin) {
       await performLogin(pendingLogin.username, pendingLogin.password, {
         saveAccount: true,
         securityType,

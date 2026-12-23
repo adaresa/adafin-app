@@ -21,6 +21,7 @@ import { TVFocusRow } from "@/components/tv/TVFocusRow";
 import { TVPosterCard } from "@/components/tv/TVPosterCard";
 import { TVText } from "@/components/tv/TVText";
 import { useScaledTVPosterSizes } from "@/constants/TVPosterSizes";
+import { TV_SNAP_ROW } from "@/constants/TVScroll";
 import { useScaledTVSizes } from "@/constants/TVSizes";
 import { tide } from "@/design/colors";
 import { TideIcon } from "@/design/components/TideIcon";
@@ -217,7 +218,7 @@ const InfiniteScrollingCollectionListComponent: React.FC<Props> = ({
   if (disabled || !title) return null;
 
   return (
-    <View style={{ overflow: "visible" }} {...props}>
+    <View {...TV_SNAP_ROW} style={{ overflow: "visible" }} {...props}>
       <TVRowTitle>{title}</TVRowTitle>
 
       {isLoading === false && allItems.length === 0 && (

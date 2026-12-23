@@ -6,6 +6,7 @@ import { TVFadingBackdrop } from "@/components/tv/TVFadingBackdrop";
 import { TVFocusRow } from "@/components/tv/TVFocusRow";
 import { TVMediaCard } from "@/components/tv/TVMediaCard";
 import { TVText } from "@/components/tv/TVText";
+import { TV_SNAP_TOP } from "@/constants/TVScroll";
 import { TV_BACKDROP_DEBOUNCE_MS, useScaledTVSizes } from "@/constants/TVSizes";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { tide, withAlpha } from "@/design/colors";
@@ -117,7 +118,7 @@ export const TVHeroCarousel = memo(function TVHeroCarousel({
   if (!active) return null;
 
   return (
-    <View style={styles.hero}>
+    <View {...TV_SNAP_TOP} style={styles.hero}>
       <View style={StyleSheet.absoluteFill} pointerEvents='none'>
         <TVFadingBackdrop url={url ?? null} basePath={api?.basePath} />
         <HeroScrim />

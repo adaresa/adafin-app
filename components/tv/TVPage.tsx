@@ -1,4 +1,10 @@
-import { type ReactNode, useEffect, useState } from "react";
+import {
+  Children,
+  type ReactElement,
+  type ReactNode,
+  useEffect,
+  useState,
+} from "react";
 import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -6,8 +12,11 @@ import {
   type StyleProp,
   StyleSheet,
   TVFocusGuideView,
+  useWindowDimensions,
+  View,
   type ViewStyle,
 } from "react-native";
+import { TV_SNAP_GRID_ROW, TV_SNAP_TOP, TV_SNAPS } from "@/constants/TVScroll";
 import {
   TV_GRID_LOAD_MORE_DISTANCE,
   useScaledTVSizes,
@@ -49,6 +58,7 @@ export function TVPage({
   };
   return (
     <ScrollView
+      {...TV_SNAPS}
       testID={testID}
       onLayout={(event) => setViewport(event.nativeEvent.layout.height)}
       onContentSizeChange={(_width, height) => setContent(height)}
@@ -68,14 +78,36 @@ export function TVPage({
 }
 
 /**
+ * As many cards beside each other as fit, and as wide as fills the page: about
+ * as large as in a row, a little narrower where that lets one more in.
+ */
+export function useTVGridCards(like?: number) {
+  const { padding, gaps, posters } = useScaledTVSizes();
+  const { width: screen } = useWindowDimensions();
+  const about = like ?? posters.poster;
+  const page = screen - 2 * padding.horizontal;
+  const columns = Math.max(
+    1,
+    Math.round((page + gaps.item) / (about + gaps.item)),
+  );
+  const width = Math.floor((page - (columns - 1) * gaps.item) / columns);
+  return { columns, width };
+}
+
+/**
  * Cards that wrap, from the left as every row does. As wide as the page and
  * closed at the sides: tvOS only moves the focus straight ahead, and from the
  * end of a short row Android's search would leave the grid.
  */
 export function TVGrid({
+  columns,
+  underRows = false,
   style,
   children,
 }: {
+  columns: number;
+  /** Not the first thing on its page: its first row doesn't belong to the top. */
+  underRows?: boolean;
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
 }) {
@@ -91,7 +123,15 @@ export function TVGrid({
         style,
       ]}
     >
-      {children}
+      {Children.toArray(children).map((card, index) => {
+        const mark =
+          index < columns && !underRows ? TV_SNAP_TOP : TV_SNAP_GRID_ROW;
+        return (
+          <View key={(card as ReactElement).key} {...mark}>
+            {card}
+          </View>
+        );
+      })}
     </TVFocusGuideView>
   );
 }

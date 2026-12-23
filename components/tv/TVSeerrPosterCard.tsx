@@ -23,6 +23,8 @@ export interface TVSeerrPosterCardProps {
   onPress: () => void;
   /** Among films and shows alike: says which it is. */
   mixed?: boolean;
+  /** A row's own size when left out. */
+  width?: number;
   hasTVPreferredFocus?: boolean;
 }
 
@@ -31,6 +33,7 @@ export const TVSeerrPosterCard = memo(function TVSeerrPosterCard({
   item,
   onPress,
   mixed = false,
+  width,
   hasTVPreferredFocus = false,
 }: TVSeerrPosterCardProps) {
   const { t } = useTranslation();
@@ -44,7 +47,7 @@ export const TVSeerrPosterCard = memo(function TVSeerrPosterCard({
     <TVMediaCard
       card={card}
       shape='poster'
-      width={posters.poster}
+      width={width ?? posters.poster}
       onPress={onPress}
       hasTVPreferredFocus={hasTVPreferredFocus}
     />

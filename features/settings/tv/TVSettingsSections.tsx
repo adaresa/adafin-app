@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { useTVFocusAnimation } from "@/components/tv/hooks/useTVFocusAnimation";
 import { TVText } from "@/components/tv/TVText";
+import { TV_SNAPS } from "@/constants/TVScroll";
 import { useScaledTVSizes } from "@/constants/TVSizes";
 import { tide, withAlpha } from "@/design/colors";
 import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
@@ -37,8 +38,15 @@ export function TVSettingsSections({
   const section = sections.find(({ key }) => key === chosen) ?? sections[0];
   const enter = useCallback(() => requestTVFocus(page.current), []);
 
+  const [chosenView, setChosenView] = useState<ViewInstance | null>(null);
+
   return (
-    <View style={[styles.panes, { paddingHorizontal: padding.horizontal }]}>
+    // From the tab bar the remote comes in on the section, not on whichever of
+    // its rows happens to be nearer.
+    <TVFocusGuideView
+      destinations={chosenView ? [chosenView] : undefined}
+      style={[styles.panes, { paddingHorizontal: padding.horizontal }]}
+    >
       {/* Back from a section, the remote lands on that section's name. */}
       <TVFocusGuideView autoFocus style={styles.list}>
         <TVText variant='title' numberOfLines={1} style={styles.title}>
@@ -47,6 +55,7 @@ export function TVSettingsSections({
         {sections.map(({ key, icon, title: name }) => (
           <SectionName
             key={key}
+            refSetter={key === section.key ? setChosenView : undefined}
             icon={icon}
             title={name}
             chosen={key === section.key}
@@ -59,6 +68,7 @@ export function TVSettingsSections({
         {/* Asked for the focus, it hands it to its first row. */}
         <View ref={page} collapsable={false} style={styles.page}>
           <ScrollView
+            {...TV_SNAPS}
             // Every section starts at its top.
             key={section.key}
             showsVerticalScrollIndicator={false}
@@ -68,7 +78,7 @@ export function TVSettingsSections({
           </ScrollView>
         </View>
       </TVFocusGuideView>
-    </View>
+    </TVFocusGuideView>
   );
 }
 
@@ -78,11 +88,13 @@ const SectionName: FC<{
   chosen: boolean;
   onFocus: () => void;
   onPress: () => void;
-}> = ({ icon, title, chosen, onFocus, onPress }) => {
+  refSetter?: (view: ViewInstance | null) => void;
+}> = ({ icon, title, chosen, onFocus, onPress, refSetter }) => {
   const { focused, handleFocus, handleBlur } = useTVFocusAnimation({ onFocus });
   const color = focused ? "bg" : chosen ? "text" : "text2";
   return (
     <Pressable
+      ref={refSetter}
       onPress={onPress}
       onFocus={handleFocus}
       onBlur={handleBlur}

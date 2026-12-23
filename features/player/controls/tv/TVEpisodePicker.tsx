@@ -14,6 +14,7 @@ import {
 import { useTVFocusAnimation } from "@/components/tv/hooks/useTVFocusAnimation";
 import { TVOptionRow } from "@/components/tv/TVOptionRow";
 import { TVText } from "@/components/tv/TVText";
+import { TV_SNAPS } from "@/constants/TVScroll";
 import { tide, withAlpha } from "@/design/colors";
 import { CardImage } from "@/design/components/CardImage";
 import { ProgressOverlay } from "@/design/components/cardParts";
@@ -51,7 +52,7 @@ export const TVEpisodePicker: FC<{
     <View style={styles.columns}>
       {seasons.length > 1 ? (
         <TVFocusGuideView autoFocus style={styles.seasons}>
-          <ScrollView showsVerticalScrollIndicator={false}>
+          <ScrollView {...TV_SNAPS} showsVerticalScrollIndicator={false}>
             {seasons.map((season) => (
               <TVOptionRow
                 key={season.Id}

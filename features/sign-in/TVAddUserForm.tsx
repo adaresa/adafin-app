@@ -55,6 +55,7 @@ export const TVAddUserForm: React.FC<TVAddUserFormProps> = ({
 
   return (
     <TVSignInPage
+      high
       title={
         serverName
           ? `${t("login.login_to_title")} ${serverName}`

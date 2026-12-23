@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View } from "react-native";
+import { TV_SNAP_ROW } from "@/constants/TVScroll";
 import { useScaledTVSizes } from "@/constants/TVSizes";
 import type { CastCrewPerson } from "@/hooks/useCastCrew";
 import { scaleSize } from "@/utils/scaleSize";
@@ -24,7 +25,7 @@ export const TVCastSection = memo(function TVCastSection({
   const { t } = useTranslation();
   if (cast.length === 0) return null;
   return (
-    <View>
+    <View {...TV_SNAP_ROW}>
       <TVSectionTitle>{t("item_card.cast")}</TVSectionTitle>
       <TVFocusRow>
         <ScrollView

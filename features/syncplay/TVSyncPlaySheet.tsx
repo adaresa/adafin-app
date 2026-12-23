@@ -11,6 +11,7 @@ import { TVOptionRow } from "@/components/tv/TVOptionRow";
 import { TVSidePanel } from "@/components/tv/TVSidePanel";
 import { TVText } from "@/components/tv/TVText";
 import { SYNCPLAY_TV_SHEET_DISMISS_MS } from "@/constants/SyncPlay";
+import { TV_SNAPS } from "@/constants/TVScroll";
 import { TVSheetTiming } from "@/constants/TVSheet";
 import { tide } from "@/design/colors";
 import { nextSyncPlayRepeatMode } from "@/features/syncplay/repeatMode";
@@ -249,6 +250,7 @@ export function TVSyncPlaySheet({ seed, onClose }: Props) {
         {busy ? <ActivityIndicator color={tide.text} /> : null}
       </View>
       <ScrollView
+        {...TV_SNAPS}
         key={view}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.rows}

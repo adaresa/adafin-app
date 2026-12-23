@@ -27,8 +27,9 @@ import { TVSubtitleDetailSettings } from "@/features/settings/tv/TVSubtitleDetai
 import { TVSubtitleSettings } from "@/features/settings/tv/TVSubtitleSettings";
 import { useTVAccountSwitch } from "@/features/settings/tv/useTVAccountSwitch";
 import { useTVClearCache } from "@/features/settings/tv/useTVClearCache";
+import { useTVConfirmLogOut } from "@/features/settings/tv/useTVConfirmLogOut";
 import { useMediaPreferences } from "@/hooks/useMediaPreferences";
-import { apiAtom, useJellyfin, userAtom } from "@/providers/JellyfinProvider";
+import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { useSyncPlay } from "@/providers/SyncPlayProvider";
 import {
   getActiveVideoPlayerEngine,
@@ -42,12 +43,12 @@ export default function SettingsTV() {
   const { t } = useTranslation();
   const { settings, updateSettings } = useSettings();
   const { available: syncPlayAvailable } = useSyncPlay();
-  const { logout } = useJellyfin();
   const user = useAtomValue(userAtom);
   const api = useAtomValue(apiAtom);
   // One owner: it seeds the local copy from the server on mount.
   const media = useMediaPreferences();
   const accountSwitch = useTVAccountSwitch();
+  const confirmLogOut = useTVConfirmLogOut();
   const handleClearCache = useTVClearCache();
 
   // ExoPlayer is opt-in on Android TV only. This reads the engine, not the renderer.
@@ -77,7 +78,7 @@ export default function SettingsTV() {
           ) : null}
           <TVSettingsOptionButton
             label={t("home.settings.log_out_button")}
-            onPress={logout}
+            onPress={confirmLogOut}
           />
           <TVSecuritySettings />
         </>

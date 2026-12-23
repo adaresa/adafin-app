@@ -1,6 +1,7 @@
 import { StyleSheet, TVFocusGuideView, View } from "react-native";
 import { TVPill, type TVPillProps } from "@/components/tv/TVPill";
 import { TVText } from "@/components/tv/TVText";
+import { TV_SNAP_TOP } from "@/constants/TVScroll";
 import { scaleSize } from "@/utils/scaleSize";
 
 export type TVLibraryToolbarAction = Pick<
@@ -28,7 +29,7 @@ export const TVLibraryToolbar: React.FC<Props> = ({
   // A button that waits for the grid cannot take the focus the page opens with.
   const first = actions.find((action) => !action.disabled)?.key;
   return (
-    <View style={styles.head}>
+    <View {...TV_SNAP_TOP} style={styles.head}>
       {/* As wide as the page: tvOS only moves the focus straight ahead, and the
           posters under it are narrower than this row. */}
       <TVFocusGuideView autoFocus style={styles.row}>

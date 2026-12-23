@@ -12,6 +12,7 @@ import {
 import { TVMediaCard } from "@/components/tv/TVMediaCard";
 import { TVPill } from "@/components/tv/TVPill";
 import { TVText } from "@/components/tv/TVText";
+import { TV_SNAP_ROW } from "@/constants/TVScroll";
 import { useScaledTVSizes } from "@/constants/TVSizes";
 import { aspect } from "@/design/space";
 import {
@@ -81,7 +82,7 @@ export function TVSeerrSeasons({
   const status = seasonRequestState(current);
 
   return (
-    <View>
+    <View {...TV_SNAP_ROW}>
       <TVFocusGuideView
         autoFocus
         destinations={chosenPill ? [chosenPill] : undefined}

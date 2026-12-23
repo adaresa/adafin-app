@@ -1,5 +1,6 @@
 import React from "react";
 import { Pressable, StyleSheet, View, type ViewInstance } from "react-native";
+import { TV_SNAP_LINE } from "@/constants/TVScroll";
 import { tide, withAlpha } from "@/design/colors";
 import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
 import { scaleSize } from "@/utils/scaleSize";
@@ -47,6 +48,7 @@ export const TVOptionRow = React.forwardRef<ViewInstance, TVOptionRowProps>(
     const color = focused ? "bg" : "text";
     return (
       <Pressable
+        {...TV_SNAP_LINE}
         ref={ref}
         onPress={() => {
           if (!waiting) onPress();

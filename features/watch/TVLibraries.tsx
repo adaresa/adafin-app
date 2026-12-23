@@ -13,7 +13,11 @@ import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator } from "react-native";
 import { TVBelowTabBar } from "@/components/tv/TVBelowTabBar";
-import { TVNamedCard, useTVNamedCardWidth } from "@/components/tv/TVNamedCard";
+import {
+  TV_NAMED_CARD_COLUMNS,
+  TVNamedCard,
+  useTVNamedCardWidth,
+} from "@/components/tv/TVNamedCard";
 import { TVGrid, TVPage } from "@/components/tv/TVPage";
 import { TVPageNote } from "@/components/tv/TVPageNote";
 import { tide } from "@/design/colors";
@@ -173,7 +177,7 @@ export const TVLibraries: React.FC = () => {
         ) : shown.length === 0 ? (
           <TVPageNote title={t("library.no_libraries_found")} />
         ) : (
-          <TVGrid>
+          <TVGrid columns={TV_NAMED_CARD_COLUMNS}>
             {shown.map((library) => (
               <TVNamedCard
                 key={library.Id}

@@ -37,6 +37,8 @@ let mockServers: SavedServer[] = [];
 let mockSyncPlayAvailable = true;
 let mockFocused = true;
 const mockRequestTVFocus = jest.fn();
+const mockShowOptions = jest.fn();
+const mockLogout = jest.fn();
 const mockSavedLogin = jest.fn();
 const mockPasswordLogin = jest.fn();
 
@@ -70,6 +72,7 @@ jest.mock("@/providers/JellyfinProvider", () => {
     useJellyfin: () => ({
       loginWithSavedCredential: mockSavedLogin,
       loginWithPassword: mockPasswordLogin,
+      logout: mockLogout,
     }),
   };
 });
@@ -81,7 +84,7 @@ jest.mock("@/hooks/useMediaPreferences", () => ({
   useMediaPreferences: () => ({ cultures: [] }),
 }));
 jest.mock("@/hooks/useTVOptionModal", () => ({
-  useTVOptionModal: () => ({ showOptions: jest.fn() }),
+  useTVOptionModal: () => ({ showOptions: mockShowOptions }),
 }));
 jest.mock(
   "@/hooks/useAppRouter",
@@ -188,6 +191,20 @@ describe("TV settings tab", () => {
     getByText("home.settings.buffer.cache_mode");
     getByText("syncplay.ignore_wait");
     expect(queryByText("home.settings.log_out_button")).toBeNull();
+  });
+
+  test("logs out only once that is confirmed", async () => {
+    const { getByText } = await render(<SettingsTV />, {
+      wrapper: QueryWrapper,
+    });
+    await fireEvent.press(getByText("home.settings.log_out_button"));
+    const { options, onSelect } = mockShowOptions.mock.lastCall[0];
+    // The focus starts on the first one.
+    expect(options[0].label).toBe("common.cancel");
+    onSelect(options[0].value);
+    expect(mockLogout).not.toHaveBeenCalled();
+    onSelect(options[1].value);
+    expect(mockLogout).toHaveBeenCalledTimes(1);
   });
 
   test("blocks Settings behind the picker and restores the Switch user row only after the pop", async () => {

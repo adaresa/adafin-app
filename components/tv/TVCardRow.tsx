@@ -1,5 +1,6 @@
 import { memo, useCallback } from "react";
 import { FlatList, StyleSheet, View } from "react-native";
+import { TV_SNAP_ROW } from "@/constants/TVScroll";
 import { useScaledTVSizes } from "@/constants/TVSizes";
 import type { CardModel } from "@/utils/media/cardModel";
 import { scaleSize } from "@/utils/scaleSize";
@@ -35,7 +36,7 @@ export const TVCardRow = memo(function TVCardRow({
   );
   if (cards.length === 0) return null;
   return (
-    <View>
+    <View {...TV_SNAP_ROW}>
       <TVRowTitle>{title}</TVRowTitle>
       <TVFocusRow>
         <FlatList

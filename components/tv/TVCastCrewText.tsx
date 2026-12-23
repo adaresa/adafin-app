@@ -3,6 +3,7 @@ import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, TVFocusGuideView, View } from "react-native";
 import { TV_CAST_KINDS, TV_CAST_TEXT_LIMIT } from "@/constants/CastCrew";
+import { TV_SNAP_ROW } from "@/constants/TVScroll";
 import { useCastCrew, useCreditLines } from "@/hooks/useCastCrew";
 import { scaleSize } from "@/utils/scaleSize";
 import { TVPill } from "./TVPill";
@@ -79,7 +80,7 @@ export const TVCastCrewText = memo(function TVCastCrewText({
   );
 
   return (
-    <View>
+    <View {...TV_SNAP_ROW}>
       <TVSectionTitle>
         {t(showCastLine ? "item_card.cast_and_crew" : "item_card.crew")}
       </TVSectionTitle>

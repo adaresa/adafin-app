@@ -62,16 +62,22 @@ jest.mock("react-native-qrcode-svg", () => ({
 const MockQRCode = (props: { value: string }) => <Text>{props.value}</Text>;
 /** The form's "save account" switch, read when Quick Connect is pressed. */
 let mockSaveAccount = false;
-jest.mock("@/features/sign-in/TVAddUserForm", () => ({
-  TVAddUserForm: (props: { onQuickConnect: (saveAccount: boolean) => void }) =>
-    MockAddUserForm(props),
-}));
-const MockAddUserForm = (props: {
+type UserFormProps = {
   onQuickConnect: (saveAccount: boolean) => void;
-}) => (
-  <Pressable onPress={() => props.onQuickConnect(mockSaveAccount)}>
-    <Text>add user form</Text>
-  </Pressable>
+  onLogin: (username: string, password: string, saveAccount: boolean) => void;
+};
+jest.mock("@/features/sign-in/TVAddUserForm", () => ({
+  TVAddUserForm: (props: UserFormProps) => MockAddUserForm(props),
+}));
+const MockAddUserForm = (props: UserFormProps) => (
+  <>
+    <Pressable onPress={() => props.onQuickConnect(mockSaveAccount)}>
+      <Text>add user form</Text>
+    </Pressable>
+    <Pressable onPress={() => props.onLogin("alex", "secret", mockSaveAccount)}>
+      <Text>log in</Text>
+    </Pressable>
+  </>
 );
 type SavePanelProps = {
   username: string;
@@ -131,6 +137,29 @@ describe("TVLogin", () => {
       await fireEvent.press(screen.getByText("add user form"));
     });
   };
+
+  // A link can bring the server along: then none was picked from the list.
+  test("logs in on a server that was not picked here", async () => {
+    await render(<TVLogin />);
+    await act(async () => fireEvent.press(screen.getByText("log in")));
+    expect(mockJellyfin.login).toHaveBeenCalledWith(
+      "alex",
+      "secret",
+      "",
+      undefined,
+    );
+
+    mockSaveAccount = true;
+    await act(async () => fireEvent.press(screen.getByText("log in")));
+    await act(async () =>
+      fireEvent.press(screen.getByText("protect with a PIN")),
+    );
+    expect(mockJellyfin.login).toHaveBeenLastCalledWith("alex", "secret", "", {
+      saveAccount: true,
+      securityType: "pin",
+      pinCode: "1234",
+    });
+  });
 
   // The TV starts Quick Connect on its server and shows the code with a QR
   // code a phone approves it from. The TV then signs in by itself.

@@ -7,6 +7,7 @@ import { getItemNavigation } from "@/components/common/TouchableItemRouter";
 import { TVHorizontalList } from "@/components/tv/TVHorizontalList";
 import { TVPosterCard } from "@/components/tv/TVPosterCard";
 import { TVSectionTitle } from "@/components/tv/TVSectionTitle";
+import { TV_SNAP_ROW } from "@/constants/TVScroll";
 import useRouter from "@/hooks/useAppRouter";
 import { useSimilarItems } from "@/hooks/useSimilarItems";
 import { useTVItemActionModal } from "@/hooks/useTVItemActionModal";
@@ -51,7 +52,7 @@ export const TVSimilarItems: React.FC<TVSimilarItemsProps> = ({
   if (similarItems.length === 0) return null;
 
   return (
-    <View {...props}>
+    <View {...TV_SNAP_ROW} {...props}>
       <TVSectionTitle>{t("item_card.similar_items")}</TVSectionTitle>
 
       <TVHorizontalList

@@ -1,11 +1,10 @@
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { getItemNavigation } from "@/components/common/TouchableItemRouter";
-import { TVGrid, TVPage } from "@/components/tv/TVPage";
+import { TVGrid, TVPage, useTVGridCards } from "@/components/tv/TVPage";
 import { TVPageNote } from "@/components/tv/TVPageNote";
 import { TVPosterCard } from "@/components/tv/TVPosterCard";
 import { TVText } from "@/components/tv/TVText";
-import { useScaledTVPosterSizes } from "@/constants/TVPosterSizes";
 import { tide } from "@/design/colors";
 import useRouter from "@/hooks/useAppRouter";
 import { useTVItemActionModal } from "@/hooks/useTVItemActionModal";
@@ -19,7 +18,7 @@ import { scaleSize } from "@/utils/scaleSize";
 export function TVWatchlist({ id }: { id?: number }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const width = useScaledTVPosterSizes().poster;
+  const { columns, width } = useTVGridCards();
   const { showItemActions } = useTVItemActionModal();
   const { data: watchlist, isLoading } = useWatchlistDetailQuery(id);
   const { data: items, isLoading: itemsLoading } = useWatchlistItemsQuery(id);
@@ -43,7 +42,7 @@ export function TVWatchlist({ id }: { id?: number }) {
             ) : null}
           </View>
           {items?.length ? (
-            <TVGrid>
+            <TVGrid columns={columns}>
               {items.map((item, index) => (
                 <TVPosterCard
                   key={item.Id}

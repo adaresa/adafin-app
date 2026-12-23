@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useWindowDimensions, View } from "react-native";
 import { TVPill } from "@/components/tv/TVPill";
 import { TVSectionTitle } from "@/components/tv/TVSectionTitle";
+import { TV_SNAP_ROW } from "@/constants/TVScroll";
 import { ratingLabels } from "@/features/detail/tv/ratingLabels";
 import { TVDetailPage } from "@/features/detail/tv/TVDetailPage";
 import { TVDetailSections } from "@/features/detail/tv/TVDetailSections";
@@ -205,7 +206,7 @@ function SeasonOf({ item }: { item: BaseItemDto }) {
   if (episodes.length < 2) return null;
   const at = episodes.findIndex(({ Id }) => Id === item.Id);
   return (
-    <View>
+    <View {...TV_SNAP_ROW}>
       <TVSectionTitle>{t("item_card.more_from_this_season")}</TVSectionTitle>
       <TVEpisodeRow
         episodes={episodes}

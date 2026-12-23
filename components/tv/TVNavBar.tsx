@@ -126,6 +126,12 @@ export const TVNavBar: React.FC<TVNavBarProps> = ({
 
   const insets = useSafeAreaInsets();
 
+  // The app opens on its page: only after a change of tab does the bar ask for
+  // the focus, which may otherwise reach it last and take it off the page.
+  const opened = useRef(activeTabKey);
+  const moved = useRef(false);
+  moved.current ||= activeTabKey !== opened.current;
+
   if (tabs.length === 0) return null;
 
   return (
@@ -154,7 +160,7 @@ export const TVNavBar: React.FC<TVNavBarProps> = ({
               )
             }
             refSetter={tab.key === activeTabKey ? setActiveView : undefined}
-            hasTVPreferredFocus={tab.key === activeTabKey}
+            hasTVPreferredFocus={moved.current && tab.key === activeTabKey}
             focusable={!hidden}
             testID={`tv-nav-${tab.key.replace(/[()]/g, "")}`}
           />

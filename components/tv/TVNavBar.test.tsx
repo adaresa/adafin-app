@@ -12,7 +12,9 @@ const tabs = [
   { key: "(home)", label: "Home" },
   { key: "(search)", label: "Search" },
 ];
-const bar = (props: { hidden?: boolean; stepsAside?: boolean } = {}) => (
+const bar = (
+  props: { hidden?: boolean; stepsAside?: boolean; activeTabKey?: string } = {},
+) => (
   <TVNavBar
     tabs={tabs}
     activeTabKey='(home)'
@@ -52,4 +54,15 @@ test("nothing of a hidden bar takes the focus", async () => {
     expect(
       screen.getByTestId(id, { includeHiddenElements: true }).props.focusable,
     ).toBe(false);
+});
+
+test("asks for the focus only once the tab has changed", async () => {
+  const asks = (id: string) =>
+    screen.getByTestId(id).props.hasTVPreferredFocus as boolean;
+  await render(bar());
+  expect(asks("tv-nav-home")).toBe(false);
+  await screen.rerender(bar({ activeTabKey: "(search)" }));
+  expect(asks("tv-nav-search")).toBe(true);
+  await screen.rerender(bar());
+  expect(asks("tv-nav-home")).toBe(true);
 });

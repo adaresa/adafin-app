@@ -11,16 +11,19 @@ export const TVSignInPage: FC<{
   message?: string;
   /** Over the title. */
   mark?: ReactNode;
+  /** For a form: high enough that the keyboard never covers a field. */
+  high?: boolean;
   /** A form keeps to a column; a row of people or servers has the whole width. */
   wide?: boolean;
   children: ReactNode;
-}> = ({ title, message, mark, wide = false, children }) => {
+}> = ({ title, message, mark, wide = false, high = false, children }) => {
   const keyboardHeight = useAndroidKeyboardHeight();
   return (
     <ScrollView
       style={styles.page}
       contentContainerStyle={[
         styles.content,
+        high && styles.high,
         { paddingBottom: scaleSize(80) + keyboardHeight },
       ]}
       showsVerticalScrollIndicator={false}
@@ -50,6 +53,7 @@ const styles = StyleSheet.create({
     gap: scaleSize(48),
     paddingTop: scaleSize(80),
   },
+  high: { justifyContent: "flex-start", paddingTop: scaleSize(140) },
   head: { alignItems: "center", gap: scaleSize(12), maxWidth: scaleSize(1200) },
   centred: { textAlign: "center" },
   column: { width: scaleSize(800), gap: scaleSize(24) },

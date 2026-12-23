@@ -3,6 +3,7 @@ import { useSegments } from "expo-router";
 import { type FC, useCallback } from "react";
 import { FlatList, StyleSheet, View } from "react-native";
 import { getItemNavigation } from "@/components/common/TouchableItemRouter";
+import { TV_SNAP_ROW } from "@/constants/TVScroll";
 import { useScaledTVSizes } from "@/constants/TVSizes";
 import useRouter from "@/hooks/useAppRouter";
 import { useTVItemActionModal } from "@/hooks/useTVItemActionModal";
@@ -26,7 +27,7 @@ export const TVItemRow: FC<{
   );
   if (!items?.length) return null;
   return (
-    <View>
+    <View {...TV_SNAP_ROW}>
       <TVRowTitle>{title}</TVRowTitle>
       <TVFocusRow>
         <FlatList

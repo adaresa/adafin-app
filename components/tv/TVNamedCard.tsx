@@ -9,14 +9,15 @@ import { scaleSize } from "@/utils/scaleSize";
 import { TVArtworkButton } from "./TVArtworkButton";
 import { TVText } from "./TVText";
 
-const COLUMNS = 3;
+export const TV_NAMED_CARD_COLUMNS = 3;
 
 /** For a TVGrid of three across the page. */
 export const useTVNamedCardWidth = () => {
   const { padding, gaps } = useScaledTVSizes();
   const { width } = useWindowDimensions();
   return Math.floor(
-    (width - 2 * padding.horizontal - (COLUMNS - 1) * gaps.item) / COLUMNS,
+    (width - 2 * padding.horizontal - (TV_NAMED_CARD_COLUMNS - 1) * gaps.item) /
+      TV_NAMED_CARD_COLUMNS,
   );
 };
 

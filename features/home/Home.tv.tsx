@@ -16,6 +16,7 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TVCardRow } from "@/components/tv/TVCardRow";
 import { TVMessage } from "@/components/tv/TVMessage";
+import { TV_SNAPS } from "@/constants/TVScroll";
 import { UPCOMING_HOME_PAGE_SIZE } from "@/constants/Upcoming";
 import { tide } from "@/design/colors";
 import { InfiniteScrollingCollectionList } from "@/features/home/InfiniteScrollingCollectionList.tv";
@@ -469,6 +470,7 @@ export const Home = () => {
       {isBackdropVisible && <TVHomeBackdrop ref={backdropRef} />}
 
       <ScrollView
+        {...TV_SNAPS}
         ref={scrollRef}
         onScroll={onScroll}
         scrollEventThrottle={32}

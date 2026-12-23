@@ -1,4 +1,5 @@
 import { StyleSheet, View } from "react-native";
+import { TV_SNAP_LINE } from "@/constants/TVScroll";
 import { scaleSize } from "@/utils/scaleSize";
 import { TVKey } from "../TVKey";
 import { TVText } from "../TVText";
@@ -27,7 +28,10 @@ export const TVSettingsStepper: React.FC<TVSettingsStepperProps> = ({
   const isDisabled = disabled || disabledByAdmin;
   const now = formatValue(value);
   return (
-    <View style={[tvSettingsRow.row, isDisabled && tvSettingsRow.disabled]}>
+    <View
+      {...TV_SNAP_LINE}
+      style={[tvSettingsRow.row, isDisabled && tvSettingsRow.disabled]}
+    >
       <TVSettingsLabel label={label} disabledByAdmin={disabledByAdmin} />
       <TVKey
         icon='minus'

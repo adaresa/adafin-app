@@ -4,6 +4,7 @@ import { Animated, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Image } from "@/components/common/ServerImage";
 import { TVFocusRow } from "@/components/tv/TVFocusRow";
 import { TVText } from "@/components/tv/TVText";
+import { TV_SNAP_TOP, TV_SNAPS } from "@/constants/TVScroll";
 import { useScaledTVSizes } from "@/constants/TVSizes";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { tide, withAlpha } from "@/design/colors";
@@ -98,6 +99,7 @@ export function TVDetailPage({
       </View>
 
       <Animated.ScrollView
+        {...TV_SNAPS}
         showsVerticalScrollIndicator={false}
         onScroll={Animated.event(
           [{ nativeEvent: { contentOffset: { y: scrollY } } }],
@@ -155,9 +157,11 @@ export function TVDetailPage({
           ) : null}
         </View>
         {/* Coming back up from anywhere in a row lands on the buttons. */}
-        <TVFocusRow key={actionsKey} style={styles.actions}>
-          {actions}
-        </TVFocusRow>
+        <View {...TV_SNAP_TOP}>
+          <TVFocusRow key={actionsKey} style={styles.actions}>
+            {actions}
+          </TVFocusRow>
+        </View>
         <View style={styles.sections}>{children}</View>
       </Animated.ScrollView>
     </View>

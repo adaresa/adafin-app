@@ -40,7 +40,7 @@ export const TVAddServerForm: React.FC<TVAddServerFormProps> = ({
   }, [loading, onBack]);
 
   return (
-    <TVSignInPage title={t("server.enter_url_to_jellyfin_server")}>
+    <TVSignInPage high title={t("server.enter_url_to_jellyfin_server")}>
       <TVInput
         placeholder={t("server.server_url_placeholder")}
         value={serverURL}

@@ -2,7 +2,7 @@ import type React from "react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
-import { TVGrid, TVPage } from "@/components/tv/TVPage";
+import { TVGrid, TVPage, useTVGridCards } from "@/components/tv/TVPage";
 import { TVPersonHead } from "@/components/tv/TVPersonHead";
 import { TVSectionTitle } from "@/components/tv/TVSectionTitle";
 import { TVSeerrPosterCard } from "@/components/tv/TVSeerrPosterCard";
@@ -18,6 +18,7 @@ export const TVSeerrPersonPage: React.FC<{ personId: string }> = ({
 }) => {
   const { t } = useTranslation();
   const router = useRouter();
+  const { columns, width } = useTVGridCards();
   const { seerrApi, seerrRegion: region, seerrLocale: locale } = useSeerr();
   const { details, roles } = useSeerrPerson(personId);
   const born = birthLine(t, details, seerrLocaleTag(locale, region));
@@ -45,9 +46,10 @@ export const TVSeerrPersonPage: React.FC<{ personId: string }> = ({
       {roles.length > 0 ? (
         <View>
           <TVSectionTitle>{t("seerr.appearances")}</TVSectionTitle>
-          <TVGrid>
+          <TVGrid columns={columns}>
             {roles.slice(0, shown).map((role, index) => (
               <TVSeerrPosterCard
+                width={width}
                 key={roleKey(role)}
                 item={role}
                 mixed

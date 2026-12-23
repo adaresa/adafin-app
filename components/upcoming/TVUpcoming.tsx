@@ -9,6 +9,7 @@ import { TVPosterCard } from "@/components/tv/TVPosterCard";
 import { TVPosterPill } from "@/components/tv/TVPosterPill";
 import { TVSectionTitle } from "@/components/tv/TVSectionTitle";
 import { TVText } from "@/components/tv/TVText";
+import { TV_SNAP_ROW, TV_SNAPS } from "@/constants/TVScroll";
 import { useScaledTVSizes } from "@/constants/TVSizes";
 import { tide } from "@/design/colors";
 import useRouter from "@/hooks/useAppRouter";
@@ -38,7 +39,10 @@ export const TVUpcoming: React.FC<Props> = ({ parentId }) => {
 
   const renderGroup = useCallback(
     ({ item: group, index: row }: { item: AirDayGroup; index: number }) => (
-      <View style={{ paddingHorizontal: padding, overflow: "visible" }}>
+      <View
+        {...TV_SNAP_ROW}
+        style={{ paddingHorizontal: padding, overflow: "visible" }}
+      >
         <TVSectionTitle>{dayLabel(group.day)}</TVSectionTitle>
         <TVHorizontalList
           data={group.items}
@@ -91,6 +95,7 @@ export const TVUpcoming: React.FC<Props> = ({ parentId }) => {
         />
       ) : (
         <FlatList
+          {...TV_SNAPS}
           data={groups}
           keyExtractor={(group) => group.day}
           renderItem={renderGroup}

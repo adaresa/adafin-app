@@ -1,6 +1,7 @@
 import React, { type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View, type ViewInstance } from "react-native";
+import { TV_SNAP_LINE } from "@/constants/TVScroll";
 import { type TideColor, tide } from "@/design/colors";
 import { scaleSize } from "@/utils/scaleSize";
 import { useRememberedFocus } from "../hooks/useRememberedFocus";
@@ -59,6 +60,7 @@ export const TVSettingsItem = React.forwardRef<
 
   return (
     <Pressable
+      {...TV_SNAP_LINE}
       ref={setView}
       onPress={onPress}
       onFocus={handleFocus}

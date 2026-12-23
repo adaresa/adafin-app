@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, ScrollView, StyleSheet, View } from "react-native";
 import { TVPageNote } from "@/components/tv/TVPageNote";
+import { TV_SNAP_TOP, TV_SNAPS } from "@/constants/TVScroll";
 import { useScaledTVSizes } from "@/constants/TVSizes";
 import { tide } from "@/design/colors";
 import { aspect, radii } from "@/design/space";
@@ -211,13 +212,17 @@ export const TVSearchPage: React.FC<TVSearchPageProps> = ({
       </View>
 
       <ScrollView
+        {...TV_SNAPS}
         nestedScrollEnabled
         showsVerticalScrollIndicator={false}
         keyboardDismissMode='on-drag'
         contentContainerStyle={styles.content}
       >
         {showDiscover || sortButtons ? (
-          <View style={{ marginHorizontal: sizes.padding.horizontal }}>
+          <View
+            {...TV_SNAP_TOP}
+            style={{ marginHorizontal: sizes.padding.horizontal }}
+          >
             <TVSearchTabBadges
               searchType={searchType}
               setSearchType={setSearchType}

@@ -205,7 +205,7 @@ export function TVSeerrPage() {
           {openMore ? (
             <TVPill
               icon='more'
-              label={t("adafin.detail.more")}
+              label={t("adafin.detail.more_action")}
               onPress={openMore}
               hasTVPreferredFocus={!jellyfinMediaId && !offersRequest}
             />

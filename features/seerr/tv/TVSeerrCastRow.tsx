@@ -3,6 +3,7 @@ import { FlatList, StyleSheet, View } from "react-native";
 import { TVFocusRow } from "@/components/tv/TVFocusRow";
 import { TVPersonCard } from "@/components/tv/TVPersonCard";
 import { TVSectionTitle } from "@/components/tv/TVSectionTitle";
+import { TV_SNAP_ROW } from "@/constants/TVScroll";
 import { useScaledTVSizes } from "@/constants/TVSizes";
 import type { SeerrApi } from "@/features/seerr/SeerrApi";
 import type { MovieDetails, TvDetails } from "@/features/seerr/types";
@@ -25,7 +26,7 @@ export function TVSeerrCastRow({
   const { padding, gaps } = useScaledTVSizes();
   const margin = padding.horizontal;
   return (
-    <View>
+    <View {...TV_SNAP_ROW}>
       <TVSectionTitle>{t("seerr.cast")}</TVSectionTitle>
       <TVFocusRow>
         <FlatList

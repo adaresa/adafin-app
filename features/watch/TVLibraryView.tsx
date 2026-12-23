@@ -6,11 +6,10 @@ import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { Image } from "@/components/common/ServerImage";
 import { getItemNavigation } from "@/components/common/TouchableItemRouter";
 import { TVArtworkButton } from "@/components/tv/TVArtworkButton";
-import { TVGrid, TVPage } from "@/components/tv/TVPage";
+import { TVGrid, TVPage, useTVGridCards } from "@/components/tv/TVPage";
 import { TVPageNote } from "@/components/tv/TVPageNote";
 import { TVPosterCard } from "@/components/tv/TVPosterCard";
 import { TVText } from "@/components/tv/TVText";
-import { useScaledTVPosterSizes } from "@/constants/TVPosterSizes";
 import { tide } from "@/design/colors";
 import useRouter from "@/hooks/useAppRouter";
 import { useTVItemActionModal } from "@/hooks/useTVItemActionModal";
@@ -119,7 +118,7 @@ export const TVLibraryView = ({
 }: Props) => {
   const { t } = useTranslation();
   const router = useRouter();
-  const width = useScaledTVPosterSizes().poster;
+  const { columns, width } = useTVGridCards();
   const { showItemActions } = useTVItemActionModal();
   const { showOptions } = useTVOptionModal();
 
@@ -216,7 +215,7 @@ export const TVLibraryView = ({
           {
             key: "more",
             icon: "more" as const,
-            label: t("adafin.detail.more"),
+            label: t("adafin.detail.more_action"),
             onPress: showMore,
           },
         ]
@@ -248,7 +247,7 @@ export const TVLibraryView = ({
       {isLoading ? null : items.length === 0 ? (
         <TVPageNote title={t("library.no_results")} />
       ) : (
-        <TVGrid style={isJumpLanding && styles.landing}>
+        <TVGrid columns={columns} style={isJumpLanding && styles.landing}>
           {items.map((item) =>
             item.Type === "Playlist" ? (
               <TVPlaylistCard

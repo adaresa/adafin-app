@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet } from "react-native";
 import { TVBelowTabBar } from "@/components/tv/TVBelowTabBar";
 import { TVMessage } from "@/components/tv/TVMessage";
+import { TV_SNAPS } from "@/constants/TVScroll";
 import { InfiniteScrollingCollectionList } from "@/features/home/InfiniteScrollingCollectionList.tv";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { scaleSize } from "@/utils/scaleSize";
@@ -134,6 +135,7 @@ export const Favorites = () => {
   return (
     <TVBelowTabBar>
       <ScrollView
+        {...TV_SNAPS}
         nestedScrollEnabled
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.rows}

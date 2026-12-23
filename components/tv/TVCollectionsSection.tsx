@@ -2,6 +2,7 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import React, { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
+import { TV_SNAP_ROW } from "@/constants/TVScroll";
 import { TVHorizontalList } from "./TVHorizontalList";
 import { TVPosterCard } from "./TVPosterCard";
 import { TVSectionTitle } from "./TVSectionTitle";
@@ -38,7 +39,7 @@ export const TVCollectionsSection: React.FC<TVCollectionsSectionProps> =
     }
 
     return (
-      <View>
+      <View {...TV_SNAP_ROW}>
         <TVSectionTitle>{t("item_card.collections")}</TVSectionTitle>
         <TVHorizontalList
           data={collections}
