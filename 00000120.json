@@ -1,0 +1,7 @@
+{
+  "name": "shell-cf318561",
+  "kind": "shell",
+  "text": "set -e\nA=\"$(xcrun simctl get_app_container booted com.kvaus.adafin)\"; rm -rf /tmp/standin/app; mkdir -p /tmp/standin/app; cp -R \"$A\" /tmp/standin/app/Adafin.app\ncat > /tmp/standin/e.plist <<'P'\n<?xml version=\"1.0\" encoding=\"UTF-8\"?><!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"><plist version=\"1.0\"><dict><key>application-identifier</key><string>TESTTEAM00.com.kvaus.adafin</string><key>keychain-access-groups</key><array><string>TESTTEAM00.com.kvaus.adafin</string></array></dict></plist>\nP\ncodesign -f -s - --entitlements /tmp/standin/e.plist /tmp/standin/app/Adafin.app\nxcrun simctl terminate booted com.kvaus.adafin || true; xcrun simctl install booted /tmp/standin/app/Adafin.app; xcrun simctl launch booted com.kvaus.adafin; sleep 12",
+  "device": "",
+  "run": "51466344715"
+}
