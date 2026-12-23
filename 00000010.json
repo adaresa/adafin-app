@@ -1,0 +1,7 @@
+{
+  "name": "steps-e9f16edc",
+  "kind": "steps",
+  "text": "- tapOn: \"Cast button.*\"\n- waitForAnimationToEnd:\n    timeout: 3000\n- takeScreenshot: list\n",
+  "device": "",
+  "run": "51447892629"
+}
