@@ -334,6 +334,11 @@ export const useDirectPlayerTracks = ({
       settings.subtitleMarginY === undefined
         ? undefined
         : getEffectiveSubtitleMarginY(settings.subtitleMarginY);
+    const subtitleStream = stream?.mediaSource?.MediaStreams?.find(
+      (mediaStream) =>
+        mediaStream.Type === "Subtitle" &&
+        mediaStream.Index === currentSubtitleIndex,
+    );
     const effectiveScale = getEffectiveSubtitleScale(
       subtitleSize,
       videoStream?.Width,
@@ -341,6 +346,7 @@ export const useDirectPlayerTracks = ({
       windowWidth * PixelRatio.get(),
       windowHeight * PixelRatio.get(),
       getActivePlayerType(settings),
+      !!subtitleStream && isImageBasedSubtitle(subtitleStream),
     );
     void applySubtitleStyle(
       videoRef.current,
@@ -355,6 +361,7 @@ export const useDirectPlayerTracks = ({
     tracksReady,
     settings,
     subtitleSize,
+    currentSubtitleIndex,
     stream?.mediaSource,
     windowWidth,
     windowHeight,

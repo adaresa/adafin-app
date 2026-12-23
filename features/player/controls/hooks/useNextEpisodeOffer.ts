@@ -42,7 +42,10 @@ export const useNextEpisodeOffer = ({
 }: Params) => {
   const { settings } = useSettings();
   const autoPlayWanted = !!nextItem && settings.autoPlayNextEpisode !== false;
-  const inCountdownWindow = remainingTime < NEXT_EPISODE_COUNTDOWN_MS;
+  // Until the first tick both times are 0, which is not the end.
+  const clockStarted = currentTime > 0 || remainingTime > 0;
+  const inCountdownWindow =
+    clockStarted && remainingTime < NEXT_EPISODE_COUNTDOWN_MS;
 
   // "Still watching?" instead of autoplay. Armed only by a mid-playback tick:
   // right after an autoplay the times are the outgoing episode's.

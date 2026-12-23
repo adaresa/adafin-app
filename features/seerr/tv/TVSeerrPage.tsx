@@ -133,6 +133,7 @@ export function TVSeerrPage() {
         action={{
           label: t("home.retry"),
           icon: "restart",
+          hasTVPreferredFocus: true,
           onPress: () => void refetch(),
         }}
       />

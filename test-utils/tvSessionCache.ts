@@ -72,7 +72,7 @@ export const sessionCache = () => {
     "recentlyAddedIntvshows",
     "suggestedMovies",
   ]) {
-    client.setQueryData(["home", row], {
+    client.setQueryData(row === "suggestedMovies" ? [row] : ["home", row], {
       pages: [items(row, 10), items(`${row}-2`, 10)],
       pageParams: [0, 10],
     });
