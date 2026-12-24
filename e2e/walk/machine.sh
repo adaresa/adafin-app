@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Sets a hosted runner up for a walk. machine.sh <what>:
 #   maestro Maestro, into ~/walk
+#   fetch_ffmpeg  Jellyfin's ffmpeg, into ~/walk/ffmpeg
 #   tools   Jellyfin, its ffmpeg and the Adafin plugin, into ~/walk
 #   device  creates and boots the simulator or emulators of $WALK_ON, and writes which to
 #           $RUNNER_TEMP/devices; it runs beside the other steps, and run.py waits for it
@@ -21,12 +22,8 @@ maestro() {
   unzip -q "$home/maestro.zip" -d "$home" && rm "$home/maestro.zip"
 }
 
-tools() {
-  if [ "$mac" = 1 ]; then kind=macos/stable/v$JELLYFIN_VERSION/arm64; else kind=linux/stable/v$JELLYFIN_VERSION/amd64; fi
-  base="https://repo.jellyfin.org/files/server/$kind"
-  file=$(curl -fsSL "$base/" | grep -oE "jellyfin_[^\"<>/]*\.tar\.(xz|gz)" | head -1)
-  mkdir -p "$home/server"
-  curl -fsSL -o "$home/jellyfin.tar" "$base/$file" && tar xf "$home/jellyfin.tar" -C "$home/server" && rm "$home/jellyfin.tar"
+fetch_ffmpeg() {
+  local kind base file
   # Not the runner's own package manager: that once took over five minutes to answer.
   if [ "$mac" = 1 ]; then kind=macos/latest-7.x/arm64; else kind=linux/latest-7.x/amd64; fi
   base="https://repo.jellyfin.org/files/ffmpeg/$kind"
@@ -34,6 +31,15 @@ tools() {
   mkdir -p "$home/ffmpeg"
   curl -fsSL -o "$home/ffmpeg.tar" "$base/$file" && tar xf "$home/ffmpeg.tar" -C "$home/ffmpeg" && rm "$home/ffmpeg.tar"
   "$home/ffmpeg/ffmpeg" -version | head -1
+}
+
+tools() {
+  if [ "$mac" = 1 ]; then kind=macos/stable/v$JELLYFIN_VERSION/arm64; else kind=linux/stable/v$JELLYFIN_VERSION/amd64; fi
+  base="https://repo.jellyfin.org/files/server/$kind"
+  file=$(curl -fsSL "$base/" | grep -oE "jellyfin_[^\"<>/]*\.tar\.(xz|gz)" | head -1)
+  mkdir -p "$home/server"
+  curl -fsSL -o "$home/jellyfin.tar" "$base/$file" && tar xf "$home/jellyfin.tar" -C "$home/server" && rm "$home/jellyfin.tar"
+  fetch_ffmpeg
   git clone -q --depth 1 https://github.com/adaresa/jellyfin-plugin-adafin "$home/plugin"
   dotnet publish "$home/plugin/Jellyfin.Plugin.Adafin/Jellyfin.Plugin.Adafin.csproj" -c Release -o "$home/data/plugins/Adafin" --nologo -v quiet
   echo '{"guid":"07f9d51f-020f-4b90-84b3-8e575fec0bea","name":"Adafin","version":"99.0.0.0","targetAbi":"12.0.0.0","status":"Active","autoUpdate":false,"category":"General","overview":"","description":"","owner":"walk","changelog":"","assemblies":[]}' > "$home/data/plugins/Adafin/meta.json"
