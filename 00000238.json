@@ -1,0 +1,7 @@
+{
+  "name": "steps-66d2ef80",
+  "kind": "steps",
+  "text": "- tapOn:\n    text: \"Play downloaded file\"\n    index: 0\n- extendedWaitUntil:\n    notVisible: \"More options\"\n    timeout: 20000\n- runFlow:\n    when:\n      visible: \"Got it\"\n    commands:\n      - tapOn: \"Got it\"\n- runFlow: steps/pause-player.yaml\n",
+  "device": "",
+  "run": "51509520086"
+}
