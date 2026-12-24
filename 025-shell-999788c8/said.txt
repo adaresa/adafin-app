@@ -1,0 +1,25 @@
+worked, 0 s at 04:47:57 UTC
+drwxr-xr-x 8 runner runner  4096 Dec 24 04:14 ..
+-rw-r--r-- 1 runner runner     0 Dec 24 04:14 .jellyfin-log
+-rw-r--r-- 1 runner runner 15217 Dec 24 04:46 log_20261224.log
+[2026-12-24 04:36:50.703 +00:00] [INF] [55] Emby.Server.Implementations.HttpServer.WebSocketManager: WS "127.0.0.1" closed
+[2026-12-24 04:37:01.623 +00:00] [INF] [52] Emby.Server.Implementations.HttpServer.WebSocketManager: WS "127.0.0.1" request
+[2026-12-24 04:37:02.352 +00:00] [INF] [43] Emby.Server.Implementations.Session.SessionManager: User "alex" stopped playback of '"Night of the Living Dead"' at "2659324"ms ("Adafin" "1.0.0")
+[2026-12-24 04:37:07.007 +00:00] [INF] [55] Emby.Server.Implementations.HttpServer.WebSocketManager: WS "127.0.0.1" closed
+[2026-12-24 04:37:07.296 +00:00] [INF] [43] Emby.Server.Implementations.HttpServer.WebSocketManager: WS "127.0.0.1" request
+[2026-12-24 04:37:29.581 +00:00] [INF] [43] Jellyfin.Api.Helpers.MediaInfoHelper: User policy for "alex". EnablePlaybackRemuxing: True EnableVideoPlaybackTranscoding: True EnableAudioPlaybackTranscoding: True
+[2026-12-24 04:37:29.928 +00:00] [INF] [43] Emby.Server.Implementations.Session.SessionManager: User "alex" started playback of '"Night of the Living Dead"' ("Adafin" "1.0.0")
+[2026-12-24 04:45:55.476 +00:00] [INF] [7] Emby.Server.Implementations.Session.SessionManager: User "alex" stopped playback of '"Night of the Living Dead"' at "2768216"ms ("Adafin" "1.0.0")
+[04:36:16.560] [INF] [52] Emby.Server.Implementations.HttpServer.WebSocketManager: WS 127.0.0.1 request
+[04:36:28.876] [WRN] [56] Emby.Server.Implementations.HttpServer.WebSocketConnection: WS 127.0.0.1 error receiving data: The remote party closed the WebSocket connection without completing the close handshake.
+[04:36:28.877] [INF] [56] Emby.Server.Implementations.HttpServer.WebSocketManager: WS 127.0.0.1 closed
+[04:36:50.702] [WRN] [55] Emby.Server.Implementations.HttpServer.WebSocketConnection: WS 127.0.0.1 error receiving data: The remote party closed the WebSocket connection without completing the close handshake.
+[04:36:50.703] [INF] [55] Emby.Server.Implementations.HttpServer.WebSocketManager: WS 127.0.0.1 closed
+[04:37:01.623] [INF] [52] Emby.Server.Implementations.HttpServer.WebSocketManager: WS 127.0.0.1 request
+[04:37:02.352] [INF] [43] Emby.Server.Implementations.Session.SessionManager: User alex stopped playback of 'Night of the Living Dead' at 2659324ms (Adafin 1.0.0)
+[04:37:07.007] [INF] [55] Emby.Server.Implementations.HttpServer.WebSocketManager: WS 127.0.0.1 closed
+[04:37:07.296] [INF] [43] Emby.Server.Implementations.HttpServer.WebSocketManager: WS 127.0.0.1 request
+[04:37:29.581] [INF] [43] Jellyfin.Api.Helpers.MediaInfoHelper: User policy for alex. EnablePlaybackRemuxing: True EnableVideoPlaybackTranscoding: True EnableAudioPlaybackTranscoding: True
+[04:37:29.928] [INF] [43] Emby.Server.Implementations.Session.SessionManager: User alex started playback of 'Night of the Living Dead' (Adafin 1.0.0)
+[04:45:55.476] [INF] [7] Emby.Server.Implementations.Session.SessionManager: User alex stopped playback of 'Night of the Living Dead' at 2768216ms (Adafin 1.0.0)
+
