@@ -57,6 +57,13 @@ export interface DirectPlayerRoute {
   playbackPosition?: string;
 }
 
+/** What a new negotiation asks for in place of what the route named when it was opened. */
+export interface StreamWishes {
+  audioIndex?: number;
+  subtitleIndex?: number;
+  startTicks?: number;
+}
+
 const LOADING = { isLoading: true, isError: false };
 const DONE = { isLoading: false, isError: false };
 const FAILED = { isLoading: false, isError: true };
@@ -91,9 +98,9 @@ export const useDirectPlayerMedia = ({
   const [streamStatus, setStreamStatus] = useState(LOADING);
   // What went wrong, in words for the viewer, where more is known than that.
   const [failure, setFailure] = useState<string | null>(null);
-  const refetchStreamRef = useRef<(() => Promise<DirectStream | null>) | null>(
-    null,
-  );
+  const refetchStreamRef = useRef<
+    ((wishes?: StreamWishes) => Promise<DirectStream | null>) | null
+  >(null);
 
   // A route with no quality (a remote Play, a Top Shelf tile) plays at the default.
   const bitrateValue = withDefaultBitrate(
@@ -223,7 +230,9 @@ export const useDirectPlayerMedia = ({
     // False once left or re-run: Auto's measure can hold this run for seconds.
     let current = true;
     const abandoned = () => !current || isPlaybackStoppedRef.current;
-    const fetchStream = async (): Promise<DirectStream | null> => {
+    const fetchStream = async (
+      wishes?: StreamWishes,
+    ): Promise<DirectStream | null> => {
       if (isPlaybackStoppedRef.current) return null;
       setStreamStatus(LOADING);
       setFailure(null);
@@ -260,12 +269,12 @@ export const useDirectPlayerMedia = ({
           const res = await getStreamUrl({
             api,
             item,
-            startTimeTicks: startTicks,
+            startTimeTicks: wishes?.startTicks ?? startTicks,
             userId: user.Id,
-            audioStreamIndex: audioIndex,
+            audioStreamIndex: wishes?.audioIndex ?? audioIndex,
             maxStreamingBitrate,
             mediaSourceId,
-            subtitleStreamIndex: subtitleIndex,
+            subtitleStreamIndex: wishes?.subtitleIndex ?? subtitleIndex,
             deviceProfile: generateDeviceProfile({
               player: getActivePlayerType(settings),
               audioMode: settings.audioTranscodeMode,

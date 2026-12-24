@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook } from "@testing-library/react-native";
 import { createStore, Provider } from "jotai";
 import type { ReactNode } from "react";
+import { Platform } from "react-native";
 import { BITRATE_AHEAD_DELAY_MS } from "@/constants/Bitrate";
 import { processesAtom } from "@/providers/DownloadProvider";
 import { apiAtom } from "@/providers/JellyfinProvider";
@@ -20,6 +21,11 @@ jest.mock("@/providers/DownloadProvider", () => ({
 }));
 jest.mock("@/providers/JellyfinProvider", () => ({
   apiAtom: jest.requireActual("jotai").atom(null),
+}));
+
+let mockChapters: object[] = [];
+jest.mock("@/features/manhwa/downloads/downloads", () => ({
+  downloadIndex: { all: () => mockChapters },
 }));
 
 const api = { basePath: "https://jellyfin.example.com", accessToken: "t" };
@@ -53,7 +59,9 @@ test("measures the link once the app is quiet", async () => {
   expect(mockDetect).not.toHaveBeenCalled();
   await wait();
   // Not forced: a measure that still counts is not taken again.
-  expect(mockDetect).toHaveBeenCalledWith(api, false, expect.anything());
+  expect(mockDetect).toHaveBeenCalledWith(api, false, expect.anything(), {
+    ahead: true,
+  });
   await wait();
   expect(mockDetect).toHaveBeenCalledTimes(1);
 });
@@ -94,6 +102,25 @@ test("waits for a download", async () => {
   store.set(processesAtom, []);
   await wait();
   expect(mockDetect).toHaveBeenCalledTimes(1);
+});
+
+test("waits for a chapter download, not for a paused one", async () => {
+  mockChapters = [{ job: { state: "downloading" } }];
+  await start();
+  await wait();
+  expect(mockDetect).not.toHaveBeenCalled();
+  mockChapters = [{ job: { state: "paused" } }, {}];
+  await wait();
+  expect(mockDetect).toHaveBeenCalledTimes(1);
+  mockChapters = [];
+});
+
+test("measures nothing in a browser, whose player has no Auto", async () => {
+  const os = jest.replaceProperty(Platform, "OS", "web" as never);
+  await start();
+  await wait();
+  expect(mockDetect).not.toHaveBeenCalled();
+  os.restore();
 });
 
 test("waits for an open video to close", async () => {

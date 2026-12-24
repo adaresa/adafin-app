@@ -250,11 +250,13 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
       getJellyfinHeaders(api.basePath),
       acceptLanguage,
     );
-    const newWebSocket = hasHeaders(headers)
-      ? new (WebSocket as unknown as RNWebSocketConstructor)(url, undefined, {
-          headers,
-        })
-      : new WebSocket(url);
+    // A browser takes no headers, and sends its own language.
+    const newWebSocket =
+      Platform.OS !== "web" && hasHeaders(headers)
+        ? new (WebSocket as unknown as RNWebSocketConstructor)(url, undefined, {
+            headers,
+          })
+        : new WebSocket(url);
     socketLifecycle.setSocket(newWebSocket);
     let keepAliveInterval: ReturnType<typeof setInterval> | null = null;
 

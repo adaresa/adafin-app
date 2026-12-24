@@ -1,17 +1,9 @@
-// The generated licence list is close to a megabyte: required on first use, never at import.
 import { UPSTREAM_PROJECT } from "@/constants/Identity";
-import type { LicenseDocument, LicensedComponent } from "@/scripts/licenses";
+import type { LicensedComponent } from "@/scripts/licenses";
+import { licenseDocument } from "./licenseDocument";
 
 export type { LicensedComponent };
-
-let document: LicenseDocument | null = null;
-
-export const licenseDocument = (): LicenseDocument => {
-  if (!document) {
-    document = require("./licenses.generated.json") as LicenseDocument;
-  }
-  return document;
-};
+export { licenseDocument };
 
 /** "app" is Adafin's own licence, "upstream" that of the project it is based on. */
 export type LicenseTextKey = number | "app" | "upstream";

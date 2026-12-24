@@ -38,9 +38,12 @@ export function authorizationHeaders(
   deviceId: string | undefined,
 ): Record<string, string> {
   if (!deviceId) return {};
+  const device = Platform.select({
+    android: "Android",
+    web: `"${getDeviceName()}"`,
+    default: "iOS",
+  });
   return {
-    authorization: `MediaBrowser Client="${ADAFIN_CLIENT_NAME}", Device=${
-      Platform.OS === "android" ? "Android" : "iOS"
-    }, DeviceId="${deviceId}", Version="${APP_VERSION}"`,
+    authorization: `MediaBrowser Client="${ADAFIN_CLIENT_NAME}", Device=${device}, DeviceId="${deviceId}", Version="${APP_VERSION}"`,
   };
 }

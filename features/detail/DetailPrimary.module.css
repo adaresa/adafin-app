@@ -1,0 +1,50 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 28px var(--page) 0;
+}
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 232px;
+  height: 54px;
+  padding: 0 30px;
+  border: 0;
+  border-radius: 27px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 600 17px var(--sans);
+  cursor: pointer;
+}
+.button:hover {
+  filter: brightness(1.12);
+}
+.button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.state {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: var(--text2);
+  font: 400 14px var(--sans);
+}
+.accent {
+  color: var(--accent-text);
+}
+.track {
+  width: 240px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--track);
+  overflow: hidden;
+}
+.track span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}

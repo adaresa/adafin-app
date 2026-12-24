@@ -2,7 +2,7 @@ import { useIsRestoring } from "@tanstack/react-query";
 import { useNavigation } from "expo-router";
 import { useAtomValue } from "jotai";
 import { type RefObject, useEffect, useRef } from "react";
-import type { ScrollViewInstance } from "react-native";
+import { Platform, type ScrollViewInstance } from "react-native";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { useRefreshLibraryOnFocus } from "@/hooks/useRefreshLibraryOnFocus";
 import { useInvalidatePlaybackProgressCache } from "@/hooks/useRevalidatePlaybackProgressCache";
@@ -30,6 +30,8 @@ export const useHomeLifecycle = (
 
   useEffect(() => {
     if (storage.getBoolean("hasShownIntro") || pendingAccountSave) return;
+    // The intro speaks of the phone, its downloads among them.
+    if (Platform.OS === "web") return;
     const timer = setTimeout(showIntro, INTRO_DELAY_MS);
     return () => clearTimeout(timer);
   }, [showIntro, pendingAccountSave]);

@@ -110,7 +110,7 @@ export const useTrickplay = (
 };
 
 /** The image sheet and the tile's X/Y offset in it for a time in ticks. */
-const calculateTrickplayTile = (
+export const calculateTrickplayTile = (
   progressTicks: number,
   trickplayInfo: TrickplayInfo,
 ) => {
