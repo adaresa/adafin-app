@@ -1,0 +1,7 @@
+{
+  "name": "steps-1d5b464f",
+  "kind": "steps",
+  "text": "- tapOn: \"Downloads\"\n- waitForAnimationToEnd\n",
+  "device": "",
+  "run": "51508914252"
+}
