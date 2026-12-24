@@ -16,6 +16,7 @@ import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client
 import * as BackgroundTask from "expo-background-task";
 import { Image } from "expo-image";
 import { Platform } from "react-native";
+import { BitrateAhead } from "@/components/BitrateAhead";
 import { GlobalModal } from "@/components/GlobalModal";
 import { ActionSheetHost } from "@/components/menu/ActionSheetHost";
 import { OfflineProgressSync } from "@/components/OfflineProgressSync";
@@ -68,11 +69,11 @@ const JellyfinCastStopReporter = Platform.isTV
 
 import { getSessionApi } from "@jellyfin/sdk/lib/utils/api/session-api";
 import { getLocales } from "expo-localization";
-import { Stack, ThemeProvider, useSegments } from "expo-router";
+import { Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import * as TaskManager from "expo-task-manager";
 import { Provider as JotaiProvider, useAtomValue } from "jotai";
-import { useEffect } from "react";
+import { memo, useEffect } from "react";
 import { I18nextProvider } from "react-i18next";
 import { Appearance, LogBox } from "react-native";
 import { SystemBars } from "react-native-edge-to-edge";
@@ -261,7 +262,6 @@ const mmkvPersister = withoutPersistedMutations(
 function Layout() {
   const { settings } = useSettings();
   const settingsLoaded = useAtomValue(settingsAtom) !== null;
-  const _segments = useSegments();
 
   useEffect(() => {
     enableTVMenuKeyInterception();
@@ -285,14 +285,32 @@ function Layout() {
 
   usePushRegistration(expoPushToken?.data, language);
 
+  return <AppTree />;
+}
+
+const persistOptions = {
+  persister: mmkvPersister,
+  maxAge: 1000 * 60 * 60 * 24, // 24 hours max cache age
+  dehydrateOptions: queryDehydrateOptions,
+};
+
+const toastOptions = {
+  style: {
+    backgroundColor: "#262626",
+    borderColor: "#363639",
+    borderWidth: 1,
+  },
+  titleStyle: {
+    color: "white",
+  },
+};
+
+/** Takes nothing, so a changed setting or push token in `Layout` doesn't redraw every provider and page. */
+const AppTree = memo(function AppTree() {
   return (
     <PersistQueryClientProvider
       client={queryClient}
-      persistOptions={{
-        persister: mmkvPersister,
-        maxAge: 1000 * 60 * 60 * 24, // 24 hours max cache age
-        dehydrateOptions: queryDehydrateOptions,
-      }}
+      persistOptions={persistOptions}
     >
       <JellyfinProvider>
         <InactivityProvider>
@@ -442,16 +460,7 @@ function Layout() {
                                     {!Platform.isTV && <OrientationCover />}
                                     <Toaster
                                       duration={4000}
-                                      toastOptions={{
-                                        style: {
-                                          backgroundColor: "#262626",
-                                          borderColor: "#363639",
-                                          borderWidth: 1,
-                                        },
-                                        titleStyle: {
-                                          color: "white",
-                                        },
-                                      }}
+                                      toastOptions={toastOptions}
                                       closeButton
                                     />
                                     {!Platform.isTV && <GlobalModal />}
@@ -461,6 +470,7 @@ function Layout() {
                                     )}
                                     <SeerrAutoLogin />
                                     <OfflineProgressSync />
+                                    <BitrateAhead />
                                   </ThemeProvider>
                                 </IntroSheetProvider>
                               </BottomSheetModalProvider>
@@ -478,4 +488,4 @@ function Layout() {
       </JellyfinProvider>
     </PersistQueryClientProvider>
   );
-}
+});

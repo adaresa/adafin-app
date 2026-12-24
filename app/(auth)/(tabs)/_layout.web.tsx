@@ -1,7 +1,12 @@
 import { Redirect, useSegments } from "expo-router";
 import { TabList, TabSlot, Tabs, TabTrigger } from "expo-router/ui";
 import { RouteErrorBoundary } from "@/components/RouteErrorBoundary";
-import { WATCH_HREF } from "@/features/shell/routes";
+import {
+  HOME_HREF,
+  READ_HREF,
+  SEARCH_HREF,
+  WATCH_HREF,
+} from "@/features/shell/routes";
 import { TabBarTopProvider } from "@/features/shell/TabBarTop";
 import { WebShell } from "@/features/shell/WebShell";
 import { useAdaFinSession } from "@/hooks/useAdaFinSession";
@@ -14,19 +19,20 @@ export default function TabLayout() {
   const segments: string[] = useSegments();
   const read = useAdaFinSession();
   if (segments.at(-1) === "(tabs)") {
-    return <Redirect href='/(auth)/(tabs)/(home)' />;
+    return <Redirect href={HOME_HREF} />;
   }
   return (
     <TabBarTopProvider>
       <WebShell read={read}>
-        <Tabs style={{ flex: 1 }}>
+        {/* Back goes to the tab before, as from any page. */}
+        <Tabs style={{ flex: 1 }} options={{ backBehavior: "fullHistory" }}>
           <TabSlot />
           {/* The bar is `WebShell`'s: this only names the tabs. */}
           <TabList style={{ display: "none" }}>
-            <TabTrigger name='home' href='/(auth)/(tabs)/(home)' />
+            <TabTrigger name='home' href={HOME_HREF} />
             <TabTrigger name='watch' href={WATCH_HREF} />
-            <TabTrigger name='read' href='/(auth)/(tabs)/(manhwa)' />
-            <TabTrigger name='search' href='/(auth)/(tabs)/(search)' />
+            <TabTrigger name='read' href={READ_HREF} />
+            <TabTrigger name='search' href={SEARCH_HREF} />
           </TabList>
         </Tabs>
       </WebShell>

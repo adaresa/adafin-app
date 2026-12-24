@@ -6,6 +6,7 @@ import {
   type GlobalModalContextType,
   GlobalModalProvider,
   useGlobalModal,
+  useGlobalModalSheet,
 } from "@/providers/GlobalModalProvider";
 import { GlobalModal } from "./GlobalModal";
 
@@ -51,8 +52,15 @@ jest.mock("@gorhom/bottom-sheet", () => {
 });
 
 let modal: GlobalModalContextType;
+let drawn = 0;
 const Grab = () => {
   modal = useGlobalModal();
+  drawn += 1;
+  return null;
+};
+let visible: boolean;
+const GrabSheet = () => {
+  visible = useGlobalModalSheet().isVisible;
   return null;
 };
 
@@ -63,6 +71,7 @@ const renderModal = () =>
   render(
     <GlobalModalProvider>
       <Grab />
+      <GrabSheet />
       <GlobalModal />
     </GlobalModalProvider>,
   );
@@ -84,7 +93,16 @@ test("a sheet asked for from the menu opens once the menu is gone", async () => 
   await act(async () => mockLand());
   await frame();
   expect(screen.getByText("Watch together")).toBeTruthy();
-  expect(modal.isVisible).toBe(true);
+  expect(visible).toBe(true);
+});
+
+// Every grid and button that can open a sheet drew again as one came and went.
+test("a sheet opening leaves what can open one undrawn", async () => {
+  await renderModal();
+  const before = drawn;
+  await act(async () => modal.showModal(<Text>Menu</Text>));
+  expect(screen.getByText("Menu")).toBeTruthy();
+  expect(drawn).toBe(before);
 });
 
 test("with no sheet up there is nothing to wait for", async () => {

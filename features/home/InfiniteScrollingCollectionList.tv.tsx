@@ -4,7 +4,6 @@ import {
   type QueryKey,
   useInfiniteQuery,
 } from "@tanstack/react-query";
-import { useSegments } from "expo-router";
 import React, { useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -27,6 +26,7 @@ import { TideIcon } from "@/design/components/TideIcon";
 import { aspect, radii } from "@/design/space";
 import { recentlyAddedSeeAllParams } from "@/features/watch/library/seeAll";
 import useRouter from "@/hooks/useAppRouter";
+import { useTabGroup } from "@/hooks/useTabGroup";
 import { useTVItemActionModal } from "@/hooks/useTVItemActionModal";
 import { useSettings } from "@/utils/atoms/settings";
 import { scaleSize } from "@/utils/scaleSize";
@@ -98,8 +98,7 @@ const InfiniteScrollingCollectionListComponent: React.FC<Props> = ({
   const effectivePageSize = Math.max(1, pageSize);
   const router = useRouter();
   const { showItemActions } = useTVItemActionModal();
-  const segments = useSegments();
-  const from = (segments as string[])[2] || "(home)";
+  const from = useTabGroup() ?? "(home)";
 
   const flatListRef = useRef<FlatList<BaseItemDto>>(null);
 

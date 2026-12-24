@@ -6,37 +6,25 @@ import {
 
 describe("seerrTabGroup", () => {
   test.each(SEERR_TAB_GROUPS)("accepts %s", (group) => {
-    expect(seerrTabGroup(["(auth)", "(tabs)", group, "seerr", "page"])).toBe(
-      group,
-    );
+    expect(seerrTabGroup(group)).toBe(group);
   });
 
   test("rejects (tv-settings), which never mounts the Seerr routes", () => {
-    expect(
-      seerrTabGroup(["(auth)", "(tabs)", "(tv-settings)", "index"]),
-    ).toBeUndefined();
+    expect(seerrTabGroup("(tv-settings)")).toBeUndefined();
   });
 
-  test("rejects a group that does not exist", () => {
-    expect(seerrTabGroup(["(auth)", "(tabs)", "(nonsense)"])).toBeUndefined();
-  });
-
-  test("rejects segments too short to name a tab group", () => {
-    expect(seerrTabGroup(["(auth)", "(tabs)"])).toBeUndefined();
-    expect(seerrTabGroup(["(auth)"])).toBeUndefined();
-    expect(seerrTabGroup([])).toBeUndefined();
+  test("is undefined outside the tabs", () => {
+    expect(seerrTabGroup(undefined)).toBeUndefined();
   });
 });
 
 describe("seerrTabGroupOrHome", () => {
   test("keeps a group that mounts the Seerr routes", () => {
-    expect(seerrTabGroupOrHome(["(auth)", "(tabs)", "(more)"])).toBe("(more)");
+    expect(seerrTabGroupOrHome("(more)")).toBe("(more)");
   });
 
   test("falls back to (home) outside them", () => {
-    expect(seerrTabGroupOrHome(["(auth)", "(tabs)", "(tv-settings)"])).toBe(
-      "(home)",
-    );
-    expect(seerrTabGroupOrHome([])).toBe("(home)");
+    expect(seerrTabGroupOrHome("(tv-settings)")).toBe("(home)");
+    expect(seerrTabGroupOrHome(undefined)).toBe("(home)");
   });
 });

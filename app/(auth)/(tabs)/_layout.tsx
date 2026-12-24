@@ -1,7 +1,7 @@
 import { Redirect, Stack, useSegments } from "expo-router";
 import { NativeTabs } from "expo-router/native-tabs";
 import { useAtomValue } from "jotai";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, View } from "react-native";
 import { SystemBars } from "react-native-edge-to-edge";
@@ -65,6 +65,11 @@ const IS_ANDROID_TV = Platform.isTV && Platform.OS === "android";
 // the native tabs, whose own bar is hidden and whose content runs under it.
 const FLOATING_BAR = Platform.OS === "android" && !Platform.isTV;
 
+// One element: the layout draws again on every navigation, its pages needn't.
+const TV_STACK = (
+  <Stack screenOptions={{ headerShown: false, animation: "none" }} />
+);
+
 function TVTabLayout() {
   const { t } = useTranslation();
   const segments = useSegments();
@@ -121,7 +126,7 @@ function TVTabLayout() {
   return (
     <View style={{ flex: 1 }}>
       <SystemBars hidden={false} style='light' />
-      <Stack screenOptions={{ headerShown: false, animation: "none" }} />
+      {TV_STACK}
       <TVNavBar
         tabs={tabs}
         activeTabKey={activeTabKey}
@@ -142,15 +147,32 @@ function TVTabLayout() {
   );
 }
 
+/** Follows the route, so it draws again on every navigation: what it holds must not. */
 export default function TabLayout() {
-  const { t } = useTranslation();
   const segments = useSegments();
-
   useTVHomeBackHandler();
+  useOfflineStart();
+  const manhwaVisible = useAdaFinSession();
+
+  // "/" lands on this group's index, which native tabs render as a black screen.
+  if (segments.at(-1) === "(tabs)") {
+    return <Redirect href='/(auth)/(tabs)/(home)' />;
+  }
+  return IS_ANDROID_TV ? (
+    <TVTabLayout />
+  ) : (
+    <NativeTabLayout manhwaVisible={manhwaVisible} />
+  );
+}
+
+const NativeTabLayout = memo(function NativeTabLayout({
+  manhwaVisible,
+}: {
+  manhwaVisible: boolean;
+}) {
+  const { t } = useTranslation();
   const { settings } = useSettings();
   const watchlists = showsWatchlists(settings);
-  const manhwaVisible = useAdaFinSession();
-  useOfflineStart();
 
   const floatingTabs = useMemo<FloatingTab[]>(
     () => [
@@ -177,15 +199,6 @@ export default function TabLayout() {
     () => ({ name: "(search)", label: t("tabs.search"), glyph: "search" }),
     [t],
   );
-
-  // "/" lands on this group's index, which native tabs render as a black screen.
-  if (segments.at(-1) === "(tabs)") {
-    return <Redirect href='/(auth)/(tabs)/(home)' />;
-  }
-
-  if (IS_ANDROID_TV) {
-    return <TVTabLayout />;
-  }
 
   const searchTrigger = (
     <NativeTabs.Trigger
@@ -344,4 +357,4 @@ export default function TabLayout() {
       </View>
     </TabBarTopProvider>
   );
-}
+});

@@ -79,11 +79,23 @@
   align-items: center;
   justify-content: center;
 }
-.icon:hover {
-  background: var(--surface2);
+.icon:hover,
+.iconOn {
+  background: rgb(244 242 248 / 0.14);
 }
 .end {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+@media (max-width: 720px) {
+  .nav {
+    gap: 22px;
+  }
+  .word {
+    display: none;
+  }
+  .tabs {
+    gap: 20px;
+  }
 }
