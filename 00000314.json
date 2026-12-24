@@ -1,0 +1,7 @@
+{
+  "name": "shell-a54e2924",
+  "kind": "shell",
+  "text": "A=\"adb -s emulator-5554\"; $A shell am start -a android.intent.action.VIEW -d \"adafin://items/page?id=$NIGHT\" >/dev/null; sleep 6\n$A exec-out screencap -p > ~/walk/shots/x1.png 2>/dev/null; $A shell input keyevent 23; sleep 14; $A shell input keyevent 23; sleep 2; $A shell dumpsys media_session | grep -m3 \"state=PlaybackState\"",
+  "device": "",
+  "run": "51517713450"
+}
