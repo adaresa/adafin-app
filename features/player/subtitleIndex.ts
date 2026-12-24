@@ -7,6 +7,10 @@ export const LOCAL_SUBTITLE_INDEX_BASE = -100;
 export const localSubtitleIndex = (position: number): number =>
   LOCAL_SUBTITLE_INDEX_BASE - position;
 
+/** The other way round: the row of a local index among the saved files. */
+export const localSubtitlePosition = (index: number): number =>
+  LOCAL_SUBTITLE_INDEX_BASE - index;
+
 // Open-ended, so the native -1000 sentinel matches.
 export const isLocalSubtitleIndex = (
   index: number | null | undefined,

@@ -18,6 +18,7 @@ import { subtitleSizeLimitAtom } from "@/features/player/controls/hooks/useRaise
 import {
   isLocalSubtitleIndex,
   localSubtitleIndex,
+  localSubtitlePosition,
   toServerSubtitleIndex,
 } from "@/features/player/subtitleIndex";
 import {
@@ -373,10 +374,18 @@ export const useDirectPlayerTracks = ({
     if (!Platform.isTV || !isVideoLoaded || !videoRef.current || !itemId)
       return;
     const preloadLocalSubtitles = async () => {
-      for (const sub of getSubtitlesForItem(itemId)) {
-        if (!new File(sub.filePath).exists) continue;
-        await videoRef.current?.addSubtitleFile?.(sub.filePath, false);
+      const paths = getSubtitlesForItem(itemId)
+        .map((sub) => sub.filePath)
+        .filter((path) => new File(path).exists);
+      // The one picked before playing goes last: mpv shows the last file added, asked to or not.
+      const picked = isLocalSubtitleIndex(currentSubtitleIndex)
+        ? paths[localSubtitlePosition(currentSubtitleIndex)]
+        : undefined;
+      for (const path of paths) {
+        if (path !== picked)
+          await videoRef.current?.addSubtitleFile?.(path, false);
       }
+      if (picked) await videoRef.current?.addSubtitleFile?.(picked, true);
     };
     preloadLocalSubtitles();
   }, [isVideoLoaded, itemId]);

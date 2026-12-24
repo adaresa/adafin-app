@@ -19,7 +19,10 @@ import { cachedPlayItem } from "@/features/player/cachedPlayItem";
 import { resolveTrackIndexes } from "@/features/player/resolveTrackIndexes";
 import { routeTrackSelection } from "@/features/player/routeTrackIndexes";
 import { resolveStartTicks } from "@/features/player/sessionPosition";
-import { SUBTITLES_OFF } from "@/features/player/subtitleIndex";
+import {
+  SUBTITLES_OFF,
+  toServerSubtitleIndex,
+} from "@/features/player/subtitleIndex";
 import useRouter from "@/hooks/useAppRouter";
 import { useDownload } from "@/providers/DownloadProvider";
 import type { DownloadedItem } from "@/providers/Downloads/types";
@@ -268,7 +271,8 @@ export const useDirectPlayerMedia = ({
             audioStreamIndex: audioIndex,
             maxStreamingBitrate,
             mediaSourceId,
-            subtitleStreamIndex: subtitleIndex,
+            // A subtitle saved on the device is no server stream: the player adds its file.
+            subtitleStreamIndex: toServerSubtitleIndex(subtitleIndex),
             deviceProfile: generateDeviceProfile({
               player: getActivePlayerType(settings),
               audioMode: settings.audioTranscodeMode,
