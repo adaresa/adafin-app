@@ -17,7 +17,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding: 18px var(--page) 10px;
+  padding: 18px var(--page) 20px;
 }
 .divider {
   width: 1px;

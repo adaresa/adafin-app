@@ -1,5 +1,6 @@
 import type { Href } from "expo-router";
 import { useTranslation } from "react-i18next";
+import { SectionHeader } from "@/design/components/SectionHeader";
 import css from "@/features/detail/CastAndCrew.module.css";
 import { Portrait } from "@/features/detail/Portrait";
 import { WebStrip } from "@/features/home/WebStrip";
@@ -25,8 +26,8 @@ export default function Cast({
   const cast = details?.credits?.cast;
   if (!cast?.length || !from) return null;
   return (
-    <section className={css.section}>
-      <h2 className={css.title}>{t("seerr.cast")}</h2>
+    <section>
+      <SectionHeader title={t("seerr.cast")} />
       <WebStrip count={cast.length}>
         {cast.map((person, index) => (
           <WebLink

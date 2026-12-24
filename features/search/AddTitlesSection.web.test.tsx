@@ -7,8 +7,8 @@ const { renderToStaticMarkup } = jest.requireActual("react-dom/server");
 
 let mockPermissions = 0;
 jest.mock("./WebPosterGrid.module.css", () => ({}));
-jest.mock("./WebRequestCard.module.css", () => ({}));
 jest.mock("./WebSection.module.css", () => ({}));
+jest.mock("./WebRequestCard.module.css", () => ({}));
 jest.mock("@/design/components/TideIcon", () => ({
   TideIcon: ({ name }: { name: string }) => `[${name}]`,
 }));

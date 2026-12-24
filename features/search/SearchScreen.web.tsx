@@ -141,10 +141,7 @@ export function SearchScreen() {
       {page.requestRows.length > 0 ? (
         <WebSection
           title={t("adafin.search.your_requests")}
-          action={{
-            label: t("adafin.design.see_all"),
-            onPress: () => router.push(SEARCH_REQUESTS_HREF),
-          }}
+          onSeeAll={() => router.push(SEARCH_REQUESTS_HREF)}
         >
           <div className={rowCss.rows}>
             {page.requestRows.map((entry) =>

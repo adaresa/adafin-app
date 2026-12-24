@@ -1,7 +1,4 @@
-.identity {
-  padding: 0 var(--page);
-}
-/* The grid under it has its own room above. */
+/* The grid under it has less room of its own than the library's. */
 .identity h2 {
-  margin-bottom: 2px;
+  margin-bottom: 12px;
 }

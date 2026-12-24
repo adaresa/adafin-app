@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import { tide } from "@/design/colors";
-import { TideIcon } from "@/design/components/TideIcon";
+import { SectionHeader } from "@/design/components/SectionHeader";
 import css from "./WebSection.module.css";
 
 /** A part of Search in a browser: its heading, and what it holds. */
@@ -8,31 +7,23 @@ export function WebSection({
   title,
   count,
   caption,
-  action,
+  onSeeAll,
   children,
 }: {
   title: string;
   count?: number;
   caption?: string;
-  /** Beside the title: See all. */
-  action?: { label: string; onPress: () => void };
+  onSeeAll?: () => void;
   children: ReactNode;
 }) {
   return (
-    <section className={css.section} aria-label={title}>
-      <header className={css.header}>
-        <h2>
-          {title}
-          {count ? <span className={css.count}>{count}</span> : null}
-        </h2>
-        {action ? (
-          <button type='button' className={css.action} onClick={action.onPress}>
-            {action.label}
-            <TideIcon name='chevronRight' size={16} color={tide.accentText} />
-          </button>
-        ) : null}
-        {caption ? <p className={css.caption}>{caption}</p> : null}
-      </header>
+    <section aria-label={title}>
+      <SectionHeader
+        title={title}
+        count={count ? String(count) : undefined}
+        caption={caption}
+        onSeeAll={onSeeAll}
+      />
       {children}
     </section>
   );
