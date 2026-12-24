@@ -1,0 +1,25 @@
+worked, 36 s at 04:32:55 UTC
+-rw-r--r-- 1 runner runner 495032 Dec 24 04:32 /tmp/s1.png
+-rw-r--r-- 1 runner runner 475390 Dec 24 04:32 /tmp/s2.png
+-rw-r--r-- 1 runner runner 472425 Dec 24 04:32 /tmp/s3.png
+-rw-r--r-- 1 runner runner 461741 Dec 24 04:32 /tmp/s4.png
+-rw-r--r-- 1 runner runner 471008 Dec 24 04:32 /tmp/s5.png
+-rw-r--r-- 1 runner runner 474711 Dec 24 04:32 /tmp/s6.png
+android.apk
+android.apk.built
+android.apk.idsig
+android.apk.new
+built
+cache
+code
+code-51507593166
+data
+ffmpeg
+jellyfin.log
+jellyfin.pid
+maestro
+said
+server
+shots
+walk.jks
+
