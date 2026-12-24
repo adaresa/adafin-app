@@ -11,14 +11,8 @@ import "@/web/theme";
 import { tide } from "@/design/colors";
 import { AdafinMark } from "@/design/components/AdafinMark";
 import { TideIcon } from "@/design/components/TideIcon";
-import { AccountAvatar } from "./AccountButton";
-import {
-  ACCOUNT_HREF,
-  HOME_HREF,
-  READ_HREF,
-  SEARCH_HREF,
-  WATCH_HREF,
-} from "./routes";
+import { AccountMenuButton } from "./AccountMenuButton";
+import { HOME_HREF, READ_HREF, SEARCH_HREF, WATCH_HREF } from "./routes";
 import { WebLink } from "./WebLink";
 import css from "./WebShell.module.css";
 
@@ -138,14 +132,7 @@ export function WebShell({
           >
             <TideIcon name='search' size={22} color={tide.text} />
           </WebLink>
-          <button
-            type='button'
-            className={css.icon}
-            aria-label={t("adafin.shell.account")}
-            onClick={() => router.push(ACCOUNT_HREF)}
-          >
-            <AccountAvatar size={32} />
-          </button>
+          <AccountMenuButton />
         </div>
       </nav>
       {children}
