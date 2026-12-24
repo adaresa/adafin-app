@@ -1,0 +1,7 @@
+{
+  "name": "shell-98e2ab67",
+  "kind": "shell",
+  "text": "adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 2; adb exec-out screencap -p > /dev/null\nadb root >/dev/null; sleep 2; adb wait-for-device\nrx(){ adb shell cat /proc/net/dev | awk '{s+=$2} END {print int(s/1000)}'; }\nrun(){ adb shell am force-stop com.kvaus.adafin; adb shell monkey -p com.kvaus.adafin -c android.intent.category.LEANBACK_LAUNCHER 1 >/dev/null 2>&1; for i in 1 2 3 4 5 6 7 8; do sleep 2; echo -n \"$(rx) \"; done; echo; }\necho \"fresh measure (kB received, every 2 s):\"; run\nadb shell settings put global auto_time 0; adb shell date @$(( $(date +%s) + 7200 )) \necho \"two hours later:\"; run\necho \"again:\"; run\nadb shell date @$(date +%s) >/dev/null\nadb shell input keyevent 19; sleep 1; adb shell input keyevent 19; sleep 1; adb shell input keyevent 22; sleep 2; adb shell input keyevent 23; sleep 4",
+  "device": "",
+  "run": "51512034332"
+}
