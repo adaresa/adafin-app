@@ -53,6 +53,7 @@ import {
   type SavedServer,
 } from "@/utils/secureCredentials";
 import { serverLine } from "@/utils/serverUrl/serverLine";
+import { unreachableMessage } from "./session/signInErrors";
 
 // TV has no browser; its login shows a QR code for the same page instead. In a
 // browser there is no other one to open.
@@ -310,7 +311,7 @@ export const Login: React.FC = () => {
           headers,
         );
         if (!result) {
-          fail(t("login.could_not_connect_to_server"));
+          fail(unreachableMessage(t));
           return;
         }
         setServerName(result.name);
@@ -319,7 +320,7 @@ export const Login: React.FC = () => {
         fail(
           e instanceof ServerTooOldError
             ? t("login.server_too_old")
-            : t("login.could_not_connect_to_server"),
+            : unreachableMessage(t),
         );
       } finally {
         setLoadingServerCheck(false);
