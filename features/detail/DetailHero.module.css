@@ -1,5 +1,7 @@
 .hero {
   position: relative;
+  /* Keeps the picture, which lies behind the words, above the page's own background. */
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -13,6 +15,7 @@
 }
 [data-detail-top] > .hero {
   position: static;
+  isolation: auto;
   height: auto;
   min-height: 0;
   padding: 0;

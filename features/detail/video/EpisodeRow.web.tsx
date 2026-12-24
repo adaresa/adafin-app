@@ -95,7 +95,6 @@ export const EpisodeRow = memo(function EpisodeRow(props: EpisodeRowProps) {
             type='button'
             className={`${css.action} ${played ? css.kept : css.mark}`}
             aria-label={markLabel}
-            aria-pressed={played}
             title={markLabel}
             onClick={() => void mark(!played)}
           >

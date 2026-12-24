@@ -1,6 +1,7 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
+import { SectionHeader } from "@/design/components/SectionHeader";
 import { WebStrip } from "@/features/home/WebStrip";
 import { WebLink } from "@/features/shell/WebLink";
 import { useCastCrew } from "@/hooks/useCastCrew";
@@ -26,8 +27,8 @@ export function CastAndCrew({
     return loading ? <div className={css.pending} aria-hidden /> : null;
   }
   return (
-    <section className={css.section}>
-      <h2 className={css.title}>{t("item_card.cast_and_crew")}</h2>
+    <section>
+      <SectionHeader title={t("item_card.cast_and_crew")} />
       <WebStrip count={people.length}>
         {people.map((person) => (
           <WebLink

@@ -1,11 +1,13 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useAtomValue } from "jotai";
-import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { sizes } from "@/design/space";
-import { WebCard } from "@/features/home/WebCard";
+import { EmptyState } from "@/design/components/EmptyState";
+import {
+  GRID_POSTER_WIDTH,
+  WebGrid,
+  WebGridSkeleton,
+} from "@/features/home/WebGrid";
 import { usePageTitle } from "@/features/shell/usePageTitle";
-import { useReached } from "@/hooks/useReached";
 import { apiAtom } from "@/utils/atoms/api";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { fromJellyfin } from "@/utils/media/fromJellyfin";
@@ -18,14 +20,16 @@ import { PERSON_TITLES_PAGE_SIZE, usePerson } from "./usePerson";
 
 const FACE_WIDTH = 220;
 
-/** A person in a browser: who they are, then everything in the library they are in. */
-export function PersonPage({ personId }: { personId: string }) {
-  const { t, i18n } = useTranslation();
+/** Everything in the library the person is in. */
+function PersonTitles({
+  personId,
+  fetchTitles,
+}: {
+  personId: string;
+  fetchTitles: ReturnType<typeof usePerson>["fetchTitles"];
+}) {
+  const { t } = useTranslation();
   const api = useAtomValue(apiAtom);
-  const { person, isLoading, refetch, fetchTitles } = usePerson(personId);
-  useDetailHeader(null);
-  usePageTitle(person?.Name);
-
   const titles = useInfiniteQuery({
     queryKey: ["actor", "titles", personId],
     queryFn: fetchTitles,
@@ -38,8 +42,55 @@ export function PersonPage({ personId }: { personId: string }) {
   });
 
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = titles;
-  const more = useCallback(() => void fetchNextPage(), [fetchNextPage]);
-  const end = useReached(hasNextPage && !isFetchingNextPage ? more : undefined);
+  const cards = (titles.data?.pages.flat() ?? []).flatMap((item) => {
+    const card = fromJellyfin(item, {
+      api,
+      t,
+      caption: item.ProductionYear ? String(item.ProductionYear) : undefined,
+      posterWidth: GRID_POSTER_WIDTH,
+    });
+    return card ? [card] : [];
+  });
+
+  if (cards.length === 0 && titles.isSuccess) return null;
+
+  return (
+    <section>
+      <h2 className={css.title}>{t("item_card.appeared_in")}</h2>
+      {cards.length > 0 ? (
+        <WebGrid
+          cards={cards}
+          failed={titles.isFetchNextPageError}
+          onEnd={
+            hasNextPage
+              ? () => {
+                  if (!isFetchingNextPage) void fetchNextPage();
+                }
+              : undefined
+          }
+        />
+      ) : titles.isError ? (
+        <EmptyState
+          title={t("common.something_went_wrong")}
+          action={{
+            label: t("home.retry"),
+            onPress: () => void titles.refetch(),
+          }}
+        />
+      ) : (
+        <WebGridSkeleton />
+      )}
+    </section>
+  );
+}
+
+/** A person in a browser: who they are, then everything in the library they are in. */
+export function PersonPage({ personId }: { personId: string }) {
+  const { i18n } = useTranslation();
+  const api = useAtomValue(apiAtom);
+  const { person, isLoading, refetch, fetchTitles } = usePerson(personId);
+  useDetailHeader(null);
+  usePageTitle(person?.Name);
 
   if (!person) {
     return isLoading ? (
@@ -56,16 +107,6 @@ export function PersonPage({ personId }: { personId: string }) {
       })
     : undefined;
   const facts = [born, person.ProductionLocations?.[0]].filter(Boolean);
-  const cards = (titles.data?.pages.flat() ?? []).flatMap((item) => {
-    const card = fromJellyfin(item, {
-      api,
-      t,
-      caption: item.ProductionYear ? String(item.ProductionYear) : undefined,
-      posterWidth: sizes.posterWidth,
-    });
-    return card ? [card] : [];
-  });
-
   return (
     <div className={css.page}>
       <header className={css.header}>
@@ -86,17 +127,7 @@ export function PersonPage({ personId }: { personId: string }) {
           ) : null}
         </div>
       </header>
-      {cards.length > 0 ? (
-        <section>
-          <h2 className={css.title}>{t("item_card.appeared_in")}</h2>
-          <div className={css.grid}>
-            {cards.map((card) => (
-              <WebCard key={card.id} card={card} shape='poster' fill />
-            ))}
-          </div>
-          <div ref={end} />
-        </section>
-      ) : null}
+      <PersonTitles personId={personId} fetchTitles={fetchTitles} />
     </div>
   );
 }
