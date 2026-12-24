@@ -1,0 +1,16 @@
+worked, 65 s at 04:51:38 UTC
+fresh measure (kB received, every 2 s):
+73062 73062 73062 73062 73063 73063 73063 73063 
+Thu Dec 24 06:50:56 UTC 2026
+two hours later:
+73179 73215 79200 79200 79200 79201 79201 79201 
+again:
+79216 79216 79216 79216 79216 79216 79217 79217 
+Thu Dec 24 04:51:30 UTC 2026
+      9 NOT_METERED
+      2 Transports: BLUETOOTH
+      6 Transports: CELLULAR
+      4 Transports: ETHERNET
+      1 Transports: VPN
+     11 Transports: WIFI
+
