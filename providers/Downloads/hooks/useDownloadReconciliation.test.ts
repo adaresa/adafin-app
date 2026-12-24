@@ -2,7 +2,7 @@ import type { TFunction } from "i18next";
 import { Platform } from "react-native";
 import { toast } from "sonner-native";
 import { DOCUMENTS, fakeFiles } from "@/test-utils/fileSystem";
-import { clearMmkv } from "@/test-utils/mmkv";
+import { clearMmkv, fillDisk } from "@/test-utils/mmkv";
 import { transcodedMp4 } from "@/test-utils/mp4";
 
 const mockDownloader = {
@@ -289,6 +289,24 @@ describe("reconciling downloads a previous run left", () => {
       await reconcile();
       expect(getDownloadedItemById("small")).toBeUndefined();
       expect(fakeFiles.remaining()).toEqual([]);
+    });
+
+    test("waits for the next launch on a full disk, and the others get their turn", async () => {
+      jest.spyOn(console, "error").mockImplementation(() => {});
+      const one = finished("one.mp4", { size: 1024 });
+      const two = finished("two.mp4", { size: 1024 });
+      savePendingDownload(record("one"));
+      savePendingDownload(record("two"));
+      const disk = fillDisk();
+      await reconcile();
+      expect(toast.error).toHaveBeenCalledTimes(2);
+      expect(fakeFiles.remaining()).toEqual([one, two]);
+
+      disk.freeSpace();
+      await reconcile();
+      expect(getDownloadedItemById("one")).toBeDefined();
+      expect(getDownloadedItemById("two")).toBeDefined();
+      expect(getPendingDownload("one")).toBeUndefined();
     });
   });
 });

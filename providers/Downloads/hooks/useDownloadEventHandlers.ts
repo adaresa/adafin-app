@@ -18,6 +18,7 @@ import {
   cutShortReason,
   type DownloadFailureReason,
   downloadFailureReason,
+  notRecordedReason,
 } from "../downloadErrors";
 import { notifyDownloadFailure } from "../failureNotice";
 import {
@@ -313,10 +314,18 @@ export function useDownloadEventHandlers({
           // A finished download is discarded here, so always report it. `record` is the one
           // read on entry: finishDownload may have cleared the store.
           writeErrorLog("Handling download completion failed", error);
-          removePendingDownload(itemId);
-          updateProcess(itemId, { status: "error" });
           clearSpeedData(itemId);
           removeProcess(itemId);
+          // Still pending, so it was not recorded. The video is whole: the record stays, and the
+          // next launch finishes it once there is room.
+          if (getPendingDownload(itemId)) {
+            await notifyDownloadFailure(
+              itemId,
+              record.item,
+              notRecordedReason(error),
+              t,
+            );
+          }
         }
       },
     );

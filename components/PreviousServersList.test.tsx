@@ -40,3 +40,16 @@ test("clearing the list removes each server with its sign-ins", async () => {
     mockServers.map((address) => [address]),
   );
 });
+
+test("a server that cannot be removed does not keep the others", async () => {
+  jest.spyOn(console, "error").mockImplementation(() => {});
+  mockRemoveSavedServer.mockClear();
+  mockRemoveSavedServer.mockRejectedValueOnce(new Error("keychain"));
+  await render(<PreviousServersList onServerSelect={() => {}} />);
+
+  await act(async () => {
+    await fireEvent.press(screen.getByText("server.clear_button"));
+  });
+
+  expect(mockRemoveSavedServer).toHaveBeenCalledTimes(2);
+});

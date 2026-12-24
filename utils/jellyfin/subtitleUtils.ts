@@ -95,6 +95,9 @@ const normalizeUrl = (url: string): string => {
   return u.replace(/^file:\/\//, "");
 };
 
+const isDeviceFile = (filename: string | undefined): boolean =>
+  !!filename && normalizeUrl(filename).startsWith("/");
+
 const externalFilenameMatches = (
   trackFilename: string | undefined,
   expectedUrl: string | undefined,
@@ -165,9 +168,9 @@ export const resolveSubtitleTrack = (params: {
 
   if (isBurnedInSubtitle(target)) return { kind: "burnedIn" };
 
-  // A rendition inside the stream can show up as external, with no URL: only
-  // tracks known to be separately loaded files are left out. Several matches
-  // are for the embedded path below to settle.
+  // A rendition inside the stream can show up as external: only tracks known to
+  // be separately loaded files, the server's or one saved on the device, are
+  // left out. Several matches are for the embedded path below to settle.
   if (target.DeliveryMethod === HLS_DELIVERY) {
     const sidecarUrls = getExpectedExternalUrl
       ? subtitleStreams.filter(isExternalSubtitle).map(getExpectedExternalUrl)
@@ -175,8 +178,11 @@ export const resolveSubtitleTrack = (params: {
     const candidates = playerTracks.filter(
       (track) =>
         !track.external ||
-        !sidecarUrls.some((url) =>
-          externalFilenameMatches(track.externalFilename, url),
+        !(
+          isDeviceFile(track.externalFilename) ||
+          sidecarUrls.some((url) =>
+            externalFilenameMatches(track.externalFilename, url),
+          )
         ),
     );
     const matches = embeddedIdentityTracks(candidates, target);

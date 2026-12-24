@@ -349,6 +349,19 @@ describe("resolveSubtitleTrack — Hls-delivered sidecar goes through the embedd
     expect(r).toEqual({ kind: "select", trackId: 1 });
   });
 
+  test("ignores a language match belonging to a file saved on the device", () => {
+    const r = resolve([hls("eng")], 3, [
+      track({ id: 1, external: false }),
+      track({
+        id: 2,
+        external: true,
+        externalFilename: "/cache/film.en.srt",
+        language: "en",
+      }),
+    ]);
+    expect(r).toEqual({ kind: "select", trackId: 1 });
+  });
+
   test("ambiguous language falls through to the embedded ordinal", () => {
     const r = resolve([hls("eng")], 3, [
       track({ id: 1, external: false, language: "eng" }),

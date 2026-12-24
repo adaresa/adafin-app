@@ -17,6 +17,7 @@ import { TideText } from "@/design/components/TideText";
 import { useSavedAccountPrompts } from "@/features/sign-in/useSavedAccountPrompts";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
 import { useJellyfin } from "@/providers/JellyfinProvider";
+import { writeErrorLog } from "@/utils/log";
 import {
   getPreviousServers,
   getServerCustomHeaders,
@@ -97,7 +98,13 @@ export const PreviousServersList: React.FC<PreviousServersListProps> = ({
 
   // One by one, or their sign-ins would stay in the keychain and on the servers.
   const handleRemoveAll = async () => {
-    for (const { address } of previousServers) await removeSavedServer(address);
+    for (const { address } of previousServers) {
+      try {
+        await removeSavedServer(address);
+      } catch (error) {
+        writeErrorLog("Removing a saved server failed", error);
+      }
+    }
     refreshServers();
   };
 

@@ -8,7 +8,7 @@ import { BackgroundDownloader } from "@/modules";
 import { getHeadersForUrl } from "@/utils/customHeaders";
 import { isDownloadIncomplete } from "@/utils/downloadedMedia";
 import { writeErrorLog, writeToLog } from "@/utils/log";
-import { cutShortReason } from "../downloadErrors";
+import { cutShortReason, notRecordedReason } from "../downloadErrors";
 import { notifyDownloadFailure } from "../failureNotice";
 import { deletePendingDownloadFiles } from "../fileOperations";
 import { finishDownload } from "../finishDownload";
@@ -256,8 +256,19 @@ export async function reconcilePendingDownloads({
       console.log(
         `[RECONCILE] Completed while app was dead: ${record.item.Name}`,
       );
-      finishDownload(record, file.size ?? 0);
-      onDataChange?.();
+      try {
+        finishDownload(record, file.size ?? 0);
+        onDataChange?.();
+      } catch (error) {
+        // The record stays for the next launch, and the other downloads still get their turn.
+        writeErrorLog("Recording a finished download failed", error);
+        await notifyDownloadFailure(
+          record.itemId,
+          record.item,
+          notRecordedReason(error),
+          t,
+        );
+      }
       continue;
     }
 

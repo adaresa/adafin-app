@@ -8,7 +8,7 @@ import type {
   DownloadStartedEvent,
 } from "@/modules";
 import { DOCUMENTS, fakeFiles } from "@/test-utils/fileSystem";
-import { clearMmkv } from "@/test-utils/mmkv";
+import { clearMmkv, fillDisk } from "@/test-utils/mmkv";
 import { transcodedMp4 } from "@/test-utils/mp4";
 
 // The pending records and the downloads database are real, over the MMKV double: together they
@@ -935,5 +935,23 @@ describe("a completed download that is not all there", () => {
     expect(getPendingDownload("item-1")).toBeUndefined();
     expect(fakeFiles.remaining()).toEqual([VIDEO]);
     expect(mockToastError).not.toHaveBeenCalled();
+  });
+
+  // The video is whole: dropping its record would leave it on disk with nothing listing it.
+  it("keeps the record, and says so, when a full disk refuses the download", async () => {
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    savePendingDownload(record);
+    fakeFiles.add(VIDEO);
+    fillDisk();
+
+    await complete(completed);
+
+    expect(getPendingDownload("item-1")).toBeDefined();
+    expect(fakeFiles.remaining()).toEqual([VIDEO]);
+    expect(mockGetNotificationContent).toHaveBeenLastCalledWith(
+      item,
+      expect.anything(),
+      { kind: "no_space" },
+    );
   });
 });

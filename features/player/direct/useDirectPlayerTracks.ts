@@ -44,6 +44,12 @@ import {
 } from "@/utils/subtitles";
 import type { DirectStream } from "./useDirectPlayerMedia";
 
+/** The saved subtitles in the menu's order: the cache may have been cleared. */
+const savedSubtitlePaths = (itemId: string): string[] =>
+  getSubtitlesForItem(itemId)
+    .map((sub) => sub.filePath)
+    .filter((path) => new File(path).exists);
+
 /** A pick the stream cannot make re-opens the route with a new negotiation. */
 export const useDirectPlayerTracks = ({
   videoRef,
@@ -301,8 +307,7 @@ export const useDirectPlayerTracks = ({
   const addSubtitleFile = useCallback(
     async (path: string) => {
       // Set before the add: the onTracksReady re-apply resolves it to notFound and leaves it.
-      const locals = itemId ? getSubtitlesForItem(itemId) : [];
-      const pos = locals.findIndex((s) => s.filePath === path);
+      const pos = itemId ? savedSubtitlePaths(itemId).indexOf(path) : -1;
       setCurrentSubtitleIndex(localSubtitleIndex(Math.max(pos, 0)));
       await videoRef.current?.addSubtitleFile?.(path, true);
     },
@@ -374,9 +379,7 @@ export const useDirectPlayerTracks = ({
     if (!Platform.isTV || !isVideoLoaded || !videoRef.current || !itemId)
       return;
     const preloadLocalSubtitles = async () => {
-      const paths = getSubtitlesForItem(itemId)
-        .map((sub) => sub.filePath)
-        .filter((path) => new File(path).exists);
+      const paths = savedSubtitlePaths(itemId);
       // The one picked before playing goes last: mpv shows the last file added, asked to or not.
       const picked = isLocalSubtitleIndex(currentSubtitleIndex)
         ? paths[localSubtitlePosition(currentSubtitleIndex)]
