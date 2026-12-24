@@ -1,0 +1,42 @@
+.dialog {
+  box-sizing: border-box;
+  border: 0;
+  padding: 0;
+  color: var(--text);
+  background: none;
+  font-family: var(--sans);
+  /* What it is rendered in may ignore the pointer. */
+  pointer-events: auto;
+  overscroll-behavior: contain;
+}
+.dialog::backdrop {
+  background: transparent;
+}
+.panel {
+  /* Its own padding would count as outside: what fills it brings the padding. */
+  flex-direction: column;
+  width: min(560px, calc(100vw - 32px));
+  max-height: min(85vh, 860px);
+  margin: auto;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--sheet);
+  box-shadow: 0 24px 80px rgb(0 0 0 / 0.6);
+}
+.panel[open] {
+  display: flex;
+}
+.panel::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .panel[open],
+  .panel[open]::backdrop {
+    animation: arrive 0.16s ease-out;
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
