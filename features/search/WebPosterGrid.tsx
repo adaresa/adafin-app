@@ -1,20 +1,14 @@
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
-import { tide } from "@/design/colors";
-import { TideIcon } from "@/design/components/TideIcon";
-import { WebCard, WebCardSkeleton } from "@/features/home/WebCard";
+import { WebCardSkeleton } from "@/features/home/WebCard";
 import type { CardModel } from "@/utils/media/cardModel";
-import { type RequestState, requestTone } from "./requestStatus";
 import css from "./WebPosterGrid.module.css";
+import { WebRequestCard } from "./WebRequestCard";
 
 const SKELETON_ROWS = 3;
-
-/** Over a title's poster: where its request stands, or a plus when it can be asked for. */
-export type PosterMark = { state: RequestState; label: string } | "add";
 
 export interface WebPosterGridProps {
   cards: CardModel[];
   onPress?: (card: CardModel) => void;
-  markOf?: (card: CardModel) => PosterMark | undefined;
   /** Only this many rows, with `more` under them when there are others. */
   rows?: number;
   more?: ReactNode;
@@ -41,7 +35,6 @@ const useColumns = () => {
 export function WebPosterGrid({
   cards,
   onPress,
-  markOf,
   rows,
   more,
 }: WebPosterGridProps) {
@@ -50,26 +43,9 @@ export function WebPosterGrid({
   return (
     <>
       <div ref={grid} className={css.grid}>
-        {shown.map((card) => {
-          const mark = markOf?.(card);
-          return (
-            <div key={card.id} className={css.cell}>
-              <WebCard card={card} shape='poster' fill onPress={onPress} />
-              {mark === "add" ? (
-                <span className={css.add} aria-hidden>
-                  <TideIcon name='add' size={18} color={tide.text} />
-                </span>
-              ) : mark ? (
-                <span
-                  className={`${css.mark} ${css[requestTone(mark.state)]}`}
-                  aria-hidden
-                >
-                  {mark.label}
-                </span>
-              ) : null}
-            </div>
-          );
-        })}
+        {shown.map((card) => (
+          <WebRequestCard key={card.id} card={card} fill onPress={onPress} />
+        ))}
       </div>
       {shown.length < cards.length ? more : null}
     </>

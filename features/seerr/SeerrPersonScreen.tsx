@@ -1,8 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
-import { TideText } from "@/design/components/TideText";
-import { layout } from "@/design/space";
 import type { SeerrTitle } from "@/features/search/model";
 import { seerrShelfCards, targetOf } from "@/features/search/resultRows";
 import { TitleGrid } from "@/features/search/TitleGrid";
@@ -61,21 +58,12 @@ export function SeerrPersonScreen({ personId }: { personId: string }) {
       onRefresh={() => void refresh()}
       chips={
         failed ? undefined : (
-          <View>
-            <PersonIdentity
-              photo={photo}
-              name={details?.name}
-              born={born}
-              biography={details?.biography}
-            />
-            <TideText
-              variant='sectionTitle'
-              accessibilityRole='header'
-              style={styles.heading}
-            >
-              {t("seerr.appearances")}
-            </TideText>
-          </View>
+          <PersonIdentity
+            photo={photo}
+            name={details?.name}
+            born={born}
+            biography={details?.biography}
+          />
         )
       }
     >
@@ -83,11 +71,3 @@ export function SeerrPersonScreen({ personId }: { personId: string }) {
     </TitleGrid>
   );
 }
-
-const styles = StyleSheet.create({
-  heading: {
-    paddingHorizontal: layout.screenMargin,
-    paddingTop: layout.sectionGapAbove,
-    paddingBottom: layout.sectionGapBelow,
-  },
-});

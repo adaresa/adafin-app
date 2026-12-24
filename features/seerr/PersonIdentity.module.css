@@ -1,58 +1,7 @@
 .identity {
-  display: flex;
-  align-items: flex-start;
-  gap: 32px;
-  padding: 8px var(--page) 0;
+  padding: 0 var(--page);
 }
-.photo {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 176px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1px var(--image-edge);
-  background: var(--surface);
-  overflow: hidden;
-}
-.photo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.words {
-  align-self: center;
-  max-width: 760px;
-}
-.words h1 {
-  margin: 0;
-  font: 600 38px / 1.2 var(--serif);
-  letter-spacing: -0.01em;
-}
-.words p {
-  margin: 0;
-}
-.words .born {
-  margin-top: 8px;
-  color: var(--text2);
-  font: 400 15px / 1.4 var(--sans);
-}
-.words .biography {
-  margin-top: 14px;
-  color: var(--text-body);
-  font: 400 16px / 1.6 var(--sans);
-  white-space: pre-line;
-}
-@media (max-width: 640px) {
-  .identity {
-    flex-direction: column;
-    gap: 20px;
-  }
-  .photo {
-    width: 120px;
-  }
-  .words {
-    align-self: stretch;
-  }
+/* The grid under it has its own room above. */
+.identity h2 {
+  margin-bottom: 2px;
 }

@@ -3,8 +3,9 @@ import type { TFunction } from "i18next";
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { aspect } from "@/design/space";
-import { HomeRow, HomeRowSkeleton } from "@/features/home/HomeRow";
+import { HomeRowSkeleton } from "@/features/home/HomeRow";
 import { GenreShelf, GenreShelfSkeleton } from "@/features/search/GenreShelf";
+import { RequestShelf } from "@/features/search/RequestShelf";
 import { searchManhwaBrowseHref } from "@/features/search/routes";
 import useRouter from "@/hooks/useAppRouter";
 import type { CardModel } from "@/utils/media/cardModel";
@@ -23,7 +24,7 @@ import {
   useManhwaRequests,
   useStanding,
 } from "./queries";
-import { type TitleStanding } from "./state";
+import { PILL_TONE, type TitleStanding } from "./state";
 
 type Cover = ReturnType<ReturnType<typeof useCover>>;
 
@@ -51,6 +52,11 @@ export const requestCard = (
     poster: { ...image, aspect: aspect.poster },
     wide: { ...image, aspect: aspect.landscape },
     badges: { newCount: 0, downloaded: false, finished: false },
+    request: {
+      state: standing.state === "none" ? "none" : PILL_TONE[standing.state],
+      label: status,
+      detail: title.author || label,
+    },
     accessibilityLabel: spoken(title.title, label, status),
   };
 };
@@ -82,12 +88,11 @@ function BrowseShelf({
   }
   const byId = new Map(items.map((title) => [`request:${title.id}`, title]));
   return (
-    <HomeRow
+    <RequestShelf
       title={t(`adafin.manhwa_requests.browse.${mode}`)}
       cards={items.map((title) =>
         requestCard(t, title, standingOf(title), cover(title.id)),
       )}
-      shape='poster'
       first={first}
       onSeeAll={() => router.push(searchManhwaBrowseHref(mode))}
       onPress={(card) => {

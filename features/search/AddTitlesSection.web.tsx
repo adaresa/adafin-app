@@ -1,14 +1,13 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { canRequest, canRequestAnything } from "@/features/seerr/requests";
+import { canRequestAnything } from "@/features/seerr/requests";
 import { useSeerr } from "@/features/seerr/useSeerr";
-import { fromSeerr, seerrKey } from "@/utils/media/fromSeerr";
 import type { SeerrTitle } from "./model";
-import { titleRequestState } from "./requestStatus";
-import { type PosterMark, WebPosterGrid } from "./WebPosterGrid";
+import { seerrShelfCards } from "./resultRows";
+import { WebPosterGrid } from "./WebPosterGrid";
 import { WebSection } from "./WebSection";
 
-/** What matches but isn't in the library, as posters: a plus on what can be requested, or its status. */
+/** What matches but isn't in the library, as posters to request. */
 export function AddTitlesSection({
   titles,
   onOpen,
@@ -19,44 +18,26 @@ export function AddTitlesSection({
 }) {
   const { t } = useTranslation();
   const { seerrApi, seerrUser } = useSeerr();
-  const permissions = seerrUser?.permissions ?? 0;
-  const entries = useMemo(
-    () =>
-      new Map(
-        titles.map((title) => {
-          const state = titleRequestState(title.mediaInfo);
-          const mark: PosterMark | undefined =
-            state !== "none"
-              ? { state, label: t(`adafin.search.status.${state}`) }
-              : canRequest(title, permissions)
-                ? "add"
-                : undefined;
-          const card = fromSeerr(title, { t, api: seerrApi });
-          if (mark && mark !== "add") {
-            card.accessibilityLabel += `, ${mark.label}`;
-          }
-          return [seerrKey(title), { title, mark, card }] as const;
-        }),
-      ),
-    [titles, t, seerrApi, permissions],
+  const { cards, byKey } = useMemo(
+    () => seerrShelfCards([...titles], t, seerrApi, true),
+    [titles, t, seerrApi],
   );
   if (titles.length === 0) return null;
   return (
     <WebSection
       title={t("adafin.search.not_in_library")}
       caption={
-        canRequestAnything(permissions)
+        canRequestAnything(seerrUser?.permissions ?? 0)
           ? t("adafin.search.add_caption")
           : undefined
       }
     >
       <WebPosterGrid
-        cards={[...entries.values()].map(({ card }) => card)}
+        cards={cards}
         onPress={(card) => {
-          const entry = entries.get(card.id);
-          if (entry) onOpen(entry.title);
+          const title = byKey.get(card.id);
+          if (title) onOpen(title);
         }}
-        markOf={(card) => entries.get(card.id)?.mark}
       />
     </WebSection>
   );

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Image } from "@/components/common/ServerImage";
 import { tide } from "@/design/colors";
@@ -16,15 +17,16 @@ export interface PersonIdentityProps {
   biography?: string | null;
 }
 
-/** Who someone is: their photo, name and life in short. */
+/** Who someone is: their photo, name and life in short, over their titles. */
 export function PersonIdentity({
   photo,
   name,
   born,
   biography,
 }: PersonIdentityProps) {
+  const { t } = useTranslation();
   return (
-    <>
+    <View>
       <View style={styles.identity}>
         <View style={styles.photo}>
           {photo ? (
@@ -54,7 +56,14 @@ export function PersonIdentity({
         ) : null}
       </View>
       <DetailOverview text={biography} />
-    </>
+      <TideText
+        variant='sectionTitle'
+        accessibilityRole='header'
+        style={styles.heading}
+      >
+        {t("seerr.appearances")}
+      </TideText>
+    </View>
   );
 }
 
@@ -76,5 +85,10 @@ const styles = StyleSheet.create({
     backgroundColor: tide.surface,
   },
   name: { marginTop: 16, textAlign: "center" },
+  heading: {
+    paddingHorizontal: layout.screenMargin,
+    paddingTop: layout.sectionGapAbove,
+    paddingBottom: layout.sectionGapBelow,
+  },
   center: { textAlign: "center", marginTop: 6 },
 });

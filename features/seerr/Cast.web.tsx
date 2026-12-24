@@ -1,31 +1,59 @@
+import type { Href } from "expo-router";
 import { useTranslation } from "react-i18next";
+import css from "@/features/detail/CastAndCrew.module.css";
+import { Portrait } from "@/features/detail/Portrait";
 import { WebStrip } from "@/features/home/WebStrip";
-import { WebSection } from "@/features/search/WebSection";
-import PersonPoster from "@/features/seerr/PersonPoster";
+import { seerrTabGroup } from "@/features/seerr/navigation";
 import type { MovieDetails, TvDetails } from "@/features/seerr/types";
+import { useSeerr } from "@/features/seerr/useSeerr";
+import { WebLink } from "@/features/shell/WebLink";
+import { useTabGroup } from "@/hooks/useTabGroup";
+import { SEERR_POSTER_SIZE } from "@/utils/media/fromSeerr";
 
+/** As wide as the faces of a title in the library. */
+const FACE_WIDTH = 124;
+
+/** The cast of a title to request, drawn like the library's; a face opens the person. */
 export default function Cast({
   details,
 }: {
   details?: MovieDetails | TvDetails;
 }) {
   const { t } = useTranslation();
+  const { seerrApi } = useSeerr();
+  const from = seerrTabGroup(useTabGroup());
   const cast = details?.credits?.cast;
-  if (!cast?.length) return null;
+  if (!cast?.length || !from) return null;
   return (
-    <WebSection title={t("seerr.cast")}>
+    <section className={css.section}>
+      <h2 className={css.title}>{t("seerr.cast")}</h2>
       <WebStrip count={cast.length}>
         {cast.map((person, index) => (
-          <PersonPoster
+          <WebLink
             // One person can play two parts.
             key={`${person.id}-${index}`}
-            id={String(person.id)}
-            posterPath={person.profilePath}
-            name={person.name}
-            subName={person.character}
-          />
+            href={`/(auth)/(tabs)/${from}/seerr/person/${person.id}` as Href}
+            classes={css.person}
+            style={{ width: FACE_WIDTH }}
+          >
+            <Portrait
+              classes={css.face}
+              name={person.name}
+              uri={
+                person.profilePath
+                  ? seerrApi?.imageProxy(person.profilePath, SEERR_POSTER_SIZE)
+                  : undefined
+              }
+            />
+            <span className={css.name}>{person.name}</span>
+            {person.character ? (
+              <span className={css.role} title={person.character}>
+                {person.character}
+              </span>
+            ) : null}
+          </WebLink>
         ))}
       </WebStrip>
-    </WebSection>
+    </section>
   );
 }

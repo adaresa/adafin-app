@@ -4,7 +4,6 @@ import { WebSection } from "@/features/search/WebSection";
 import css from "./ManhwaAddSection.module.css";
 import type { ManhwaRequestTarget } from "./ManhwaRequestSheet";
 import { requestCard } from "./ManhwaSearchSections";
-import { PILL_TONE } from "./state";
 import { useManhwaAdd } from "./useManhwaAdd";
 
 /** The catalogue's manhwa for the search text, as posters to request. */
@@ -18,16 +17,7 @@ export function ManhwaAddSection({
 }) {
   const { t } = useTranslation();
   const { rows, message, progress } = useManhwaAdd(query);
-  const entries = new Map(
-    rows.map((row) => {
-      const card = requestCard(t, row.title, row.standing, row.cover);
-      // The status is on the poster: under it, who made it.
-      return [
-        card.id,
-        { ...row, card: { ...card, subtitle: row.detail || card.mediaLabel } },
-      ] as const;
-    }),
-  );
+  const byId = new Map(rows.map(({ title }) => [`request:${title.id}`, title]));
   return (
     <WebSection
       title={t("adafin.manhwa_requests.add_title")}
@@ -35,16 +25,19 @@ export function ManhwaAddSection({
     >
       {rows.length > 0 ? (
         <WebPosterGrid
-          cards={[...entries.values()].map(({ card }) => card)}
+          cards={rows.map(({ title, standing, cover, detail }) => {
+            const card = requestCard(t, title, standing, cover);
+            return {
+              ...card,
+              request: card.request && {
+                ...card.request,
+                detail: detail || card.mediaLabel,
+              },
+            };
+          })}
           onPress={(card) => {
-            const entry = entries.get(card.id);
-            if (entry) onOpen(entry.title);
-          }}
-          markOf={(card) => {
-            const { standing, status } = entries.get(card.id) ?? {};
-            return !standing || standing.state === "none"
-              ? "add"
-              : { state: PILL_TONE[standing.state], label: status ?? "" };
+            const title = byId.get(card.id);
+            if (title) onOpen(title);
           }}
         />
       ) : null}

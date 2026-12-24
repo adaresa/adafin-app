@@ -55,7 +55,7 @@ function GenreTile({
       aria-label={name}
       onClick={onPress}
     >
-      {source ? (
+      {source && !failed ? (
         <Image
           source={source}
           style={logo ? LOGO : FILL}

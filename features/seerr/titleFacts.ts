@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 import type { MovieDetails, TvDetails } from "@/features/seerr/types";
+import { requestRuntime } from "@/utils/media/format";
 
 const GENRES_SHOWN = 3;
 
@@ -14,7 +15,7 @@ export const seerrFacts = (
   const minutes = (details as MovieDetails).runtime;
   const length = isTv
     ? seasons && t("adafin.search.season_count", { count: seasons })
-    : minutes && t("adafin.search.runtime", { minutes });
+    : minutes && requestRuntime(t, minutes);
   const genres = (details.genres ?? [])
     .slice(0, GENRES_SHOWN)
     .map((genre) => genre.name)
