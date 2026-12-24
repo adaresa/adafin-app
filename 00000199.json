@@ -1,0 +1,7 @@
+{
+  "name": "shell-7aa6cee4",
+  "kind": "shell",
+  "text": "adb root >/dev/null 2>&1; sleep 2; adb wait-for-device\nP=$(adb shell pidof com.adafin.app || adb shell \"ps -A -o PID,NAME | grep -i adafin\" | awk '{print $1}' | head -1); P=$(echo $P | awk '{print $1}')\ncpu(){ adb shell \"cat /proc/$P/task/*/stat\" 2>/dev/null | python3 -c \"\nimport sys,re,collections\nc=collections.Counter()\nfor l in sys.stdin:\n    m=re.match(r'\\d+ \\((.*)\\) \\S (.*)',l)\n    if m:\n        f=m[2].split(); c[m[1]]+=int(f[10])+int(f[11])\nprint(c['mqt_v_js'], sum(c.values()))\"; }\necho pid $P; adb shell ps -A -o PID,NAME | grep -i adafin\n# warm the page once\nadb shell am start -a android.intent.action.VIEW -d \"adafin://items/page?id=$NIGHT\" >/dev/null 2>&1; sleep 5; adb shell input keyevent 4; sleep 3\nfor r in 1 2 3; do\nA=$(cpu)\nfor i in 1 2 3 4 5; do adb shell am start -a android.intent.action.VIEW -d \"adafin://items/page?id=$NIGHT\" >/dev/null 2>&1; sleep 3; adb shell input keyevent 4; sleep 2; done\nB=$(cpu); echo \"round $r before $A after $B\" \ndone\nA=$(cpu); sleep 25; echo \"idle25 $A -> $(cpu)\"",
+  "device": "",
+  "run": "51507044550"
+}
