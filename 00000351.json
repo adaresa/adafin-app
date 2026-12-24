@@ -1,0 +1,7 @@
+{
+  "name": "steps-cfb4ac15",
+  "kind": "steps",
+  "text": "- openLink: \"adafin://downloads\"\n- waitForAnimationToEnd\n- takeScreenshot: downloads\n- openLink: \"adafin://items/page?id=${NIGHT}\"\n- extendedWaitUntil:\n    visible: \"(?s)(Resume|Play).*\"\n    timeout: 30000\n- waitForAnimationToEnd\n- tapOn: \"(?s)(Resume|Play).*\"\n- waitForAnimationToEnd\n- tapOn: \"Yes\"\n- runFlow: steps/pause-player.yaml\n- tapOn: \"Audio & subtitles\"\n- waitForAnimationToEnd\n- takeScreenshot: menu\n- tapOn:\n    text: \"Subtitles.*\"\n    optional: true\n- waitForAnimationToEnd\n- tapOn:\n    text: \".*French.*\"\n    optional: true\n- waitForAnimationToEnd\n- takeScreenshot: after\n",
+  "device": "",
+  "run": "51534964347"
+}
