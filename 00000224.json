@@ -1,0 +1,7 @@
+{
+  "name": "shell-924c4901",
+  "kind": "shell",
+  "text": "D=$(xcrun simctl get_app_container booted com.kvaus.adafin data); strings -n 8 $D/Documents/mmkv/mmkv.default | grep -iE \"download|cut|incomplete\" | cut -c1-900 | tail -8; xcrun simctl spawn booted log show --last 5m --style compact --predicate \"process == \\\"Adafin\\\"\" 2>/dev/null | grep -iE \"download\" | cut -c1-260 | tail -40",
+  "device": "",
+  "run": "51509047908"
+}
