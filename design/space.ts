@@ -6,6 +6,10 @@ import { tide } from "./colors";
 const onWeb = (web: number, phone: number) =>
   Platform.OS === "web" ? web : phone;
 
+/** A window narrower than this when the page loads gets a tablet's margins. */
+const WIDE_WINDOW = 900;
+const isWide = () => window.innerWidth >= WIDE_WINDOW;
+
 export const space = {
   xxs: 2,
   xs: 4,
@@ -17,7 +21,7 @@ export const space = {
 } as const;
 
 export const layout = {
-  screenMargin: onWeb(56, 20),
+  screenMargin: Platform.OS === "web" ? (isWide() ? 56 : 24) : 20,
   cardGap: 12,
   landscapeGap: 14,
   chipGap: 8,
