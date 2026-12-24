@@ -1,0 +1,7 @@
+{
+  "name": "steps-f55cbec2",
+  "kind": "steps",
+  "text": "- extendedWaitUntil:\n    visible: \"The Beverly Hillbillies, Show.*\"\n    timeout: 20000\n- longPressOn: \"The Beverly Hillbillies, Show.*\"\n- extendedWaitUntil:\n    visible: \"Play on Living room TV\"\n    timeout: 6000\n- tapOn: \"Play on Living room TV\"\n- extendedWaitUntil:\n    visible: \"Type the code from.*\"\n    timeout: 20000\n- takeScreenshot: code\n",
+  "device": "",
+  "run": "51489703049"
+}
