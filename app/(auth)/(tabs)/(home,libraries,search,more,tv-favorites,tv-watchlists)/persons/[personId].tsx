@@ -1,9 +1,6 @@
-import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
-import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { useAtom } from "jotai";
-import { useCallback, useMemo } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, useWindowDimensions, View } from "react-native";
 import { Image } from "@/components/common/ServerImage";
@@ -15,12 +12,13 @@ import {
   ParallaxScrollView,
 } from "@/components/ParallaxPage";
 import { TVActorPage } from "@/components/persons/TVActorPage";
+import {
+  PERSON_TITLES_PAGE_SIZE,
+  usePerson,
+} from "@/features/detail/usePerson";
 import { InfiniteScrollingCollectionList } from "@/features/home/InfiniteScrollingCollectionList";
-import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
+import { apiAtom } from "@/providers/JellyfinProvider";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
-import { getUserItemData } from "@/utils/jellyfin/user-library/getUserItemData";
-
-const PAGE_SIZE = 16;
 
 const page: React.FC = () => {
   const local = useLocalSearchParams();
@@ -37,47 +35,9 @@ const MobileActorPage: React.FC<{ personId: string }> = ({ personId }) => {
   const { t } = useTranslation();
 
   const [api] = useAtom(apiAtom);
-  const [user] = useAtom(userAtom);
   const { width: windowWidth } = useWindowDimensions();
 
-  const { data: item, isLoading: l1 } = useQuery({
-    queryKey: ["item", personId],
-    queryFn: async () =>
-      await getUserItemData({
-        api,
-        userId: user?.Id,
-        itemId: personId,
-      }),
-    enabled: !!personId && !!api,
-    staleTime: 60,
-  });
-
-  const fetchItems = useCallback(
-    async ({ pageParam }: { pageParam: number }): Promise<BaseItemDto[]> => {
-      if (!api || !user?.Id) return [];
-
-      const response = await getLibraryApi(api).getItems({
-        userId: user.Id,
-        personIds: [personId],
-        startIndex: pageParam,
-        limit: PAGE_SIZE,
-        sortOrder: ["Descending", "Descending", "Ascending"],
-        includeItemTypes: ["Movie", "Series"],
-        recursive: true,
-        fields: [
-          "ParentId",
-          "PrimaryImageAspectRatio",
-          "ParentId",
-          "PrimaryImageAspectRatio",
-        ],
-        sortBy: ["PremiereDate", "ProductionYear", "SortName"],
-        collapseBoxSetItems: false,
-      });
-
-      return response.data.Items ?? [];
-    },
-    [api, user?.Id, personId],
-  );
+  const { person: item, isLoading: l1, fetchTitles } = usePerson(personId);
 
   const backdropUrl = useMemo(
     () =>
@@ -131,8 +91,8 @@ const MobileActorPage: React.FC<{ personId: string }> = ({ personId }) => {
         <InfiniteScrollingCollectionList
           title={t("item_card.appeared_in")}
           queryKey={["actor", "movies", personId]}
-          queryFn={fetchItems}
-          pageSize={PAGE_SIZE}
+          queryFn={fetchTitles}
+          pageSize={PERSON_TITLES_PAGE_SIZE}
         />
       </View>
     </ParallaxScrollView>

@@ -2,9 +2,9 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { appRouter } from "@/test-utils/stubModules";
 import PersonPoster from "./PersonPoster";
 
-let mockSegments = ["(auth)", "(tabs)", "(more)"];
+let mockTab = "(more)";
 
-jest.mock("expo-router", () => ({ useSegments: () => mockSegments }));
+jest.mock("@/hooks/useTabGroup", () => ({ useTabGroup: () => mockTab }));
 jest.mock(
   "@/hooks/useAppRouter",
   () => jest.requireActual("@/test-utils/stubModules").appRouterModule,
@@ -18,7 +18,7 @@ jest.mock(
 );
 
 beforeEach(() => {
-  mockSegments = ["(auth)", "(tabs)", "(more)"];
+  mockTab = "(more)";
 });
 
 describe("PersonPoster", () => {
@@ -35,7 +35,7 @@ describe("PersonPoster", () => {
   // The TV settings tab never mounts the Seerr routes: a link there opened
   // nothing, so the poster does not render at all.
   test("renders nothing in (tv-settings)", async () => {
-    mockSegments = ["(auth)", "(tabs)", "(tv-settings)"];
+    mockTab = "(tv-settings)";
     await render(<PersonPoster id='42' name='Ada Actor' />);
 
     expect(screen.queryByLabelText("Ada Actor")).toBeNull();

@@ -1,12 +1,17 @@
 import { IsRestoringProvider } from "@tanstack/react-query";
 import { renderHook } from "@testing-library/react-native";
 import type { ReactNode } from "react";
+import { eventBus } from "@/utils/eventBus";
 import { useHomeLifecycle } from "./useHomeLifecycle";
 
 const mockInvalidate = jest.fn();
 let mockConnected = true;
 
-jest.mock("expo-router", () => ({ useSegments: () => [] }));
+let mockHomeInFront = true;
+const mockNavigation = {
+  getParent: () => ({ isFocused: () => mockHomeInFront }),
+};
+jest.mock("expo-router", () => ({ useNavigation: () => mockNavigation }));
 jest.mock("@/hooks/useNetworkStatus", () => ({
   useNetworkStatus: () => ({ isConnected: mockConnected }),
 }));
@@ -68,4 +73,20 @@ it("refreshes once, not again on a later render", async () => {
   await rerender({});
 
   expect(mockInvalidate).toHaveBeenCalledTimes(1);
+});
+
+// The bar tells of a press before it changes tab.
+it("scrolls Home up only when Home is already the tab in front", async () => {
+  const scrollTo = jest.fn();
+  await renderHook(() => useHomeLifecycle({ current: { scrollTo } as never }), {
+    wrapper: Wrapper,
+  });
+
+  mockHomeInFront = false;
+  eventBus.emit("scrollToTop");
+  expect(scrollTo).not.toHaveBeenCalled();
+
+  mockHomeInFront = true;
+  eventBus.emit("scrollToTop");
+  expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: true });
 });

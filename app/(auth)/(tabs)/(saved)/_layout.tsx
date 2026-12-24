@@ -19,7 +19,7 @@ export default function SavedLayout() {
   const tabStackOptions = useTabStackScreenOptions();
   const { t } = useTranslation();
   return (
-    <TabPages>
+    <TabPages tab='(saved)'>
       <Stack screenOptions={tabStackOptions}>
         <Stack.Screen
           name='index'

@@ -1,5 +1,6 @@
 // storage.get (used at module load) comes from the augmentation.
 import "@/augmentations/mmkv";
+import { replaceEqualDeep } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { atom, useAtom, useAtomValue, useStore } from "jotai";
 import { useCallback, useEffect } from "react";
@@ -72,7 +73,9 @@ export const useSettings = () => {
     (settings: PluginLockableSettings | undefined) => {
       const migrated = migratePluginSettings(settings);
       storage.setAny(PLUGIN_SETTINGS_KEY, migrated);
-      _setPluginSettings(migrated);
+      // Fetched on every foreground and seldom changed: the same settings keep
+      // their object, or every reader of the settings draws again.
+      _setPluginSettings((current) => replaceEqualDeep(current, migrated));
     },
     [_setPluginSettings],
   );
