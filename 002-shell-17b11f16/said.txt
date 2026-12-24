@@ -1,0 +1,10 @@
+worked, 93 s at 05:26:11 UTC
+[('Adafin', 'sdk_google_atv64_amati_x86_64', True)]
+['Play', 'SetAudioStreamIndex', 'SetSubtitleStreamIndex', 'VolumeUp', 'VolumeDown']
+before [V] volume is 3 in range [0..15]
+VolumeUp [V] volume is 4 in range [0..15]
+VolumeUp [V] volume is 5 in range [0..15]
+VolumeDown [V] volume is 4 in range [0..15]
+VolumeDown [V] volume is 3 in range [0..15]
+VolumeDown [V] volume is 2 in range [0..15]
+
