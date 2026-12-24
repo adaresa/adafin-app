@@ -18,7 +18,7 @@ const output = resolve(process.argv[2] ?? join(ROOT, "dist/web"));
 /** What a first visit downloads before anything shows, gzipped. A new phone-only package shows up here. */
 const FIRST_LOAD_LIMIT_KB = 1500;
 
-// The subtitle renderer runs as a worker, which has to be a file of its own.
+// The subtitle renderers run as workers, which have to be files of their own.
 const LIBASS = "node_modules/@jellyfin/libass-wasm/dist/js";
 mkdirSync(join(ROOT, "public/libass"), { recursive: true });
 for (const file of [
@@ -28,6 +28,12 @@ for (const file of [
 ]) {
   cpSync(join(ROOT, LIBASS, file), join(ROOT, "public/libass", file));
 }
+
+mkdirSync(join(ROOT, "public/libpgs"), { recursive: true });
+cpSync(
+  join(ROOT, "node_modules/libpgs/dist/libpgs.worker.js"),
+  join(ROOT, "public/libpgs/libpgs.worker.js"),
+);
 
 const base = process.env.WEB_BASE_PATH ?? "/adafin/web/app";
 rmSync(output, { recursive: true, force: true });
