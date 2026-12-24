@@ -1,2 +1,3 @@
-# Copied from @jellyfin/libass-wasm by scripts/web-build.ts
+# Copied from @jellyfin/libass-wasm and libpgs by scripts/web-build.ts
 libass/
+libpgs/

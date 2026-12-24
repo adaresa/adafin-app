@@ -10,6 +10,7 @@
       "!features/seerr/generated",
       "!expo-env.d.ts",
       "!public/libass",
+      "!public/libpgs",
       "!modules/**/android/build",
       "!.expo",
       "!e2e/.venv",
