@@ -1,0 +1,7 @@
+{
+  "name": "steps-fc671be2",
+  "kind": "steps",
+  "text": "- launchApp\n- openLink: \"adafin://items/page?id=${NIGHT}\"\n- waitForAnimationToEnd\n",
+  "device": "",
+  "run": "51507937684"
+}
