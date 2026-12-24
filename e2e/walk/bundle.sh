@@ -10,7 +10,9 @@ EXPO_TV=0
 [ "$app" = android-tv ] && EXPO_TV=1
 export EXPO_TV NODE_ENV=production EXPO_PUBLIC_WRITE_DEBUG=1
 mkdir -p "$out/new"
-bunx expo-updates fingerprint:generate --platform "$platform" | jq -r .hash | cut -c1-16 > "$out/native" &
+# Another word than "signed" makes kept iPhone builds be made again, for a change to how walk.yml builds them.
+how=$([ "$platform" = ios ] && echo -signed || true)
+bunx expo-updates fingerprint:generate --platform "$platform" | jq -r --arg how "$how" '.hash[:16] + $how' > "$out/native" &
 fingerprint=$!
 if [ "${3:-}" = native ]; then
   wait $fingerprint

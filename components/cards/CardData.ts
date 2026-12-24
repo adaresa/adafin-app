@@ -4,6 +4,7 @@ import { getItemProgressPercentage } from "@/components/common/ProgressBar";
 import { MAX_CARD_IMAGE_WIDTH_PX } from "@/constants/Images";
 import { layout, radii } from "@/design/space";
 import { type as typeScale } from "@/design/type";
+import { episodeCode } from "@/utils/episodeLabel";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { toImagePixels } from "@/utils/jellyfin/image/imagePixels";
 import { isLiveBroadcast } from "@/utils/jellyfin/media/isLiveBroadcast";
@@ -104,14 +105,7 @@ export const cardSubtitle = (
   episodeLabel?: string,
 ): string | null => {
   if (item.Type === "Episode") {
-    const episodeNumber = `S${item.ParentIndexNumber}:E${item.IndexNumber}`;
-    if (episodeLabel === undefined) {
-      return `${episodeNumber} - ${item.SeriesName ?? ""}`;
-    }
-
-    const hasEpisodeNumber =
-      item.ParentIndexNumber != null && item.IndexNumber != null;
-    return [hasEpisodeNumber ? episodeNumber : null, episodeLabel]
+    return [episodeCode(item, ":"), episodeLabel ?? item.SeriesName]
       .filter(Boolean)
       .join(" - ");
   }

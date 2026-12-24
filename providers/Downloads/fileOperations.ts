@@ -11,36 +11,35 @@ import {
 } from "./utils";
 
 /** What owns files in Documents: a finished download, or the record of one in flight. */
-type FileOwner = Pick<DownloadedItem, "item" | "mediaSource"> & {
+type FileOwner = Pick<DownloadedItem, "mediaSource"> & {
   videoFileName?: string;
   videoFilePath?: string;
 };
 
-type OwnedNames = { video?: string; subtitles: string[]; trickplay: string };
+type OwnedNames = { video?: string; subtitles: string[]; trickplay?: string };
 
 /**
  * Names in Documents of everything `owner` wrote, or was about to write. Subtitle and trickplay
- * names come from the item through the writer's builders, never a stored DeliveryUrl: a failed
+ * names come from the video's through the writer's builders, never a stored DeliveryUrl: a failed
  * subtitle keeps the server's URL while its partial file sits at the writer's name.
  */
 function ownedNames(owner: FileOwner): OwnedNames {
   // A download saved before videoFileName existed only carries the path.
   const video = owner.videoFileName ?? owner.videoFilePath?.split("/").pop();
+  if (!isPlainFileName(video)) return { subtitles: [] };
   return {
-    video: isPlainFileName(video) ? video : undefined,
+    video,
     subtitles: (owner.mediaSource?.MediaStreams ?? [])
-      .filter(
-        (stream) =>
-          stream?.Type === "Subtitle" && stream.DeliveryMethod === "External",
-      )
-      .map((stream) => subtitleFileName(owner.item, stream)),
-    trickplay: trickplayDirName(owner.item),
+      // Whatever its label: the database relabels text ones that were fetched as files.
+      .filter((stream) => stream?.Type === "Subtitle")
+      .map((stream) => subtitleFileName(video, stream)),
+    trickplay: trickplayDirName(video),
   };
 }
 
 /**
- * Names in use by every download other than `self`. generateFilename maps different items to
- * the same name, so two downloads can share files.
+ * Names in use by every download other than `self`. Downloads used to be named after their
+ * title, so two older ones can share files.
  */
 function namesUsedByOthers(self: {
   pending?: string;
@@ -87,7 +86,7 @@ function deleteSidecars(
   for (const name of subtitles) {
     if (!usedElsewhere.has(name)) removeFromDocuments(File, name, "Subtitle");
   }
-  if (!usedElsewhere.has(trickplay)) {
+  if (trickplay && !usedElsewhere.has(trickplay)) {
     removeFromDocuments(Directory, trickplay, "Trickplay directory");
   }
 }
@@ -124,11 +123,28 @@ export function deleteAllAssociatedFiles(item: DownloadedItem): void {
   }
 }
 
-/** A pending record, or what exists of one: a start that fails early has no video file name. */
+/**
+ * Deletes the files of a download whose place in the database another took. Files the database
+ * still lists stay. Never throws: the download that replaced it is finished either way.
+ */
+export function deleteReplacedDownload(replaced: DownloadedItem): void {
+  try {
+    const names = ownedNames(replaced);
+    const usedElsewhere = namesUsedByOthers({});
+    if (names.video && !usedElsewhere.has(names.video)) {
+      removeFromDocuments(File, names.video, "Replaced video file");
+    }
+    deleteSidecars(names, usedElsewhere);
+  } catch (error) {
+    console.error("[DELETE] Failed to remove a replaced download:", error);
+  }
+}
+
+/** What the cleanup needs of a pending record. A start knows it before it saves one. */
 type AbandonedDownload = Pick<
   PendingDownload,
-  "itemId" | "item" | "mediaSource"
-> & { videoFileName?: string };
+  "itemId" | "mediaSource" | "videoFileName"
+>;
 
 /**
  * Deletes what an abandoned download left: subtitles and trickplay are written before native

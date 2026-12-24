@@ -28,6 +28,7 @@
     "connection_failed": "Connection failed",
     "sign_in_failed": "Couldn't sign in",
     "could_not_connect_to_server": "Couldn't reach that server. Check the address and your connection.",
+    "https_answered_http_not_tried": "That address answered, but not as a Jellyfin server. Check the address and your custom headers. If your server doesn't use https, start the address with http://. Your headers are then sent unprotected.",
     "own_server_unreachable": "Couldn't reach the server. Check your connection and try again.",
     "an_unexpected_error_occurred": "An unexpected error occurred",
     "change_server": "Change server",
@@ -949,7 +950,8 @@
       "audio": "Audio",
       "speed": "Speed",
       "technical_info": "Technical info",
-      "show_technical_info": "Show technical info"
+      "show_technical_info": "Show technical info",
+      "subtitle_burned_in": "{{subtitle}} (part of the picture)"
     },
     "technical_info": {
       "video": "Video:",
@@ -968,6 +970,7 @@
     "hash_match": "Hash match",
     "still_watching": "Are you still watching?",
     "error": "Error",
+    "no_playable_source": "There's no video for this yet",
     "unsupported_item_type": "Adafin can't play this type of item",
     "client_error": "Client error",
     "could_not_create_stream_for_chromecast": "Could not create a stream for Chromecast",

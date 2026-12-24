@@ -123,6 +123,17 @@ describe("SeasonEpisodesCarousel", () => {
     expect(mockRow).toEqual({ items: [EPISODE], loading: false });
   });
 
+  it("is left out for an episode without a season", async () => {
+    await render(
+      <QueryClientProvider client={new QueryClient()}>
+        <SeasonEpisodesCarousel item={{ ...EPISODE, SeasonId: undefined }} />
+      </QueryClientProvider>,
+    );
+
+    expect(mockRow).toBeUndefined();
+    expect(api.mock.history.get).toHaveLength(0);
+  });
+
   // Taken as is, such an answer resolves the query with undefined, which
   // React Query rejects as `["episodes","<season>",false] data is undefined`.
   it.each(NOT_A_LIST)(

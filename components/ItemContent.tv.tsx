@@ -36,7 +36,10 @@ import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import { useSyncPlay } from "@/providers/SyncPlayProvider";
 import { apiAtom } from "@/utils/atoms/api";
 import { useSettings } from "@/utils/atoms/settings";
-import { isPlayableItem } from "@/utils/jellyfin/media/isPlayableItem";
+import {
+  isPlayableItem,
+  unplayableReasonKey,
+} from "@/utils/jellyfin/media/isPlayableItem";
 
 export type { SelectedOptions } from "@/components/ItemContent";
 
@@ -137,9 +140,7 @@ function TVItem({
           : undefined
       }
       overview={item.Overview}
-      notice={
-        playable ? undefined : (missing ?? t("player.unsupported_item_type"))
-      }
+      notice={playable ? undefined : (missing ?? t(unplayableReasonKey(item)))}
       actions={
         <>
           {playable ? (

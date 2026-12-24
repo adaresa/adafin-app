@@ -31,6 +31,7 @@ import { PlayOnButton } from "@/features/remote/PlayOnButton";
 import { SyncPlayButton } from "@/features/syncplay/SyncPlayButton";
 import { SyncPlayQueueButton } from "@/features/syncplay/SyncPlayQueueButton";
 import useDefaultPlaySettings from "@/hooks/useDefaultPlaySettings";
+import { useEpisodeAirLabels } from "@/hooks/useEpisodeAirLabels";
 import { useImageColorsReturn } from "@/hooks/useImageColorsReturn";
 import { useOrientation } from "@/hooks/useOrientation";
 import { useVersionItemState } from "@/hooks/useVersionItem";
@@ -40,7 +41,11 @@ import { apiAtom } from "@/providers/JellyfinProvider";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import { useSettings } from "@/utils/atoms/settings";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
-import { isPlayableItem } from "@/utils/jellyfin/media/isPlayableItem";
+import {
+  hasNoSource,
+  isPlayableItem,
+  unplayableReasonKey,
+} from "@/utils/jellyfin/media/isPlayableItem";
 import { getPlayingRunTimeTicks } from "@/utils/jellyfin/mediaSourceVersion";
 import { AddToFavorites } from "./AddToFavorites";
 import { AddToWatchlist } from "./AddToWatchlist";
@@ -75,6 +80,7 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
 }) => {
   const [api] = useAtom(apiAtom);
   const { t } = useTranslation();
+  const { availabilityLabel } = useEpisodeAirLabels();
   const isOffline = useOfflineMode();
   const { getDownloadedItemById } = useDownload();
   // A download pins its tracks and only the record knows them: server indexes may not exist locally.
@@ -175,7 +181,7 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
               )}
               {item.Type !== "Program" && (
                 <>
-                  {!Platform.isTV && (
+                  {!Platform.isTV && !hasNoSource(item) && (
                     <DownloadSingleItem item={itemWithSources} size='large' />
                   )}
                   {/* Until the selected version's state is in, the toggle would mark the primary version. */}
@@ -295,7 +301,7 @@ const ItemContentMobile: React.FC<ItemContentProps> = ({
               </View>
             ) : (
               <Text className='mb-2 text-neutral-400'>
-                {t("player.unsupported_item_type")}
+                {availabilityLabel(item) ?? t(unplayableReasonKey(item))}
               </Text>
             )}
           </View>

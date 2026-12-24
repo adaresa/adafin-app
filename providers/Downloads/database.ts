@@ -41,6 +41,34 @@ function withCurrentDocumentPaths(
 }
 
 /**
+ * Labels the subtitles inside an original file as embedded. Older downloads kept the labels of
+ * the stream the server planned: image ones "Encode", never selectable offline, and text ones
+ * "External". The player finds a container track by counting the Embed streams, so all of them
+ * have to be one. Left alone: a file beside the source (IsExternal), a record that never said
+ * whether it was transcoded, and one fetched from a TranscodingUrl, as isTranscoded only says
+ * the response had no Content-Length. Mutates the item.
+ */
+function withSubtitlesOfTheOriginal(item: DownloadedItem): void {
+  if (
+    item.userData?.isTranscoded !== false ||
+    item.mediaSource?.TranscodingUrl
+  ) {
+    return;
+  }
+  const streams = item.mediaSource?.MediaStreams;
+  for (const stream of Array.isArray(streams) ? streams : []) {
+    if (
+      stream?.Type === "Subtitle" &&
+      stream.IsExternal !== true &&
+      stream.DeliveryMethod !== "Embed"
+    ) {
+      stream.DeliveryMethod = "Embed";
+      stream.DeliveryUrl = undefined;
+    }
+  }
+}
+
+/**
  * Fills in the sections an older or damaged stored database lacks and drops entries that are
  * not downloads. Mutates and returns the database.
  */
@@ -96,7 +124,10 @@ export function getDownloadsDatabase(): DownloadsDatabase {
   if (file) {
     const db = withAllSections(JSON.parse(file));
     const documents = Paths.document.uri;
-    forEachItem(db, (item) => withCurrentDocumentPaths(item, documents));
+    forEachItem(db, (item) => {
+      withCurrentDocumentPaths(item, documents);
+      withSubtitlesOfTheOriginal(item);
+    });
     cachedDb = db;
     return cachedDb;
   }
@@ -107,7 +138,14 @@ export function getDownloadsDatabase(): DownloadsDatabase {
 }
 
 function saveDownloadsDatabase(db: DownloadsDatabase): void {
-  storage.set(DOWNLOADS_DATABASE_KEY, JSON.stringify(db));
+  try {
+    storage.set(DOWNLOADS_DATABASE_KEY, JSON.stringify(db));
+  } catch (error) {
+    // The writers already changed the cached copy: read it from storage again, or the next save
+    // would write what this one could not.
+    cachedDb = null;
+    throw error;
+  }
   cachedDb = db;
   cachedItems = null;
   itemIndex = null;
@@ -134,13 +172,20 @@ export function getDownloadedItemById(id: string): DownloadedItem | undefined {
   return itemIndex.get(id);
 }
 
-export function addDownloadedItem(item: DownloadedItem): void {
+/** Returns the download it took the place of, if there was one. */
+export function addDownloadedItem(
+  item: DownloadedItem,
+): DownloadedItem | undefined {
+  let replaced: DownloadedItem | undefined;
   const db = getDownloadsDatabase();
   const baseItem = item.item;
-  // A download that finishes after an update still carries the paths it was started with.
+  // A download that finishes after an update still carries the paths and the labels it was
+  // started with.
   withCurrentDocumentPaths(item, Paths.document.uri);
+  withSubtitlesOfTheOriginal(item);
 
   if (baseItem.Type === "Movie" && baseItem.Id) {
+    replaced = db.movies[baseItem.Id];
     db.movies[baseItem.Id] = item;
   } else if (
     baseItem.Type === "Episode" &&
@@ -169,15 +214,17 @@ export function addDownloadedItem(item: DownloadedItem): void {
       };
     }
 
-    const episodeNumber = baseItem.IndexNumber;
-    db.series[baseItem.SeriesId].seasons[seasonNumber].episodes[episodeNumber] =
-      item;
+    const { episodes } = db.series[baseItem.SeriesId].seasons[seasonNumber];
+    replaced = episodes[baseItem.IndexNumber];
+    episodes[baseItem.IndexNumber] = item;
   } else if (baseItem.Id) {
     if (!db.other) db.other = {};
+    replaced = db.other[baseItem.Id];
     db.other[baseItem.Id] = item;
   }
 
   saveDownloadsDatabase(db);
+  return replaced;
 }
 
 /** Returns the removed item, if there was one. */

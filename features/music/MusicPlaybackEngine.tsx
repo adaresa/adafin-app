@@ -7,6 +7,7 @@ import TrackPlayer, {
   usePlaybackState,
   useProgress,
 } from "react-native-track-player";
+import { remoteTarget } from "@/modules/mpv-player/src/cast";
 import {
   audioStorageEvents,
   deleteTrack,
@@ -14,6 +15,15 @@ import {
   isPermanentlyDownloaded,
 } from "@/providers/AudioStorage";
 import { useMusicPlayer } from "@/providers/MusicPlayerProvider";
+import { writeErrorLog } from "@/utils/log";
+
+/** A Cast session, also one still connecting, takes the queue from the phone. Read live, not from a render. */
+const castTakesQueue = () => {
+  const { state, target } = remoteTarget();
+  return (
+    target?.kind === "cast" && (state === "connecting" || state === "connected")
+  );
+};
 
 // Mounted once the player is ready: these hooks read native state once, on mount.
 const MusicPlaybackPolling: React.FC = () => {
@@ -74,12 +84,16 @@ const MusicPlaybackPolling: React.FC = () => {
 export const MusicPlaybackEngine: React.FC = () => {
   const { isPlayerReady, onTrackEnd, triggerLookahead, trackLeftAt } =
     useMusicPlayer();
+  // Counts track loads: a stream that fails is played again once per load.
+  const trackLoadRef = useRef(0);
+  const replayedLoadRef = useRef(-1);
 
   useEffect(() => {
     const subscription =
       TrackPlayer.addEventListener<PlaybackActiveTrackChangedEvent>(
         Event.PlaybackActiveTrackChanged,
         async (event) => {
+          trackLoadRef.current += 1;
           // Before the active track hook's sync, which reports the track's stop.
           if (event.lastTrack?.id) {
             trackLeftAt(event.lastTrack.id, event.lastPosition);
@@ -171,16 +185,41 @@ export const MusicPlaybackEngine: React.FC = () => {
     };
   }, []);
 
-  // Playback errors, from corrupted cache files.
+  // Playback errors: a stream is played again once, a corrupted cache file is dropped.
   useEffect(() => {
     const subscription = TrackPlayer.addEventListener(
       Event.PlaybackError,
       async (event) => {
+        const load = trackLoadRef.current;
         const activeTrack = await TrackPlayer.getActiveTrack();
         if (!activeTrack?.url) return;
 
         const url = activeTrack.url as string;
-        if (!url.startsWith("file://")) return;
+        if (!url.startsWith("file://")) {
+          const playWhenReady = await TrackPlayer.getPlayWhenReady();
+          writeErrorLog("[MusicPlayer] Playback error for stream", {
+            trackId: activeTrack.id,
+            playWhenReady,
+            event,
+          });
+          // A seek right after a load can fail the decoding. Not play(): retry() reloads at the
+          // position and keeps a pause that lands meanwhile.
+          if (
+            castTakesQueue() ||
+            !playWhenReady ||
+            load !== trackLoadRef.current ||
+            replayedLoadRef.current === load
+          )
+            return;
+          replayedLoadRef.current = load;
+          await TrackPlayer.retry().catch((error) =>
+            writeErrorLog(
+              "[MusicPlayer] Replay after a playback error failed",
+              error,
+            ),
+          );
+          return;
+        }
 
         console.warn(
           `[MusicPlayer] Playback error for cached file: ${activeTrack.id}`,

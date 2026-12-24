@@ -94,6 +94,8 @@ const beginSession = async (
     t,
     strings: buildNativePlayerStrings(t),
     originalLabel: t("common.original_audio"),
+    burnedInLabel: (subtitle) =>
+      t("player.menu.subtitle_burned_in", { subtitle }),
     qualityLabel: (bitrate) => bitrateLabel(t, bitrate),
     item: options.item,
     maxStreamingBitrate: options.maxStreamingBitrate,

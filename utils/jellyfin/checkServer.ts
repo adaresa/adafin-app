@@ -4,8 +4,8 @@ import { JELLYFIN_PRODUCT_NAME } from "@/constants/Jellyfin";
 import { REDACTED_SERVER } from "@/constants/Logs";
 import {
   type CustomHeader,
+  hasHeaders,
   normalizeCustomHeaders,
-  optionsWithOptionalHeaders,
 } from "@/utils/customHeaders";
 import { writeInfoLog, writeToLog } from "@/utils/log";
 import {
@@ -13,11 +13,24 @@ import {
   updateServerCustomHeaders,
 } from "@/utils/secureCredentials";
 import { stripLegacyRoutePrefix } from "@/utils/serverUrl/legacyRoutePrefix";
+import { fetchProbe } from "@/utils/serverUrl/probes/fetchProbe";
 
 export class ServerTooOldError extends Error {
   constructor() {
     super("Server too old");
     this.name = "ServerTooOldError";
+  }
+}
+
+/**
+ * Thrown when https answered, but not as a usable Jellyfin server, and http was
+ * left out because the custom headers would have crossed it in clear text. An
+ * https server that is failing does not count: that one is out of reach.
+ */
+export class HttpNotTriedError extends Error {
+  constructor() {
+    super("https answered, http not tried");
+    this.name = "HttpNotTriedError";
   }
 }
 
@@ -74,7 +87,11 @@ function describeProbeFailure(error: unknown, host: string): string {
  * empty, replaces the saved headers once the server answers; omit it to reuse
  * them.
  *
+ * The headers are secrets: with any set, a schemeless address goes on to http
+ * only when https gives no answer at all (refused, timed out, TLS error).
+ *
  * @throws ServerTooOldError when the server is reachable but unsupported.
+ * @throws HttpNotTriedError when https answered wrong and http was left out.
  */
 export async function checkJellyfinServer(
   input: string,
@@ -104,11 +121,18 @@ export async function checkJellyfinServer(
     typed,
   );
 
+  let httpsAnswered = false;
+  // Answered with something other than a failure of its own (a 5xx, or a body
+  // that never ends).
+  let httpsRefused = false;
+  let withHeaders = false;
   for (const { url, typedUrl } of candidates) {
     const isRoot = url !== typedUrl;
     // A dead HTTPS port on a LAN IP can hang instead of refusing.
     const abort = new AbortController();
     const timeout = setTimeout(() => abort.abort(), probeTimeoutMs);
+    let answered = false;
+    let failing = false;
     try {
       // The root borrows the typed address's saved headers, kept if they work.
       const saved = customHeaders ?? getServerCustomHeaders(url);
@@ -116,14 +140,26 @@ export async function checkJellyfinServer(
         customHeaders === undefined && isRoot && saved.length === 0;
       const sentHeaders = borrowed ? getServerCustomHeaders(typedUrl) : saved;
       const headers = normalizeCustomHeaders(sentHeaders);
-      const response = await fetch(
+      withHeaders ||= hasHeaders(headers);
+      // A typed http:// never stops here: no https probe came before it.
+      if (httpsAnswered && withHeaders && url.startsWith("http://")) {
+        writeToLog(
+          "WARN",
+          "Server check: https answered, http not tried with custom headers",
+          typed,
+        );
+        if (httpsRefused) throw new HttpNotTriedError();
+        break;
+      }
+      const response = await fetchProbe(
         `${url}/System/Info/Public`,
-        optionsWithOptionalHeaders(
-          { mode: "cors" as const, signal: abort.signal },
-          headers,
-        ),
+        abort.signal,
+        headers,
       );
+      answered = url.startsWith("https://");
+      httpsAnswered ||= answered;
       if (!response.ok) {
+        failing = response.status >= 500;
         // WARN: probe failures are routine.
         writeToLog(
           "WARN",
@@ -158,7 +194,10 @@ export async function checkJellyfinServer(
       });
       return { url, name: data.ServerName || "", id: data.Id ?? undefined };
     } catch (e) {
-      if (e instanceof ServerTooOldError) throw e;
+      if (e instanceof ServerTooOldError || e instanceof HttpNotTriedError) {
+        throw e;
+      }
+      failing = abort.signal.aborted;
       // The full error goes in the data, for a user fixing a certificate.
       writeToLog(
         "WARN",
@@ -171,6 +210,7 @@ export async function checkJellyfinServer(
       );
     } finally {
       clearTimeout(timeout);
+      httpsRefused ||= answered && !failing;
     }
   }
 

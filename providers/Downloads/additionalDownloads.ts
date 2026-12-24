@@ -19,6 +19,7 @@ import { subtitleFileName, trickplayDirName } from "./utils";
 export async function downloadTrickplayImages(
   item: BaseItemDto,
   api: Api,
+  videoFileName: string,
   mediaSourceId?: string | null,
 ): Promise<TrickPlayData | undefined> {
   const trickplayInfo = getTrickplayInfo(item, mediaSourceId);
@@ -26,7 +27,10 @@ export async function downloadTrickplayImages(
     return undefined;
   }
 
-  const trickplayDir = new Directory(Paths.document, trickplayDirName(item));
+  const trickplayDir = new Directory(
+    Paths.document,
+    trickplayDirName(videoFileName),
+  );
 
   if (!trickplayDir.exists) {
     trickplayDir.create({ intermediates: true });
@@ -78,7 +82,7 @@ export async function downloadTrickplayImages(
 /** Downloads external subtitles and points their delivery URLs at the local files. */
 export async function downloadSubtitles(
   mediaSource: MediaSourceInfo,
-  item: BaseItemDto,
+  videoFileName: string,
   api: Api,
 ): Promise<MediaSourceInfo> {
   const externalSubtitles = mediaSource.MediaStreams?.filter(
@@ -100,7 +104,7 @@ export async function downloadSubtitles(
 
     const destination = new File(
       Paths.document,
-      subtitleFileName(item, subtitle),
+      subtitleFileName(videoFileName, subtitle),
     );
 
     if (destination.exists) {
@@ -195,6 +199,8 @@ async function fetchSegments(
 export async function downloadAdditionalAssets(params: {
   item: BaseItemDto;
   mediaSource: MediaSourceInfo;
+  /** The subtitles and the trickplay folder are named after it. */
+  videoFileName: string;
   api: Api;
   saveImageFn: (itemId: string, url?: string) => Promise<void>;
   saveSeriesImageFn: (item: BaseItemDto) => Promise<void>;
@@ -204,11 +210,18 @@ export async function downloadAdditionalAssets(params: {
     updatedMediaSource: MediaSourceInfo;
   } & Partial<SegmentBuckets>
 > {
-  const { item, mediaSource, api, saveImageFn, saveSeriesImageFn } = params;
+  const {
+    item,
+    mediaSource,
+    videoFileName,
+    api,
+    saveImageFn,
+    saveSeriesImageFn,
+  } = params;
 
   const [trickPlayData, updatedMediaSource, segments] = await Promise.all([
-    downloadTrickplayImages(item, api, mediaSource.Id),
-    downloadSubtitles(mediaSource, item, api),
+    downloadTrickplayImages(item, api, videoFileName, mediaSource.Id),
+    downloadSubtitles(mediaSource, videoFileName, api),
     item.Id
       ? fetchSegments(item.Id, api)
       : Promise.resolve({} as Partial<SegmentBuckets>),

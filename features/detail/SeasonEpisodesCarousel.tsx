@@ -36,6 +36,9 @@ export const SeasonEpisodesCarousel: React.FC<Props> = ({
     };
   }, [episodes, availabilityLabel]);
 
+  // Without a season there is nothing to ask for, and the row would wait for ever.
+  if (!loading && item && !item.SeasonId) return null;
+
   return (
     <View style={[containerStyle, style]}>
       <CardRow

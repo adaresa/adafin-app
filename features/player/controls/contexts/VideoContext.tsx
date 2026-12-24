@@ -187,9 +187,12 @@ export const VideoProvider: React.FC<{ children: ReactNode }> = ({
           selectedIndex: currentSubtitleIndex,
           offLabel: "Disable",
           isTranscoding: false,
+          offline: true,
           offlineTranscoded: {
             burnedInIndex: downloadedItem.userData.subtitleStreamIndex,
           },
+          burnedInLabel: (subtitle) =>
+            t("player.menu.subtitle_burned_in", { subtitle }),
           formatLabel: (s) => s.DisplayTitle || "Unknown",
         }).map((row) => ({
           name: row.label,
@@ -225,6 +228,7 @@ export const VideoProvider: React.FC<{ children: ReactNode }> = ({
         selectedIndex: currentSubtitleIndex,
         offLabel: "Disable",
         isTranscoding,
+        offline,
         // TV is the only surface that can download a sidecar mid-playback.
         localSubs: Platform.isTV ? localSubFiles : undefined,
         formatLabel: (s) => s.DisplayTitle || "Unknown",

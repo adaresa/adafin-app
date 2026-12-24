@@ -57,6 +57,7 @@ const streamHeaders = async (stream: {
   url: string;
   requiredHttpHeaders?: Record<string, string>;
   remote?: boolean;
+  transcodingUrl?: string;
 }) => {
   jest.mocked(getStreamUrl).mockResolvedValue({
     url: stream.url,
@@ -64,6 +65,7 @@ const streamHeaders = async (stream: {
     mediaSource: {
       Id: "source-1",
       MediaStreams: [],
+      TranscodingUrl: stream.transcodingUrl,
       ...(stream.remote ? { IsRemote: true, Protocol: "Http" } : {}),
     },
     requiredHttpHeaders: stream.requiredHttpHeaders,
@@ -81,6 +83,7 @@ const streamHeaders = async (stream: {
     t,
     strings: {} as NativePlayerStrings,
     originalLabel: "Original",
+    burnedInLabel: (subtitle: string) => subtitle,
     qualityLabel: (bitrate: { key: string }) =>
       bitrate.key === "Auto" ? "Auto" : bitrate.key,
     item,
@@ -128,13 +131,34 @@ describe("the native player's stream headers", () => {
     });
   });
 
-  test("keep a header the media source requires instead", async () => {
+  // The server fetches the source with them; to a proxy in front of it they
+  // would read as another client.
+  test("leave out what the source requires when the server serves it", async () => {
+    const requiredHttpHeaders = { "User-Agent": "Mozilla/5.0" };
     expect(
       await streamHeaders({
         url: `${SERVER}/Videos/1/stream.mkv`,
-        requiredHttpHeaders: { "Accept-Language": "ja" },
+        requiredHttpHeaders,
       }),
-    ).toMatchObject({ "Accept-Language": "ja" });
+    ).not.toHaveProperty("User-Agent");
+    expect(
+      await streamHeaders({
+        url: `${SERVER}/videos/1/master.m3u8`,
+        requiredHttpHeaders,
+        remote: true,
+        transcodingUrl: "/videos/1/master.m3u8",
+      }),
+    ).not.toHaveProperty("User-Agent");
+  });
+
+  test("carry what the source requires to a remote stream", async () => {
+    expect(
+      await streamHeaders({
+        url: "https://cdn.example/live.m3u8",
+        requiredHttpHeaders: { "User-Agent": "Mozilla/5.0" },
+        remote: true,
+      }),
+    ).toEqual({ "User-Agent": "Mozilla/5.0" });
   });
 
   test("say nothing about the language to a remote stream", async () => {
@@ -171,6 +195,7 @@ describe("the native player's video output driver", () => {
       t,
       strings: {} as NativePlayerStrings,
       originalLabel: "Original",
+      burnedInLabel: (subtitle: string) => subtitle,
       qualityLabel: (bitrate: { key: string }) =>
         bitrate.key === "Auto" ? "Auto" : bitrate.key,
       item,
@@ -202,6 +227,7 @@ describe("the native player's exit confirmation", () => {
       t,
       strings: {} as NativePlayerStrings,
       originalLabel: "Original",
+      burnedInLabel: (subtitle: string) => subtitle,
       qualityLabel: (bitrate: { key: string }) =>
         bitrate.key === "Auto" ? "Auto" : bitrate.key,
       item,
@@ -239,6 +265,7 @@ describe("the native player's technical info", () => {
       t,
       strings: {} as NativePlayerStrings,
       originalLabel: "Original",
+      burnedInLabel: (subtitle: string) => subtitle,
       qualityLabel: (bitrate: { key: string }) =>
         bitrate.key === "Auto" ? "Auto" : bitrate.key,
       item,
@@ -290,6 +317,7 @@ describe("the native player's quality", () => {
       t,
       strings: {} as NativePlayerStrings,
       originalLabel: "Original",
+      burnedInLabel: (subtitle: string) => subtitle,
       qualityLabel: (bitrate: { key: string }) =>
         bitrate.key === "Auto" ? "Automatique" : bitrate.key,
       item: played,
@@ -452,6 +480,7 @@ describe("the native player's quality, when the request names none", () => {
       t,
       strings: {} as NativePlayerStrings,
       originalLabel: "Original",
+      burnedInLabel: (subtitle: string) => subtitle,
       qualityLabel: (bitrate: { key: string }) =>
         bitrate.key === "Auto" ? "Auto" : bitrate.key,
       item,
@@ -522,6 +551,7 @@ describe("the native player's swipe gestures", () => {
       t,
       strings: {} as NativePlayerStrings,
       originalLabel: "Original",
+      burnedInLabel: (subtitle: string) => subtitle,
       qualityLabel: (bitrate: { key: string }) =>
         bitrate.key === "Auto" ? "Auto" : bitrate.key,
       item,
@@ -611,6 +641,7 @@ describe("external sidecar subtitles", () => {
       t,
       strings: {} as NativePlayerStrings,
       originalLabel: "Original",
+      burnedInLabel: (subtitle: string) => subtitle,
       qualityLabel: (bitrate: { key: string }) =>
         bitrate.key === "Auto" ? "Auto" : bitrate.key,
       item,

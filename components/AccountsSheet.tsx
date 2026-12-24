@@ -10,10 +10,10 @@ import { tide } from "@/design/colors";
 import { Button } from "@/design/components/Button";
 import { TideIcon } from "@/design/components/TideIcon";
 import { useSheetOpenState } from "@/hooks/useSheetOpenState";
-import {
-  deleteAccountCredential,
-  type SavedServer,
-  type SavedServerAccount,
+import { useJellyfin } from "@/providers/JellyfinProvider";
+import type {
+  SavedServer,
+  SavedServerAccount,
 } from "@/utils/secureCredentials";
 import { serverLine } from "@/utils/serverUrl/serverLine";
 import { KeyboardSheet } from "./KeyboardSheet";
@@ -42,6 +42,7 @@ export const AccountsSheet: React.FC<AccountsSheetProps> = ({
   onAccountDeleted,
 }) => {
   const { t } = useTranslation();
+  const { removeSavedCredential } = useJellyfin();
   const bottomSheetModalRef = useRef<BottomSheetModal>(null);
 
   const handleDismissed = useSheetOpenState(bottomSheetModalRef, open);
@@ -67,7 +68,7 @@ export const AccountsSheet: React.FC<AccountsSheetProps> = ({
           text: t("common.remove"),
           style: "destructive",
           onPress: async () => {
-            await deleteAccountCredential(server.address, account.userId);
+            await removeSavedCredential(server.address, account.userId);
             onAccountDeleted?.();
           },
         },

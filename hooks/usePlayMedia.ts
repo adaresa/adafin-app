@@ -19,7 +19,10 @@ import { isNativeChromeActive, useSettings } from "@/utils/atoms/settings";
 import { shuffleQueueAtom } from "@/utils/atoms/shuffleQueue";
 import { liveTvBitrateRequest } from "@/utils/bitrate";
 import { isLiveTvItem } from "@/utils/jellyfin/media/isLiveTvItem";
-import { isPlayableItem } from "@/utils/jellyfin/media/isPlayableItem";
+import {
+  isPlayableItem,
+  unplayableReasonKey,
+} from "@/utils/jellyfin/media/isPlayableItem";
 import { writeErrorLog } from "@/utils/log";
 import { perfBegin } from "@/utils/perf/trace";
 import { resetStillWatchingSession } from "@/utils/stillWatching";
@@ -66,7 +69,7 @@ export const usePlayMedia = () => {
     async (req: PlayRequest, options?: PlayMediaOptions): Promise<void> => {
       // No stream: the player would get a 400 and leave a dead screen.
       if (options?.item && !isPlayableItem(options.item)) {
-        Alert.alert(t("player.error"), t("player.unsupported_item_type"));
+        Alert.alert(t("player.error"), t(unplayableReasonKey(options.item)));
         return;
       }
 

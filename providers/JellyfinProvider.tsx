@@ -22,6 +22,7 @@ import type {
   JellyfinContextValue,
   SessionEnv,
 } from "@/features/sign-in/session/types";
+import { useAccountChanges } from "@/features/sign-in/session/useAccountChanges";
 import { useAccountLogin } from "@/features/sign-in/session/useAccountLogin";
 import { useLogout } from "@/features/sign-in/session/useLogout";
 import { useProtectedRoute } from "@/features/sign-in/session/useProtectedRoute";
@@ -99,10 +100,12 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
 
   useSeerrApiKeySignIn(api, user, settings, seerrUser, setSeerrUser);
 
+  const accountChanges = useAccountChanges(jellyfin, api);
   const clearSessionState = useSessionExpiry(
     env,
     setPluginSettings,
     clearAllSeerrData,
+    accountChanges.wasLeft,
   );
 
   const headers = useMemo(() => authorizationHeaders(deviceId), [deviceId]);
@@ -151,12 +154,23 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
     pluginActions,
     setSeerrUser,
   );
-  const logoutMutation = useLogout(env, deviceId, clearSessionState);
+  const logoutMutation = useLogout(
+    env,
+    deviceId,
+    clearSessionState,
+    accountChanges.signedOut,
+  );
   const {
     loginWithSavedCredentialMutation,
     loginWithPasswordMutation,
     removeSavedCredentialMutation,
-  } = useSavedAccountSignIn(env, pluginActions, clearAllSeerrData);
+    removeSavedServerMutation,
+  } = useSavedAccountSignIn(
+    env,
+    pluginActions,
+    clearAllSeerrData,
+    accountChanges,
+  );
 
   const switchServerUrl = useCallback(
     (newUrl: string) => {
@@ -187,6 +201,7 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
   const signInSaved = loginWithSavedCredentialMutation.mutateAsync;
   const signInWithPassword = loginWithPasswordMutation.mutateAsync;
   const removeSaved = removeSavedCredentialMutation.mutateAsync;
+  const removeSavedServer = removeSavedServerMutation.mutateAsync;
 
   // Kept while nothing in it changes: a mutation's `mutateAsync` stays the same.
   const contextValue = useMemo<JellyfinContextValue>(
@@ -214,6 +229,7 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
         signInWithPassword({ serverUrl, username, password }),
       removeSavedCredential: (serverUrl, userId) =>
         removeSaved({ serverUrl, userId }),
+      removeSavedServer: (serverUrl) => removeSavedServer(serverUrl),
       switchServerUrl,
     }),
     [
@@ -228,6 +244,7 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
       signInSaved,
       signInWithPassword,
       removeSaved,
+      removeSavedServer,
       switchServerUrl,
     ],
   );

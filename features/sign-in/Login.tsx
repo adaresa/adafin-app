@@ -44,6 +44,7 @@ import {
 import { type CustomHeader, usableCustomHeaders } from "@/utils/customHeaders";
 import {
   checkJellyfinServer,
+  HttpNotTriedError,
   ServerTooOldError,
 } from "@/utils/jellyfin/checkServer";
 import { OWN_SERVER } from "@/utils/jellyfin/ownServer";
@@ -320,7 +321,9 @@ export const Login: React.FC = () => {
         fail(
           e instanceof ServerTooOldError
             ? t("login.server_too_old")
-            : unreachableMessage(t),
+            : e instanceof HttpNotTriedError
+              ? t("login.https_answered_http_not_tried")
+              : unreachableMessage(t),
         );
       } finally {
         setLoadingServerCheck(false);

@@ -15,18 +15,18 @@ import { selectedTVServerAtom } from "@/utils/atoms/selectedTVServer";
 import type { CustomHeader } from "@/utils/customHeaders";
 import {
   checkJellyfinServer,
+  HttpNotTriedError,
   ServerTooOldError,
 } from "@/utils/jellyfin/checkServer";
 import { writeErrorLog } from "@/utils/log";
 import {
   type AccountSecurityType,
-  deleteAccountCredential,
   getPreviousServers,
-  removeServerFromList,
   type SavedServer,
   type SavedServerAccount,
 } from "@/utils/secureCredentials";
 import {
+  alertHttpNotTried,
   alertLoginFailed,
   alertQuickConnectFailed,
   alertServerTooOld,
@@ -67,6 +67,8 @@ export const TVLogin: React.FC = () => {
     loginWithSavedCredential,
     loginWithPassword,
     saveCurrentAccount,
+    removeSavedServer,
+    removeSavedCredential,
   } = useJellyfin();
 
   const {
@@ -215,6 +217,10 @@ export const TVLogin: React.FC = () => {
           alertServerTooOld();
           return;
         }
+        if (error instanceof HttpNotTriedError) {
+          alertHttpNotTried();
+          return;
+        }
         if (__DEV__) console.error("[TVLogin] Error in handleConnect:", error);
       } finally {
         setLoadingServerCheck(false);
@@ -239,7 +245,7 @@ export const TVLogin: React.FC = () => {
   };
 
   const handleDeleteServer = async (server: SavedServer) => {
-    await removeServerFromList(server.address);
+    await removeSavedServer(server.address);
     refreshServers();
     if (selectedTVServer?.address === server.address) {
       setSelectedTVServer(null);
@@ -305,7 +311,7 @@ export const TVLogin: React.FC = () => {
 
   const handleForgotPIN = async () => {
     if (!currentServer || !asking) return;
-    await deleteAccountCredential(currentServer.address, asking.userId);
+    await removeSavedCredential(currentServer.address, asking.userId);
     refreshServers();
     setCurrentServer(
       getPreviousServers().find((s) => s.address === currentServer.address) ??

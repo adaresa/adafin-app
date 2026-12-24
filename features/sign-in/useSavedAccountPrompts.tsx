@@ -3,10 +3,10 @@ import { useTranslation } from "react-i18next";
 import { Alert } from "react-native";
 import { PasswordEntryModal } from "@/components/PasswordEntryModal";
 import { PINEntryModal } from "@/components/PINEntryModal";
-import {
-  deleteAccountCredential,
-  type SavedServer,
-  type SavedServerAccount,
+import { useJellyfin } from "@/providers/JellyfinProvider";
+import type {
+  SavedServer,
+  SavedServerAccount,
 } from "@/utils/secureCredentials";
 
 interface Picked {
@@ -43,6 +43,7 @@ export function useSavedAccountPrompts({
   prompts: ReactNode;
 } {
   const { t } = useTranslation();
+  const { removeSavedCredential } = useJellyfin();
   const [busy, setBusy] = useState<Picked | null>(null);
   const [picked, setPicked] = useState<Picked | null>(null);
   const [asking, setAsking] = useState<"pin" | "password" | null>(null);
@@ -89,7 +90,7 @@ export function useSavedAccountPrompts({
 
   const forgetPicked = async () => {
     if (!picked) return;
-    await deleteAccountCredential(picked.server.address, picked.account.userId);
+    await removeSavedCredential(picked.server.address, picked.account.userId);
     onForgotten();
     onServerSelect(picked.server);
     setPicked(null);

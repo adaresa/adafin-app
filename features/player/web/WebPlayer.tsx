@@ -374,16 +374,19 @@ export function WebPlayer() {
       reload({ subtitleIndex: index });
     }
   };
-  const remember = (kind: "audio" | "subtitle", index: number) =>
+  const remember = (kind: "audio" | "subtitle", index: number) => {
+    const stream = streams.find((s) => s.Index === index);
     rememberSeriesTrackFromRow({
       item,
       kind,
       row: {
         kind: index === SUBTITLES_OFF ? "off" : "server",
-        language: streams.find((s) => s.Index === index)?.Language ?? undefined,
+        language: stream?.Language ?? undefined,
+        forced: stream?.IsForced === true,
       },
       settings,
     });
+  };
   const chooseAudio = (index: number) => {
     remember("audio", index);
     router.setParams({ audioIndex: String(index), ...hereParam() });
