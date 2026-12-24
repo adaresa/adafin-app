@@ -1,0 +1,31 @@
+[0,0][402,874] "Adafin"
+[20,339][162,360] "Audio & subtitles"
+[352,328][396,372] "Close" #xmark
+[20,390][57,403] "Audio"
+[0,409][402,457] "English" (selected)
+[20,424][72,442] "English"
+[365,427][378,439] "Selected" #checkmark (selected)
+[0,457][402,505] "Japanese"
+[365,475][378,487] "Selected" #checkmark (selected)
+[0,522][402,570] "Dialogue boost"
+[365,540][378,552] "Selected" #checkmark (selected)
+[0,570][402,618] "Mono audio"
+[365,588][378,600] "Selected" #checkmark (selected)
+[0,618][402,666] "Volume boost"
+[20,633][114,651] "Volume boost"
+[375,637][381,647] "Forward" #chevron.forward
+[0,666][402,714] "Audio sync"
+[20,681][95,699] "Audio sync"
+[375,685][381,695] "Forward" #chevron.forward
+[20,728][86,741] "Subtitles"
+[0,747][402,795] "None"
+[365,765][378,778] "Selected" #checkmark (selected)
+[0,795][402,843] "English" (selected)
+[20,810][72,828] "English"
+[365,813][378,826] "Selected" #checkmark (selected)
+[0,843][402,891] "French"
+[365,861][378,874] "Selected" #checkmark (selected)
+[56,22][92,42] "7:20 AM"
+[288,26][307,38] "No signal | Cellular"
+[315,26][332,38] "SSID, 3 of 3 Wi-Fi bars" #3 of 3 Wi-Fi bars
+[339,26][366,39] "Not charging | 100% battery power"
