@@ -1,0 +1,7 @@
+{
+  "name": "shell-f7a89850",
+  "kind": "shell",
+  "text": "set +e\ncat /tmp/ftv-a.txt /tmp/ftv-b.txt; kill $(cat /tmp/ftv-a.pid /tmp/ftv-b.pid); bash /tmp/ftv.sh \"Living room Google TV Streamer\" c; sleep 5; cat /tmp/ftv-c.txt",
+  "device": "",
+  "run": "51486879454"
+}
