@@ -71,7 +71,6 @@ export const CARD_LAYOUTS: Record<
     frostFraction: 0,
     verticalPadding: CARD_VERTICAL_PADDING,
   },
-  // Text sits beside the artwork on a list row, so no frost band.
 };
 
 export const cardRowHeight = (kind: CardKind) => {

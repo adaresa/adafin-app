@@ -44,7 +44,6 @@ import useDefaultPlaySettings from "@/hooks/useDefaultPlaySettings";
 import { useDownload } from "@/providers/DownloadProvider";
 import { lacksMediaSource } from "@/providers/Downloads/downloadRequest";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
-import { queueAtom } from "@/utils/atoms/queue";
 import { type Settings, useSettings } from "@/utils/atoms/settings";
 import { getDefaultPlaySettings } from "@/utils/jellyfin/getDefaultPlaySettings";
 import { getDownloadStreamUrl } from "@/utils/jellyfin/media/getStreamUrl";
@@ -137,7 +136,6 @@ export const DownloadItems: React.FC<DownloadProps> = ({
 }) => {
   const [api] = useAtom(apiAtom);
   const [user] = useAtom(userAtom);
-  const [queue, _setQueue] = useAtom(queueAtom);
   const { settings } = useSettings();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -243,29 +241,16 @@ export const DownloadItems: React.FC<DownloadProps> = ({
     [processes, itemIds],
   );
 
+  // Out of 100, of everything asked for: what is downloaded already counts whole.
   const progress = useMemo(() => {
-    if (itemIds.length === 1)
-      return itemsProcesses.reduce((acc, p) => acc + (p.progress || 0), 0);
-    return (
-      ((itemIds.length -
-        queue.filter((q) => itemIds.includes(q.item.Id)).length) /
-        itemIds.length) *
-      100
+    const inProgress = itemsProcesses.reduce(
+      (acc, p) => acc + (p.progress || 0),
+      0,
     );
-  }, [queue, itemsProcesses, itemIds]);
-
-  const itemsQueued = useMemo(() => {
-    return (
-      itemsNotDownloaded.length > 0 &&
-      itemsNotDownloaded.every((p) => queue.some((q) => p.Id === q.item.Id))
-    );
-  }, [queue, itemsNotDownloaded]);
-
-  const itemsInProgressOrQueued = useMemo(() => {
-    const inProgress = itemsProcesses.length;
-    const inQueue = queue.filter((q) => itemIds.includes(q.item.Id)).length;
-    return inProgress + inQueue;
-  }, [itemsProcesses, queue, itemIds]);
+    if (itemIds.length === 1) return inProgress;
+    const downloaded = itemIds.length - itemsNotDownloaded.length;
+    return (downloaded * 100 + inProgress) / itemIds.length;
+  }, [itemsProcesses, itemsNotDownloaded, itemIds]);
 
   // One the Downloads screen paused, or keeps for Wi-Fi or a retry: the engine
   // no longer lists it. A finished one is done whatever is left of it there.
@@ -477,11 +462,11 @@ export const DownloadItems: React.FC<DownloadProps> = ({
   );
 
   const renderButtonContent = () => {
-    // One item: progress while it's processed. A season or series: only with 2+ items in progress or queued.
+    // One item: progress while it's processed. A season or series: only with 2+ items in progress.
     const shouldShowProgress =
       itemIds.length === 1
         ? itemsProcesses.length > 0
-        : itemsInProgressOrQueued > 1;
+        : itemsProcesses.length > 1;
 
     if (processes.length > 0 && shouldShowProgress) {
       return progress === 0 ? (
@@ -497,7 +482,7 @@ export const DownloadItems: React.FC<DownloadProps> = ({
       );
     }
 
-    if (starting || itemsQueued || (heldNow && heldNow !== "failed")) {
+    if (starting || (heldNow && heldNow !== "failed")) {
       return <HeaderIcon name='queued' />;
     }
 
@@ -511,7 +496,7 @@ export const DownloadItems: React.FC<DownloadProps> = ({
   const onButtonPress = () => {
     if (processes && itemsProcesses.length > 0) {
       navigateToDownloads();
-    } else if (starting || itemsQueued || (heldNow && heldNow !== "failed")) {
+    } else if (starting || (heldNow && heldNow !== "failed")) {
       // A failed one opens the sheet instead: another quality may work.
       navigateToDownloads();
     } else if (allItemsDownloaded) {
@@ -528,9 +513,9 @@ export const DownloadItems: React.FC<DownloadProps> = ({
     const shouldShowProgress =
       itemIds.length === 1
         ? itemsProcesses.length > 0
-        : itemsInProgressOrQueued > 1;
+        : itemsProcesses.length > 1;
     if (processes.length > 0 && shouldShowProgress) return "downloading";
-    if (starting || itemsQueued) return "queued";
+    if (starting) return "queued";
     if (allItemsDownloaded) return "done";
     return heldNow ?? "none";
   };

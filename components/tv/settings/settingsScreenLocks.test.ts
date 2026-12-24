@@ -38,7 +38,6 @@ const WITHOUT_LOCK = [
   "openSubtitlesEnabled",
   "preferedLanguage",
   "showHomeBackdrop",
-  "showSeriesPosterOnEpisode",
   "showUpcomingOnHome",
   "subtitlesOnMute",
   "subtitlesOnMuteAllowRestart",
