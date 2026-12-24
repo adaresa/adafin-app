@@ -1,0 +1,7 @@
+{
+  "name": "shell-d9e8941c",
+  "kind": "shell",
+  "text": "s=~/walk/shots\nk(){ adb shell input keyevent $1; sleep ${2:-1}; }\nk 23 9\nk 23 2; adb exec-out screencap -p > $s/a1.png\nk 20 0.5; k 20 0.5; k 23 2; adb exec-out screencap -p > $s/a2.png\nk 20; k 23 2.5; adb exec-out screencap -p > $s/a3.png; k 21 1.5; adb exec-out screencap -p > $s/a4.png; k 22 1.5; adb exec-out screencap -p > $s/a5.png\nsleep 6; adb exec-out screencap -p > $s/a6.png\nk 19 1.5; adb exec-out screencap -p > $s/a7.png",
+  "device": "",
+  "run": "51546646642"
+}
