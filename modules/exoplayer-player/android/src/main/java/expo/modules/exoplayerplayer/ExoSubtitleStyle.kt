@@ -16,9 +16,7 @@ internal class ExoSubtitleStyle(private val context: Context, private val view: 
 
     private var scale: Float = 1f
     private var fontSizePct: Int? = null // 0-100
-    // Set by both setPosition and setMarginY, last write wins; null falls back to alignY.
-    private var bottomFraction: Float? = null
-    private var alignY: String = "bottom"
+    private val placement = SubtitlePlacement()
     // Carries its own alpha (#RRGGBBAA), so no separate enabled or opacity flag.
     private var backgroundColor: Int = Color.argb(0, 0, 0, 0)
     private var cues: List<Cue> = emptyList()
@@ -32,10 +30,9 @@ internal class ExoSubtitleStyle(private val context: Context, private val view: 
         view?.post { applyCues() }
     }
 
-    /** 0-100, mpv's convention (100 = bottom), kept off the very edge. */
+    /** 0-100, mpv's convention (100 = bottom). */
     fun setPosition(position: Int) {
-        val clamped = position.coerceIn(0, 100)
-        bottomFraction = 0.95f - (clamped / 100f) * 0.87f
+        placement.position = position
         apply()
     }
 
@@ -44,18 +41,13 @@ internal class ExoSubtitleStyle(private val context: Context, private val view: 
         apply()
     }
 
-    /** Pixels, roughly converted: SubtitleView has one bottom padding, shared with the position. */
     fun setMarginY(margin: Int) {
-        val fraction = (margin / 1000f).coerceIn(0.02f, 0.95f)
-        bottomFraction = fraction
+        placement.marginY = margin
         apply()
     }
 
     fun setAlignY(alignment: String) {
-        alignY = alignment
-        if (alignment != "bottom") {
-            bottomFraction = null
-        }
+        placement.alignY = alignment
         apply()
     }
 
@@ -130,13 +122,7 @@ internal class ExoSubtitleStyle(private val context: Context, private val view: 
         }
         sv.setFractionalTextSize(textSizeFraction)
 
-        val alignYFraction = when (alignY) {
-            "top" -> 0.9f
-            "center" -> 0.5f
-            else -> 0.08f // bottom
-        }
-        val bottom = bottomFraction ?: alignYFraction
-        sv.setBottomPaddingFraction(bottom.coerceIn(0.02f, 0.95f))
+        sv.setBottomPaddingFraction(placement.bottomFraction)
 
         val foreground = foregroundColor
         val edgeType: Int
@@ -149,7 +135,7 @@ internal class ExoSubtitleStyle(private val context: Context, private val view: 
             }
             else -> {
                 // "outline-and-shadow"
-                edgeType = if (alignY == "center")
+                edgeType = if (placement.alignY == "center")
                     CaptionStyleCompat.EDGE_TYPE_DROP_SHADOW
                 else
                     CaptionStyleCompat.EDGE_TYPE_OUTLINE
