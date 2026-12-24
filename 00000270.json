@@ -1,0 +1,7 @@
+{
+  "name": "shell-06de2621",
+  "kind": "shell",
+  "text": "curl -s \"$SERVER/Users/$USER_ID?ApiKey=$TOKEN\" | python3 -c \"import json,sys;print(json.load(sys.stdin)[\\\"Configuration\\\"])\"; curl -s \"http://127.0.0.1:8096/Users/$USER_ID?ApiKey=$TOKEN\" | python3 -c \"import json,sys;print(json.load(sys.stdin)[\\\"Configuration\\\"])\"",
+  "device": "",
+  "run": "51511429517"
+}
