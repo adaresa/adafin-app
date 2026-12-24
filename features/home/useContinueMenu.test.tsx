@@ -48,10 +48,13 @@ const manhwa: HomeEntry = {
 };
 
 /** Opens the menu on a card; answers its sheet and what a choice does. */
-const openOn = async (entry: HomeEntry) => {
+const openOn = async (
+  entry: HomeEntry,
+  playElsewhere?: Parameters<typeof useContinueMenu>[0]["playElsewhere"],
+) => {
   const open = jest.fn();
   const { result } = await renderHook(() =>
-    useContinueMenu({ open, row: "continue" }),
+    useContinueMenu({ open, row: "continue", playElsewhere }),
   );
   result.current(entry, "Title");
   const [sheet, choose] = mockShow.mock.calls[0];
@@ -87,6 +90,19 @@ describe("The Continue card's menu", () => {
     choose(sheet.destructiveButtonIndex);
     expect(mockHide).toHaveBeenCalledWith(episode);
     expect(mockMark).not.toHaveBeenCalled();
+  });
+
+  test("plays the card's episode on the TV, first in the menu", async () => {
+    const run = jest.fn();
+    const playElsewhere = jest.fn(() => ({ label: "Play on SHIELD", run }));
+    const { sheet, choose } = await openOn(episode, playElsewhere);
+
+    expect(playElsewhere).toHaveBeenCalledWith(episode.item);
+    expect(sheet.options[0]).toBe("Play on SHIELD");
+    choose(0);
+    expect(run).toHaveBeenCalledTimes(1);
+    choose(sheet.destructiveButtonIndex);
+    expect(mockHide).toHaveBeenCalledWith(episode);
   });
 
   test("offers a manhwa series no watched mark", async () => {

@@ -159,16 +159,6 @@ describe("buildItemCards artwork size", () => {
     expect(url).toContain("/Items/episode-1/Images/Primary?");
     expect(sizeOf(url)).toEqual({ fillWidth: "600", fillHeight: "400" });
   });
-
-  test("asks for less for the small artwork of a list row", () => {
-    onScreenDensity(3);
-
-    // 128 by 72 points.
-    expect(sizeOf(imageUrlOf(movie, { kind: "rowWide" }))).toEqual({
-      fillWidth: "400",
-      fillHeight: "300",
-    });
-  });
 });
 
 describe("buildItemCards parent-first labels", () => {

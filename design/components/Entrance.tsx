@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { Platform } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -157,7 +158,8 @@ export function Entrance({
     const phase = when.phase();
     return phase === "entering" ? "now" : phase === "waiting" ? "later" : "no";
   });
-  if (arrives === "no") return children;
+  // A browser shows it at once: Reanimated leaves some of these parts hidden there.
+  if (arrives === "no" || Platform.OS === "web") return children;
   return (
     <Arriving
       gate={arrives === "later" && typeof when !== "boolean" ? when : null}

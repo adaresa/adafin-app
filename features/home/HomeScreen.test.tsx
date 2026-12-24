@@ -44,6 +44,9 @@ const mockPlay = async () => {};
 jest.mock("@/components/PlayButton", () => ({
   useCastOrDevicePlay: () => mockPlay,
 }));
+jest.mock("@/features/remote/usePlayElsewhere", () => ({
+  usePlayElsewhere: () => undefined,
+}));
 jest.mock("@/hooks/usePlayMedia", () => ({ usePlayMedia: () => mockPlay }));
 jest.mock(
   "@/hooks/useNetworkStatus",

@@ -1,3 +1,4 @@
+import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import type { Href } from "expo-router";
 import { useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -13,10 +14,15 @@ import { useContinueHides } from "./useContinueHides";
 export const useContinueMenu = ({
   open,
   row,
+  playElsewhere,
 }: {
   open: (href: Href) => void;
   /** Which row's words the removal uses. */
   row: "continue" | "continueReading";
+  /** The entry that plays a video on a TV, where there is one. */
+  playElsewhere?: (
+    item: BaseItemDto,
+  ) => { label: string; run: () => void } | undefined;
 }) => {
   const { t } = useTranslation();
   const { showActionSheetWithOptions } = useActionSheet();
@@ -48,6 +54,8 @@ export const useContinueMenu = ({
         watch?.Type === "Episode" ? episodeShort(t, watch) : undefined;
 
       const actions: { label: string; run: () => void }[] = [];
+      const elsewhere = watch && playElsewhere?.(watch);
+      if (elsewhere) actions.push(elsewhere);
       if (href) actions.push({ label: goTo, run: () => open(href) });
       if (watch) {
         actions.push({
@@ -83,6 +91,6 @@ export const useContinueMenu = ({
         },
       );
     },
-    [t, showActionSheetWithOptions, hide, open, row],
+    [t, showActionSheetWithOptions, hide, open, row, playElsewhere],
   );
 };

@@ -1,0 +1,46 @@
+.strip {
+  position: relative;
+}
+.items {
+  display: flex;
+  gap: 16px;
+  /* Room for a card to grow. */
+  padding: 14px var(--page) 10px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  scroll-padding: 0 var(--page);
+}
+/* Over the page's margin and the edge of the card there, fading into the row. */
+.arrow {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: calc(var(--page) + 24px);
+  padding: 0 0 52px;
+  display: flex;
+  align-items: center;
+  border: 0;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.back {
+  left: 0;
+  padding-left: 14px;
+  background: linear-gradient(90deg, var(--bg) 40%, rgb(7 6 10 / 0));
+}
+.on {
+  right: 0;
+  padding-right: 14px;
+  justify-content: flex-end;
+  background: linear-gradient(-90deg, var(--bg) 40%, rgb(7 6 10 / 0));
+}
+.strip:hover .arrow {
+  opacity: 1;
+}
+@media (hover: none) {
+  .arrow {
+    display: none;
+  }
+}

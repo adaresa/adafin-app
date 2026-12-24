@@ -38,13 +38,6 @@ export function TVHomeScreenSettings() {
         value={settings.showHeroCarousel}
         onToggle={(value) => updateSettings({ showHeroCarousel: value })}
       />
-      <TVSettingsToggle
-        label={t("home.settings.appearance.show_series_poster_on_episode")}
-        value={settings.showSeriesPosterOnEpisode}
-        onToggle={(value) =>
-          updateSettings({ showSeriesPosterOnEpisode: value })
-        }
-      />
     </>
   );
 }

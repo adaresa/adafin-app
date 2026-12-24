@@ -137,9 +137,6 @@ export enum InactivityTimeout {
 export type MpvCacheMode = "auto" | "yes" | "no";
 export type MpvVoDriver = "gpu-next" | "gpu";
 
-export type HomeHeroSection = "continueWatching" | "nextUp" | "recentlyAdded";
-export type HomeHeroMediaType = "movie" | "tv";
-
 export type Settings = {
   home?: Home | null;
   deviceProfile?: "Expo" | "Native" | "Old";
@@ -226,8 +223,6 @@ export type Settings = {
   hideBrightnessSlider: boolean;
   mergeNextUpAndContinueWatching: boolean;
   showUpcomingOnHome: boolean;
-  hiddenHomeHeroSections?: HomeHeroSection[];
-  hiddenHomeHeroMediaTypes?: HomeHeroMediaType[];
   useEpisodeImagesForNextUp: boolean;
   nativeVideoPlayerTV: boolean;
   nativeVideoPlayerAndroidTV?: boolean;
@@ -237,7 +232,6 @@ export type Settings = {
   /** The hero on every platform; the old TV-only `showTVHeroCarousel` is migrated in `loadSettings`. */
   showHeroCarousel: boolean;
   tvTypographyScale: TVTypographyScale;
-  showSeriesPosterOnEpisode: boolean;
   tvThemeMusicEnabled: boolean;
   hideWatchlistsTab: boolean;
   /** Quality and File details in the More menus, Technical info in the player. */
@@ -346,8 +340,6 @@ export const defaultValues: Settings = {
   hideBrightnessSlider: false,
   mergeNextUpAndContinueWatching: false,
   showUpcomingOnHome: false,
-  hiddenHomeHeroSections: [],
-  hiddenHomeHeroMediaTypes: [],
   useEpisodeImagesForNextUp: false,
   nativeVideoPlayerTV: true,
   nativeVideoPlayerAndroidTV: false,
@@ -356,7 +348,6 @@ export const defaultValues: Settings = {
   showHomeBackdrop: true,
   showHeroCarousel: true,
   tvTypographyScale: TVTypographyScale.Default,
-  showSeriesPosterOnEpisode: false,
   tvThemeMusicEnabled: true,
   hideWatchlistsTab: false,
   showTechnicalDetails: false,

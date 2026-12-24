@@ -5,7 +5,7 @@ const device = old ? "Bedroom TV" : "Living room TV";
 let token = "";
 const note = (text) =>
   console.log(
-    `${new Date().toISOString().slice(11, 19)} ${device}: ${text.replace(/[\r\n]+/g, " ")}`,
+    `${new Date().toISOString().slice(11, 19)} ${device}: ${text.replace(/\n|\r/g, "")}`,
   );
 const call = async (path, body) => {
   const answer = await fetch(server + path, {
@@ -29,13 +29,15 @@ const { AccessToken, User } = await call("/Users/AuthenticateByName", {
   Pw: password,
 });
 token = AccessToken;
-await call("/Sessions/Capabilities/Full", {
-  PlayableMediaTypes: ["Audio", "Video"],
-  SupportsMediaControl: true,
-  SupportedCommands: old
-    ? ["DisplayMessage"]
-    : ["DisplayMessage", "SetAudioStreamIndex", "SetSubtitleStreamIndex"],
-});
+const announce = () =>
+  call("/Sessions/Capabilities/Full", {
+    PlayableMediaTypes: ["Audio", "Video"],
+    SupportsMediaControl: true,
+    SupportedCommands: old
+      ? ["DisplayMessage"]
+      : ["DisplayMessage", "SetAudioStreamIndex", "SetSubtitleStreamIndex"],
+  });
+await announce();
 
 let now = null;
 const at = () =>
@@ -85,7 +87,11 @@ const episode = async (step) => {
 const socket = new WebSocket(
   `${server.replace("http", "ws")}/socket?ApiKey=${token}&deviceId=walk-${old ?? "tv"}`,
 );
-socket.onopen = () => note("ready");
+socket.onopen = async () => {
+  // Again: a phone that runs already only hears of a TV that can take commands.
+  await announce();
+  note("ready");
+};
 socket.onclose = () => {
   note("closed");
   process.exit(1);

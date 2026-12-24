@@ -4,6 +4,7 @@ import { useAtom, useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  Platform,
   ScrollView,
   StyleSheet,
   useWindowDimensions,
@@ -20,7 +21,7 @@ import { TideText } from "@/design/components/TideText";
 import { UnitSeparator } from "@/design/components/UnitRow";
 import { aspect, layout, sizes } from "@/design/space";
 import { ItemPeopleSections } from "@/features/detail/ItemPeopleSections";
-import { seasonIndexAtom } from "@/features/detail/SeasonPicker";
+import { seasonIndexAtom } from "@/features/detail/seasonIndex";
 import { useSeriesQueries } from "@/features/detail/useSeriesQueries";
 import { usePlaysOn } from "@/features/remote/usePlaysOn";
 import { useRequestSheet } from "@/features/search/useRequestSheet";
@@ -40,6 +41,8 @@ import { DetailLoadFailed } from "../DetailLoadFailed";
 import { DetailOverview } from "../DetailOverview";
 import { DetailPage } from "../DetailPage";
 import { DetailPrimary } from "../DetailPrimary";
+import { DetailSkeleton } from "../DetailSkeleton";
+import { DetailTop } from "../DetailTop";
 import { UnitsHeader } from "../UnitsHeader";
 import { useDetailHeader } from "../useDetailHeader";
 import { useDetailRefresh } from "../useDetailRefresh";
@@ -112,6 +115,7 @@ function ShowPending({
 }) {
   useDetailHeader(null);
   if (failed) return <DetailLoadFailed onRetry={onRetry} />;
+  if (Platform.OS === "web") return <DetailSkeleton />;
   return (
     <View style={styles.loading}>
       <Loader />
@@ -309,31 +313,33 @@ function ShowDetail({
           paddingRight: insets.right,
         }}
       >
-        <DetailHero
-          backdrop={images.backdrop}
-          poster={images.poster}
-          kind='show'
-          eyebrow={videoEyebrow(t, item)}
-          title={item.Name ?? ""}
-          onTitleLayout={onTitleLayout}
-          meta={videoMeta(t, item, seasons.length || undefined)}
+        <DetailTop
+          hero={
+            <DetailHero
+              backdrop={images.backdrop}
+              poster={images.poster}
+              kind='show'
+              eyebrow={videoEyebrow(t, item)}
+              title={item.Name ?? ""}
+              onTitleLayout={onTitleLayout}
+              meta={videoMeta(t, item, seasons.length || undefined)}
+            />
+          }
+          primary={
+            <DetailPrimary
+              label={primary?.label}
+              icon='play'
+              onPress={target ? play : undefined}
+              playsOn={playsOn}
+              progressLine={progress.line}
+              progressSide={primary?.side}
+              fraction={progress.fraction}
+            />
+          }
+          actions={<DetailActions actions={actions} />}
+          overview={<DetailOverview text={item.Overview} />}
+          ratings={offline ? null : <Ratings item={item} hideOfficialRating />}
         />
-        <DetailPrimary
-          label={primary?.label}
-          icon='play'
-          onPress={target ? play : undefined}
-          playsOn={playsOn}
-          progressLine={progress.line}
-          progressSide={primary?.side}
-          fraction={progress.fraction}
-        />
-        <DetailActions actions={actions} />
-        <DetailOverview text={item.Overview} />
-        {!offline ? (
-          <View style={styles.ratings}>
-            <Ratings item={item} hideOfficialRating />
-          </View>
-        ) : null}
 
         {seasons.length > 0 || state !== "ready" ? (
           <UnitsHeader
@@ -396,7 +402,7 @@ function ShowDetail({
         ) : (
           episodes?.map((episode, index) => (
             <View key={episode.Id ?? index}>
-              {index > 0 ? <UnitSeparator /> : null}
+              {index > 0 && Platform.OS !== "web" ? <UnitSeparator /> : null}
               <EpisodeRow
                 episode={episode}
                 allEpisodes={allEpisodes}
@@ -422,7 +428,6 @@ function ShowDetail({
 
 const styles = StyleSheet.create({
   loading: { flex: 1, alignItems: "center", justifyContent: "center" },
-  ratings: { paddingHorizontal: layout.screenMargin, paddingTop: 16 },
   unitsLoading: {
     minHeight: (sizes.unitThumbWidth / aspect.landscape) * 3,
     alignItems: "center",

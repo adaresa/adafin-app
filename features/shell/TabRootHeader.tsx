@@ -1,6 +1,6 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { type ReactNode, useEffect, useState } from "react";
-import { Platform, StyleSheet } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import Animated, {
   Extrapolation,
   interpolate,
@@ -71,6 +71,8 @@ export function TabRootHeader({
   actions,
   overArtwork,
 }: TabRootHeaderProps) {
+  // The bar across the top (`WebShell`) has the title and the account: room for it.
+  if (Platform.OS === "web") return <View style={{ height: 68 }} />;
   return (
     <TabHeader
       title={title}

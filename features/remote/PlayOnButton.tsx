@@ -7,6 +7,7 @@ import {
 import { HeaderIcon } from "@/components/common/HeaderIcon";
 import { tide } from "@/design/colors";
 import { useCastOffered } from "@/features/casting/useCastOffered";
+import { closedTvsAtom } from "@/features/tvLink/closedTvs";
 import { CastState, useCastState } from "@/modules/mpv-player/src/cast";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
 import { PlayOnSheet } from "./PlayOnSheet";
@@ -16,12 +17,13 @@ import { chosenDeviceAtom, playDevicesAtom } from "./playDevices";
 export const usePlayOnOffered = (): boolean => {
   const castOffered = useCastOffered();
   const devices = useAtomValue(playDevicesAtom);
-  return castOffered || devices.length > 0;
+  const closedTvs = useAtomValue(closedTvsAtom);
+  return castOffered || devices.length > 0 || closedTvs.length > 0;
 };
 
 type Props = Omit<HeaderButtonProps, "onPress" | "children">;
 
-/** Picks where videos play: this phone, a TV with the app open, or a Chromecast. */
+/** Picks where videos play: this phone, a TV that has the app, or a Chromecast. */
 export function PlayOnButton(props: Props) {
   const { t } = useTranslation();
   const { showModal } = useGlobalModal();

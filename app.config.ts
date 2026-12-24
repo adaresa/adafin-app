@@ -45,6 +45,14 @@ const buildMeta = {
 };
 
 export default ({ config }: ConfigContext): ExpoConfig => {
+  // Where a server serves the browser build: "/adafin/web/app".
+  if (process.env.WEB_BASE_PATH) {
+    config.experiments = {
+      ...config.experiments,
+      baseUrl: process.env.WEB_BASE_PATH,
+    };
+  }
+
   if (process.env.EXPO_TV !== "1") {
     config.plugins?.push("expo-background-task");
 
@@ -54,6 +62,18 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       "./plugins/withCast.ts",
       { receiverAppId: "F007D354" },
     ]);
+
+    // <iphone-only: fingerprint.config.js>
+    // iOS shows an app only the network services it names: Android TV's remote,
+    // for modules/tv-link. withCast adds its own.
+    config.ios = {
+      ...config.ios,
+      infoPlist: {
+        ...config.ios?.infoPlist,
+        NSBonjourServices: ["_androidtvremote2._tcp"],
+      },
+    };
+    // </iphone-only>
 
     // Only for the TV sign-in QR code, which is off. Turning it on also takes
     // expo-camera out of package.json's autolinking exclude.

@@ -9,7 +9,6 @@ import { useNavigation } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, Platform, ScrollView, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { toast } from "sonner-native";
 import { Button } from "@/components/Button";
 import {
@@ -48,8 +47,6 @@ export default function DownloadsPage() {
   const bottomSheetModalRef = useRef<BottomSheetModal>(null);
 
   const [showMigration, setShowMigration] = useState(false);
-
-  const _insets = useSafeAreaInsets();
 
   const migration_20241124 = () => {
     Alert.alert(

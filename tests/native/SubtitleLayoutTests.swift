@@ -53,6 +53,14 @@ enum SubtitleLayoutTests {
             SubtitlePlace.largestScale(room: 10, screenHeight: 400) == 1,
             "the normal size always stands"
         )
+        let boosted = SubtitleLayout(scale: 1.64)
+        for codec in ["hdmv_pgs_subtitle", "dvd_subtitle", "dvb_subtitle", "xsub"] {
+            near(boosted.drawing(codec: codec).scale, 1)
+            near(SubtitleLayout(scale: 0.8).drawing(codec: codec).scale, 0.8)
+        }
+        for codec in ["subrip", "ass", nil] {
+            near(boosted.drawing(codec: codec).scale, 1.64)
+        }
         let resting = SubtitleLayout()
         precondition(
             resting.raised(by: 0, canvasHeight: 400, viewportHeight: 400) == 100,

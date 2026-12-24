@@ -21,9 +21,6 @@ export const FILTER_SINGLE_CHOICE_CLOSE_DELAY_MS = 250;
 /** Android's own line between a phone and a tablet, in dp. */
 export const TABLET_MIN_SHORT_SIDE = 600;
 
-/** As TMDB's artwork is cut. */
-export const POSTER_ASPECT_RATIO = 10 / 15;
-
 export const MEDIA_OPTIONS_BUTTON_SIZE = 48;
 export const MEDIA_OPTIONS_BUTTON_FILL_OPACITY = 0.7;
 

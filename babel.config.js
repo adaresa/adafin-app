@@ -20,12 +20,18 @@ const getHBCBinary = () => {
 };
 
 module.exports = (api) => {
-  api.cache(true);
+  // A browser takes worklets as plain functions, without the bytecode or source.
+  const web = api.caller((caller) => caller?.platform === "web");
   return {
     presets: ["babel-preset-expo"],
     plugins: [
       "nativewind/babel",
-      ["react-native-worklets/plugin", { hermesBytecode: true, getHBCBinary }],
+      [
+        "react-native-worklets/plugin",
+        web
+          ? { omitNativeOnlyData: true }
+          : { hermesBytecode: true, getHBCBinary },
+      ],
     ],
   };
 };

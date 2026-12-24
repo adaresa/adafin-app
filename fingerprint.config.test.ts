@@ -98,4 +98,32 @@ describe("fingerprint.config.js", () => {
       expect(hashed).toContain(file);
     }
   });
+
+  // Android phones would get no updates until their next build.
+  it("keeps a line only iPhones have out of both platforms' config", () => {
+    const strip = (source: object, text: string) =>
+      config.fileHookTransform(source, text, true);
+    const appConfig = readFileSync(
+      path.join(__dirname, "app.config.ts"),
+      "utf8",
+    );
+    expect(appConfig).toContain("NSBonjourServices");
+    const hashedConfig = strip(
+      { type: "file", filePath: "app.config.ts" },
+      appConfig,
+    );
+    expect(hashedConfig).not.toContain("NSBonjourServices");
+    expect(hashedConfig).toContain("./plugins/withCast.ts");
+    expect(
+      strip(
+        { type: "contents", id: "expoConfig" },
+        '{"infoPlist":{"NSBonjourServices":["_a._tcp"],"Other":1}}',
+      ),
+    ).toBe('{"infoPlist":{"Other":1}}');
+    // Nothing else is touched.
+    const text = '"NSBonjourServices":["_a._tcp"],';
+    expect(strip({ type: "file", filePath: "modules/a.swift" }, text)).toBe(
+      text,
+    );
+  });
 });

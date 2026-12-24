@@ -1,7 +1,7 @@
-import { render, renderHook, screen } from "@testing-library/react-native";
+import { render, screen } from "@testing-library/react-native";
 import { Platform, StyleSheet, Text } from "react-native";
 import { TV_TOP_TAB_BAR_CLEARANCE } from "@/constants/TVSizes";
-import { TVBelowTabBar, useTVBelowTabBarContentTop } from "./TVBelowTabBar";
+import { TVBelowTabBar } from "./TVBelowTabBar";
 
 // The real module loads the settings atoms; the area only needs the clearance.
 jest.mock("@/constants/TVSizes", () => ({ TV_TOP_TAB_BAR_CLEARANCE: 70 }));
@@ -42,25 +42,4 @@ test("on Apple TV it leaves the page as it was", async () => {
   );
   expect(style.marginTop).toBeUndefined();
   expect(style.overflow).toBeUndefined();
-});
-
-// The area starts where the bar ends: content cannot rest inside the bar, and
-// a negative padding would only pull it under the area's top edge.
-test("on Android TV content never starts above the area", async () => {
-  jest.replaceProperty(Platform, "OS", "android");
-  expect(
-    (await renderHook(() => useTVBelowTabBarContentTop(40))).result.current,
-  ).toBe(0);
-});
-
-test("content rests where it did, below the safe area, on both TVs", async () => {
-  jest.replaceProperty(Platform, "OS", "android");
-  expect(
-    (await renderHook(() => useTVBelowTabBarContentTop(120))).result.current,
-  ).toBe(120 - TV_TOP_TAB_BAR_CLEARANCE);
-
-  jest.replaceProperty(Platform, "OS", "ios");
-  expect(
-    (await renderHook(() => useTVBelowTabBarContentTop(120))).result.current,
-  ).toBe(20 + 120);
 });

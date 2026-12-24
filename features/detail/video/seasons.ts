@@ -2,7 +2,7 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { lastPlayedAt, resumableEpisode } from "@/utils/seriesPlaybackTarget";
 
 // With none remembered: the one asked for (a season link, Play's episode) if the show
-// has it, else season 1, else the specials, else the first. SeasonDropdown's rule.
+// has it, else season 1, else the specials, else the first.
 export const pickInitialSeason = (
   seasons: readonly BaseItemDto[],
   wanted?: number,

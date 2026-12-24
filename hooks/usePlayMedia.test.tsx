@@ -369,6 +369,21 @@ describe("usePlayMedia", () => {
       );
     });
 
+    test("tells another app where the viewer was, which Adafin knows", async () => {
+      const item = { Id: "movie-1", UserData: { PlaybackPositionTicks: 700 } };
+      const fromCard = { itemId: "movie-1", offline: false };
+      const sentPosition = (positionTicks: number | undefined) =>
+        expect(mockSend).toHaveBeenLastCalledWith(
+          expect.anything(),
+          expect.objectContaining({ positionTicks }),
+        );
+      await run(fromCard, { item: item as never });
+      sentPosition(undefined);
+      store.set(playDevicesAtom, [{ ...tv, adafin: false }]);
+      await run(fromCard, { item: item as never });
+      sentPosition(700);
+    });
+
     test("plays here a download without a server, and what was brought back", async () => {
       await run({ ...request, offline: true });
       await run(request, { here: true });

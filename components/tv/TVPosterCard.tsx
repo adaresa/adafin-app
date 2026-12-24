@@ -15,7 +15,7 @@ import { TVArtworkButton } from "@/components/tv/TVArtworkButton";
 import { TVText } from "@/components/tv/TVText";
 import { WatchedIndicator } from "@/components/WatchedIndicator";
 import { Colors } from "@/constants/Colors";
-import { useScaledTVPosterSizes } from "@/constants/TVPosterSizes";
+import { useScaledTVPosterSizes } from "@/constants/TVSizes";
 import { useScaledTVTypography } from "@/constants/TVTypography";
 import { tide } from "@/design/colors";
 import { aspect } from "@/design/space";

@@ -42,4 +42,6 @@ Pod::Spec.new do |s|
   }
 
   s.source_files = "**/*.{h,m,mm,swift,hpp,cpp}"
+  # Read by MpvPublicCAs.swift.
+  s.resource_bundles = { 'MpvPlayerCAs' => ['Resources/mozilla-cas.pem'] }
 end

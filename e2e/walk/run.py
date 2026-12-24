@@ -176,6 +176,16 @@ def started_devices():
     raise RuntimeError(f"No device started: {(file.parent / 'device.log').read_text()[-3000:]}")
 
 
+def wait_until_ready():
+    """The last step of the workflow says so, once the server runs and the app is there."""
+    file = Path(os.environ["RUNNER_TEMP"]) / "ready"
+    end = time.monotonic() + 40 * 60
+    while not file.exists():
+        if time.monotonic() > end:
+            raise RuntimeError("The server or the app never came: see the steps before.")
+        time.sleep(1)
+
+
 class Walk:
     def __init__(self, on, run):
         self.ios = on == "iphone"
@@ -234,11 +244,13 @@ class Walk:
                 self.adb("tv", "shell", f"am start -a android.intent.action.VIEW -d '{self.variables['LOGIN']}' {APP}")
                 time.sleep(12)
                 continue
-            for _ in range(2):
+            for again in (False, True):
+                self.variables["CLEAR"] = "yes" if again else "no"
                 worked, text = self.steps("- runFlow: steps/sign-in.yaml", name)
                 said.append(text)
                 if worked:
                     break
+        self.variables["CLEAR"] = "yes"
         return worked, "\n".join(said)
 
     # --- what can be asked ----------------------------------------------------------------------
@@ -372,6 +384,10 @@ def main():
     SHOTS.mkdir(parents=True, exist_ok=True)
     walk.open_branch()
     walk.wait_for_devices()
+    # The first call puts Maestro's own app on the device and starts it, minutes on an iPhone.
+    for name in walk.devices:
+        walk.steps("- waitForAnimationToEnd:\n    timeout: 1", name)
+    wait_until_ready()
     walk.variables = variables()
     for app in os.environ["WALK_APPS"].split():
         subprocess.run(["bash", str(ROOT / "machine.sh"), "app", str(HOME / "code" / app / "new"), app, str(HOME / "built" / app)], env=CLEAN, check=True)

@@ -8,7 +8,7 @@ import { TVMessage } from "@/components/tv/TVMessage";
 import { TVPill } from "@/components/tv/TVPill";
 import { TVSectionTitle } from "@/components/tv/TVSectionTitle";
 import { TV_SNAP_ROW } from "@/constants/TVScroll";
-import { seasonIndexAtom } from "@/features/detail/SeasonPicker";
+import { seasonIndexAtom } from "@/features/detail/seasonIndex";
 import { useSeriesQueries } from "@/features/detail/useSeriesQueries";
 import {
   playText,

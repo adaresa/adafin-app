@@ -1,5 +1,7 @@
 import * as Crypto from "expo-crypto";
 import * as Device from "expo-device";
+import { Platform } from "react-native";
+import { browserName } from "./browserName";
 import { storage } from "./mmkv";
 
 export const getOrSetDeviceId = () => {
@@ -13,15 +15,11 @@ export const getOrSetDeviceId = () => {
   return deviceId;
 };
 
-export const getDeviceId = () => {
-  const deviceId = storage.getString("deviceId");
-
-  return deviceId || null;
-};
-
 /**
  * On Android 12 and older expo-device reads only the Bluetooth name, so a
  * device without one is listed under its model.
  */
 export const getDeviceName = (): string =>
-  Device.deviceName ?? Device.modelName ?? "unknown";
+  Platform.OS === "web"
+    ? browserName(navigator.userAgent)
+    : (Device.deviceName ?? Device.modelName ?? "unknown");

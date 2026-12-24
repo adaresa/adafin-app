@@ -2,6 +2,7 @@ import type { NetInfoState } from "@react-native-community/netinfo";
 import { MANHWA_DOWNLOADS_PURGE_STORAGE_KEY } from "@/constants/Manhwa";
 import type { ProgressEntry } from "@/features/manhwa/progress/progressQueue";
 import { userAtom } from "@/utils/atoms/api";
+import { isMeteredNetwork } from "@/utils/meteredNetwork";
 import { storage } from "@/utils/mmkv";
 import { store } from "@/utils/store";
 import { ownerKey } from "./downloadIndex";
@@ -9,7 +10,6 @@ import {
   downloadBlocker,
   downloadIndex,
   downloadSettingsAtom,
-  isMeteredNetwork,
   keepWhileReading,
   onReadSettled,
   ownerOf,
@@ -38,7 +38,7 @@ const { expoChapterFiles } = jest.requireMock("./chapterFiles") as {
   };
 };
 
-const JESS = ownerKey("server-1", "user-jess");
+const READER = ownerKey("server-1", "user-reader");
 const ROOT = ownerKey("server-1", "user-root");
 
 const copy = {
@@ -90,19 +90,19 @@ describe("whose downloads", () => {
   });
 
   test("another account signing in deletes the previous account's chapters, files included", () => {
-    put(JESS, "BOOK1");
+    put(READER, "BOOK1");
     put(ROOT, "BOOK2");
     purgeOtherAccounts(ROOT);
-    expect(downloadIndex.get(JESS, "BOOK1")).toBeUndefined();
+    expect(downloadIndex.get(READER, "BOOK1")).toBeUndefined();
     expect(downloadIndex.get(ROOT, "BOOK2")).toBeDefined();
-    expect(expoChapterFiles.remove).toHaveBeenCalledWith(JESS, "BOOK1");
+    expect(expoChapterFiles.remove).toHaveBeenCalledWith(READER, "BOOK1");
     expect(expoChapterFiles.removeOwnersExcept).toHaveBeenCalledWith(ROOT);
   });
 
   test("the same account signing in again keeps them", () => {
-    put(JESS, "BOOK1");
-    purgeOtherAccounts(JESS);
-    expect(downloadIndex.get(JESS, "BOOK1")).toBeDefined();
+    put(READER, "BOOK1");
+    purgeOtherAccounts(READER);
+    expect(downloadIndex.get(READER, "BOOK1")).toBeDefined();
     expect(expoChapterFiles.remove).not.toHaveBeenCalled();
     expect(expoChapterFiles.removeAll).not.toHaveBeenCalled();
   });
@@ -156,7 +156,7 @@ describe("when downloads may run", () => {
 describe("onReadSettled", () => {
   const read = (position: number): ProgressEntry => ({
     serverKey: "https://media.example.com",
-    userId: "user-jess",
+    userId: "user-reader",
     bookId: "BOOK1",
     seriesId: "SERIES1",
     position,
@@ -164,12 +164,12 @@ describe("onReadSettled", () => {
     modified: "2026-12-01T12:00:00.000Z",
   });
 
-  beforeEach(() => signIn("user-jess"));
+  beforeEach(() => signIn("user-reader"));
 
   test("remembers the server's copy of the read for offline display", () => {
-    put(JESS, "BOOK1");
+    put(READER, "BOOK1");
     onReadSettled(read(4), "saved");
-    expect(downloadIndex.get(JESS, "BOOK1")?.serverProgress).toEqual({
+    expect(downloadIndex.get(READER, "BOOK1")?.serverProgress).toEqual({
       page: 4,
       completed: false,
       readDate: "2026-12-01T12:00:00.000Z",
@@ -177,9 +177,9 @@ describe("onReadSettled", () => {
   });
 
   test("deletes a finished chapter only once the server has it, when asked to", async () => {
-    put(JESS, "BOOK1");
+    put(READER, "BOOK1");
     onReadSettled(read(10), "saved");
-    expect(downloadIndex.get(JESS, "BOOK1")).toBeDefined();
+    expect(downloadIndex.get(READER, "BOOK1")).toBeDefined();
 
     store.set(downloadSettingsAtom, {
       ...store.get(downloadSettingsAtom),
@@ -187,15 +187,15 @@ describe("onReadSettled", () => {
     });
     onReadSettled(read(10), "keep" as never);
     onReadSettled(read(9), "saved");
-    expect(downloadIndex.get(JESS, "BOOK1")).toBeDefined();
+    expect(downloadIndex.get(READER, "BOOK1")).toBeDefined();
 
     onReadSettled(read(10), "conflict");
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(downloadIndex.get(JESS, "BOOK1")).toBeUndefined();
+    expect(downloadIndex.get(READER, "BOOK1")).toBeUndefined();
   });
 
   test("a finished chapter still open in the reader is deleted when the reader leaves it", async () => {
-    put(JESS, "BOOK1");
+    put(READER, "BOOK1");
     store.set(downloadSettingsAtom, {
       ...store.get(downloadSettingsAtom),
       deleteAfterReading: true,
@@ -203,18 +203,18 @@ describe("onReadSettled", () => {
     const leave = keepWhileReading("BOOK1");
     onReadSettled(read(10), "saved");
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(downloadIndex.get(JESS, "BOOK1")).toBeDefined();
+    expect(downloadIndex.get(READER, "BOOK1")).toBeDefined();
 
     leave();
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(downloadIndex.get(JESS, "BOOK1")).toBeUndefined();
+    expect(downloadIndex.get(READER, "BOOK1")).toBeUndefined();
   });
 
   test("reading a finished chapter again keeps it read", () => {
-    put(JESS, "BOOK1");
+    put(READER, "BOOK1");
     onReadSettled(read(10), "saved");
     onReadSettled(read(3), "saved");
-    expect(downloadIndex.get(JESS, "BOOK1")?.serverProgress).toMatchObject({
+    expect(downloadIndex.get(READER, "BOOK1")?.serverProgress).toMatchObject({
       page: 3,
       completed: true,
     });

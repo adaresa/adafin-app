@@ -87,6 +87,15 @@ describe("links into the shell", () => {
     expect(landing("/")[0]).toBe("(auth)/(tabs)");
   });
 
+  // In a browser every tab has an address of its own, for a reload to come back to.
+  test.each([
+    ["/watch", "(libraries)", "watch"],
+    ["/read", "(manhwa)", "read"],
+    ["/search", "(search)", "search"],
+  ])("%s opens its tab", (url, tab, screen) => {
+    expect(landing(url)).toEqual(["(auth)/(tabs)", tab, screen]);
+  });
+
   // The app pushes these by URL from all over (Home's intro sheet, the
   // notification link, the Streamystats prompt): from a tab too.
   test.each([

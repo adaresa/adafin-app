@@ -6,6 +6,10 @@ struct SyncPlayQueueView: View {
 	@ObservedObject var viewModel: PlayerViewModel
 	/// The order a drag left on screen, until the server's answer replaces it.
 	@State private var draggedOrder: [String]?
+	/// Only another app turns these on. Once seen on, a row stays while the sheet is open, so it
+	/// doesn't leave under the tap that turns it off.
+	@State private var repeatSeen = false
+	@State private var shuffleSeen = false
 
 	private func text(_ key: String, _ fallback: String) -> String {
 		viewModel.syncStr(key, fallback)
@@ -18,49 +22,54 @@ struct SyncPlayQueueView: View {
 		viewModel.syncPlayAction(action, fields)
 	}
 
+	private func repeats(_ state: SyncPlayStateRecord?) -> Bool {
+		state.map { $0.repeatMode != "RepeatNone" } ?? false
+	}
+	private func shuffles(_ state: SyncPlayStateRecord?) -> Bool { state?.shuffleMode == "Shuffle" }
+
+	private func noteModes() {
+		if repeats(viewModel.syncPlay) { repeatSeen = true }
+		if shuffles(viewModel.syncPlay) { shuffleSeen = true }
+	}
+
 	var body: some View {
-		NavigationView {
+		VStack(spacing: 0) {
+			header
 			Form {
 				if let state = viewModel.syncPlay {
 					Section {
-						Text(state.groupName).font(.headline)
-						Text(state.connected ? state.status : text("reconnecting", "Reconnecting"))
-							.foregroundStyle(.secondary)
-						if let error = state.error { Text(error).foregroundStyle(.red) }
-						HStack {
-							Button { requestAction("previous") } label: {
-								Label(text("previous", "Previous"), systemImage: "backward.end.fill")
-							}.disabled(unavailable || !state.hasPrevious)
-							Button { requestAction(viewModel.isPlaying ? "pause" : "play") } label: {
-								Label(text(viewModel.isPlaying ? "pause" : "play", viewModel.isPlaying ? "Pause" : "Play"),
-									systemImage: viewModel.isPlaying ? "pause.fill" : "play.fill")
-							}.disabled(unavailable)
-							Button { requestAction("next") } label: {
-								Label(text("next", "Next"), systemImage: "forward.end.fill")
-							}.disabled(unavailable || !state.hasNext)
-						}.buttonStyle(.borderless)
-					} header: { Text(text("title", "SyncPlay")) }
+						group(state)
+						transport(state)
+					}
+					.listRowBackground(PlayerTheme.surface2)
 
 					Section {
-						Picker(text("repeat", "Repeat"), selection: Binding(
-							get: { viewModel.syncPlay?.repeatMode ?? "RepeatNone" },
-							set: { requestAction("repeat", ["mode": $0]) })) {
-							ForEach(["RepeatNone", "RepeatAll", "RepeatOne"], id: \.self) { mode in
-								Text(text("repeat_modes_\(mode)", mode == "RepeatNone" ? "Off" : mode == "RepeatAll" ? "All" : "One")).tag(mode)
+						if repeatSeen || repeats(state) {
+							Picker(text("repeat", "Repeat"), selection: Binding(
+								get: { viewModel.syncPlay?.repeatMode ?? "RepeatNone" },
+								set: { requestAction("repeat", ["mode": $0]) })) {
+								ForEach(["RepeatNone", "RepeatAll", "RepeatOne"], id: \.self) { mode in
+									Text(text("repeat_modes_\(mode)", mode == "RepeatNone" ? "Off" : mode == "RepeatAll" ? "All" : "One")).tag(mode)
+								}
 							}
-						}.accessibilityIdentifier("syncplay-repeat")
-						Toggle(text("shuffle", "Shuffle"), isOn: Binding(
-							get: { viewModel.syncPlay?.shuffleMode == "Shuffle" },
-							set: { requestAction("shuffle", ["mode": $0 ? "Shuffle" : "Sorted"]) }))
-							.accessibilityIdentifier("syncplay-shuffle")
+							.tint(PlayerTheme.text2)
+							.accessibilityIdentifier("syncplay-repeat")
+						}
+						if shuffleSeen || shuffles(state) {
+							Toggle(text("shuffle", "Shuffle"), isOn: Binding(
+								get: { viewModel.syncPlay?.shuffleMode == "Shuffle" },
+								set: { requestAction("shuffle", ["mode": $0 ? "Shuffle" : "Sorted"]) }))
+								.accessibilityIdentifier("syncplay-shuffle")
+						}
 						Toggle(text("ignore_wait", "Ignore waiting"), isOn: Binding(
 							get: { viewModel.syncPlay?.ignoreWait == true },
 							set: { requestAction("ignoreWait", ["value": $0]) }))
 							.accessibilityIdentifier("syncplay-ignore-wait")
 						Text(text("ignore_wait_hint", "Other participants can continue while this device buffers."))
-							.font(.caption).foregroundStyle(.secondary)
+							.font(PlayerTheme.caption).foregroundStyle(PlayerTheme.text2)
 					} header: { Text(text("playback_options", "Playback options")) }
 					.disabled(unavailable)
+					.listRowBackground(PlayerTheme.surface2)
 
 					Section {
 						if state.playlist.isEmpty { Text(text("empty_queue", "The queue is empty")) }
@@ -79,33 +88,102 @@ struct SyncPlayQueueView: View {
 						}
 						.moveDisabled(unavailable)
 						.deleteDisabled(unavailable)
-						Button(text("clear_upcoming", "Clear upcoming")) {
+						option(text("clear_upcoming", "Clear upcoming"), viewModel.accent.text, enabled: !unavailable && !state.playlist.isEmpty) {
 							requestAction("clear", ["value": false])
-						}.disabled(unavailable || state.playlist.isEmpty)
-						Button(text("clear_all", "Clear all"), role: .destructive) {
+						}
+						option(text("clear_all", "Clear all"), PlayerTheme.danger, enabled: !unavailable && !state.playlist.isEmpty) {
 							requestAction("clear", ["value": true])
-						}.disabled(unavailable || state.playlist.isEmpty)
+						}
 					} header: { Text(text("queue", "Queue")) }
+					.listRowBackground(PlayerTheme.surface2)
 
 					Section {
-						Button(text("refresh_group", "Refresh group")) { viewModel.syncPlayAction("refresh") }.disabled(unavailable)
-						Button(text("stop", "Stop"), role: .destructive) { requestAction("stop") }.disabled(unavailable)
-						Button(text("leave", "Leave group"), role: .destructive) {
+						option(text("stop", "Stop"), PlayerTheme.danger, enabled: !unavailable) { requestAction("stop") }
+						// Works without the server: a member who lost it wants exactly this.
+						option(text("leave", "Leave group"), PlayerTheme.danger, enabled: true) {
 							viewModel.syncPlayAction("leave")
 							viewModel.closeSyncPlayQueue()
 						}
 					}
+					.listRowBackground(PlayerTheme.surface2)
 				}
 			}
-			.navigationTitle(text("queue", "Queue"))
-			.toolbar {
-				ToolbarItem(placement: .cancellationAction) {
-					Button(text("close", "Close")) { viewModel.closeSyncPlayQueue() }
-				}
+			.scrollContentBackground(.hidden)
+			.tint(viewModel.accent.fill)
+		}
+		.foregroundStyle(PlayerTheme.text)
+		.background(PlayerTheme.sheet.ignoresSafeArea())
+		.onChange(of: viewModel.syncPlay?.playlist.map(\.playlistItemId) ?? []) { _ in draggedOrder = nil }
+		.onAppear { noteModes() }
+		.onChange(of: viewModel.syncPlay?.repeatMode) { _ in noteModes() }
+		.onChange(of: viewModel.syncPlay?.shuffleMode) { _ in noteModes() }
+		.preferredColorScheme(.dark)
+	}
+
+	/// The player panels' own header (PlayerPanel).
+	private var header: some View {
+		HStack(spacing: 0) {
+			Text(text("title", "Watch together"))
+				.font(PlayerTheme.title)
+				.lineLimit(1)
+				.accessibilityAddTraits(.isHeader)
+			Spacer(minLength: 8)
+			PlayerIconButton(systemName: "xmark", label: text("close", "Close"), size: 15) {
+				viewModel.closeSyncPlayQueue()
 			}
 		}
-		.onChange(of: viewModel.syncPlay?.playlist.map(\.playlistItemId) ?? []) { _ in draggedOrder = nil }
-		.preferredColorScheme(.dark)
+		.padding(.leading, PlayerTheme.margin)
+		.padding(.trailing, 6)
+		.padding(.top, 8)
+		.frame(minHeight: 60)
+		.overlay(alignment: .bottom) { PlayerTheme.line.frame(height: 1) }
+	}
+
+	private func group(_ state: SyncPlayStateRecord) -> some View {
+		VStack(alignment: .leading, spacing: 3) {
+			Text(state.groupName).font(PlayerTheme.row.weight(.semibold))
+			Text(state.connected ? state.status : text("reconnecting", "Reconnecting"))
+				.font(PlayerTheme.caption).foregroundStyle(PlayerTheme.text2)
+			if let error = state.error {
+				Text(error).font(PlayerTheme.caption).foregroundStyle(PlayerTheme.danger)
+			}
+		}
+		.listRowSeparator(.hidden)
+	}
+
+	private func transport(_ state: SyncPlayStateRecord) -> some View {
+		HStack(spacing: 28) {
+			PlayerIconButton(systemName: "backward.end.fill", label: text("previous", "Previous"), size: 20) {
+				requestAction("previous")
+			}
+			.disabled(unavailable || !state.hasPrevious)
+			Button { requestAction(viewModel.isPlaying ? "pause" : "play") } label: {
+				Image(systemName: viewModel.isPlaying ? "pause.fill" : "play.fill")
+					.font(.system(size: 22, weight: .semibold))
+					.foregroundStyle(viewModel.accent.onFill)
+					.frame(width: 56, height: 56)
+					.background(viewModel.accent.fill, in: Circle())
+					.contentShape(Circle())
+			}
+			.buttonStyle(PlayerPressStyle())
+			.accessibilityLabel(viewModel.isPlaying ? text("pause", "Pause") : text("play", "Play"))
+			.disabled(unavailable)
+			PlayerIconButton(systemName: "forward.end.fill", label: text("next", "Next"), size: 20) {
+				requestAction("next")
+			}
+			.disabled(unavailable || !state.hasNext)
+		}
+		.frame(maxWidth: .infinity)
+		.padding(.bottom, 4)
+	}
+
+	private func option(
+		_ label: String, _ color: Color, enabled: Bool, action: @escaping () -> Void
+	) -> some View {
+		Button(action: action) {
+			Text(label).foregroundStyle(enabled ? color : PlayerTheme.text3)
+		}
+		.disabled(!enabled)
 	}
 
 	private func ordered(_ playlist: [SyncPlayPlaylistItemRecord]) -> [SyncPlayPlaylistItemRecord] {
@@ -133,7 +211,7 @@ struct SyncPlayQueueView: View {
 
 	private func queueLabel(_ item: SyncPlayPlaylistItemRecord, current: Bool) -> some View {
 		HStack(spacing: 12) {
-			Image(systemName: "line.3.horizontal").foregroundStyle(.secondary)
+			Image(systemName: "line.3.horizontal").foregroundStyle(PlayerTheme.text2)
 			poster(item)
 				.frame(width: 40, height: 60)
 				.clipShape(RoundedRectangle(cornerRadius: 4))
@@ -141,9 +219,9 @@ struct SyncPlayQueueView: View {
 				Text(item.title)
 					.lineLimit(1)
 					.fontWeight(current ? .semibold : .regular)
-					.foregroundStyle(current ? viewModel.accent.text : Color.primary)
+					.foregroundStyle(current ? viewModel.accent.text : PlayerTheme.text)
 				if let subtitle = item.subtitle, !subtitle.isEmpty {
-					Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+					Text(subtitle).font(.caption).foregroundStyle(PlayerTheme.text2).lineLimit(1)
 				}
 			}
 			Spacer(minLength: 0)
@@ -162,7 +240,7 @@ struct SyncPlayQueueView: View {
 		} else {
 			ZStack {
 				Color.gray.opacity(0.3)
-				Image(systemName: "film").foregroundStyle(.secondary)
+				Image(systemName: "film").foregroundStyle(PlayerTheme.text2)
 			}
 		}
 	}

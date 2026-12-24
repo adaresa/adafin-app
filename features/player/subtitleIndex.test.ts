@@ -2,7 +2,6 @@ import {
   isLocalSubtitleIndex,
   LOCAL_SUBTITLE_INDEX_BASE,
   localSubtitleIndex,
-  localSubtitlePosition,
   SUBTITLES_OFF,
   toServerSubtitleIndex,
 } from "./subtitleIndex";
@@ -38,15 +37,7 @@ describe("isLocalSubtitleIndex", () => {
   });
 });
 
-describe("localSubtitleIndex / localSubtitlePosition", () => {
-  it("round-trips every position", () => {
-    for (const position of [0, 1, 2, 17]) {
-      expect(localSubtitlePosition(localSubtitleIndex(position))).toBe(
-        position,
-      );
-    }
-  });
-
+describe("localSubtitleIndex", () => {
   it("gives each sidecar a distinct index", () => {
     // The block exists precisely so carry-over knows *which* sidecar was
     // showing; a single shared sentinel could not.

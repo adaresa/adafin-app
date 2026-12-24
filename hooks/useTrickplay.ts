@@ -46,6 +46,40 @@ export const useTrickplay = (
     [trickplayInfo, isOffline, getDownloadedItemById, api, mediaSourceId],
   );
 
+  /**
+   * The sheets around a position. Not all of them at once: each is a big
+   * picture that Android decodes whole, and at the start of a video they took
+   * the network and the memory the video needs.
+   */
+  const prefetched = useRef(new Set<string>());
+  const prefetchSheets = useCallback(
+    (around: number) => {
+      if (!trickplayInfo || !item.Id) return;
+      for (const index of [around, around + 1, around - 1]) {
+        if (index < 0 || index >= trickplayInfo.totalImageSheets) continue;
+        const url = getTrickplayUrl(item, index);
+        if (!url || prefetched.current.has(url)) continue;
+        prefetched.current.add(url);
+        prefetchServerImage(url, api?.basePath, "disk")
+          .catch(() => false)
+          .then((loaded) => {
+            if (!loaded) prefetched.current.delete(url);
+          });
+      }
+    },
+    [trickplayInfo, item, getTrickplayUrl, api?.basePath],
+  );
+
+  const prefetchTrickplayAt = useCallback(
+    (progress: number) => {
+      if (!trickplayInfo) return;
+      prefetchSheets(
+        calculateTrickplayTile(progress, trickplayInfo).sheetIndex,
+      );
+    },
+    [trickplayInfo, prefetchSheets],
+  );
+
   const calculateTrickplayUrl = useCallback(
     (progress: number) => {
       const now = Date.now();
@@ -62,41 +96,21 @@ export const useTrickplay = (
       );
       const url = getTrickplayUrl(item, sheetIndex);
       if (url) setTrickPlayUrl({ x, y, url });
+      prefetchSheets(sheetIndex);
     },
-    [trickplayInfo, item, throttleDelay, getTrickplayUrl],
+    [trickplayInfo, item, throttleDelay, getTrickplayUrl, prefetchSheets],
   );
-
-  /** Limited concurrency, to avoid I/O spikes. */
-  const prefetchAllTrickplayImages = useCallback(async () => {
-    if (!trickplayInfo || !item.Id) return;
-    const maxConcurrent = 4;
-    const total = trickplayInfo.totalImageSheets;
-    const urls: string[] = [];
-    for (let index = 0; index < total; index++) {
-      const url = getTrickplayUrl(item, index);
-      if (url) urls.push(url);
-    }
-    for (let i = 0; i < urls.length; i += maxConcurrent) {
-      const batch = urls.slice(i, i + maxConcurrent);
-      await Promise.all(
-        batch.map(
-          (url) => prefetchServerImage(url, api?.basePath).catch(() => {}), // Ignore errors
-        ),
-      );
-      await Promise.resolve();
-    }
-  }, [trickplayInfo, item, getTrickplayUrl, api?.basePath]);
 
   return {
     trickPlayUrl,
     calculateTrickplayUrl,
-    prefetchAllTrickplayImages,
+    prefetchTrickplayAt,
     trickplayInfo,
   };
 };
 
 /** The image sheet and the tile's X/Y offset in it for a time in ticks. */
-const calculateTrickplayTile = (
+export const calculateTrickplayTile = (
   progressTicks: number,
   trickplayInfo: TrickplayInfo,
 ) => {

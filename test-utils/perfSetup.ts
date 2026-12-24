@@ -58,10 +58,7 @@ jest.mock(
   () => jest.requireActual("@/test-utils/expoRouter").reactNavigationModule,
 );
 jest.mock("@/modules", () => {
-  const { viewStub } = jest.requireActual("@/test-utils/viewStub");
   return {
-    HeroCarouselView: viewStub("hero-carousel"),
-    isHeroCarouselAvailable: () => true,
     BackgroundDownloader: {
       addStartedListener: () => ({ remove: () => {} }),
       addProgressListener: () => ({ remove: () => {} }),

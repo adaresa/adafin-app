@@ -10,12 +10,12 @@ import {
   VIDEO_FAILURE_NETWORK_WINDOW_MS,
   WIFI_GUARD_SETTLE_MS,
 } from "@/constants/DownloadsHub";
-import { isMeteredNetwork } from "@/features/manhwa/downloads/downloads";
 import { type ActiveDownload, BackgroundDownloader } from "@/modules";
 import { processesAtom } from "@/providers/DownloadProvider";
 import { getAllDownloadedItems } from "@/providers/Downloads/database";
 import { getPendingDownload } from "@/providers/Downloads/pendingDownloads";
 import { writeErrorLog } from "@/utils/log";
+import { isMeteredNetwork } from "@/utils/meteredNetwork";
 import { onAppForeground } from "@/utils/onAppForeground";
 import { store } from "@/utils/store";
 import {

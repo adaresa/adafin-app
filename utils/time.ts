@@ -13,22 +13,6 @@ export const runtimeTicksToMinutes = (
   return `${minutes}m`;
 };
 
-export const runtimeTicksToSeconds = (
-  ticks: number | null | undefined,
-): string => {
-  if (!ticks) return "0h 0m";
-
-  const ticksPerMinute = 600000000;
-  const ticksPerHour = 36000000000;
-
-  const hours = Math.floor(ticks / ticksPerHour);
-  const minutes = Math.floor((ticks % ticksPerHour) / ticksPerMinute);
-  const seconds = Math.floor((ticks % ticksPerMinute) / 10000000);
-
-  if (hours > 0) return `${hours}h ${minutes}m ${seconds}s`;
-  return `${minutes}m ${seconds}s`;
-};
-
 export const formatTimeString = (
   t: number | null | undefined,
   unit: "s" | "ms" | "tick" = "ms",

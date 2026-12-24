@@ -46,9 +46,39 @@ const configFiles = () => {
   return [...files].sort();
 };
 
+// The config is hashed whole for both platforms, so a line only iPhones have
+// would leave every Android phone without updates until its next build. What
+// such a line belongs to is an iOS module, which the iPhone's hash does hold.
+const IPHONE_ONLY = [
+  / *\/\/ <iphone-only[\s\S]*?<\/iphone-only>\n/g,
+  /"NSBonjourServices":\[[^\]]*\],?/g,
+];
+const withoutIphoneOnly = (source, chunk) => {
+  const inConfig =
+    source.type === "contents"
+      ? source.id === "expoConfig"
+      : source.filePath === "app.config.ts";
+  if (!inConfig || chunk === null) return chunk;
+  return IPHONE_ONLY.reduce(
+    (text, pattern) => text.replace(pattern, ""),
+    chunk.toString(),
+  );
+};
+
 /** @type {import('@expo/fingerprint').Config} */
 module.exports = {
   sourceSkips: ["ExpoConfigExtraSection"],
+  fileHookTransform: withoutIphoneOnly,
+  // Checks and upkeep run on a Mac, not a part of any build. Listed by name, because ignoring the older
+  // scripts too would change every fingerprint and leave the phones without updates until new builds.
+  ignorePaths: [
+    "scripts/ios/test-decoder-reset-budget.sh",
+    "scripts/ios/test-end-of-stream.sh",
+    "scripts/ios/test-mpv-tls.sh",
+    "scripts/ios/test-tv-link.sh",
+    "scripts/ios/test-videotoolbox-recovery.sh",
+    "scripts/ios/update-mozilla-cas.sh",
+  ],
   extraSources: [
     {
       type: "dir",

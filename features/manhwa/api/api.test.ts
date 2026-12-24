@@ -1,5 +1,5 @@
 import { type Chapter, chapterStatus, filterChapters } from "./chapters";
-import { continueReading, filterByTitle, type LibrarySeries } from "./library";
+import { filterByTitle, type LibrarySeries } from "./library";
 
 const entry = (overrides: Partial<LibrarySeries> = {}): LibrarySeries => ({
   id: "0A1B2C3D4E5F6",
@@ -15,21 +15,6 @@ const entry = (overrides: Partial<LibrarySeries> = {}): LibrarySeries => ({
   resume: { bookId: "BOOK1", number: "31", page: 40, pages: 130 },
   progressUnavailable: false,
   ...overrides,
-});
-
-describe("continueReading", () => {
-  test("lists series with a resume target and a read time, newest first", () => {
-    const series = [
-      entry({ id: "OLD", lastReadAt: "2026-11-01T00:00:00Z" }),
-      entry({ id: "NEVER", lastReadAt: undefined }),
-      entry({ id: "DONE", resume: null }),
-      entry({ id: "NEW", lastReadAt: "2026-11-30T00:00:00Z" }),
-    ];
-    expect(continueReading(series).map((item) => item.id)).toEqual([
-      "NEW",
-      "OLD",
-    ]);
-  });
 });
 
 test("filterByTitle matches a case-insensitive substring", () => {

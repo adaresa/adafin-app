@@ -1,7 +1,7 @@
 import type { BottomSheetModal } from "@gorhom/bottom-sheet";
 import type { BottomSheetModalMethods } from "@gorhom/bottom-sheet/lib/typescript/types";
 import { useQuery } from "@tanstack/react-query";
-import { useIsFocused, useLocalSearchParams, useSegments } from "expo-router";
+import { useIsFocused, useLocalSearchParams } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Linking, StyleSheet, View } from "react-native";
@@ -57,6 +57,7 @@ import { useSeerrRequestOffer } from "@/features/seerr/useSeerrRequestOffer";
 import { useMiniBarsSpace } from "@/features/shell/miniBars";
 import useRouter from "@/hooks/useAppRouter";
 import { useDismissKeyboardOnLeave } from "@/hooks/useDismissKeyboardOnLeave";
+import { useTabGroup } from "@/hooks/useTabGroup";
 import { mediaLabel } from "@/utils/media/format";
 
 const POSTER_SIZE = "w342";
@@ -68,8 +69,7 @@ export function SeerrTitleScreen() {
   const insets = useSafeAreaInsets();
   const miniBars = useMiniBarsSpace();
   const router = useRouter();
-  const segments = useSegments();
-  const from = seerrTabGroupOrHome(segments as string[]);
+  const from = seerrTabGroupOrHome(useTabGroup());
   const {
     mediaTitle: titleParam,
     releaseYear: yearParam,

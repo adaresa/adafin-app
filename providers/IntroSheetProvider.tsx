@@ -3,6 +3,7 @@ import React, {
   type ReactNode,
   useCallback,
   useContext,
+  useMemo,
   useRef,
 } from "react";
 import { IntroSheet, type IntroSheetRef } from "@/components/IntroSheet";
@@ -41,10 +42,10 @@ export const IntroSheetProvider: React.FC<IntroSheetProviderProps> = ({
     sheetRef.current?.dismiss();
   }, []);
 
-  const value = {
-    showIntro,
-    hideIntro,
-  };
+  const value = useMemo(
+    () => ({ showIntro, hideIntro }),
+    [showIntro, hideIntro],
+  );
 
   return (
     <IntroSheetContext.Provider value={value}>

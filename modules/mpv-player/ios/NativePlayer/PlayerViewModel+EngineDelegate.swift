@@ -151,7 +151,9 @@ extension PlayerViewModel: PlayerEngineDelegate {
 		// mpv does not reliably pause on a fatal error: release the idle timer by hand.
 		isPlaying = false
 		updateDisplayLinkState()
-		errorMessage = message
+		errorMessage = message == MpvTls.notTrusted
+			? str("errorNotTrusted", "Couldn't make a secure connection to the video's server.")
+			: str("errorMessage", "Something went wrong while playing it.")
 		showControls()
 		autoHideTask?.cancel()
 		emit?("onError", ["error": message])
@@ -164,6 +166,14 @@ extension PlayerViewModel: PlayerEngineDelegate {
 
 	func engineDidReachEnd(_ engine: TransportEngine) {
 		guard !isTearingDown else { return }
+		// Before anything that treats this as watched: no next episode, no closing.
+		if EndOfStream.isCutOff(position: position, duration: duration) {
+			self.engine(engine, didFailWithError: str(
+				"connectionLost",
+				"The connection to your server dropped. Go back and press play to go on from here."
+			))
+			return
+		}
 		if isSyncPlayActive {
 			// mpv still counts as playing at EOF; without this a Play button sends Pause.
 			syncPlayExpectsPlaying = false

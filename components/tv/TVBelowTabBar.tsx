@@ -27,12 +27,3 @@ export function TVBelowTabBar({ children }: PropsWithChildren) {
     </View>
   );
 }
-
-// Where content starts to rest `top` points below the screen top, safe area included. On Android TV
-// the area starts where the bar ends, so a `top` above that rests at the area's top.
-export function useTVBelowTabBarContentTop(top: number): number {
-  const insets = useSafeAreaInsets();
-  return tabBarOverPage()
-    ? Math.max(0, top - TV_TOP_TAB_BAR_CLEARANCE)
-    : insets.top + top;
-}
