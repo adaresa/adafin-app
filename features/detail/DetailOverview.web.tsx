@@ -1,7 +1,15 @@
+import { ClampedText } from "./ClampedText";
 import css from "./DetailOverview.module.css";
 
-/** The overview in a browser: there is room for all of it, at a width that reads well. */
+/** Enough for most overviews; a longer one would push Play down the page. */
+const LINES = 5;
+
+/** The overview in a browser, at a width that reads well. */
 export function DetailOverview({ text }: { text?: string | null }) {
   const body = text?.trim();
-  return body ? <p className={css.text}>{body}</p> : null;
+  return body ? (
+    <div className={css.text}>
+      <ClampedText key={body} text={body} lines={LINES} />
+    </div>
+  ) : null;
 }

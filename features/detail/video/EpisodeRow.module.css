@@ -1,0 +1,143 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  /* The highlight reaches past the page's margin, so the picture stays on it. */
+  margin: 0 calc(var(--page) - 16px);
+  padding: 12px 16px;
+  border-radius: 14px;
+  transition: background 0.16s;
+}
+.row:hover,
+.row:focus-within {
+  background: var(--surface);
+}
+.picture {
+  position: relative;
+  flex: none;
+  width: 208px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  overflow: hidden;
+  background: none;
+}
+button.picture {
+  cursor: pointer;
+}
+.play {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(7 6 10 / 0.45);
+  opacity: 0;
+  transition: opacity 0.16s;
+}
+.picture:hover .play,
+.picture:focus-visible .play {
+  opacity: 1;
+}
+.track {
+  position: absolute;
+  inset: auto 8px 8px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--track-on-image);
+  overflow: hidden;
+}
+.track span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.words {
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  color: var(--text);
+  text-decoration: none;
+}
+.name {
+  font: 600 16px / 1.35 var(--sans);
+}
+.line {
+  margin-top: 4px;
+  color: var(--text2);
+  font: 400 14px / 1.4 var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+.overview {
+  display: -webkit-box;
+  max-width: 80ch;
+  margin-top: 8px;
+  overflow: hidden;
+  color: var(--text-body);
+  font: 400 14px / 1.5 var(--sans);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.unavailable .picture,
+.unavailable .words {
+  opacity: 0.55;
+}
+.actions {
+  flex: none;
+  display: flex;
+  gap: 4px;
+}
+.action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  transition:
+    background 0.16s,
+    opacity 0.16s;
+}
+.action:hover {
+  background: var(--surface3);
+}
+/* With a pointer that hovers, a row shows its buttons under it; a watched mark always stays. */
+@media (hover: hover) {
+  .action:not(.kept) {
+    opacity: 0;
+  }
+  .row:hover .action,
+  .row:focus-within .action {
+    opacity: 1;
+  }
+}
+/* Without a pointer, or room, the menu alone marks an episode as watched. */
+@media (hover: none), (max-width: 760px) {
+  .mark {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .row {
+    gap: 14px;
+  }
+  .picture {
+    width: 124px;
+  }
+  .actions {
+    gap: 0;
+  }
+  .action {
+    width: 36px;
+  }
+  .overview {
+    display: none;
+  }
+}

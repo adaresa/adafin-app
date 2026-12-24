@@ -1,0 +1,33 @@
+.pending {
+  height: 250px;
+}
+.person {
+  flex: none;
+  color: var(--text);
+  text-align: center;
+  text-decoration: none;
+}
+.face {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transition: transform 0.18s ease-out;
+}
+.person:hover .face {
+  transform: scale(1.04);
+}
+.name,
+.role {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.name {
+  margin-top: 12px;
+  font: 500 14px / 1.35 var(--sans);
+}
+.role {
+  margin-top: 3px;
+  color: var(--text2);
+  font: 400 13px / 1.35 var(--sans);
+}
