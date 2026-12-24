@@ -50,6 +50,7 @@ export interface JellyfinContextValue {
     password: string,
   ) => Promise<void>;
   removeSavedCredential: (serverUrl: string, userId: string) => Promise<void>;
+  removeSavedServer: (serverUrl: string) => Promise<void>;
   switchServerUrl: (newUrl: string) => void;
 }
 

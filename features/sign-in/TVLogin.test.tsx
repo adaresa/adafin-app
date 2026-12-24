@@ -8,6 +8,7 @@ import { TVLogin } from "@/features/sign-in/TVLogin";
 import type { QuickConnectStatus } from "@/hooks/useQuickConnect";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { pressTVBack } from "@/test-utils/tvBackPress";
+import type { CustomHeader } from "@/utils/customHeaders/types";
 
 const mockInitiateQuickConnect = jest.fn(async () => "123456");
 const mockStopQuickConnectPolling = jest.fn();
@@ -98,14 +99,34 @@ const MockSaveAccountPanel = (props: SavePanelProps) => (
   </>
 );
 jest.mock("@/features/sign-in/TVServerSelectionScreen", () => ({
-  TVServerSelectionScreen: () => null,
+  TVServerSelectionScreen: (props: { onAddServer: () => void }) =>
+    MockServerSelection(props),
 }));
+const MockServerSelection = (props: { onAddServer: () => void }) => (
+  <Pressable onPress={props.onAddServer}>
+    <Text>add server</Text>
+  </Pressable>
+);
 jest.mock("@/features/sign-in/TVUserSelectionScreen", () => ({
   TVUserSelectionScreen: () => null,
 }));
 jest.mock("@/features/sign-in/TVAddServerForm", () => ({
-  TVAddServerForm: () => null,
+  TVAddServerForm: (props: ConnectProps) => MockAddServerForm(props),
 }));
+type ConnectProps = {
+  onConnect: (url: string, headers?: CustomHeader[]) => Promise<void>;
+};
+const MockAddServerForm = (props: ConnectProps) => (
+  <Pressable
+    onPress={() =>
+      props.onConnect("media.example.com", [
+        { key: "X-Proxy-Secret", value: "abc", enabled: true },
+      ])
+    }
+  >
+    <Text>connect</Text>
+  </Pressable>
+);
 
 describe("TVLogin", () => {
   beforeEach(() => {
@@ -159,6 +180,29 @@ describe("TVLogin", () => {
       securityType: "pin",
       pinCode: "1234",
     });
+  });
+
+  // With the real check: a proxy that refuses over https must not get the
+  // headers again over http, and the user is told how to ask for http.
+  test("says how to use http when it was left out to protect the headers", async () => {
+    getDefaultStore().set(apiAtom as never, null as never);
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const fetched = jest
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () => ({ ok: false, status: 403 }) as Response);
+    await render(<TVLogin />);
+
+    await fireEvent.press(screen.getByText("add server"));
+    await act(async () => {
+      await fireEvent.press(screen.getByText("connect"));
+    });
+
+    expect(fetched.mock.calls.map(([url]) => url)).toEqual([
+      "https://media.example.com/System/Info/Public",
+    ]);
+    expect(alert.mock.calls).toEqual([
+      ["login.connection_failed", "login.https_answered_http_not_tried"],
+    ]);
   });
 
   // The TV starts Quick Connect on its server and shows the code with a QR

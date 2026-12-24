@@ -4,11 +4,18 @@ import axios from "axios";
 import type { useSettings } from "@/utils/atoms/settings";
 import { markExpectedError } from "@/utils/errors";
 import { createApiWithCustomHeaders } from "@/utils/jellyfin/createApi";
+import {
+  endSessionOnServerAfter,
+  proxyHeadersNow,
+} from "@/utils/jellyfin/endSession";
 import { writeInfoLog } from "@/utils/log";
 import { storage } from "@/utils/mmkv";
 import {
   deleteAccountCredential,
+  getAccountCredential,
   getCredentialOrForgetAccount,
+  getServerAccounts,
+  removeServerFromList,
   updateAccountToken,
 } from "@/utils/secureCredentials";
 import {
@@ -19,6 +26,7 @@ import {
 } from "./accountSwitch";
 import { logLoginFailure } from "./signInErrors";
 import type { SessionEnv } from "./types";
+import type { AccountChanges } from "./useAccountChanges";
 
 /** Switching to a saved account, with its token or its password, and forgetting one. */
 export function useSavedAccountSignIn(
@@ -31,6 +39,7 @@ export function useSavedAccountSignIn(
     "forgetPluginSignIns" | "refreshStreamyfinPluginSettings"
   >,
   clearAllSeerrData: () => Promise<void>,
+  { begin, switchTo, endForgotten }: AccountChanges,
 ) {
   const loginWithSavedCredentialMutation = useMutation({
     mutationFn: async ({
@@ -41,6 +50,7 @@ export function useSavedAccountSignIn(
       userId: string;
     }) => {
       if (!jellyfin) throw new Error("Jellyfin not initialized");
+      const change = begin();
 
       const serverUrl = await savedAccountAddress(savedServerUrl);
 
@@ -64,17 +74,22 @@ export function useSavedAccountSignIn(
       try {
         const response = await getUserApi(apiInstance).getCurrentUser();
 
-        forgetPreviousAccount(
-          queryClient,
-          forgetPluginSignIns,
-          clearAllSeerrData,
+        const isLive = await switchTo(
+          { serverUrl, token: credential.token, change },
+          () => {
+            forgetPreviousAccount(
+              queryClient,
+              forgetPluginSignIns,
+              clearAllSeerrData,
+            );
+            setApi(apiInstance);
+            setUser(response.data);
+            storage.set("serverUrl", serverUrl);
+            storage.set("token", credential.token);
+            storage.set("user", JSON.stringify(response.data));
+          },
         );
-
-        setApi(apiInstance);
-        setUser(response.data);
-        storage.set("serverUrl", serverUrl);
-        storage.set("token", credential.token);
-        storage.set("user", JSON.stringify(response.data));
+        if (!isLive) return;
 
         refreshSavedAccountImage(
           serverUrl,
@@ -127,6 +142,7 @@ export function useSavedAccountSignIn(
       password: string;
     }) => {
       if (!jellyfin) throw new Error("Jellyfin not initialized");
+      const change = begin();
 
       const serverUrl = await savedAccountAddress(savedServerUrl);
       await sessionEndsSettledOnBoth(savedServerUrl, serverUrl);
@@ -150,29 +166,35 @@ export function useSavedAccountSignIn(
         });
 
       if (auth.data.AccessToken && auth.data.User) {
-        forgetPreviousAccount(
-          queryClient,
-          forgetPluginSignIns,
-          clearAllSeerrData,
-        );
-
-        setUser(auth.data.User);
-        storage.set("user", JSON.stringify(auth.data.User));
-        setApi(
-          createApiWithCustomHeaders(
+        const { AccessToken: token, User: user } = auth.data;
+        const isLive = await switchTo({ serverUrl, token, change }, () => {
+          forgetPreviousAccount(
+            queryClient,
+            forgetPluginSignIns,
+            clearAllSeerrData,
+          );
+          setUser(user);
+          storage.set("user", JSON.stringify(user));
+          setApi(createApiWithCustomHeaders(jellyfin, serverUrl, token));
+          storage.set("serverUrl", serverUrl);
+          storage.set("token", token);
+        });
+        if (!isLive) {
+          // Nobody holds the token the password just got.
+          endSessionOnServerAfter(Promise.resolve(), {
             jellyfin,
             serverUrl,
-            auth.data.AccessToken,
-          ),
-        );
-        storage.set("serverUrl", serverUrl);
-        storage.set("token", auth.data.AccessToken);
+            token,
+            userId: user.Id,
+          });
+          return;
+        }
 
         await updateAccountToken(
           serverUrl,
-          auth.data.User.Id || "",
-          auth.data.AccessToken,
-          auth.data.User.PrimaryImageTag ?? undefined,
+          user.Id || "",
+          token,
+          user.PrimaryImageTag ?? undefined,
         );
 
         await refreshStreamyfinPluginSettings({ atSignIn: true });
@@ -192,10 +214,32 @@ export function useSavedAccountSignIn(
       serverUrl: string;
       userId: string;
     }) => {
-      await deleteAccountCredential(serverUrl, userId);
+      // A keychain that will not hand the token over must not keep the account.
+      const credential = await getAccountCredential(serverUrl, userId).catch(
+        () => null,
+      );
+      const forgotten = deleteAccountCredential(serverUrl, userId);
+      endForgotten(forgotten, serverUrl, credential);
+      await forgotten;
     },
     onError: (error) => {
       console.error("Failed to remove saved credential:", error);
+    },
+  });
+
+  const removeSavedServerMutation = useMutation({
+    mutationFn: async (serverUrl: string) => {
+      const credentials = await getServerAccounts(serverUrl);
+      // Read before they go with the server: its gateway refuses the ends without them.
+      const headers = proxyHeadersNow(serverUrl);
+      const forgotten = removeServerFromList(serverUrl);
+      for (const credential of credentials) {
+        endForgotten(forgotten, serverUrl, credential, headers);
+      }
+      await forgotten;
+    },
+    onError: (error) => {
+      console.error("Failed to remove saved server:", error);
     },
   });
 
@@ -203,5 +247,6 @@ export function useSavedAccountSignIn(
     loginWithSavedCredentialMutation,
     loginWithPasswordMutation,
     removeSavedCredentialMutation,
+    removeSavedServerMutation,
   };
 }

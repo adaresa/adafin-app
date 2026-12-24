@@ -160,6 +160,27 @@ export async function deleteAccountCredential(
   removeAccountFromServer(serverUrl, userId);
 }
 
+/** The saved sign-ins of a server's accounts, without any the keychain will not hand over. */
+export async function getServerAccounts(
+  serverUrl: string,
+): Promise<ServerCredential[]> {
+  const servers = getPreviousServers();
+  const server = servers.find((s) => s.address === serverUrl);
+  if (!server) return [];
+
+  const credentials: ServerCredential[] = [];
+  for (const account of server.accounts) {
+    const credential = await getAccountCredential(
+      serverUrl,
+      account.userId,
+    ).catch(() => null);
+    if (credential) {
+      credentials.push(credential);
+    }
+  }
+  return credentials;
+}
+
 export function addAccountToServer(
   serverUrl: string,
   serverName: string,
@@ -239,6 +260,8 @@ export async function removeServerFromList(serverUrl: string): Promise<void> {
     for (const account of server.accounts) {
       const key = credentialKey(serverUrl, account.userId);
       await SecureStore.deleteItemAsync(key);
+      // As for one account removed: it must not outlive the credential.
+      await deleteSeerrPassword(serverUrl, account.userId);
     }
     deleteSecureCustomHeaderValues(server.customHeaders ?? []);
   }

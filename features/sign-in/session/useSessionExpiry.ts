@@ -9,6 +9,7 @@ import { store } from "@/utils/store";
 import { clearTVDiscoverySafely } from "@/utils/tvDiscovery/sync";
 import { logSeerrClearFailure } from "./signInErrors";
 import type { SessionEnv } from "./types";
+import type { AccountChanges } from "./useAccountChanges";
 
 /**
  * The teardown shared by sign-out and a revoked token, so the two cannot drift,
@@ -18,6 +19,7 @@ export function useSessionExpiry(
   { api, setApi, setUser, queryClient }: SessionEnv,
   setPluginSettings: ReturnType<typeof useSettings>["setPluginSettings"],
   clearAllSeerrData: () => Promise<void>,
+  wasLeft: AccountChanges["wasLeft"],
 ) {
   const sessionExpiredRef = useRef(false);
 
@@ -59,12 +61,14 @@ export function useSessionExpiry(
 
   useEffect(() => {
     // A pre-auth api keeps its own handling: a wrong password is no expiry.
-    if (!api?.accessToken) return;
+    const token = api?.accessToken;
+    if (!api || !token) return;
     sessionExpiredRef.current = false;
     const interceptorId = api.axiosInstance.interceptors.response.use(
       (response) => response,
       (error) => {
-        if (endsSession(error)) {
+        // Nor is a request of a session left on purpose, answered late.
+        if (endsSession(error) && !wasLeft(token)) {
           handleSessionExpired();
         }
         return Promise.reject(error);
@@ -73,7 +77,7 @@ export function useSessionExpiry(
     return () => {
       api.axiosInstance.interceptors.response.eject(interceptorId);
     };
-  }, [api, handleSessionExpired]);
+  }, [api, handleSessionExpired, wasLeft]);
 
   return clearSessionState;
 }
