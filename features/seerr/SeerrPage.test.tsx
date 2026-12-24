@@ -15,7 +15,7 @@ import { appRouter } from "@/test-utils/stubModules";
 
 // The route of a "Request more" arrival: lightweight params, with no
 // overview nor votes of their own, and the tab group the series page sat in.
-let mockSegments = ["(auth)", "(tabs)", "(more)"];
+let mockTab = "(more)";
 const mockParams = {
   id: "2190",
   mediaType: MediaType.TV,
@@ -26,9 +26,9 @@ const mockParams = {
 };
 
 const mockSetOptions = jest.fn();
+jest.mock("@/hooks/useTabGroup", () => ({ useTabGroup: () => mockTab }));
 jest.mock("expo-router", () => ({
   useLocalSearchParams: () => mockParams,
-  useSegments: () => mockSegments,
   useIsFocused: () => true,
   useNavigation: () => ({ setOptions: mockSetOptions }),
   useFocusEffect: (callback: () => undefined | (() => void)) => {
@@ -150,7 +150,7 @@ const renderPage = async () => {
 };
 
 beforeEach(() => {
-  mockSegments = ["(auth)", "(tabs)", "(more)"];
+  mockTab = "(more)";
   mockOffer = {
     hasAdvancedRequestPermission: false,
     requestMore: true,

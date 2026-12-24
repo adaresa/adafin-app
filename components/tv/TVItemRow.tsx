@@ -1,11 +1,11 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import { useSegments } from "expo-router";
 import { type FC, useCallback } from "react";
 import { FlatList, StyleSheet, View } from "react-native";
 import { getItemNavigation } from "@/components/common/TouchableItemRouter";
 import { TV_SNAP_ROW } from "@/constants/TVScroll";
 import { useScaledTVSizes } from "@/constants/TVSizes";
 import useRouter from "@/hooks/useAppRouter";
+import { useTabGroup } from "@/hooks/useTabGroup";
 import { useTVItemActionModal } from "@/hooks/useTVItemActionModal";
 import { TVRowTitle } from "./TVCardRow";
 import { TVFocusRow } from "./TVFocusRow";
@@ -19,7 +19,7 @@ export const TVItemRow: FC<{
 }> = ({ title, items, onItemFocus }) => {
   const { posters, padding, gaps } = useScaledTVSizes();
   const router = useRouter();
-  const from = (useSegments() as string[])[2] || "(home)";
+  const from = useTabGroup() ?? "(home)";
   const { showItemActions } = useTVItemActionModal();
   const open = useCallback(
     (item: BaseItemDto) => router.push(getItemNavigation(item, from) as any),

@@ -119,6 +119,7 @@ const renderProvider = async () => {
     return handle.current;
   };
   return {
+    value: provider,
     logout: () => provider().logout(),
     loginWithSavedCredential: (serverUrl: string, userId: string) =>
       provider().loginWithSavedCredential(serverUrl, userId),
@@ -215,6 +216,16 @@ afterEach(async () => {
     server.restore();
   }
 });
+
+const launchChecked = async () => {
+  await waitFor(() =>
+    expect(
+      server.history.get.some((request) => request.url?.endsWith("/Users/Me")),
+    ).toBe(true),
+  );
+  // The answer is handled over a few promise turns.
+  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+};
 
 describe("JellyfinProvider sign-out", () => {
   // A saved account signs in again with its token, the only one kept.
@@ -678,18 +689,6 @@ describe("JellyfinProvider sign-out", () => {
 });
 
 describe("JellyfinProvider launch", () => {
-  const launchChecked = async () => {
-    await waitFor(() =>
-      expect(
-        server.history.get.some((request) =>
-          request.url?.endsWith("/Users/Me"),
-        ),
-      ).toBe(true),
-    );
-    // The answer is handled over a few promise turns.
-    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
-  };
-
   // A restored session used to be saved as an account at every launch, with
   // no protection, whether or not the user had asked for it at sign-in.
   it("does not save a restored session the user did not save", async () => {
@@ -768,6 +767,22 @@ describe("JellyfinProvider launch", () => {
         primaryImageTag: "new-picture",
       }),
     ]);
+  });
+});
+
+describe("JellyfinProvider and its readers", () => {
+  // Every reader drew again whenever the provider did, which was on every
+  // navigation and settings refresh.
+  it("hands them the same value while the session stays the same", async () => {
+    signedInAtLaunch();
+    const provider = await renderProvider();
+    await launchChecked();
+    const before = provider.value();
+
+    await act(async () =>
+      store.set(userAtom, { ...USER, PrimaryImageTag: "new-picture" }),
+    );
+    expect(provider.value()).toBe(before);
   });
 });
 

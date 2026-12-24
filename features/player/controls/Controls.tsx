@@ -190,7 +190,10 @@ export const Controls: FC<Props> = ({
   });
 
   const { trickPlayUrl, calculateTrickplayUrl, trickplayInfo, maxMs, max } =
-    usePlayingRuntime(item, mediaSource);
+    usePlayingRuntime(item, mediaSource, {
+      progress,
+      playing: isPlaying && !isBuffering,
+    });
 
   const wide = windowWidth > windowHeight;
   // A panel takes the controls' place.

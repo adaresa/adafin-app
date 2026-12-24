@@ -4,7 +4,10 @@ import { Platform, StyleSheet, TouchableOpacity, View } from "react-native";
 import { FixedOrderMenu } from "@/components/common/FixedOrderMenu";
 import { Text } from "@/components/common/Text";
 import { MenuSheet } from "@/components/menu/MenuSheet";
-import { useGlobalModal } from "@/providers/GlobalModalProvider";
+import {
+  useGlobalModal,
+  useGlobalModalSheet,
+} from "@/providers/GlobalModalProvider";
 
 // ExpoUI doesn't exist in tvOS builds, and expo-router loads every route file, so a static import
 // crashes the whole route tree there: load it lazily, off TV.
@@ -79,7 +82,8 @@ const PlatformDropdownComponent = ({
   bottomSheetConfig,
 }: PlatformDropdownProps) => {
   const { t } = useTranslation();
-  const { showModal, hideModal, isVisible } = useGlobalModal();
+  const { showModal, hideModal } = useGlobalModal();
+  const { isVisible } = useGlobalModalSheet();
 
   useEffect(() => {
     if (Platform.OS === "android" && controlledOpen === true && !isDisabled) {

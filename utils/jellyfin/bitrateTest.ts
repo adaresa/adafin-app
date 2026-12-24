@@ -16,6 +16,7 @@ import {
 import { getJellyfinHeadersForUrl } from "@/utils/customHeaders";
 import { isPlainObject } from "@/utils/errors";
 import { storage } from "@/utils/mmkv";
+import { isVideoSessionOpen } from "@/utils/videoSession";
 import {
   type AutoBitrateOptions,
   autoBitrateOptions,
@@ -42,7 +43,10 @@ type Measures = Record<string, Record<string, Measure>>;
 let measures: Measures = {};
 let measuresLoaded = false;
 const failed = new Map<string, Failure>();
-const inProgress = new Map<string, Promise<number>>();
+
+/** `ahead`: measured before anyone asked to play. `awaited`: a Play waits on it by now. */
+type Run = { ahead: boolean; awaited: boolean };
+const inProgress = new Map<string, Run & { detection: Promise<number> }>();
 
 const failureKey = (basePath: string, net: string) => `${basePath}\n${net}`;
 
@@ -268,6 +272,8 @@ const failure = (cause: string) =>
 export type DetectionContext = {
   /** A stream still plays over the link and would drag the measure down. */
   linkInUse?: boolean;
+  /** Measured before a Play asks, which must never be worse off for it. */
+  ahead?: boolean;
 };
 
 const detect = async (
@@ -275,6 +281,7 @@ const detect = async (
   net: string,
   options: AutoBitrateOptions,
   keep: boolean,
+  run: Run,
 ): Promise<number> => {
   const changesAtStart = networkChanges;
   // In parallel, so the network check adds no round trip before the tests.
@@ -284,9 +291,11 @@ const detect = async (
   ]);
   const sameNetwork =
     keep && changesAtStart === networkChanges && network === net;
+  const unasked = run.ahead && !run.awaited;
   if (rate !== undefined) {
     const measure = { rate, inNetwork, at: Date.now() };
-    if (sameNetwork) {
+    // A video that opened without waiting for this took some of the link.
+    if (sameNetwork && !(unasked && isVideoSessionOpen())) {
       keepMeasure(api.basePath, net, measure);
       failed.delete(failureKey(api.basePath, net));
     }
@@ -301,7 +310,8 @@ const detect = async (
   };
   const bitrate = toBitrate(fallback, options);
   const why = cause ?? "no test ran";
-  if (sameNetwork) {
+  // Not from a measure ahead: the next Play tries for itself.
+  if (sameNetwork && !run.ahead) {
     failed.set(failureKey(api.basePath, net), {
       at: Date.now(),
       cause: why,
@@ -350,6 +360,7 @@ const resolveDetection = async (
   force: boolean,
   options: AutoBitrateOptions,
   linkInUse: boolean,
+  run: Run,
 ): Promise<number> => {
   const net = await currentNetwork();
   const now = Date.now();
@@ -376,7 +387,7 @@ const resolveDetection = async (
     if (away) throw failure("the app is not in the foreground");
   }
   // A measure taken under a stream is not kept: its low rate would stand.
-  return detect(api, net, options, !linkInUse);
+  return detect(api, net, options, !linkInUse, run);
 };
 
 /**
@@ -392,16 +403,25 @@ export const detectBitrate = (
   context: DetectionContext = {},
 ): Promise<number> => {
   const running = inProgress.get(api.basePath);
-  if (running) return running;
+  if (running) {
+    if (!running.ahead || context.ahead) return running.detection;
+    running.awaited = true;
+    // It may have begun while the server was still waking.
+    return running.detection.catch(() =>
+      detectBitrate(api, force, options, context),
+    );
+  }
 
+  const run: Run = { ahead: context.ahead === true, awaited: false };
   const detection = resolveDetection(
     api,
     force,
     options,
     context.linkInUse === true,
+    run,
   ).finally(() => {
     inProgress.delete(api.basePath);
   });
-  inProgress.set(api.basePath, detection);
+  inProgress.set(api.basePath, Object.assign(run, { detection }));
   return detection;
 };

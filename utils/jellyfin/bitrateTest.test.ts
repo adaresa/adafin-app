@@ -554,6 +554,63 @@ describe("a detection that measures nothing", () => {
   });
 });
 
+describe("a measure ahead of Play", () => {
+  const ahead = { ahead: true };
+
+  test("counts for the Play after it", async () => {
+    answerEndpoint(false);
+    mockAnswers.push(...bodiesAt(100, 100, 100));
+    await detectBitrate(api, false, undefined, ahead);
+    await expect(detectBitrate(api)).resolves.toBe(70_000_000);
+    expect(mockFetch).toHaveBeenCalledTimes(3);
+  });
+
+  // Remembered, it left the Play seconds later with no cap at all.
+  test("that failed leaves the next Play to measure for itself", async () => {
+    answerEndpoint(false);
+    mockAnswers.push("fail", ...bodiesAt(10, 10));
+    await expect(detectBitrate(api, false, undefined, ahead)).rejects.toThrow();
+    jest.advanceTimersByTime(10_000);
+    await expect(detectBitrate(api)).resolves.toBe(7_000_000);
+  });
+
+  test("that fails under a waiting Play is tried again", async () => {
+    answerEndpoint(false);
+    mockAnswers.push("fail", ...bodiesAt(10, 10));
+    const early = detectBitrate(api, false, undefined, ahead);
+    const play = detectBitrate(api);
+    await expect(early).rejects.toThrow();
+    await expect(play).resolves.toBe(7_000_000);
+  });
+
+  test("is not kept when a video opened beside it", async () => {
+    const { enterVideoSession } =
+      require("@/utils/videoSession") as typeof import("@/utils/videoSession");
+    answerEndpoint(false);
+    mockAnswers.push(...bodiesAt(10, 10), ...bodiesAt(100, 100, 100));
+    const early = detectBitrate(api, false, undefined, ahead);
+    const leave = enterVideoSession();
+    await early;
+    leave();
+    await expect(detectBitrate(api)).resolves.toBe(70_000_000);
+  });
+
+  // The TV's player opens first and then waits for the measure.
+  test("is kept when the video that opened waited for it", async () => {
+    const { enterVideoSession } =
+      require("@/utils/videoSession") as typeof import("@/utils/videoSession");
+    answerEndpoint(false);
+    mockAnswers.push(...bodiesAt(10, 10));
+    const early = detectBitrate(api, false, undefined, ahead);
+    const leave = enterVideoSession();
+    await expect(detectBitrate(api)).resolves.toBe(7_000_000);
+    await early;
+    leave();
+    await expect(detectBitrate(api)).resolves.toBe(7_000_000);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe("a detection on another network", () => {
   // One server address at home and on 4G: the home measure, or the floor of
   // the server's network, played over cellular for up to an hour.

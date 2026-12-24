@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useIsFocused, useLocalSearchParams, useSegments } from "expo-router";
+import { useIsFocused, useLocalSearchParams } from "expo-router";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { TVMessage } from "@/components/tv/TVMessage";
@@ -22,6 +22,7 @@ import { useSeerr } from "@/features/seerr/useSeerr";
 import { useSeerrAutoRequest } from "@/features/seerr/useSeerrAutoRequest";
 import { useSeerrRequestOffer } from "@/features/seerr/useSeerrRequestOffer";
 import useRouter from "@/hooks/useAppRouter";
+import { useTabGroup } from "@/hooks/useTabGroup";
 import { mediaLabel } from "@/utils/media/format";
 import { TVRequestStatus } from "./TVRequestStatus";
 import { TVSeerrCastRow } from "./TVSeerrCastRow";
@@ -35,7 +36,7 @@ const CAST_SHOWN = 20;
 export function TVSeerrPage() {
   const { t } = useTranslation();
   const router = useRouter();
-  const from = seerrTabGroupOrHome(useSegments() as string[]);
+  const from = seerrTabGroupOrHome(useTabGroup());
   const {
     mediaTitle: titleParam,
     releaseYear: yearParam,

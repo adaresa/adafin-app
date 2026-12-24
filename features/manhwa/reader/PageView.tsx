@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useState } from "react";
+import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import {
   type GestureResponderEvent,
@@ -10,22 +10,11 @@ import { Image } from "@/components/common/ServerImage";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
 import { Neutral } from "@/features/manhwa/library/styles";
-import { perfEnd, perfStep } from "@/utils/perf/trace";
+import { perfEnd } from "@/utils/perf/trace";
 import type { PageLoader } from "./pageLoader";
-import {
-  pageRetryDelay,
-  type ReaderPage,
-  sourcePage,
-  statusTops,
-} from "./pages";
-import {
-  type ChapterFailure,
-  isChapterFailure,
-  type PageFailure,
-} from "./probe";
-
-/** A file that downloads fine but never decodes would otherwise loop. */
-const DRAW_FAILURES_MAX = 2;
+import { type ReaderPage, sourcePage, statusTops } from "./pages";
+import type { ChapterFailure, PageFailure } from "./probe";
+import { usePageLoad } from "./usePageLoad";
 
 const styles = StyleSheet.create({
   status: {
@@ -47,8 +36,6 @@ const styles = StyleSheet.create({
   },
   retryText: { fontSize: 15, fontWeight: "600" },
 });
-
-type Status = "loading" | "ready" | "waiting" | "gave_up";
 
 interface Props {
   page: ReaderPage;
@@ -88,66 +75,14 @@ export const PageView = memo(function PageView({
   onTap,
 }: Props) {
   const { t } = useTranslation();
-  const [status, setStatus] = useState<Status>("loading");
-  const [attempt, setAttempt] = useState(0);
-  /** Bumped by a tap on "Retry" and by an image that failed to draw. */
-  const [manual, setManual] = useState(0);
-  const [drawFailures, setDrawFailures] = useState(0);
-
-  useEffect(() => {
-    if (localUri) {
-      setStatus("ready");
-      return;
-    }
-    let cancelled = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    setStatus((current) => (current === "ready" ? current : "loading"));
-
-    const fail = async () => {
-      const failure = await probe(uri);
-      if (cancelled) return;
-      if (isChapterFailure(failure)) {
-        setStatus("gave_up");
-        onChapterFailure(failure.kind);
-        return;
-      }
-      // The access state takes over the screen; a new session bumps the epoch.
-      if (failure.kind === "session") {
-        setStatus("waiting");
-        return;
-      }
-      const delay = pageRetryDelay(attempt);
-      if (delay === undefined) {
-        setStatus("gave_up");
-        return;
-      }
-      setStatus("waiting");
-      timer = setTimeout(
-        () => setAttempt((value) => value + 1),
-        Math.max(delay, failure.retryAfterMs ?? 0),
-      );
-    };
-
-    void loader.load(uri, "high").then((result) => {
-      if (cancelled) return;
-      if (result === "cached") {
-        perfStep("reader.firstPage", "pageCached");
-        setStatus("ready");
-      } else if (result === "failed") void fail();
-      // "dropped": the app went to the background; the epoch brings it back.
-    });
-    return () => {
-      cancelled = true;
-      if (timer) clearTimeout(timer);
-    };
-    // The callbacks are stable; `attempt`, `manual` and the epoch re-run it.
-  }, [uri, localUri, attempt, manual, retryEpoch, loader]);
-
-  const retry = () => {
-    setAttempt(0);
-    setDrawFailures(0);
-    setManual((value) => value + 1);
-  };
+  const { status, retry, drawFailed } = usePageLoad({
+    uri,
+    localUri,
+    loader,
+    probe,
+    retryEpoch,
+    onChapterFailure,
+  });
 
   // A new source object on every scroll tick could make the image load again.
   const ready = status === "ready";
@@ -201,16 +136,7 @@ export const PageView = memo(function PageView({
               onMeasured(page.number, h / w);
             }
           }}
-          onError={() => {
-            loader.forget(uri);
-            if (drawFailures >= DRAW_FAILURES_MAX) {
-              setStatus("gave_up");
-              return;
-            }
-            setDrawFailures((value) => value + 1);
-            setStatus("loading");
-            setManual((value) => value + 1);
-          }}
+          onError={drawFailed}
         />
       ) : null}
       {status === "loading" || status === "waiting"

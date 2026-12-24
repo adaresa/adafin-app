@@ -1,17 +1,44 @@
-import { useRouter, useSegments } from "expo-router";
-import { type ReactNode, type UIEvent, useState } from "react";
+import { type Href, usePathname, useRouter, useSegments } from "expo-router";
+import {
+  type ReactNode,
+  type UIEvent,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import "@/web/theme";
 import { tide } from "@/design/colors";
 import { AdafinMark } from "@/design/components/AdafinMark";
 import { TideIcon } from "@/design/components/TideIcon";
 import { AccountAvatar } from "./AccountButton";
-import { ACCOUNT_HREF, WATCH_HREF } from "./routes";
+import {
+  ACCOUNT_HREF,
+  HOME_HREF,
+  READ_HREF,
+  SEARCH_HREF,
+  WATCH_HREF,
+} from "./routes";
+import { WebLink } from "./WebLink";
 import css from "./WebShell.module.css";
 
-const HOME_HREF = "/(auth)/(tabs)/(home)" as const;
-const READ_HREF = "/(auth)/(tabs)/(manhwa)" as const;
-const SEARCH_HREF = "/(auth)/(tabs)/(search)" as const;
+/** How far a page scrolls before the bar gets a background. */
+const SOLID_FROM = 24;
+/** Less than this to scroll is a rounding matter, not a page. */
+const SCROLLS = 40;
+
+const isPage = (el: Element) => el.scrollHeight > el.clientHeight + SCROLLS;
+
+/** What scrolls in the middle of the window: the page in front, as each tab keeps its own mounted. */
+const pageInFront = (shell: HTMLElement | null): Element | null => {
+  let el = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+  for (; el && shell?.contains(el); el = el.parentElement) {
+    if (isPage(el) && /auto|scroll/.test(getComputedStyle(el).overflowY)) {
+      return el;
+    }
+  }
+  return null;
+};
 
 /** The browser's frame: one bar across the top, clear over artwork and solid once the page scrolls. */
 export function WebShell({
@@ -24,57 +51,93 @@ export function WebShell({
   const { t } = useTranslation();
   const router = useRouter();
   const segments: string[] = useSegments();
+  const pathname = usePathname();
+  const shell = useRef<HTMLDivElement>(null);
   const [solid, setSolid] = useState(false);
   const onScroll = (event: UIEvent<HTMLElement>) => {
-    const { scrollTop, scrollHeight, clientHeight } =
-      event.target as HTMLElement;
+    const el = event.target as HTMLElement;
     // A row scrolling sideways says nothing about the page.
-    if (scrollHeight > clientHeight + 40) setSolid(scrollTop > 24);
+    if (isPage(el)) setSolid(el.scrollTop > SOLID_FROM);
   };
+  // Another page may be scrolled or not, and sends no event to say so.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() =>
+      setSolid((pageInFront(shell.current)?.scrollTop ?? 0) > SOLID_FROM),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [pathname]);
+
   const tabs = [
-    { group: "(home)", href: HOME_HREF, label: t("tabs.home") },
-    { group: "(libraries)", href: WATCH_HREF, label: t("adafin.shell.watch") },
+    {
+      group: "(home)",
+      page: "/",
+      href: HOME_HREF,
+      label: t("tabs.home"),
+    },
+    {
+      group: "(libraries)",
+      page: "/watch",
+      href: WATCH_HREF,
+      label: t("adafin.shell.watch"),
+    },
     ...(read
-      ? [{ group: "(manhwa)", href: READ_HREF, label: t("adafin.shell.read") }]
+      ? [
+          {
+            group: "(manhwa)",
+            page: "/read",
+            href: READ_HREF,
+            label: t("adafin.shell.read"),
+          },
+        ]
       : []),
   ];
+  /** To a tab's first page, or to the top of it when it is in front already. */
+  const go = (href: Href, page: string) => {
+    if (pathname === page) {
+      pageInFront(shell.current)?.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      router.navigate(href);
+    }
+  };
 
   return (
-    <div className={css.shell} onScrollCapture={onScroll}>
+    <div ref={shell} className={css.shell} onScrollCapture={onScroll}>
       <nav className={`${css.nav} ${solid ? css.solid : ""}`}>
-        <button
-          type='button'
-          className={css.brand}
-          onClick={() => router.navigate(HOME_HREF)}
+        <WebLink
+          href={HOME_HREF}
+          classes={css.brand}
+          aria-label='Adafin'
+          onPress={() => go(HOME_HREF, "/")}
         >
           <AdafinMark size={28} />
-          Adafin
-        </button>
+          <span className={css.word}>Adafin</span>
+        </WebLink>
         <div className={css.tabs}>
-          {tabs.map(({ group, href, label }) => {
+          {tabs.map(({ group, page, href, label }) => {
             const current = segments.includes(group);
             return (
-              <button
+              <WebLink
                 key={group}
-                type='button'
+                href={href}
                 aria-current={current ? "page" : undefined}
-                className={`${css.tab} ${current ? css.current : ""}`}
-                onClick={() => router.navigate(href)}
+                classes={`${css.tab} ${current ? css.current : ""}`}
+                onPress={() => go(href, page)}
               >
                 {label}
-              </button>
+              </WebLink>
             );
           })}
         </div>
         <div className={css.end}>
-          <button
-            type='button'
-            className={css.icon}
+          <WebLink
+            href={SEARCH_HREF}
+            classes={`${css.icon} ${segments.includes("(search)") ? css.iconOn : ""}`}
             aria-label={t("tabs.search")}
-            onClick={() => router.navigate(SEARCH_HREF)}
+            aria-current={segments.includes("(search)") ? "page" : undefined}
+            onPress={() => go(SEARCH_HREF, "/search")}
           >
             <TideIcon name='search' size={22} color={tide.text} />
-          </button>
+          </WebLink>
           <button
             type='button'
             className={css.icon}
