@@ -1,0 +1,7 @@
+{
+  "name": "shell-76063583",
+  "kind": "shell",
+  "text": "echo ok; ls ~/walk; curl -s \"http://127.0.0.1:8096/Items/$NIGHT?userId=$USER_ID&api_key=$TOKEN\" | python3 -c \"import json,sys; [print(s[\\\"Type\\\"],s.get(\\\"Codec\\\"),s.get(\\\"Language\\\"),s.get(\\\"IsExternal\\\"),s[\\\"Index\\\"]) for s in json.load(sys.stdin)[\\\"MediaStreams\\\"]]\"",
+  "device": "",
+  "run": "51545297350"
+}
