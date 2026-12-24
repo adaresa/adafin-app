@@ -105,7 +105,8 @@ const HomeMobile = () => {
 
   useEffect(() => {
     const hasShownIntro = storage.getBoolean("hasShownIntro");
-    if (!hasShownIntro && !pendingAccountSave) {
+    // The intro speaks of the phone, its downloads among them.
+    if (!hasShownIntro && !pendingAccountSave && Platform.OS !== "web") {
       const timer = setTimeout(() => {
         showIntro();
       }, 1000);

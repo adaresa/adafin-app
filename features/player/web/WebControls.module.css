@@ -1,0 +1,153 @@
+.controls {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+.hidden {
+  opacity: 0;
+}
+.top {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 22px 32px 60px;
+  background: linear-gradient(rgb(7 6 10 / 0.75), rgb(7 6 10 / 0));
+}
+.top strong,
+.top span {
+  display: block;
+}
+.top strong {
+  font: 600 21px var(--serif);
+}
+.top span {
+  margin-top: 3px;
+  color: var(--text-body);
+  font: 400 14px var(--sans);
+}
+.bottom {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 80px 32px 20px;
+  background: linear-gradient(rgb(7 6 10 / 0), rgb(7 6 10 / 0.85));
+}
+.buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.icon:hover {
+  background: rgb(244 242 248 / 0.14);
+}
+.volume {
+  width: 96px;
+  accent-color: var(--text);
+}
+.time {
+  margin-left: 14px;
+  color: var(--text-body);
+  font: 400 14px var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+.gap {
+  flex: 1;
+}
+.timeline {
+  position: relative;
+  padding: 10px 0;
+  cursor: pointer;
+  touch-action: none;
+}
+.rail {
+  position: relative;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--track-on-image);
+  overflow: hidden;
+}
+.buffered,
+.played {
+  position: absolute;
+  inset: 0 auto 0 0;
+}
+.buffered {
+  background: rgb(244 242 248 / 0.25);
+}
+.played {
+  background: var(--accent);
+}
+.thumb {
+  position: absolute;
+  top: 5px;
+  width: 15px;
+  height: 15px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.hover {
+  position: absolute;
+  bottom: 28px;
+  transform: translateX(-50%);
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: var(--surface2);
+  font: 500 13px var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+.menu {
+  position: absolute;
+  right: 32px;
+  bottom: 124px;
+  display: flex;
+  gap: 32px;
+  padding: 20px 24px;
+  border-radius: 14px;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+}
+.menu h3 {
+  margin: 0 0 8px;
+  font: 600 16px var(--serif);
+}
+.menu button {
+  display: block;
+  width: 100%;
+  min-width: 190px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text2);
+  font: 400 14px var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.menu button:hover {
+  background: var(--surface2);
+}
+.menu button[aria-pressed="true"] {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.controls:not(.hidden) .top,
+.controls:not(.hidden) .bottom,
+.menu {
+  pointer-events: auto;
+}

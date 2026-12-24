@@ -1,6 +1,10 @@
 /** Tide's space, shape and depth: a 4 pt grid; no shadows on content. */
-import { StyleSheet, type ViewStyle } from "react-native";
+import { Platform, StyleSheet, type ViewStyle } from "react-native";
 import { tide } from "./colors";
+
+/** A browser window has more room than a phone. */
+const onWeb = (web: number, phone: number) =>
+  Platform.OS === "web" ? web : phone;
 
 export const space = {
   xxs: 2,
@@ -13,7 +17,7 @@ export const space = {
 } as const;
 
 export const layout = {
-  screenMargin: 20,
+  screenMargin: onWeb(56, 20),
   cardGap: 12,
   landscapeGap: 14,
   chipGap: 8,
@@ -33,10 +37,10 @@ export const radii = {
 } as const;
 
 export const sizes = {
-  posterWidth: 118,
-  continueWidth: 272,
+  posterWidth: onWeb(178, 118),
+  continueWidth: onWeb(312, 272),
   upNextWidth: 220,
-  unitThumbWidth: 112,
+  unitThumbWidth: onWeb(208, 112),
   smallCoverWidth: 44,
   buttonHeight: 50,
   buttonSmallHeight: 34,

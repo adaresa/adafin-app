@@ -1,0 +1,7 @@
+.text {
+  margin: 0;
+  max-width: 76ch;
+  padding: 26px var(--page) 0;
+  color: var(--text-body);
+  font: 400 16px / 1.6 var(--sans);
+}

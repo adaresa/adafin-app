@@ -155,3 +155,11 @@ declare module "react-native-track-player" {
 
   export default TrackPlayer;
 }
+
+// The web's stylesheets. Expo's own declaration comes with `expo-env.d.ts`,
+// which exists only where the app has been started.
+declare module "*.module.css" {
+  const classes: Readonly<Record<string, string>>;
+  export default classes;
+}
+declare module "*.css";
