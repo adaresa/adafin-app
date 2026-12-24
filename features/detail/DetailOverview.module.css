@@ -5,3 +5,7 @@
   color: var(--text-body);
   font: 400 16px / 1.6 var(--sans);
 }
+[data-detail-top] > .text {
+  max-width: 62ch;
+  padding: 16px 0 0;
+}

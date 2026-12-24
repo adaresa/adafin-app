@@ -1,0 +1,50 @@
+.pending {
+  height: 236px;
+}
+.card {
+  flex: none;
+  color: var(--text);
+  text-decoration: none;
+}
+.picture {
+  position: relative;
+  display: block;
+  border-radius: 9px;
+  transition: transform 0.18s ease-out;
+}
+.current .picture {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 3px;
+}
+.card:hover .picture {
+  transform: scale(1.03);
+}
+.track {
+  position: absolute;
+  inset: auto 8px 8px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--track-on-image);
+  overflow: hidden;
+}
+.track span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.name,
+.line {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.name {
+  margin-top: 12px;
+  font: 500 15px var(--sans);
+}
+.line {
+  margin-top: 4px;
+  color: var(--text2);
+  font: 400 13px var(--sans);
+}
