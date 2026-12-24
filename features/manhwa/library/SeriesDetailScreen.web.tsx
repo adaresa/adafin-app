@@ -100,6 +100,7 @@ function Chapters({ page }: { page: SeriesPage }) {
               chapter={chapter}
               series={series}
               cardOptions={page.cardOptions}
+              current={chapter.id === page.primary?.target.bookId}
               onOpen={page.open}
               onMenu={onMenu}
             />

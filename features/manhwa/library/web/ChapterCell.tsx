@@ -11,29 +11,35 @@ import {
 } from "@/utils/media/fromManhwa";
 import { manhwaReaderHref } from "../navigation";
 import css from "./ChapterCell.module.css";
+import { chapterDate } from "./chapterDate";
 
 /** One chapter of a series page. No picture: each would be the same cover. */
 export const ChapterCell = memo(function ChapterCell({
   chapter,
   series,
   cardOptions,
+  current,
   onOpen,
   onMenu,
 }: {
   chapter: Chapter;
   series: LibrarySeries;
   cardOptions: ManhwaCardOptions;
+  /** Where Read goes on. */
+  current: boolean;
   onOpen: (bookId: string) => void;
   onMenu: (chapter: Chapter) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const unit = unitFromManhwaChapter(chapter, series, cardOptions);
   const read = unit.status === "finished";
   const fraction = read ? 0 : (unit.progress?.fraction ?? 0);
+  const added = chapterDate(t, chapter.addedAt, Date.now(), i18n.language);
+  const detail = unit.status === "inProgress" ? unit.statusLabel : added;
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the right click is a second way to the menu's button
     <div
-      className={`${css.cell} ${read ? css.read : ""}`}
+      className={`${css.cell} ${read ? css.read : ""} ${current ? css.current : ""}`}
       onContextMenu={(event) => {
         event.preventDefault();
         onMenu(chapter);
@@ -43,15 +49,18 @@ export const ChapterCell = memo(function ChapterCell({
         href={manhwaReaderHref(series.id, chapter.id)}
         classes={css.link}
         aria-label={unit.accessibilityLabel}
+        aria-current={current ? "true" : undefined}
         onPress={() => onOpen(chapter.id)}
       >
         <span className={css.name}>{unit.rowTitle}</span>
-        <span className={css.detail}>
-          {unit.status === "new" ? (
-            <span className={css.fresh}>{unit.statusLabel}</span>
-          ) : null}
-          {unit.status === "inProgress" ? unit.statusLabel : unit.detail}
-        </span>
+        {unit.status === "new" || detail ? (
+          <span className={css.detail}>
+            {unit.status === "new" ? (
+              <span className={css.fresh}>{unit.statusLabel}</span>
+            ) : null}
+            {detail}
+          </span>
+        ) : null}
         {fraction > 0 ? (
           <span className={css.track}>
             <span style={{ width: `${fraction * 100}%` }} />

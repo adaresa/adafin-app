@@ -72,7 +72,7 @@ function NearPage({
               retry();
             }}
           >
-            {t("adafin.manhwa.retry")}
+            {t("player.try_again")}
           </button>
         </>
       ) : (

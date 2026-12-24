@@ -29,6 +29,9 @@
 .read .name {
   color: var(--text2);
 }
+.current .name {
+  color: var(--accent-text);
+}
 .detail {
   display: flex;
   gap: 8px;
