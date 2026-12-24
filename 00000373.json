@@ -1,0 +1,7 @@
+{
+  "name": "steps-9df5c74e",
+  "kind": "steps",
+  "text": "- openLink: \"adafin://items/page?id=${NIGHT}\"\n- extendedWaitUntil:\n    visible: \"(?s)(Resume|Play).*\"\n    timeout: 30000\n- waitForAnimationToEnd\n- tapOn: \"(?s)(Resume|Play).*\"\n- waitForAnimationToEnd\n- waitForAnimationToEnd\n- runFlow: steps/pause-player.yaml\n- tapOn: \"Play\"\n- waitForAnimationToEnd\n- runFlow: steps/pause-player.yaml\n- tapOn: \"Audio & subtitles\"\n- waitForAnimationToEnd\n- tapOn: \"Japanese\"\n- waitForAnimationToEnd\n- tapOn:\n    text: \"Close\"\n    optional: true\n- waitForAnimationToEnd\n- tapOn: \"Play\"\n- waitForAnimationToEnd\n- waitForAnimationToEnd\n- takeScreenshot: end\n",
+  "device": "",
+  "run": "51548555267"
+}
