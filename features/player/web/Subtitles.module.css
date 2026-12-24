@@ -1,0 +1,24 @@
+.top,
+.bottom {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  text-align: center;
+}
+.top {
+  top: 6%;
+}
+.bottom {
+  bottom: 6%;
+}
+.top p,
+.bottom p {
+  margin: 0;
+}
+.pictures {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}

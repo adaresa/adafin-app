@@ -1,0 +1,256 @@
+.menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 40px);
+  display: flex;
+  flex-wrap: wrap;
+  width: max-content;
+  max-width: 100%;
+  max-height: min(560px, calc(100vh - 200px));
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--sheet);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 0.55);
+  overflow: hidden;
+  outline: none;
+  animation: rise 0.16s ease-out;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.wide {
+  width: 520px;
+}
+/* Under the name that opens it, not at the far end. */
+.menu.start {
+  right: auto;
+  left: 0;
+  max-width: 380px;
+}
+.column {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 260px;
+  max-width: 100%;
+  max-height: inherit;
+  padding: 16px 0 8px;
+}
+.column + .column {
+  border-left: 1px solid var(--line);
+}
+.column h3 {
+  margin: 0;
+  padding: 0 20px 10px;
+  font: 600 18px var(--serif);
+}
+.list {
+  flex: 1;
+  min-height: 0;
+  padding: 0 8px;
+  overflow-y: auto;
+}
+.choice,
+.action {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--text-body);
+  font: 400 15px var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.choice:hover,
+.action:hover,
+.episode:hover {
+  background: var(--surface2);
+}
+.menu button:focus-visible {
+  outline-offset: -2px;
+}
+.choice[aria-checked="true"] {
+  color: var(--text);
+  font-weight: 600;
+}
+.check {
+  flex: none;
+  width: 18px;
+}
+.label {
+  flex: 1;
+}
+.value {
+  color: var(--text2);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.action {
+  width: auto;
+  margin: 0 8px;
+}
+.column .action:first-of-type {
+  margin-top: 8px;
+}
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 8px 12px 0 20px;
+  border-top: 1px solid var(--line);
+  color: var(--text-body);
+  font: 400 15px var(--sans);
+}
+.stepper button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.stepper button:hover {
+  background: var(--surface2);
+}
+.stepper button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.stepper output {
+  min-width: 40px;
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.season select {
+  margin: 0 20px 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--outline);
+  border-radius: 9px;
+  background: var(--surface2);
+  color: var(--text);
+  font: 600 15px var(--sans);
+  cursor: pointer;
+}
+.episode {
+  display: flex;
+  gap: 14px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.episode[aria-current="true"] {
+  background: var(--accent-soft);
+  cursor: default;
+}
+.thumb {
+  position: relative;
+  flex: none;
+  align-self: flex-start;
+  width: 148px;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.watched {
+  position: absolute;
+  inset: auto 8px 7px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--track-on-image);
+  overflow: hidden;
+}
+.watched span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.about {
+  min-width: 0;
+}
+.about strong {
+  display: block;
+  font: 600 15px / 1.3 var(--sans);
+}
+.detail {
+  display: block;
+  margin-top: 3px;
+  color: var(--text2);
+  font: 400 13px var(--sans);
+}
+.episode[aria-current="true"] .detail {
+  color: var(--accent-text);
+}
+.overview {
+  display: -webkit-box;
+  margin-top: 5px;
+  color: var(--text2);
+  font: 400 13px / 1.4 var(--sans);
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.note {
+  margin: 0;
+  padding: 24px 12px;
+  color: var(--text2);
+  font: 400 14px var(--sans);
+  text-align: center;
+}
+.spinner {
+  display: block;
+  width: 28px;
+  height: 28px;
+  margin: 60px auto;
+  border: 3px solid var(--track);
+  border-top-color: var(--text);
+  border-radius: 50%;
+  animation: turn 0.9s linear infinite;
+}
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (max-width: 720px) {
+  .menu,
+  .menu.start {
+    left: 0;
+    right: 0;
+    width: auto;
+    overflow-y: auto;
+  }
+  .column {
+    flex: 1 1 100%;
+    max-height: none;
+  }
+  .column + .column {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+}
+/* A phone on its side: the panel takes the timeline's room too. */
+@media (max-height: 480px) {
+  .menu {
+    bottom: 100%;
+    max-height: calc(100vh - 76px);
+  }
+}
