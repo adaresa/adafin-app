@@ -1,0 +1,12 @@
+[0,0][402,874] "Adafin"
+[0,0][402,874] "Bottom sheet backdrop"
+[0,692][402,716] "Bottom sheet handle"
+[0,692][402,973] "Bottom Sheet"
+[0,716][402,973] "Bottom Sheet"
+[16,724][386,762] "Opening Adafin on Living room TV"
+[191,777][211,797] "Opening Adafin on Living room TV"
+[191,777][211,797] "1 | In progress"
+[51,22][96,42] "12:02 AM"
+[288,26][307,38] "No signal | Cellular"
+[315,26][332,38] "SSID, 3 of 3 Wi-Fi bars" #3 of 3 Wi-Fi bars
+[339,26][366,39] "Not charging | 100% battery power"
