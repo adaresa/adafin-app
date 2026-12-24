@@ -1,0 +1,38 @@
+[0,0][402,874] "Adafin"
+[-120,731][522,1017] "" #AdditionalDimmingOverlay
+[20,64][197,103] "Downloads"
+[294,72][318,96] "More"
+[338,62][382,106] "Account"
+[338,62][382,106] "Account" #account-button
+[38,140][364,214] "Downloads use 0 KB. 91.1 GB free."
+[38,246][289,266] "Use mobile data"
+[301,242][364,270] "0 | Use mobile data"
+[20,314][177,339] "Downloading  36"
+[321,315][382,339] "Pause all"
+[30,361][334,420] "The Beverly Hillbillies, S2 · E1 · Jed Gets the Misery, Download failed" #download-queue-row
+[334,369][378,413] "Download failed. Retry"
+[30,450][334,508] "The Beverly Hillbillies, S2 · E2 · Hair-Raising Holiday, Download failed" #download-queue-row
+[334,457][378,501] "Download failed. Retry"
+[30,538][334,597] "The Beverly Hillbillies, S2 · E3 · Granny's Garden, Download failed" #download-queue-row
+[334,546][378,590] "Download failed. Retry"
+[30,627][334,685] "The Beverly Hillbillies, S2 · E4 · Elly Starts to School, Download failed" #download-queue-row
+[334,634][378,678] "Download failed. Retry"
+[30,715][334,774] "The Beverly Hillbillies, S2 · E5 · The Clampett Look, Download failed" #download-queue-row
+[334,723][378,767] "Download failed. Retry"
+[30,804][334,862] "The Beverly Hillbillies, S2 · E6 · Jethro's First Love, Download failed" #download-queue-row
+[334,811][378,855] "Download failed. Retry"
+[0,791][402,874] "Tab Bar"
+[25,795][99,849] "Home"
+[45,801][78,829] "home" #house
+[90,795][164,849] "Watch"
+[110,801][144,828] "tv" #tv
+[155,795][229,849] "Read"
+[176,802][207,827] "bookmark" #book
+[220,795][307,849] "Downloads" (selected)
+[250,801][278,828] "Arrow Down Circle" #arrow.down.circle
+[319,791][381,853] "Search"
+[336,808][364,835] "Search" #magnifyingglass
+[56,22][91,42] "4:14 AM"
+[288,26][307,38] "No signal | Cellular"
+[315,26][332,38] "SSID, 3 of 3 Wi-Fi bars" #3 of 3 Wi-Fi bars
+[339,26][366,39] "Not charging | 100% battery power"
