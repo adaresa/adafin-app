@@ -1,6 +1,7 @@
 .pick,
 .reset {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 7px;
   height: 40px;

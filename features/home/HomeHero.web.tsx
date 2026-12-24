@@ -18,9 +18,9 @@ import css from "./HomeHero.module.css";
 /** Wide enough for a large window without asking for the original. */
 const BACKDROP_WIDTH = 1920;
 
-/** The bar across the top is the header here. */
+/** Without a hero: room for the bar across the top, which is the header here. */
 export function HomeHeader() {
-  return null;
+  return <div className={css.noHero} />;
 }
 
 function Artwork({ model, shown }: { model: HeroModel; shown: boolean }) {

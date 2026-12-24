@@ -1,3 +1,6 @@
+.noHero {
+  height: var(--nav);
+}
 .hero {
   position: relative;
   height: min(72vh, 760px);

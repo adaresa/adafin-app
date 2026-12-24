@@ -4,3 +4,11 @@
   gap: 10px;
   padding: 14px var(--page) 0;
 }
+/* One line that scrolls, so the titles start higher. */
+@media (max-width: 480px) {
+  .bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
