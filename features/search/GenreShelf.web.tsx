@@ -2,6 +2,7 @@ import { memo } from "react";
 import { Image } from "@/components/common/ServerImage";
 import { useAdmittedSource } from "@/design/components/CardImage";
 import { WebStrip } from "@/features/home/WebStrip";
+import { POSTER_PLACEHOLDER } from "@/features/seerr/SeerrApi";
 import type { GenreShelfProps, GenreTileModel } from "./GenreShelf";
 import css from "./GenreShelf.module.css";
 import { WebSection } from "./WebSection";
@@ -46,7 +47,8 @@ function GenreTile({
   const { source, failed, setFailed } = useAdmittedSource({
     aspect: 16 / 9,
     fit: "fill",
-    ...image,
+    // The placeholder is a poster's: here the name stands alone.
+    ...(image?.uri === POSTER_PLACEHOLDER ? undefined : image),
   });
   return (
     <button

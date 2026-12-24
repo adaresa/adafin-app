@@ -60,7 +60,7 @@ interface SearchResults {
 
 // Our own placeholder: the server's has been renamed across versions, and an
 // unknown name answers with its HTML page, a broken image.
-const POSTER_PLACEHOLDER =
+export const POSTER_PLACEHOLDER =
   NativeImage.resolveAssetSource(
     require("@/assets/images/seerr-poster-placeholder.png"),
   )?.uri ?? "";
