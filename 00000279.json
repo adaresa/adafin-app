@@ -1,0 +1,7 @@
+{
+  "name": "shell-999788c8",
+  "kind": "shell",
+  "text": "ls -la ~/walk/data/log 2>/dev/null|tail -3; grep -hE \"Living Dead|04:3[67]\" ~/walk/data/log/*.log ~/walk/jellyfin.log 2>/dev/null| cut -c1-220 | tail -20",
+  "device": "",
+  "run": "51512082177"
+}
