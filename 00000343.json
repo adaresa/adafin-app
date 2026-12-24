@@ -1,0 +1,7 @@
+{
+  "name": "shell-7237ae9c",
+  "kind": "shell",
+  "text": "k(){ for x in \"$@\"; do adb shell input keyevent $x; sleep 1.2; done; }; P=$(adb shell pm list packages | grep -i adafin | head -1 | cut -d: -f2 | tr -d \"\\r\"); k 22; sleep 4",
+  "device": "",
+  "run": "51534341682"
+}
