@@ -1,67 +1,14 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useNetInfo } from "@react-native-community/netinfo";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
-import { Button } from "@/components/Button";
-import { Text } from "@/components/common/Text";
 import {
   type ManhwaAccess,
   ManhwaAccessError,
   ManhwaHttpError,
   ManhwaUnavailableError,
 } from "@/features/manhwa/session/transport";
-import { Neutral } from "./styles";
+import { StateView } from "./StateMessage";
 
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 32,
-    paddingVertical: 64,
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: "600",
-    textAlign: "center",
-    marginTop: 16,
-  },
-  message: { color: Neutral.n400, textAlign: "center", marginTop: 8 },
-  action: { marginTop: 24, minWidth: 160 },
-});
-
-interface Props {
-  icon: keyof typeof Ionicons.glyphMap;
-  title: string;
-  message?: string;
-  actionLabel?: string;
-  onAction?: () => void;
-  busy?: boolean;
-}
-
-export const StateView: React.FC<Props> = ({
-  icon,
-  title,
-  message,
-  actionLabel,
-  onAction,
-  busy,
-}) => (
-  <View style={styles.root}>
-    <Ionicons name={icon} size={44} color={Neutral.n500} />
-    <Text style={styles.title} accessibilityRole='header'>
-      {title}
-    </Text>
-    {message ? <Text style={styles.message}>{message}</Text> : null}
-    {actionLabel && onAction ? (
-      <View style={styles.action}>
-        <Button color='purple' onPress={onAction} loading={busy}>
-          {actionLabel}
-        </Button>
-      </View>
-    ) : null}
-  </View>
-);
+export { StateView };
 
 export const AccessStateView: React.FC<{
   access: ManhwaAccess;

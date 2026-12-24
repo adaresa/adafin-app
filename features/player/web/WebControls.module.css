@@ -1,153 +1,191 @@
 .controls {
   position: absolute;
   inset: 0;
+  color: var(--text);
   pointer-events: none;
-  transition: opacity 0.25s;
+  transition:
+    opacity 0.22s,
+    visibility 0.22s;
 }
 .hidden {
   opacity: 0;
+  visibility: hidden;
 }
 .top {
   position: absolute;
   inset: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 22px 32px 60px;
-  background: linear-gradient(rgb(7 6 10 / 0.75), rgb(7 6 10 / 0));
+  gap: 14px;
+  padding: 20px 28px 0;
 }
-.top strong,
-.top span {
+.close {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.close:hover {
+  background: var(--track);
+}
+.title {
+  min-width: 0;
+}
+.title strong,
+.title span {
   display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
-.top strong {
-  font: 600 21px var(--serif);
+.title strong {
+  font: 600 22px / 1.25 var(--serif);
 }
-.top span {
-  margin-top: 3px;
+.title span {
+  margin-top: 2px;
   color: var(--text-body);
   font: 400 14px var(--sans);
 }
 .bottom {
   position: absolute;
   inset: auto 0 0;
-  padding: 80px 32px 20px;
-  background: linear-gradient(rgb(7 6 10 / 0), rgb(7 6 10 / 0.85));
+  padding: 0 32px 18px;
+}
+.bottom > * {
+  pointer-events: auto;
+}
+.hidden .bottom > *,
+.hidden .close {
+  pointer-events: none;
 }
 .buttons {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 8px;
+  gap: 6px;
+  margin: 2px -10px 0;
 }
-.icon {
+.sound {
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
-  padding: 0;
+}
+.sound input {
+  width: 0;
+  height: 4px;
+  margin: 0;
+  border-radius: 2px;
+  opacity: 0;
+  appearance: none;
+  cursor: pointer;
+  transition:
+    width 0.18s,
+    margin 0.18s,
+    opacity 0.18s;
+}
+.sound:hover input,
+.sound:focus-within input {
+  width: 92px;
+  margin: 0 10px 0 4px;
+  opacity: 1;
+}
+.sound input::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
   border: 0;
   border-radius: 50%;
-  background: none;
-  cursor: pointer;
+  background: var(--text);
+  appearance: none;
 }
-.icon:hover {
-  background: rgb(244 242 248 / 0.14);
-}
-.volume {
-  width: 96px;
-  accent-color: var(--text);
+.sound input::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--text);
 }
 .time {
-  margin-left: 14px;
-  color: var(--text-body);
-  font: 400 14px var(--sans);
+  margin-left: 8px;
+  font: 500 15px var(--sans);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.time span {
+  color: var(--text-body);
+  font-weight: 400;
+}
+.live {
+  margin-left: 8px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: var(--track);
+  font: 600 12px var(--sans);
+  letter-spacing: 0.06em;
+}
+.place {
+  position: relative;
+  min-width: 0;
+}
+.chapter {
+  max-width: min(340px, 100%);
+  height: 36px;
+  margin-left: 6px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  color: var(--text-body);
+  font: 400 15px var(--sans);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.chapter:hover,
+.chapter[aria-expanded="true"] {
+  background: var(--track);
+  color: var(--text);
 }
 .gap {
   flex: 1;
 }
-.timeline {
-  position: relative;
-  padding: 10px 0;
-  cursor: pointer;
-  touch-action: none;
+/* A finger has the device's own volume buttons. */
+@media (hover: none) {
+  .sound {
+    display: none;
+  }
 }
-.rail {
-  position: relative;
-  height: 5px;
-  border-radius: 3px;
-  background: var(--track-on-image);
-  overflow: hidden;
+@media (max-width: 720px) {
+  .top {
+    padding: 10px 10px 0;
+    gap: 6px;
+  }
+  .title strong {
+    font-size: 18px;
+  }
+  .bottom {
+    padding: 0 14px 10px;
+  }
+  .buttons {
+    gap: 0;
+    margin: 0 -8px;
+  }
+  .place,
+  .time span {
+    display: none;
+  }
 }
-.buffered,
-.played {
-  position: absolute;
-  inset: 0 auto 0 0;
-}
-.buffered {
-  background: rgb(244 242 248 / 0.25);
-}
-.played {
-  background: var(--accent);
-}
-.thumb {
-  position: absolute;
-  top: 5px;
-  width: 15px;
-  height: 15px;
-  margin-left: -7px;
-  border-radius: 50%;
-  background: var(--accent);
-}
-.hover {
-  position: absolute;
-  bottom: 28px;
-  transform: translateX(-50%);
-  padding: 5px 9px;
-  border-radius: 7px;
-  background: var(--surface2);
-  font: 500 13px var(--sans);
-  font-variant-numeric: tabular-nums;
-}
-.menu {
-  position: absolute;
-  right: 32px;
-  bottom: 124px;
-  display: flex;
-  gap: 32px;
-  padding: 20px 24px;
-  border-radius: 14px;
-  background: var(--sheet);
-  border: 1px solid var(--line);
-}
-.menu h3 {
-  margin: 0 0 8px;
-  font: 600 16px var(--serif);
-}
-.menu button {
-  display: block;
-  width: 100%;
-  min-width: 190px;
-  padding: 9px 12px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: var(--text2);
-  font: 400 14px var(--sans);
-  text-align: left;
-  cursor: pointer;
-}
-.menu button:hover {
-  background: var(--surface2);
-}
-.menu button[aria-pressed="true"] {
-  color: var(--accent-text);
-  font-weight: 600;
-}
-.controls:not(.hidden) .top,
-.controls:not(.hidden) .bottom,
-.menu {
-  pointer-events: auto;
+/* Upright on a phone: every button keeps its place. */
+@media (max-width: 480px) {
+  .buttons > button {
+    flex-shrink: 1;
+    min-width: 0;
+  }
 }

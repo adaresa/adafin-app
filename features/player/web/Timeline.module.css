@@ -1,0 +1,91 @@
+.timeline {
+  position: relative;
+  padding: 12px 0;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+.rail {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 8px;
+}
+.piece {
+  position: relative;
+  flex-basis: 0;
+  min-width: 2px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--track-on-image);
+  overflow: hidden;
+  transition: height 0.12s;
+}
+.timeline:hover .piece,
+.timeline.held .piece {
+  height: 6px;
+}
+.timeline .piece.pointed {
+  height: 8px;
+}
+.buffered,
+.ahead,
+.played {
+  position: absolute;
+  inset: 0 auto 0 0;
+}
+.buffered,
+.ahead {
+  background: var(--track-on-image);
+}
+.played {
+  background: var(--accent);
+}
+.knob {
+  position: absolute;
+  top: 9px;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: var(--accent);
+  transition: transform 0.12s;
+}
+.timeline:hover .knob {
+  transform: scale(1.15);
+}
+.timeline.held .knob {
+  transform: scale(1.4);
+}
+.preview {
+  position: absolute;
+  bottom: 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 260px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.8);
+}
+.preview strong {
+  margin-top: 8px;
+  font: 600 15px var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+.name {
+  max-width: 100%;
+  margin-top: 2px;
+  color: var(--text-body);
+  font: 400 13px var(--sans);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.frame {
+  border-radius: 8px;
+  background-color: var(--surface);
+  outline: 1px solid var(--image-edge);
+  outline-offset: -1px;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.5);
+}

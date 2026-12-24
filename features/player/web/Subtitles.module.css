@@ -1,0 +1,47 @@
+.top,
+.bottom {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  text-align: center;
+}
+.top,
+.bottom,
+.pictures {
+  transition: transform 0.22s;
+}
+.top {
+  top: 6%;
+  transform: translateY(var(--drop, 0));
+}
+.bottom {
+  bottom: 6%;
+  transform: translateY(var(--lift, 0));
+}
+.top p,
+.bottom p {
+  margin: 0;
+}
+.pictures {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform: translateY(var(--lift, 0));
+}
+/* On a phone's side the open list fills the right: the words go beside it. */
+@media (max-height: 480px) {
+  .beside {
+    left: 28px;
+    right: 66%;
+    text-align: left;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .top,
+  .bottom,
+  .pictures {
+    transition: none;
+  }
+}
