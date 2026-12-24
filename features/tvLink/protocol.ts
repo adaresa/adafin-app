@@ -214,10 +214,15 @@ export interface TvRemote {
   close: () => void;
 }
 
-export const openRemote = async (socket: TvSocket): Promise<TvRemote> => {
+/** `onHangUp` hears of a TV that ends an open connection, or of one that breaks. */
+export const openRemote = async (
+  socket: TvSocket,
+  onHangUp?: () => void,
+): Promise<TvRemote> => {
   const started = answer<boolean>(socket.close);
   let features = FEATURES;
   let heard = false;
+  let open = false;
   let closed = false;
   let volume: ReturnType<TvRemote["volume"]> = null;
   const say = (message: WireMessage) => socket.send(frame(message));
@@ -248,11 +253,14 @@ export const openRemote = async (socket: TvSocket): Promise<TvRemote> => {
     }),
     onClose: () => {
       closed = true;
+      if (open) onHangUp?.();
       // It hangs up on a phone it doesn't know, without a word.
       started.reject(new TvLinkError(heard ? "unreachable" : "unpaired"));
     },
   });
   const awake = await started.promise;
+  if (closed) throw new TvLinkError("unreachable");
+  open = true;
   return {
     awake,
     isOpen: () => !closed,

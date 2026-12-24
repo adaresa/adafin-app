@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react-native";
 import { createStore, Provider } from "jotai";
 import type { PropsWithChildren } from "react";
+import { AppState } from "react-native";
 import { toast } from "sonner-native";
 import { knownTvsAtom, networkTvsAtom } from "@/features/tvLink/closedTvs";
 import type { SegmentBuckets } from "@/utils/segments";
@@ -39,7 +40,7 @@ jest.mock("@/utils/atoms/settings", () => ({
 }));
 const mockConnectRemote = jest.fn();
 jest.mock("@/features/tvLink/connect", () => ({
-  connectRemote: (tv: unknown) => mockConnectRemote(tv),
+  connectRemote: (...args: unknown[]) => mockConnectRemote(...args),
 }));
 jest.mock("./RemotePoster", () => ({ RemotePoster: () => null }));
 let mockNeighbours = { previous: true, next: true };
@@ -301,7 +302,12 @@ describe("the remote", () => {
       close: jest.fn(),
       ...over,
     });
+    let listen: jest.SpyInstance;
     beforeEach(() => {
+      listen = jest
+        .spyOn(AppState, "addEventListener")
+        .mockReset()
+        .mockReturnValue({ remove: jest.fn() } as never);
       store.set(knownTvsAtom, [
         { userId: "me", deviceId: "shield", name: "SHIELD", networkId: "a" },
       ]);
@@ -322,50 +328,128 @@ describe("the remote", () => {
       expect(tv.close).toHaveBeenCalled();
     });
 
-    test("connects anew once the TV hung up, one time for two presses", async () => {
-      const gone = remote({ isOpen: () => false });
-      const back = remote();
-      let answer = (_tv: unknown) => {};
-      mockConnectRemote.mockResolvedValueOnce(gone).mockReturnValue(
-        new Promise((resolve) => {
-          answer = resolve;
-        }),
+    /** A TV that answers when told to. */
+    const slowTv = () => {
+      const answers: {
+        take: (tv: ReturnType<typeof remote>) => void;
+        refuse: () => void;
+        hangUp: () => void;
+      }[] = [];
+      mockConnectRemote.mockImplementation(
+        (_tvId: string, hangUp: () => void) =>
+          new Promise((resolve, reject) => {
+            const refuse = () => reject(new Error("unpaired"));
+            answers.push({ take: resolve, refuse, hangUp });
+          }),
       );
+      return answers;
+    };
+    const hold = async (label: string, ms: number) => {
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      await user.longPress(screen.getByLabelText(label), { duration: ms });
+    };
+    const volumeSession = () =>
+      session({ SupportedCommands: ["VolumeUp", "VolumeDown"] });
+
+    test("connects again by itself when the TV hangs up", async () => {
+      const answers = slowTv();
       await show(<RemoteSheet />);
-      await press("remote.volume_up");
-      await press("remote.volume_up");
-      answer(back);
+      answers[0].take(remote());
       await wait(0);
-      expect(back.press).toHaveBeenCalledTimes(2);
+      await wait(6000);
+      answers[0].hangUp();
+      const back = remote();
+      answers[1].take(back);
+      await wait(0);
+      await press("remote.volume_up");
+      expect(back.press).toHaveBeenCalledTimes(1);
       expect(mockConnectRemote).toHaveBeenCalledTimes(2);
     });
 
-    test("doesn't connect for a press that waited when the remote closed", async () => {
-      let fail = (_error: Error) => {};
-      mockConnectRemote.mockReturnValue(
-        new Promise((_, reject) => {
-          fail = reject;
-        }),
-      );
-      const view = await show(<RemoteSheet />);
+    test("leaves a TV that hangs up at once alone for a while", async () => {
+      const answers = slowTv();
+      await show(<RemoteSheet />);
+      answers[0].take(remote());
+      await wait(100);
+      await act(async () => answers[0].hangUp());
+      expect(screen.queryByLabelText("remote.volume_up")).toBeNull();
+      await wait(29_000);
+      expect(mockConnectRemote).toHaveBeenCalledTimes(1);
+      await wait(1_000);
+      expect(mockConnectRemote).toHaveBeenCalledTimes(2);
+    });
+
+    test("a button held while it connects doesn't land all at once", async () => {
+      const answers = slowTv();
+      const tv = remote();
+      await show(<RemoteSheet />);
+      await hold("remote.volume_up", 900);
+      answers[0].take(tv);
+      await wait(0);
+      expect(tv.press).toHaveBeenCalledTimes(1);
+    });
+
+    test("a press isn't sent long after", async () => {
+      const answers = slowTv();
+      const tv = remote();
+      await show(<RemoteSheet />);
+      await press("remote.volume_up");
+      await wait(1500);
+      expect(toast.error).toHaveBeenCalledWith("remote.failed");
+      answers[0].take(tv);
+      await wait(0);
+      expect(tv.press).not.toHaveBeenCalled();
+    });
+
+    test("closes one that opens after the remote closed, and opens no other", async () => {
+      const answers = slowTv();
+      const tv = remote();
+      const view = await show(<RemoteSheet />, volumeSession());
       await press("remote.volume_up");
       await view.unmount();
-      fail(new Error("unreachable"));
-      await wait(0);
+      answers[0].take(tv);
+      await wait(60_000);
+      expect(tv.close).toHaveBeenCalled();
+      expect(tv.press).not.toHaveBeenCalled();
+      expect(mockCommand).not.toHaveBeenCalled();
       expect(mockConnectRemote).toHaveBeenCalledTimes(1);
     });
 
-    test("asks Adafin there when the TV doesn't take the phone, without trying at each press", async () => {
+    test("lets go of the TV while the phone sleeps", async () => {
+      const [asleep, awake] = [remote(), remote()];
+      mockConnectRemote
+        .mockResolvedValueOnce(asleep)
+        .mockResolvedValueOnce(awake);
+      await show(<RemoteSheet />);
+      await wait(0);
+      const change = (state: "background" | "active") =>
+        act(async () => {
+          for (const [, listener] of listen.mock.calls) listener(state);
+        });
+      await change("background");
+      expect(asleep.close).toHaveBeenCalled();
+      await change("active");
+      await press("remote.volume_up");
+      expect(asleep.press).not.toHaveBeenCalled();
+      expect(awake.press).toHaveBeenCalledTimes(1);
+    });
+
+    test("asks Adafin there when the TV doesn't take the phone", async () => {
       mockConnectRemote.mockRejectedValue(new Error("unpaired"));
-      await show(
-        <RemoteSheet />,
-        session({ SupportedCommands: ["VolumeUp", "VolumeDown"] }),
-      );
+      await show(<RemoteSheet />, volumeSession());
+      await wait(0);
       await press("remote.volume_up");
       await press("remote.volume_up");
       await wait(0);
       expect(mockCommand).toHaveBeenCalledTimes(2);
       expect(mockConnectRemote).toHaveBeenCalledTimes(1);
+    });
+
+    test("has no dead buttons when neither way works", async () => {
+      mockConnectRemote.mockRejectedValue(new Error("unpaired"));
+      await show(<RemoteSheet />);
+      await wait(0);
+      expect(screen.queryByLabelText("remote.volume_up")).toBeNull();
     });
   });
 

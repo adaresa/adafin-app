@@ -76,8 +76,10 @@ export const openAdafinOnTv = async (tv: NetworkTv): Promise<void> =>
   openLinkOnTv(await connect(tv.id, REMOTE_PORT), "adafin://");
 
 /** Holds the TV's remote service open, for its keys. */
-export const connectRemote = async (tvId: string): Promise<TvRemote> =>
-  openRemote(await connect(tvId, REMOTE_PORT));
+export const connectRemote = async (
+  tvId: string,
+  onHangUp: () => void,
+): Promise<TvRemote> => openRemote(await connect(tvId, REMOTE_PORT), onHangUp);
 
 /** Has a TV show the code that lets this phone in. */
 export const pairWithTv = async (
