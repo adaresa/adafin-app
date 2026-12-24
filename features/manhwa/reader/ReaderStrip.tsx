@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
-  Platform,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -23,16 +22,9 @@ import { ReaderChrome } from "./ReaderChrome";
 import { type ReaderStripProps, useReaderChapter } from "./useReaderChapter";
 import { useReaderStatusBar } from "./useReaderStatusBar";
 
-/** A page as wide as a computer's window would show a slice of a panel. */
-const MAX_PAGE_WIDTH = Platform.OS === "web" ? 760 : Number.POSITIVE_INFINITY;
-
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: tide.reader },
-  column: {
-    width: "100%",
-    maxWidth: Platform.OS === "web" ? MAX_PAGE_WIDTH : undefined,
-    alignSelf: "center",
-  },
+  column: { width: "100%" },
 });
 
 /** Room to scroll the end card clear of the bottom bar. */
@@ -70,7 +62,6 @@ export const ReaderStrip: React.FC<ReaderStripProps> = (props) => {
   } = reading;
   const insets = useSafeAreaInsets();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
-  const pageWidth = Math.min(windowWidth, MAX_PAGE_WIDTH);
   const listRef = useRef<FlashListRef<ReaderPage>>(null);
 
   const [chromeVisible, setChromeVisible] = useState(true);
@@ -170,8 +161,8 @@ export const ReaderStrip: React.FC<ReaderStripProps> = (props) => {
                 count={pageCount}
                 uri={uri}
                 localUri={localUriOf?.(item)}
-                width={pageWidth}
-                height={pageHeight(item, pageWidth, measured[item.number])}
+                width={windowWidth}
+                height={pageHeight(item, windowWidth, measured[item.number])}
                 viewportHeight={windowHeight}
                 loader={reading.loader}
                 imageHeaders={reading.imageHeaders}
