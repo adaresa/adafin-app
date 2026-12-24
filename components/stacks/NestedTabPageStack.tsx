@@ -11,6 +11,7 @@ import {
   FLOATING_BAR_BOTTOM_GAP,
   FLOATING_BAR_HEIGHT,
 } from "@/features/shell/floatingTabBarLayout";
+import { stackHeaderOptions } from "@/features/shell/stackHeader";
 
 type ICommonScreenOptions = ComponentProps<typeof Stack.Screen>["options"];
 
@@ -23,6 +24,7 @@ export const stackScreenOptions: ICommonScreenOptions = {
   scrollEdgeEffects: { top: "hidden" },
   headerBackground:
     Platform.OS === "ios" ? () => <HeaderGradient /> : undefined,
+  ...stackHeaderOptions,
 };
 
 type StackScreenOptions = ComponentProps<typeof Stack>["screenOptions"];
