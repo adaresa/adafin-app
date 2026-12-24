@@ -1,0 +1,7 @@
+{
+  "name": "shell-3209d516",
+  "kind": "shell",
+  "text": "set +e\nxcrun simctl launch booted com.apple.Preferences; sleep 4; pkill -f watch.sh; pkill -f fake2.mjs; pkill -f standin.mjs; pkill -f \"dns-sd -R\"; sleep 3; xcrun simctl launch booted com.kvaus.adafin; sleep 9",
+  "device": "",
+  "run": "51469548049"
+}
