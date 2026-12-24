@@ -1,0 +1,7 @@
+{
+  "name": "steps-95f2ead8",
+  "kind": "steps",
+  "text": "- tapOn:\n    point: 50%,86%\n- extendedWaitUntil:\n    notVisible: \"Cancel\"\n    timeout: 15000\n- waitForAnimationToEnd\n- takeScreenshot: login\n",
+  "device": "",
+  "run": "51519384418"
+}
