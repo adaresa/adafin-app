@@ -14,7 +14,9 @@
   padding: 0 var(--page);
 }
 .field {
-  flex: 1 1 380px;
+  box-sizing: border-box;
+  flex: 1 1 min(100%, 380px);
+  min-width: 0;
   max-width: 720px;
   display: flex;
   align-items: center;
@@ -62,6 +64,7 @@
 }
 .scopes {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 .recent {

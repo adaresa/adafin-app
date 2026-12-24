@@ -25,7 +25,7 @@ import type { SearchScope } from "./model";
 import { RequestRow } from "./RequestRow";
 import { ResultRow } from "./ResultRow";
 import rowCss from "./ResultRow.module.css";
-import { DISCOVER_TITLES, moreKind } from "./resultRows";
+import { DISCOVER_TITLES, moreKind, watchDetail } from "./resultRows";
 import {
   SEARCH_REQUESTS_HREF,
   searchDiscoverHref,
@@ -97,6 +97,12 @@ export function SearchScreen() {
   const rowsOf = <T,>(key: string, items: T[]) =>
     page.expanded[key] ? items : items.slice(0, ROWS_SHOWN);
   const { watchRows, readRows, episodeRows, moreRows, addRows } = page;
+
+  // Recent searches are one line here: they don't fill the page.
+  const blank =
+    page.requestRows.length === 0 &&
+    !(sections.discover && page.discoverRows.length > 0) &&
+    !page.addManhwa;
 
   const start = (
     <>
@@ -210,7 +216,7 @@ export function SearchScreen() {
           ))
         : null}
 
-      {page.startEmpty ? (
+      {blank ? (
         <div className={css.centre}>
           <EmptyState
             title={t("adafin.search.start_title")}
@@ -247,7 +253,10 @@ export function SearchScreen() {
       {watchRows.length > 0 ? (
         <WebSection title={t("adafin.shell.watch")} count={watchRows.length}>
           <WebPosterGrid
-            cards={watchRows.map(({ card }) => card)}
+            cards={watchRows.map(({ item, card }) => ({
+              ...card,
+              subtitle: watchDetail(t, item, card),
+            }))}
             onPress={(card) => card.route && page.open(card.route)}
             rows={page.expanded.watch ? undefined : POSTER_ROWS}
             more={more("watch", watchRows.length)}

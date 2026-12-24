@@ -44,3 +44,15 @@
   font: 400 16px / 1.6 var(--sans);
   white-space: pre-line;
 }
+@media (max-width: 640px) {
+  .identity {
+    flex-direction: column;
+    gap: 20px;
+  }
+  .photo {
+    width: 120px;
+  }
+  .words {
+    align-self: stretch;
+  }
+}

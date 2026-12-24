@@ -34,6 +34,12 @@
   font: 500 14px var(--sans);
   cursor: pointer;
 }
+.action {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  gap: 2px;
+}
 .showAll {
   margin: 18px var(--page) 0;
 }

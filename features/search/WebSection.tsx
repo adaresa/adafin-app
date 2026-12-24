@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { tide } from "@/design/colors";
+import { TideIcon } from "@/design/components/TideIcon";
 import css from "./WebSection.module.css";
 
 /** A part of Search in a browser: its heading, and what it holds. */
@@ -12,7 +14,7 @@ export function WebSection({
   title: string;
   count?: number;
   caption?: string;
-  /** Beside the title: See all, Clear. */
+  /** Beside the title: See all. */
   action?: { label: string; onPress: () => void };
   children: ReactNode;
 }) {
@@ -26,6 +28,7 @@ export function WebSection({
         {action ? (
           <button type='button' className={css.action} onClick={action.onPress}>
             {action.label}
+            <TideIcon name='chevronRight' size={16} color={tide.accentText} />
           </button>
         ) : null}
         {caption ? <p className={css.caption}>{caption}</p> : null}
