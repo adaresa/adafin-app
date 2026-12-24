@@ -4,6 +4,7 @@ import { AddTitlesSection } from "./AddTitlesSection.web";
 import type { SeerrTitle } from "./model";
 
 const { renderToStaticMarkup } = jest.requireActual("react-dom/server");
+const { JSDOM } = jest.requireActual("jsdom");
 
 let mockPermissions = 0;
 jest.mock("./WebPosterGrid.module.css", () => ({}));
@@ -38,26 +39,32 @@ const posters = (permissions: number) => {
       onOpen={() => undefined}
     />,
   );
+  const { document } = new JSDOM(html).window;
+  const grid = document.querySelector("section > div:last-child");
   return {
-    caption: html.includes("adafin.search.add_caption"),
-    marks: ["A Film", "A Show", "Asked"].map((title) => {
-      const rest = html.split(title)[1].split("</div>")[0];
-      return rest.replace(/<[^>]+>/g, "");
-    }),
+    caption: document.body.textContent.includes("adafin.search.add_caption"),
+    posters: Array.from<Element, string | null>(
+      grid.children,
+      (poster) => poster.textContent,
+    ),
   };
 };
 
 const REQUESTED = "adafin.search.status.requested";
 
 test("a poster offers a request only to those who may make it", () => {
-  expect(posters(0)).toEqual({ caption: false, marks: ["", "", REQUESTED] });
+  const asked = `Asked${REQUESTED}`;
+  expect(posters(0)).toEqual({
+    caption: false,
+    posters: ["A Film", "A Show", asked],
+  });
   expect(posters(Permission.REQUEST_MOVIE)).toEqual({
     caption: true,
-    marks: ["[add]", "", REQUESTED],
+    posters: ["A Film[add]", "A Show", asked],
   });
-  expect(posters(Permission.REQUEST).marks).toEqual([
-    "[add]",
-    "[add]",
-    REQUESTED,
+  expect(posters(Permission.REQUEST).posters).toEqual([
+    "A Film[add]",
+    "A Show[add]",
+    asked,
   ]);
 });
