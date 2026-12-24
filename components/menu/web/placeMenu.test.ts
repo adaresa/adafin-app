@@ -33,6 +33,16 @@ describe("placeMenu", () => {
     expect(place.left).toBe(740);
   });
 
+  it("ends where the button ends when asked to", () => {
+    const place = placeMenu(
+      button(500, 100),
+      { width: 240, height: 300 },
+      window,
+      true,
+    );
+    expect(place.left).toBe(360);
+  });
+
   it("puts its corner at the pointer", () => {
     const point = { left: 300, top: 300, right: 300, bottom: 300 };
     expect(placeMenu(point, { width: 240, height: 300 }, window)).toMatchObject(

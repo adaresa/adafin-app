@@ -1,0 +1,17 @@
+.wrap {
+  /* No wider than what it opens under. */
+  max-width: 100%;
+}
+.trigger {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.trigger:disabled {
+  cursor: default;
+}

@@ -33,6 +33,8 @@ interface MenuProps {
   /** Null: closed. */
   anchor: MenuAnchor | null;
   title?: string;
+  /** For a button at the right end of a row: the menu ends where the row does. */
+  alignRight?: boolean;
   /** Lines between the groups. */
   groups: MenuItem[][];
   /** Called before the picked item's `onSelect`, and when it closes without one. */
@@ -52,6 +54,7 @@ const roleOf = ({ checked, keepOpen }: MenuItem) =>
 function OpenMenu({
   anchor,
   title,
+  alignRight,
   groups,
   onClose,
 }: MenuProps & { anchor: MenuAnchor }) {
@@ -67,12 +70,14 @@ function OpenMenu({
         ? anchor.getBoundingClientRect()
         : new DOMRect(anchor.x, anchor.y, 0, 0);
     setPlace(
-      placeMenu(at, menu, {
-        width: window.innerWidth,
-        height: window.innerHeight,
-      }),
+      placeMenu(
+        at,
+        menu,
+        { width: window.innerWidth, height: window.innerHeight },
+        alignRight,
+      ),
     );
-  }, [anchor]);
+  }, [anchor, alignRight]);
 
   // Once it has its place: nothing hidden takes the focus.
   const placed = place !== undefined;
