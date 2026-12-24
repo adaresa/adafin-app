@@ -1,0 +1,7 @@
+{
+  "name": "shell-92f64178",
+  "kind": "shell",
+  "text": "grep -hE \"PlaybackInfo|Sessions/Playing|UserData\" ~/walk/jellyfin.log | tail -5; grep -n \"SubtitleStreamIndex\" -r ~/work/adafin-app/adafin-app/e2e/walk ~/work/adafin-app/adafin-app/e2e/flows/*.* | head; adb logcat -d | grep -E \"setting sid|Subs  .*sid\" | cut -c1-140 | tail -40",
+  "device": "",
+  "run": "51512024788"
+}
