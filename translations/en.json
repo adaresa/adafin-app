@@ -1961,7 +1961,8 @@
       "more_libraries": "More libraries",
       "titles_count": "{{count}} titles",
       "titles_count_one": "{{count}} title",
-      "grid_empty": "Nothing matches these filters"
+      "grid_empty": "Nothing matches these filters",
+      "more_failed": "The rest couldn't load."
     },
     "detail": {
       "more": "more",

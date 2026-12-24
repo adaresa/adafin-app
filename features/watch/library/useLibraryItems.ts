@@ -159,23 +159,29 @@ export const useLibraryItems = ({
     [api, library, libraryFilter, activeTab, hasFilterBar, jumpParams],
   );
 
-  const { data, isFetching, fetchNextPage, hasNextPage, isLoading } =
-    useInfiniteQuery({
-      queryKey: [
-        "library-items",
-        libraryId,
-        activeTab,
-        ...filterKey,
-        jumpParams,
-        serverVersion,
-      ],
-      queryFn: fetchItems,
-      // The loader would unmount the list, and on TV take the focus off the pressed letter.
-      placeholderData: jumpLetter ? keepPreviousData : undefined,
-      getNextPageParam: nextPageStart,
-      initialPageParam: 0,
-      enabled: !!api && !!userId && !!library && !!libraryFilter,
-    });
+  const {
+    data,
+    isFetching,
+    isFetchNextPageError,
+    fetchNextPage,
+    hasNextPage,
+    isLoading,
+  } = useInfiniteQuery({
+    queryKey: [
+      "library-items",
+      libraryId,
+      activeTab,
+      ...filterKey,
+      jumpParams,
+      serverVersion,
+    ],
+    queryFn: fetchItems,
+    // The loader would unmount the list, and on TV take the focus off the pressed letter.
+    placeholderData: jumpLetter ? keepPreviousData : undefined,
+    getNextPageParam: nextPageStart,
+    initialPageParam: 0,
+    enabled: !!api && !!userId && !!library && !!libraryFilter,
+  });
 
   // The tab counts share the key prefix and are no list.
   const isFirstFetch =
@@ -197,6 +203,7 @@ export const useLibraryItems = ({
     jumpTo,
     libraryFilter,
     isFetching,
+    pageFailed: isFetchNextPageError,
     fetchNextPage,
     hasNextPage,
     isLoading,

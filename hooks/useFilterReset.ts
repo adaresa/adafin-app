@@ -56,15 +56,17 @@ export const useFilterReset = (libraryId: string) => {
     subtitleLanguagePreferenceAtom,
   );
 
-  // SortName / Ascending is what a library opens with.
-  const hasActiveFilters =
+  const hasFilters =
     selectedGenres.length > 0 ||
     selectedOfficialRatings.length > 0 ||
     selectedYears.length > 0 ||
     selectedTags.length > 0 ||
     selectedAudioLanguages.length > 0 ||
     selectedSubtitleLanguages.length > 0 ||
-    filterBy.length > 0 ||
+    filterBy.length > 0;
+  // SortName / Ascending is what a library opens with.
+  const hasActiveFilters =
+    hasFilters ||
     sortBy[0] !== SortByOption.SortName ||
     sortOrder[0] !== SortOrderOption.Ascending;
 
@@ -116,5 +118,5 @@ export const useFilterReset = (libraryId: string) => {
     setSubtitleLanguagePreference,
   ]);
 
-  return { hasActiveFilters, resetAllFilters };
+  return { hasFilters, hasActiveFilters, resetAllFilters };
 };

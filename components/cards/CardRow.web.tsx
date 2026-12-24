@@ -5,6 +5,7 @@ import {
   getItemNavigation,
   itemRouter,
 } from "@/components/common/TouchableItemRouter";
+import { SectionHeader } from "@/design/components/SectionHeader";
 import { WebCard, WebCardSkeleton } from "@/features/home/WebCard";
 import { WebStrip } from "@/features/home/WebStrip";
 import { useReached } from "@/hooks/useReached";
@@ -31,7 +32,6 @@ const routeOf = (item: BaseItemDto, from: string) =>
 export function CardRow({
   title,
   onPressSeeAll,
-  seeAllLabel,
   header,
   kind = "wide",
   items,
@@ -94,18 +94,13 @@ export function CardRow({
     : -1;
 
   return (
-    <section className={css.row}>
+    <section>
       {header ??
         (title ? (
-          <header className={css.header}>
-            <h2>{title}</h2>
+          <div className={css.header}>
+            <SectionHeader title={title} onSeeAll={onPressSeeAll} />
             {headerAccessory}
-            {onPressSeeAll && seeAllLabel ? (
-              <button type='button' disabled={loading} onClick={onPressSeeAll}>
-                {seeAllLabel}
-              </button>
-            ) : null}
-          </header>
+          </div>
         ) : null)}
       {loading ? (
         <WebStrip count={SKELETON_CARDS}>

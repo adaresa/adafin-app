@@ -202,6 +202,7 @@ export const LibraryPage = () => {
     jumpTo,
     libraryFilter,
     isFetching,
+    pageFailed,
     fetchNextPage,
     hasNextPage,
     isLoading,
@@ -424,6 +425,7 @@ export const LibraryPage = () => {
           </View>
         }
         extraData={[orientation, nrOfCols]}
+        pageFailed={pageFailed}
         onEndReached={() => {
           if (hasNextPage) {
             fetchNextPage();

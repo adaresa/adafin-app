@@ -1,7 +1,5 @@
 import { memo } from "react";
-import { useTranslation } from "react-i18next";
-import { tide } from "@/design/colors";
-import { TideIcon } from "@/design/components/TideIcon";
+import { SectionHeader } from "@/design/components/SectionHeader";
 import type { HomeRowProps, HomeRowShape } from "./HomeRow";
 import css from "./HomeRow.module.css";
 import { WebCard, WebCardSkeleton } from "./WebCard";
@@ -19,33 +17,10 @@ export const HomeRow = memo(function HomeRow({
   onLongPress,
   onSeeAll,
 }: HomeRowProps) {
-  const { t } = useTranslation();
   if (cards.length === 0) return null;
   return (
-    <section className={css.row} aria-label={title}>
-      <header className={css.header}>
-        <h2>
-          {onSeeAll ? (
-            <button type='button' className={css.all} onClick={onSeeAll}>
-              {title}
-              {count ? <span className={css.count}>{count}</span> : null}
-              <span className={css.see}>
-                {t("adafin.design.see_all")}
-                <TideIcon
-                  name='chevronRight'
-                  size={16}
-                  color={tide.accentText}
-                />
-              </span>
-            </button>
-          ) : (
-            <>
-              {title}
-              {count ? <span className={css.count}>{count}</span> : null}
-            </>
-          )}
-        </h2>
-      </header>
+    <section aria-label={title}>
+      <SectionHeader title={title} count={count} onSeeAll={onSeeAll} />
       <WebStrip count={cards.length}>
         {cards.map((card) => (
           <WebCard
@@ -63,10 +38,8 @@ export const HomeRow = memo(function HomeRow({
 
 export function HomeRowSkeleton({ shape }: { shape: HomeRowShape }) {
   return (
-    <section className={css.row} aria-hidden>
-      <div className={css.header}>
-        <span className={css.heading} />
-      </div>
+    <section className={css.placeholder} aria-hidden>
+      <span className={css.heading} />
       <div className={css.loading}>
         {Array.from({ length: SKELETON_CARDS }, (_, i) => (
           <WebCardSkeleton key={i} shape={shape} />

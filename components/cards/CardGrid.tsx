@@ -16,6 +16,8 @@ export interface CardGridProps
     > {
   /** A new one starts the list again at the top. */
   listKey?: string;
+  /** The next page couldn't be fetched. A browser says so with a button that asks again (`onEndReached`); a phone asks on the next scroll. */
+  pageFailed?: boolean;
 }
 
 /** A page of cards that scrolls: `useCardGrid`'s cells in a list, with the list's own props passed on. */
@@ -26,6 +28,7 @@ export function CardGrid({
   onLongPressItem,
   enableActionSheet,
   listKey,
+  pageFailed: _,
   ...list
 }: CardGridProps) {
   const grid = useCardGrid({
