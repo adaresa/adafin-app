@@ -1,0 +1,29 @@
+worked, 1 s at 08:42:25 UTC
+8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+Adafin.app
+built
+cache
+code
+data
+ffmpeg
+jellyfin.log
+jellyfin.pid
+maestro
+said
+server
+shots
+== Devices ==
+-- iOS 26.2 --
+-- iOS 26.4 --
+-- iOS 26.5 --
+    iPhone 17 Pro (8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F) (Booted) 
+-- tvOS 26.2 --
+-- tvOS 26.4 --
+-- tvOS 26.5 --
+-- watchOS 26.2 --
+-- watchOS 26.4 --
+-- watchOS 26.5 --
+-- visionOS 26.2 --
+-- visionOS 26.4 --
+-- visionOS 26.5 --
+
