@@ -9,6 +9,7 @@
       "!Streamyfin.app",
       "!features/seerr/generated",
       "!expo-env.d.ts",
+      "!public/libass",
       "!modules/**/android/build",
       "!.expo",
       "!e2e/.venv",
