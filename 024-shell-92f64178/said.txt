@@ -1,0 +1,40 @@
+worked, 0 s at 04:47:35 UTC
+/home/runner/work/adafin-app/adafin-app/e2e/walk/faketv.mjs:38:      : ["DisplayMessage", "SetAudioStreamIndex", "SetSubtitleStreamIndex"],
+/home/runner/work/adafin-app/adafin-app/e2e/walk/faketv.mjs:52:  SubtitleStreamIndex: now.subtitle,
+/home/runner/work/adafin-app/adafin-app/e2e/walk/faketv.mjs:116:    if (Data.Name === "SetSubtitleStreamIndex")
+12-24 04:30:13.817  5958  6279 I MPVLayerRenderer: setting sid to null
+12-24 04:30:13.838  5958  6278 V mpv     : [cplayer:info] ○ Subs   --sid=1  --slang=eng  (subrip) [default]
+12-24 04:30:13.838  5958  6278 V mpv     : [cplayer:info] ○ Subs   --sid=2  --slang=fre  (subrip)
+12-24 04:30:13.839  5958  6278 V mpv     : [cplayer:info] ○ Subs   --sid=3  --slang=est  (subrip)
+12-24 04:30:14.077  5958  6278 I MPVLayerRenderer: setting sid to null
+12-24 04:30:17.108  5958  6279 I MPVLayerRenderer: setting sid to 1
+12-24 04:30:19.540  5958  6279 I MPVLayerRenderer: setting sid to 1
+12-24 04:30:19.544  5958  6278 V mpv     : [cplayer:info]  ● Subs   --sid=1  --slang=eng  (subrip [Advanced Sub Station Alpha]) [default]
+12-24 04:30:19.544  5958  6278 V mpv     : [cplayer:info]  ○ Subs   --sid=2  --slang=fre  (subrip)
+12-24 04:30:19.544  5958  6278 V mpv     : [cplayer:info]  ○ Subs   --sid=3  --slang=est  (subrip)
+12-24 04:31:58.631  5958  6279 I MPVLayerRenderer: setting sid to 2
+12-24 04:31:58.661  5958  6278 V mpv     : [cplayer:info]  ○ Subs   --sid=1  --slang=eng  (subrip [Advanced Sub Station Alpha]) [default]
+12-24 04:31:58.661  5958  6278 V mpv     : [cplayer:info]  ● Subs   --sid=2  --slang=fre  (subrip [Advanced Sub Station Alpha])
+12-24 04:31:58.661  5958  6278 V mpv     : [cplayer:info]  ○ Subs   --sid=3  --slang=est  (subrip)
+12-24 04:37:31.576  5958  6603 I MPVLayerRenderer: setting sid to null
+12-24 04:37:32.211  5958  6602 V mpv     : [cplayer:info] ○ Subs   --sid=1  --slang=eng  (subrip) [default]
+12-24 04:37:32.211  5958  6602 V mpv     : [cplayer:info] ○ Subs   --sid=2  --slang=fre  (subrip)
+12-24 04:37:32.211  5958  6602 V mpv     : [cplayer:info] ○ Subs   --sid=3  --slang=est  (subrip)
+12-24 04:37:32.215  5958  6603 I MPVLayerRenderer: setting sid to null
+12-24 04:37:32.224  5958  6602 I MPVLayerRenderer: setting sid to null
+12-24 04:37:32.473  5958  6603 I MPVLayerRenderer: setting sid to null
+12-24 04:39:57.583  5958  6603 I MPVLayerRenderer: setting sid to 2
+12-24 04:39:57.914  5958  6602 V mpv     : [cplayer:info]  ○ Subs   --sid=1  --slang=eng  (subrip) [default]
+12-24 04:39:57.914  5958  6602 V mpv     : [cplayer:info]  ● Subs   --sid=2  --slang=fre  (subrip [Advanced Sub Station Alpha])
+12-24 04:39:57.914  5958  6602 V mpv     : [cplayer:info]  ○ Subs   --sid=3  --slang=est  (subrip)
+12-24 04:46:17.385  5958  6765 I MPVLayerRenderer: setting sid to null
+12-24 04:46:18.270  5958  6764 V mpv     : [cplayer:info] ○ Subs   --sid=1  --slang=eng  (subrip) [default]
+12-24 04:46:18.270  5958  6764 V mpv     : [cplayer:info] ○ Subs   --sid=2  --slang=fre  (subrip)
+12-24 04:46:18.270  5958  6764 V mpv     : [cplayer:info] ○ Subs   --sid=3  --slang=est  (subrip)
+12-24 04:46:18.309  5958  6764 I MPVLayerRenderer: setting sid to null
+12-24 04:46:20.205  5958  6765 I MPVLayerRenderer: setting sid to 1
+12-24 04:46:20.335  5958  6764 V mpv     : [cplayer:info]  ● Subs   --sid=1  --slang=eng  (subrip [Advanced Sub Station Alpha]) [default]
+12-24 04:46:20.335  5958  6764 V mpv     : [cplayer:info]  ○ Subs   --sid=2  --slang=fre  (subrip)
+12-24 04:46:20.335  5958  6764 V mpv     : [cplayer:info]  ○ Subs   --sid=3  --slang=est  (subrip)
+12-24 04:46:20.350  5958  6765 I MPVLayerRenderer: setting sid to 1
+
