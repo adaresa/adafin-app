@@ -1,0 +1,20 @@
+worked, 4 s at 04:28:16 UTC
+2026-12-24 04:27:36.392 Df Adafin[25224:1be5b] [com.apple.CFNetwork:Default] BackgroundSession <DB4E4250-401F-4C0F-A075-832719F09281> attempting to reconnect to background transfer daemon prior to NSURLSessionTask creation, reconnect=Y, invalid=N
+2026-12-24 04:27:36.420 E  Adafin[25224:1be5b] [com.apple.CFNetwork:Default] BackgroundSession <DB4E4250-401F-4C0F-A075-832719F09281> an error occurred on the xpc connection to setup the background session: Error Domain=NSCocoaErrorDomain Code=4097 "connection to service named com.apple.nsurlsessiond" UserInfo={NSDebugDescriptio
+2026-12-24 04:27:36.420 E  Adafin[25224:1be5b] [com.apple.CFNetwork:Default] BackgroundSession <DB4E4250-401F-4C0F-A075-832719F09281> failed to create a background NSURLSessionDownloadTask, as remote session is unavailable
+2026-12-24 04:27:36.458 Df Adafin[25224:1be5b] [com.kvaus.adafin:BackgroundDownloader] Started download task 2, 0 other(s) in the session
+2026-12-24 04:27:36.458 E  Adafin[25224:1c264] [com.kvaus.adafin:BackgroundDownloader] Task 2 failed: NSURLErrorDomain code -1
+2026-12-24 04:27:36.472 E  Adafin[25224:1c265] [com.kvaus.adafin:BackgroundDownloader] Continued processing submit failed: The operation couldn’t be completed. (BGTaskSchedulerErrorDomain error 1.)
+2026-12-24 04:28:01.548 Df nsurlsessiond[1690:1b6d9] [com.apple.nsurlsessiond:background] NDSession <4658AE3F-4201-499A-8EEA-34006B970BAE> has 0 outstanding tasks
+2026-12-24 04:28:01.549 Df nsurlsessiond[1690:1b6d9] [com.apple.nsurlsessiond:background] NDSession <4658AE3F-4201-499A-8EEA-34006B970BAE> Cleaning up and invalidating immediately since there are no tasks
+2026-12-24 04:28:01.561 Df nsurlsessiond[1690:1b6d9] [com.apple.nsurlsessiond:background] NDSession <193EE4DD-EFE6-4954-8DAD-53CEDFE620CD> has 0 outstanding tasks
+2026-12-24 04:28:01.561 Df nsurlsessiond[1690:1b6d9] [com.apple.nsurlsessiond:background] NDSession <193EE4DD-EFE6-4954-8DAD-53CEDFE620CD> Cleaning up and invalidating immediately since there are no tasks
+2026-12-24 04:28:01.571 Df cloudd[1708:1ce44] [com.apple.c2:default] [<C2Session: 0x1060d0500> URLSession:<__NSURLBackgroundSession: 0x10633e800> didBecomeInvalidWithError:(null)]
+2026-12-24 04:28:01.579 Df nsurlsessiond[1690:1b6d9] [com.apple.nsurlsessiond:background] NDSession <4658AE3F-4201-499A-8EEA-34006B970BAE> Session <__NSURLSessionLocal: 0x105e2e840> didBecomeInvalidWithError: (null) [0]
+2026-12-24 04:28:01.580 Df nsurlsessiond[1690:1b6d9] [com.apple.nsurlsessiond:background] NDSession <4658AE3F-4201-499A-8EEA-34006B970BAE> Session <__NSURLSessionLocal: 0x105e2f800> didBecomeInvalidWithError: (null) [0]
+2026-12-24 04:28:01.580 Df nsurlsessiond[1690:1b6d9] [com.apple.nsurlsessiond:background] NDSession <193EE4DD-EFE6-4954-8DAD-53CEDFE620CD> Session <__NSURLSessionLocal: 0x105e2f9c0> didBecomeInvalidWithError: (null) [0]
+2026-12-24 04:28:01.580 Df nsurlsessiond[1690:1b6d9] [com.apple.nsurlsessiond:background] NDSession <193EE4DD-EFE6-4954-8DAD-53CEDFE620CD> Session <__NSURLSessionLocal: 0x105e2f480> didBecomeInvalidWithError: (null) [0]
+2026-12-24 04:28:01.585 Df cloudd[1708:1ce44] [com.apple.c2:default] [<C2Session: 0x1060d3840> URLSession:<__NSURLBackgroundSession: 0x10633ef80> didBecomeInvalidWithError:(null)]
+2026-12-24 04:28:01.585 Df nsurlsessiond[1690:1b6d9] [com.apple.nsurlsessiond:background] NDSession <4658AE3F-4201-499A-8EEA-34006B970BAE> has 0 outstanding tasks
+2026-12-24 04:28:01.585 Df nsurlsessiond[1690:1b6d9] [com.apple.nsurlsessiond:background] NDSession <193EE4DD-EFE6-4954-8DAD-53CEDFE620CD> has 0 outstanding tasks
+

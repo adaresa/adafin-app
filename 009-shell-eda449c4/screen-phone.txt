@@ -1,0 +1,27 @@
+[0,0][402,874] "Adafin"
+[20,64][197,103] "Downloads"
+[294,72][318,96] "More"
+[338,62][382,106] "Account"
+[338,62][382,106] "Account" #account-button
+[38,140][364,214] "Downloads use 0 KB. 89.8 GB free."
+[38,246][289,266] "Use mobile data"
+[301,242][364,270] "0 | Use mobile data"
+[20,314][169,339] "Downloading  1"
+[321,315][382,339] "Pause all"
+[30,361][334,420] "Night of the Living Dead, Movie, Download failed" #download-queue-row
+[334,369][378,413] "Download failed. Retry"
+[0,791][402,874] "Tab Bar"
+[25,795][99,849] "Home"
+[45,801][78,829] "home" #house
+[90,795][164,849] "Watch"
+[110,801][144,828] "tv" #tv
+[155,795][229,849] "Read"
+[176,802][207,827] "bookmark" #book
+[220,795][307,849] "Downloads" (selected)
+[250,801][278,828] "Arrow Down Circle" #arrow.down.circle
+[319,791][381,853] "Search"
+[336,808][364,835] "Search" #magnifyingglass
+[55,22][93,42] "4:28 AM"
+[288,26][307,38] "No signal | Cellular"
+[315,26][332,38] "SSID, 3 of 3 Wi-Fi bars" #3 of 3 Wi-Fi bars
+[339,26][366,39] "Not charging | 100% battery power"
