@@ -19,7 +19,7 @@ import {
 } from "@/features/seerr/media";
 import { isSeerrQuery, touchedByRequest } from "@/features/seerr/queries";
 import { sendSeerrRequest } from "@/features/seerr/requestFlow";
-import { clearSeerrStorageData, SeerrApi } from "@/features/seerr/SeerrApi";
+import { endSeerrSession, SeerrApi } from "@/features/seerr/SeerrApi";
 import type { MediaRequestBody } from "@/features/seerr/types";
 import { useNetworkAwareQueryClient } from "@/hooks/useNetworkAwareQueryClient";
 import { useSettings } from "@/utils/atoms/settings";
@@ -78,7 +78,7 @@ export const useSeerr = () => {
   const seerrApi = useSeerrImageCache(client);
 
   const clearAllSeerrData = useCallback(async () => {
-    clearSeerrStorageData();
+    endSeerrSession();
     // The persisted cache outlives the session; the next Seerr would show it.
     queryClient.removeQueries({
       predicate: (query) => isSeerrQuery(query.queryKey),

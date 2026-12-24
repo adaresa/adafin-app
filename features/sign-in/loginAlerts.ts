@@ -26,6 +26,12 @@ export const alertServerUnreachable = () =>
     t("login.could_not_connect_to_server"),
   );
 
+export const alertHttpNotTried = () =>
+  Alert.alert(
+    t("login.connection_failed"),
+    t("login.https_answered_http_not_tried"),
+  );
+
 export const alertServerTooOld = () =>
   Alert.alert(
     t("login.too_old_server_text"),

@@ -1,4 +1,8 @@
-import axios, { type AxiosError, type AxiosInstance } from "axios";
+import axios, {
+  type AxiosError,
+  type AxiosInstance,
+  type AxiosResponse,
+} from "axios";
 import inRange from "lodash/inRange";
 import { Image as NativeImage } from "react-native";
 import {
@@ -60,9 +64,38 @@ const POSTER_PLACEHOLDER =
 
 const AUTH_ME = "/auth/me";
 
-export const clearSeerrStorageData = () => {
+const clearSeerrStorageData = () => {
   storage.remove(SEERR_USER_STORAGE_KEY);
   storage.remove(SEERR_COOKIES_STORAGE_KEY);
+};
+
+// A request keeps the count it left with: an answer from before the last
+// sign-out belongs to a session that is gone, and must not touch storage.
+// On the config itself, as axios can hand the answer back with a copy of it.
+let signOuts = 0;
+const signOutsWhenAsked = Symbol("signOutsWhenAsked");
+type AskedConfig = { [signOutsWhenAsked]?: number };
+
+const outlivedItsSession = (config: object | undefined): boolean => {
+  const asked = (config as AskedConfig | undefined)?.[signOutsWhenAsked];
+  return asked !== undefined && asked < signOuts;
+};
+
+/** The user signing out. A late sign-in is dropped with `forget()`, which ends no session. */
+export const endSeerrSession = () => {
+  signOuts += 1;
+  clearSeerrStorageData();
+};
+
+const storeSeerrCookies = (
+  { config }: AxiosResponse,
+  setCookie: string[] | undefined,
+) => {
+  if (outlivedItsSession(config)) return;
+  storage.setAny(
+    SEERR_COOKIES_STORAGE_KEY,
+    setCookie?.flatMap((c) => c.split("; ")) ?? [],
+  );
 };
 
 export enum Endpoints {
@@ -177,10 +210,7 @@ export class SeerrApi {
             };
           }
 
-          storage.setAny(
-            SEERR_COOKIES_STORAGE_KEY,
-            headers["set-cookie"]?.flatMap((c) => c.split("; ")) ?? [],
-          );
+          storeSeerrCookies(response, headers["set-cookie"]);
           return {
             isValid: true,
             requiresPass: true,
@@ -535,12 +565,7 @@ export class SeerrApi {
     this.axios.interceptors.response.use(
       async (response) => {
         const cookies = response.headers["set-cookie"];
-        if (cookies) {
-          storage.setAny(
-            SEERR_COOKIES_STORAGE_KEY,
-            response.headers["set-cookie"]?.flatMap((c) => c.split("; ")),
-          );
-        }
+        if (cookies) storeSeerrCookies(response, cookies);
         return response;
       },
       async (error: AxiosError) => {
@@ -568,6 +593,7 @@ export class SeerrApi {
         // 403 too), and only once /auth/me agrees: right after a sign-in Seerr
         // can refuse reads while it still saves the session.
         if (
+          !outlivedItsSession(error.config) &&
           endsSeerrSession(status, error.config?.method, path) &&
           (path?.endsWith(AUTH_ME) || !(await this.knowsSession()))
         ) {
@@ -579,6 +605,7 @@ export class SeerrApi {
 
     this.axios.interceptors.request.use(
       async (config) => {
+        (config as AskedConfig)[signOutsWhenAsked] = signOuts;
         // set() normalizes the name, so a differently-cased duplicate is not sent.
         for (const [key, value] of Object.entries(this.customHeaders)) {
           config.headers.set(key, value);

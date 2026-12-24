@@ -15,6 +15,7 @@ import { selectedTVServerAtom } from "@/utils/atoms/selectedTVServer";
 import type { CustomHeader } from "@/utils/customHeaders";
 import {
   checkJellyfinServer,
+  HttpNotTriedError,
   ServerTooOldError,
 } from "@/utils/jellyfin/checkServer";
 import { writeErrorLog } from "@/utils/log";
@@ -27,6 +28,7 @@ import {
   type SavedServerAccount,
 } from "@/utils/secureCredentials";
 import {
+  alertHttpNotTried,
   alertLoginFailed,
   alertQuickConnectFailed,
   alertServerTooOld,
@@ -213,6 +215,10 @@ export const TVLogin: React.FC = () => {
       } catch (error) {
         if (error instanceof ServerTooOldError) {
           alertServerTooOld();
+          return;
+        }
+        if (error instanceof HttpNotTriedError) {
+          alertHttpNotTried();
           return;
         }
         if (__DEV__) console.error("[TVLogin] Error in handleConnect:", error);

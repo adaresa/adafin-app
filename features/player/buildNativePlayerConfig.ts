@@ -541,7 +541,13 @@ export async function buildNativePlayerConfig(params: {
       built,
       getJellyfinHeadersForUrl(stream.url, api?.basePath) ?? {},
     );
-    if (stream.requiredHttpHeaders) {
+    // For whoever fetches the source: the server, unless the player streams its
+    // own Path (remote and not transcoded).
+    if (
+      isRemoteStream &&
+      !mediaSource.TranscodingUrl &&
+      stream.requiredHttpHeaders
+    ) {
       Object.assign(built, stream.requiredHttpHeaders);
     }
     // Last, so a custom or required header of the same name is kept.
