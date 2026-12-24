@@ -1,0 +1,7 @@
+{
+  "name": "steps-4c063054",
+  "kind": "steps",
+  "text": "- runFlow:\n    when:\n      visible: \"Continue$\"\n    commands: []\n- tapOn:\n    id: \"tv-code\"\n- inputText: \"834ABA\"\n- extendedWaitUntil:\n    visible: \"Opening Adafin on.*\"\n    timeout: 8000\n- takeScreenshot: opening\n- extendedWaitUntil:\n    visible: \"(?s).*(Playing|Starting) on Living room TV.*\"\n    timeout: 40000\n- takeScreenshot: playing\n",
+  "device": "",
+  "run": "51489877276"
+}
