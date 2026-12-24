@@ -1,31 +1,14 @@
 import NetInfo from "@react-native-community/netinfo";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
-import { Image as ExpoImage } from "expo-image";
 import { useEffect } from "react";
 import { useManhwaContext } from "@/features/manhwa/library/queries";
 import { stripPlaceIn } from "@/features/manhwa/progress/stripPlaces";
 import type { Limiter } from "@/features/manhwa/session/limiter";
 import { manhwaLimiter } from "@/features/manhwa/session/state";
-import type { ManhwaTransport } from "@/features/manhwa/session/transport";
-import { perfRequest } from "@/utils/perf/trace";
+import { pageToDiskCache } from "./pageCache";
 import type { FetchToCache } from "./pageLoader";
 import { positionOfPage, type ReaderPage } from "./pages";
 import { type ChapterPagesContext, chapterPagesQuery } from "./queries";
-
-/** Disk only: a prefetched page is not decoded until it is drawn. */
-export const pageToDiskCache =
-  (session: ManhwaTransport | null | undefined): FetchToCache =>
-  async (url) => {
-    const headers = session?.imageHeaders(url);
-    if (!headers) return false;
-    const done = perfRequest("page", url);
-    const cached = await ExpoImage.prefetch(url, {
-      cachePolicy: "disk",
-      headers,
-    }).catch(() => false);
-    done(cached ? "cached" : "failed");
-    return cached;
-  };
 
 export const prefetchAllowed = async (): Promise<boolean> => {
   const network = await NetInfo.fetch();

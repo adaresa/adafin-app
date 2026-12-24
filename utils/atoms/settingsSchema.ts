@@ -137,9 +137,6 @@ export enum InactivityTimeout {
 export type MpvCacheMode = "auto" | "yes" | "no";
 export type MpvVoDriver = "gpu-next" | "gpu";
 
-export type HomeHeroSection = "continueWatching" | "nextUp" | "recentlyAdded";
-export type HomeHeroMediaType = "movie" | "tv";
-
 export type Settings = {
   home?: Home | null;
   deviceProfile?: "Expo" | "Native" | "Old";
@@ -226,8 +223,6 @@ export type Settings = {
   hideBrightnessSlider: boolean;
   mergeNextUpAndContinueWatching: boolean;
   showUpcomingOnHome: boolean;
-  hiddenHomeHeroSections?: HomeHeroSection[];
-  hiddenHomeHeroMediaTypes?: HomeHeroMediaType[];
   useEpisodeImagesForNextUp: boolean;
   nativeVideoPlayerTV: boolean;
   nativeVideoPlayerAndroidTV?: boolean;
@@ -345,8 +340,6 @@ export const defaultValues: Settings = {
   hideBrightnessSlider: false,
   mergeNextUpAndContinueWatching: false,
   showUpcomingOnHome: false,
-  hiddenHomeHeroSections: [],
-  hiddenHomeHeroMediaTypes: [],
   useEpisodeImagesForNextUp: false,
   nativeVideoPlayerTV: true,
   nativeVideoPlayerAndroidTV: false,

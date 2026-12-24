@@ -22,6 +22,7 @@ import {
 } from "@/features/manhwa/session/state";
 import { userAtom } from "@/utils/atoms/api";
 import { writeInfoLog } from "@/utils/log";
+import { isMeteredNetwork } from "@/utils/meteredNetwork";
 import { storage } from "@/utils/mmkv";
 import { store } from "@/utils/store";
 import { expoChapterFiles } from "./chapterFiles";
@@ -95,13 +96,6 @@ let network: NetInfoState | null = null;
 
 export const setNetworkState = (state: NetInfoState) => {
   network = state;
-};
-
-/** Cellular, or a network the system calls expensive (Low Data Mode). */
-export const isMeteredNetwork = (state: NetInfoState | null): boolean => {
-  if (!state) return false;
-  const details = state.details as { isConnectionExpensive?: boolean } | null;
-  return state.type === "cellular" || details?.isConnectionExpensive === true;
 };
 
 export const downloadBlocker = (): Blocker | undefined => {

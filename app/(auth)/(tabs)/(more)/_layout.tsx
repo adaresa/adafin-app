@@ -25,7 +25,7 @@ export default function MoreLayout() {
   const streamystatsEnabled = useStreamystatsEnabled();
 
   return (
-    <TabPages>
+    <TabPages tab='(more)'>
       <Stack screenOptions={tabStackOptions}>
         <Stack.Screen
           name='index'
