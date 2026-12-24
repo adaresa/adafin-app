@@ -1,0 +1,7 @@
+{
+  "name": "shell-8e1fed9e",
+  "kind": "shell",
+  "text": "k(){ for x in \"$@\"; do adb shell input keyevent $x; sleep 1.2; done; }; k 22 22; sleep 4",
+  "device": "",
+  "run": "51533929636"
+}
