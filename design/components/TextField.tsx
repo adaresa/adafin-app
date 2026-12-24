@@ -25,6 +25,8 @@ export interface TextFieldProps extends Omit<TextInputProps, "style"> {
   example?: string;
   /** What went wrong with what is typed, in plain words, under the field. */
   error?: string | null;
+  /** False when the message isn't about what was typed: the field stays plain. */
+  marksError?: boolean;
   /** Typed as dots, with a button that shows it. */
   password?: boolean;
   inputRef?: Ref<TextInputInstance>;
@@ -38,6 +40,7 @@ export function TextField({
   label,
   example,
   error,
+  marksError = true,
   password = false,
   inputRef,
   as,
@@ -64,7 +67,7 @@ export function TextField({
         style={[
           styles.field,
           focused && styles.focused,
-          error ? styles.wrong : null,
+          error && marksError ? styles.wrong : null,
         ]}
       >
         <Input

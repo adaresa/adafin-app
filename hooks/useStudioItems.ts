@@ -31,24 +31,30 @@ export const useStudioItems = (studioId: string) => {
     staleTime: STUDIO_STALE_TIME_MS,
   });
 
-  const { data, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage } =
-    useInfiniteQuery({
-      queryKey: ["studio-items", studioId, user?.Id],
-      queryFn: ({ pageParam, signal }) => {
-        if (!api) return null;
-        return getStudioItems({
-          api,
-          userId: user?.Id,
-          studioId,
-          startIndex: pageParam,
-          limit: Platform.isTV ? STUDIO_TV_PAGE_SIZE : STUDIO_PAGE_SIZE,
-          signal,
-        });
-      },
-      initialPageParam: 0,
-      getNextPageParam: (_lastPage, pages) => nextStartIndex(pages),
-      enabled,
-    });
+  const {
+    data,
+    isLoading,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    fetchNextPage,
+  } = useInfiniteQuery({
+    queryKey: ["studio-items", studioId, user?.Id],
+    queryFn: ({ pageParam, signal }) => {
+      if (!api) return null;
+      return getStudioItems({
+        api,
+        userId: user?.Id,
+        studioId,
+        startIndex: pageParam,
+        limit: Platform.isTV ? STUDIO_TV_PAGE_SIZE : STUDIO_PAGE_SIZE,
+        signal,
+      });
+    },
+    initialPageParam: 0,
+    getNextPageParam: (_lastPage, pages) => nextStartIndex(pages),
+    enabled,
+  });
 
   const items = useMemo(
     () =>
@@ -60,5 +66,11 @@ export const useStudioItems = (studioId: string) => {
     if (hasNextPage && !isFetchingNextPage) fetchNextPage();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
-  return { studio, items, isLoading, loadMore };
+  return {
+    studio,
+    items,
+    isLoading,
+    loadMore,
+    pageFailed: isFetchNextPageError,
+  };
 };

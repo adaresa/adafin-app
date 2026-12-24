@@ -29,6 +29,7 @@
     "sign_in_failed": "Couldn't sign in",
     "could_not_connect_to_server": "Couldn't reach that server. Check the address and your connection.",
     "https_answered_http_not_tried": "That address answered, but not as a Jellyfin server. Check the address and your custom headers. If your server doesn't use https, start the address with http://. Your headers are then sent unprotected.",
+    "own_server_unreachable": "Couldn't reach the server. Check your connection and try again.",
     "an_unexpected_error_occurred": "An unexpected error occurred",
     "change_server": "Change server",
     "server_changed": "Another server was picked before this sign-in finished. Sign in again.",
@@ -207,9 +208,9 @@
         "server": "Server"
       },
       "quick_connect": {
-        "quick_connect_title": "Quick Connect",
+        "quick_connect_title": "Log in another device",
         "authorize_button": "Log in another device",
-        "enter_the_quick_connect_code": "Type the Quick Connect code it shows",
+        "enter_the_quick_connect_code": "Type the code shown on the other device",
         "success": "Done",
         "quick_connect_authorized": "The other device is logged in",
         "quick_connect_authorized_for": "The other device is logged in as {{username}}",
@@ -224,7 +225,7 @@
         "media_controls_title": "Media controls",
         "forward_skip_length": "Forward skip length",
         "rewind_length": "Rewind length",
-        "seconds_unit": "s"
+        "seconds_unit": " s"
       },
       "video_player": {
         "title": "Video player",
@@ -323,6 +324,7 @@
         "subtitle_font": "Subtitle font",
         "subtitle_color": "Subtitle color",
         "unknown_language": "Unknown",
+        "preview_text": "This is how your subtitles will look.",
         "preview_load_error": "Preview isn't available",
         "preview_retry": "Try again",
         "color_accessibility_label": "Subtitle color: {{color}}",
@@ -393,10 +395,10 @@
         "still_watching": "Ask \"Are you still watching?\"",
         "still_watching_hint": "After a long session, before the next episode",
         "still_watching_presets": {
-          "short": "Short",
-          "default": "Default",
-          "long": "Long",
-          "veryLong": "Very long"
+          "short": "After 1 hour",
+          "default": "After 1.5 hours",
+          "long": "After 2.5 hours",
+          "veryLong": "After 4 hours"
         },
         "segment_skip_settings": "Skip intros & credits",
         "segment_skip_settings_description": "By itself, after asking, or never",
@@ -859,7 +861,7 @@
     "playlists": "Playlists",
     "noDataTitle": "No favorites yet",
     "noData": "Items you mark as favorites show up here.",
-    "noDataHint": "Tap the heart on a movie or show to keep it here."
+    "noDataHint": "Press the heart on a movie or show to keep it here."
   },
   "custom_links": {
     "could_not_open_link": "Could not open this link",
@@ -1963,7 +1965,8 @@
       "more_libraries": "More libraries",
       "titles_count": "{{count}} titles",
       "titles_count_one": "{{count}} title",
-      "grid_empty": "Nothing matches these filters"
+      "grid_empty": "Nothing matches these filters",
+      "more_failed": "The rest couldn't load."
     },
     "detail": {
       "more": "more",

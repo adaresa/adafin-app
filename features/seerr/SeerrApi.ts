@@ -13,9 +13,11 @@ import type { Results, User as SeerrUser } from "@/features/seerr/types";
 import { storage } from "@/utils/mmkv";
 import "@/augmentations";
 import { t } from "i18next";
+import { atom } from "jotai";
 import { toast } from "sonner-native";
 import { settleSeerrFailure } from "@/features/seerr/errorReporting";
 import { episodeStillUrl, tmdbImageUrl } from "@/features/seerr/images";
+import { seerrRelay } from "@/features/seerr/relay";
 import { endsSeerrSession } from "@/features/seerr/requestFlow";
 import { seerrQueryString } from "@/features/seerr/search";
 import { rememberSeerrSession } from "@/features/seerr/session";
@@ -42,6 +44,7 @@ import type {
 import { IssueStatus, type IssueType } from "@/features/seerr/types";
 import { writeErrorLog, writeToLog } from "@/utils/log";
 import { isVersionBelow } from "@/utils/serverUrl/semver";
+import { store } from "@/utils/store";
 
 interface SearchParams {
   query: string;
@@ -64,6 +67,13 @@ const POSTER_PLACEHOLDER =
 
 const AUTH_ME = "/auth/me";
 
+export const seerrUserAtom = atom(
+  storage.get<SeerrUser>(SEERR_USER_STORAGE_KEY),
+);
+
+/** Counts the sessions that ended by themselves in a browser, for SeerrAutoLogin. */
+export const seerrLapsesAtom = atom(0);
+
 const clearSeerrStorageData = () => {
   storage.remove(SEERR_USER_STORAGE_KEY);
   storage.remove(SEERR_COOKIES_STORAGE_KEY);
@@ -85,6 +95,18 @@ const outlivedItsSession = (config: object | undefined): boolean => {
 export const endSeerrSession = () => {
   signOuts += 1;
   clearSeerrStorageData();
+  seerrRelay?.forget();
+};
+
+/**
+ * A browser's session that ended by itself: without its user, SeerrAutoLogin
+ * signs in again. The relay's cookies stay, as that sign-in may have set them.
+ */
+const endRelayedSession = () => {
+  signOuts += 1;
+  clearSeerrStorageData();
+  store.set(seerrUserAtom, undefined);
+  store.set(seerrLapsesAtom, (count) => count + 1);
 };
 
 const storeSeerrCookies = (
@@ -156,6 +178,10 @@ const truncateForLog = (value: unknown): string | undefined => {
 
 export class SeerrApi {
   axios: AxiosInstance;
+  /** Seerr's own address, where its pictures are. */
+  private url: string;
+  /** Taken once: a sign-in that outlives its account must not go on as the next. */
+  private relayHeaders = seerrRelay?.headers();
   private customHeaders: Record<string, string>;
   private apiKey?: string;
   // API-key calls act as the key's owner; requests carry this id instead.
@@ -167,14 +193,16 @@ export class SeerrApi {
     customHeaders?: Record<string, string>,
     apiKey?: string,
   ) {
+    this.url = baseUrl;
     this.axios = axios.create({
-      baseURL: baseUrl,
+      baseURL: seerrRelay?.baseUrl ?? baseUrl,
       withCredentials: true,
       withXSRFToken: true,
       xsrfHeaderName: "XSRF-TOKEN",
     });
     this.customHeaders = customHeaders ?? {};
-    this.apiKey = apiKey;
+    // A relay knows its user, and passes no key on.
+    this.apiKey = seerrRelay ? undefined : apiKey;
 
     this.setInterceptors();
   }
@@ -305,6 +333,7 @@ export class SeerrApi {
 
   forget() {
     clearSeerrStorageData();
+    seerrRelay?.forget();
   }
 
   // A non-list body is logged: the one trace of a proxy answering for Seerr.
@@ -492,32 +521,19 @@ export class SeerrApi {
 
   imageProxy(path: string | null | undefined, size: string) {
     return (
-      tmdbImageUrl(
-        this.axios.defaults.baseURL ?? "",
-        path,
-        size,
-        this.cacheImages,
-      ) ?? POSTER_PLACEHOLDER
+      tmdbImageUrl(this.url, path, size, this.cacheImages) ?? POSTER_PLACEHOLDER
     );
   }
 
   withImageCache(): SeerrApi {
-    const api = new SeerrApi(
-      this.axios.defaults.baseURL ?? "",
-      this.customHeaders,
-      this.apiKey,
-    );
+    const api = new SeerrApi(this.url, this.customHeaders, this.apiKey);
     api.actAsUserId = this.actAsUserId;
     api.cacheImages = true;
     return api;
   }
 
   episodeStill(still: string | null | undefined) {
-    return episodeStillUrl(
-      this.axios.defaults.baseURL ?? "",
-      still,
-      this.cacheImages,
-    );
+    return episodeStillUrl(this.url, still, this.cacheImages);
   }
 
   async submitIssue(mediaId: number, issueType: IssueType, message: string) {
@@ -561,6 +577,13 @@ export class SeerrApi {
     );
   }
 
+  /** The page's token has changed since: whoever made this client has left. */
+  private outlivedItsAccount(): boolean {
+    return (
+      seerrRelay?.headers().Authorization !== this.relayHeaders?.Authorization
+    );
+  }
+
   private setInterceptors() {
     this.axios.interceptors.response.use(
       async (response) => {
@@ -592,12 +615,17 @@ export class SeerrApi {
         // Only a refused read ends the session (a request past the quota is a
         // 403 too), and only once /auth/me agrees: right after a sign-in Seerr
         // can refuse reads while it still saves the session.
-        if (
-          !outlivedItsSession(error.config) &&
+        const current = () =>
+          !outlivedItsSession(error.config) && !this.outlivedItsAccount();
+        const refused =
+          current() &&
           endsSeerrSession(status, error.config?.method, path) &&
-          (path?.endsWith(AUTH_ME) || !(await this.knowsSession()))
-        ) {
-          clearSeerrStorageData();
+          (path?.endsWith(AUTH_ME) || !(await this.knowsSession()));
+        if (!seerrRelay) {
+          if (refused) clearSeerrStorageData();
+        } else if ((refused || status === 401) && current()) {
+          // A browser drops the cookie when it runs out: a 401 to Seerr.
+          endRelayedSession();
         }
         return Promise.reject(error);
       },
@@ -607,7 +635,10 @@ export class SeerrApi {
       async (config) => {
         (config as AskedConfig)[signOutsWhenAsked] = signOuts;
         // set() normalizes the name, so a differently-cased duplicate is not sent.
-        for (const [key, value] of Object.entries(this.customHeaders)) {
+        for (const [key, value] of Object.entries({
+          ...this.customHeaders,
+          ...this.relayHeaders,
+        })) {
           config.headers.set(key, value);
         }
 

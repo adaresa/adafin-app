@@ -1,0 +1,79 @@
+.scroller {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  /* The page keeps its place when a longer one brings the scroll bar. */
+  scrollbar-gutter: stable;
+}
+.frame {
+  display: grid;
+  grid-template-columns: 208px minmax(0, 680px);
+  justify-content: center;
+  gap: 64px;
+  /* The empty column on the right puts the page itself in the middle. */
+  padding: calc(var(--nav) + 40px) var(--page) 80px;
+}
+@media (min-width: 1300px) {
+  .frame {
+    grid-template-columns: 208px 680px 208px;
+  }
+}
+.nav {
+  position: sticky;
+  top: calc(var(--nav) + 40px);
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.heading {
+  margin: 0 0 14px 14px;
+  color: var(--text3);
+  font: 500 13px / 20px var(--sans);
+}
+.section {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 42px;
+  padding: 0 14px;
+  border-radius: 10px;
+  color: var(--text-body);
+  font: 500 15px var(--sans);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.section:hover {
+  background: var(--surface);
+}
+.section[aria-current] {
+  background: var(--surface2);
+  color: var(--text);
+}
+.page {
+  min-width: 0;
+}
+@media (max-width: 899px) {
+  .frame {
+    display: block;
+    padding: calc(var(--nav) + 12px) 20px 64px;
+  }
+  .nav {
+    position: static;
+    flex-direction: row;
+    gap: 4px;
+    margin: 0 -20px 28px;
+    padding: 0 20px 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .heading {
+    display: none;
+  }
+  .section {
+    flex: none;
+    height: 38px;
+  }
+}

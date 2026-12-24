@@ -1,8 +1,13 @@
 import { CardImage, useAdmittedSource } from "@/design/components/CardImage";
+import { usePageTitle } from "@/features/shell/usePageTitle";
 import type { DetailHeroProps } from "./DetailHero";
 import css from "./DetailHero.module.css";
 
-/** A title's top in a browser: the artwork across the window, its poster and name at the foot of it. */
+/**
+ * A title's name over its artwork in a browser. Inside `DetailTop` the picture
+ * runs behind all of the top. The poster shows only where there is no wide
+ * picture, blurred behind it; without either, the title stands alone.
+ */
 export function DetailHero({
   backdrop,
   poster,
@@ -12,33 +17,51 @@ export function DetailHero({
   onPosterPress,
   posterAccessibilityLabel,
 }: DetailHeroProps) {
-  const blurred = !backdrop?.uri;
-  const { source } = useAdmittedSource(backdrop?.uri ? backdrop : poster);
+  usePageTitle(title);
+  const wide = Boolean(backdrop?.uri);
+  const { source, failed, setFailed } = useAdmittedSource(
+    backdrop?.uri ? backdrop : poster,
+  );
+  const [first, ...rest] = meta.filter(Boolean);
   return (
-    <header className={`${css.hero} ${blurred ? css.low : ""}`}>
-      {source ? (
-        <img
-          className={blurred ? css.blur : css.art}
-          src={source.uri}
-          alt=''
-          aria-hidden
-        />
-      ) : null}
-      <div className={css.shade} />
+    <header className={`${css.hero} ${wide ? "" : css.low}`}>
+      <div className={css.picture} aria-hidden>
+        {source && !failed ? (
+          <img
+            key={source.uri}
+            className={wide ? css.art : css.blur}
+            src={source.uri}
+            alt=''
+            onError={() => setFailed(true)}
+          />
+        ) : null}
+        <div className={css.shade} />
+      </div>
       <div className={css.identity}>
-        <button
-          type='button'
-          className={css.poster}
-          disabled={!onPosterPress}
-          aria-label={posterAccessibilityLabel ?? title}
-          onClick={onPosterPress}
-        >
-          <CardImage image={poster} placeholder={title} />
-        </button>
-        <div>
+        {wide || !poster?.uri ? null : (
+          <div className={css.poster}>
+            <CardImage image={poster} placeholder={title} />
+          </div>
+        )}
+        <div className={css.words}>
           <p className={css.eyebrow}>{eyebrow}</p>
           <h1 className={css.title}>{title}</h1>
-          <p className={css.meta}>{meta.filter(Boolean).join("  ·  ")}</p>
+          <p className={css.meta}>
+            {/* An episode's first word is its show, and leads there. */}
+            {onPosterPress ? (
+              <button
+                type='button'
+                className={css.link}
+                aria-label={posterAccessibilityLabel}
+                onClick={onPosterPress}
+              >
+                {first}
+              </button>
+            ) : (
+              first
+            )}
+            {rest.map((part) => `  ·  ${part}`)}
+          </p>
         </div>
       </div>
     </header>

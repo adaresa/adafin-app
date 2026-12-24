@@ -1,0 +1,19 @@
+.frame {
+  position: relative;
+  aspect-ratio: 21 / 9;
+  background: var(--reader);
+}
+.frame video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* The clip is paler than most films. */
+  filter: brightness(0.55);
+}
+.frame p {
+  position: absolute;
+  inset: auto 8% 8%;
+  margin: 0;
+  text-align: center;
+}

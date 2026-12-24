@@ -94,6 +94,7 @@ describe.each([
   "eas-status.yml",
   "walk.yml",
   "walk-ask.yml",
+  "flow-tests.yml",
 ])("%s checkouts", (name) => {
   // Every job installs and builds the pull request's own code after its
   // checkout, which would otherwise leave a usable token in .git/config.
