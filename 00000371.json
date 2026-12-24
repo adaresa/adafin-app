@@ -1,0 +1,7 @@
+{
+  "name": "shell-eed25bff",
+  "kind": "shell",
+  "text": "O=$(find ~/Library/Developer/CoreSimulator/Devices/$DEVICE/data /private/tmp -maxdepth 3 -name out.txt 2>/dev/null | head -1); echo \"out: $O\"\ngrep -c \"Audio output ready\" $O; grep -nE \"Audio output|didChangePause|audio session|PiP\" $O | cut -c1-200 | tail -50\nA=$(xcrun simctl get_app_container $DEVICE com.kvaus.adafin data); find \"$A/Library/Caches\" -name \"*.db*\" | head; for d in $(find \"$A/Library/Caches\" -name \"Cache.db\"); do echo $d; sqlite3 \"$d\" \"select request_key from cfurl_cache_response\" | sed -E 's/(ApiKey|api_key)=[^&]*/\\1=XXX/' | cut -c1-160 | head -20; done",
+  "device": "",
+  "run": "51548345798"
+}
