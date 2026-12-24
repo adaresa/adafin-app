@@ -1,0 +1,31 @@
+.place {
+  display: flex;
+  margin-top: 14px;
+  padding: 0 calc(var(--page) - 12px);
+}
+.line {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 20px;
+  color: var(--text);
+  font: 400 15px var(--sans);
+  text-decoration: none;
+  transition: background 0.15s;
+}
+.line:hover {
+  background: var(--surface);
+}
+.title {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.when {
+  flex: none;
+  color: var(--text2);
+}

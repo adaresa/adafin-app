@@ -1,0 +1,41 @@
+.pick,
+.reset {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  border: 0;
+  border-radius: 20px;
+  font: 500 14px var(--sans);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.pick {
+  padding: 0 12px 0 16px;
+  background: var(--surface);
+  color: var(--text);
+}
+.pick:hover,
+.pick[aria-expanded="true"] {
+  background: var(--surface3);
+}
+.pick.chosen {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.label {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Last, wherever a list of filters names it. */
+.reset {
+  order: 1;
+  padding: 0 12px;
+  background: none;
+  color: var(--text2);
+}
+.reset:hover {
+  color: var(--text);
+}

@@ -1,0 +1,22 @@
+.tabs {
+  display: flex;
+  gap: 26px;
+  padding: 6px var(--page) 0;
+}
+.tab {
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--text2);
+  font: 500 15px var(--sans);
+  cursor: pointer;
+  transition: color 0.15s;
+}
+.tab:hover {
+  color: var(--text);
+}
+.tab[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--text);
+}

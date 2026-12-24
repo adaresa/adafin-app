@@ -1,10 +1,15 @@
+import { useIsFocused } from "expo-router";
 import { useAtomValue } from "jotai";
-import { useEffect, useState } from "react";
+import { type FocusEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { HOME_HERO_DWELL_MS } from "@/constants/Home";
 import { tide } from "@/design/colors";
 import { useAdmittedSource } from "@/design/components/CardImage";
 import { TideIcon } from "@/design/components/TideIcon";
+import { useReduceMotion } from "@/design/useReduceMotion";
 import { heroImages } from "@/features/detail/video/images";
+import { WebLink } from "@/features/shell/WebLink";
+import { useAppActive } from "@/hooks/useAppActive";
 import { apiAtom } from "@/utils/atoms/api";
 import type { HeroModel } from "./cards";
 import type { HomeHeroProps } from "./HomeHero";
@@ -12,7 +17,6 @@ import css from "./HomeHero.module.css";
 
 /** Wide enough for a large window without asking for the original. */
 const BACKDROP_WIDTH = 1920;
-const TURN_MS = 9000;
 
 /** The bar across the top is the header here. */
 export function HomeHeader() {
@@ -42,60 +46,121 @@ function Artwork({ model, shown }: { model: HeroModel; shown: boolean }) {
   );
 }
 
-/** Home's top in a browser: the artwork fills the window and turns by itself until it is touched. */
-export function HomeHero({ pages, onAction }: HomeHeroProps) {
+/** Home's top in a browser: the artwork fills the window and turns by itself, except under the pointer. */
+export function HomeHero({ pages, onAction, onMenu }: HomeHeroProps) {
   const { t } = useTranslation();
   const [index, setIndex] = useState(0);
-  const [held, setHeld] = useState(false);
-  const at = Math.min(index, pages.length - 1);
+  const [pointed, setPointed] = useState(false);
+  const [entered, setEntered] = useState(false);
+  const focused = useIsFocused();
+  const active = useAppActive();
+  const reduceMotion = useReduceMotion();
+  const count = pages.length;
+  const at = Math.min(index, count - 1);
   const model = pages[at];
+  const next = (at + 1) % count;
+  const still =
+    pointed || entered || reduceMotion || !focused || !active || count < 2;
   useEffect(() => {
-    if (held || pages.length < 2) return;
-    const timer = setTimeout(() => setIndex((at + 1) % pages.length), TURN_MS);
+    if (still) return;
+    const timer = setTimeout(() => setIndex(next), HOME_HERO_DWELL_MS);
     return () => clearTimeout(timer);
-  }, [at, held, pages.length]);
-  const { open } = model;
+  }, [still, next]);
+  // Artwork is fetched one page ahead, not for every page at once.
+  const drawn = useRef(new Set<string>());
+  drawn.current.add(model.key).add(pages[next].key);
+
+  const { open, continuing } = model;
+  const menu =
+    onMenu && continuing
+      ? () =>
+          onMenu(
+            continuing,
+            model.title,
+            // New for another reason, it stands here all the same.
+            continuing.key !== model.entry.key,
+          )
+      : undefined;
+  const { run } = model.action;
+  const label = (
+    <>
+      <TideIcon name={model.action.icon} size={22} color={tide.onAccent} />
+      {model.action.label}
+    </>
+  );
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: the pointer only holds the turning
     <section
       className={css.hero}
-      onMouseEnter={() => setHeld(true)}
-      onMouseLeave={() => setHeld(false)}
+      aria-label={t("adafin.home.featured")}
+      onMouseEnter={() => setPointed(true)}
+      onMouseLeave={() => setPointed(false)}
+      // A click leaves the focus here too: only the keyboard's holds the page.
+      onFocus={(event) => setEntered(event.target.matches(":focus-visible"))}
+      onBlur={(event: FocusEvent<HTMLElement>) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          setEntered(false);
+        }
+      }}
+      onContextMenu={
+        menu
+          ? (event) => {
+              event.preventDefault();
+              menu();
+            }
+          : undefined
+      }
     >
-      {pages.map((page, i) => (
-        <Artwork key={page.key} model={page} shown={i === at} />
-      ))}
+      {pages.map((page, i) =>
+        drawn.current.has(page.key) ? (
+          <Artwork key={page.key} model={page} shown={i === at} />
+        ) : null,
+      )}
       <div className={css.shade} />
       <div className={css.text} key={model.key}>
         <p className={css.eyebrow}>{model.eyebrow}</p>
         <h1 className={css.title}>{model.title}</h1>
         <p className={css.meta}>{model.meta}</p>
         <div className={css.actions}>
-          <button
-            type='button'
-            className={css.primary}
-            onClick={() => onAction(model.action.run)}
-          >
-            <TideIcon
-              name={model.action.icon}
-              size={22}
-              color={tide.onAccent}
-            />
-            {model.action.label}
-          </button>
-          {open ? (
+          {run.kind === "open" ? (
+            <WebLink
+              href={run.href}
+              classes={css.primary}
+              onPress={() => onAction(run)}
+            >
+              {label}
+            </WebLink>
+          ) : (
             <button
               type='button'
-              className={css.secondary}
-              onClick={() => onAction({ kind: "open", href: open })}
+              className={css.primary}
+              onClick={() => onAction(run)}
+            >
+              {label}
+            </button>
+          )}
+          {open ? (
+            <WebLink
+              href={open}
+              classes={css.secondary}
+              onPress={() => onAction({ kind: "open", href: open })}
             >
               {t("seerr.details")}
+            </WebLink>
+          ) : null}
+          {menu ? (
+            <button
+              type='button'
+              className={`${css.secondary} ${css.round}`}
+              aria-label={`${t("adafin.detail.more_options")}: ${model.title}`}
+              onClick={menu}
+            >
+              <TideIcon name='more' size={22} color={tide.text} />
             </button>
           ) : null}
         </div>
       </div>
-      {pages.length > 1 ? (
+      {count > 1 ? (
         <div className={css.dots}>
           {pages.map((page, i) => (
             <button
@@ -103,7 +168,7 @@ export function HomeHero({ pages, onAction }: HomeHeroProps) {
               type='button'
               aria-label={page.title}
               aria-current={i === at}
-              className={i === at ? css.dotOn : css.dot}
+              className={css.dot}
               onClick={() => setIndex(i)}
             />
           ))}
@@ -115,5 +180,14 @@ export function HomeHero({ pages, onAction }: HomeHeroProps) {
 
 /** The hero's place while Home loads. */
 export function HomeHeroSkeleton() {
-  return <div className={css.hero} aria-hidden />;
+  return (
+    <div className={`${css.hero} ${css.loading}`} aria-hidden>
+      <div className={css.text}>
+        <span className={css.line} style={{ width: 120 }} />
+        <span className={`${css.line} ${css.lineTitle}`} />
+        <span className={css.line} style={{ width: 200 }} />
+        <span className={`${css.line} ${css.lineButton}`} />
+      </div>
+    </div>
+  );
 }

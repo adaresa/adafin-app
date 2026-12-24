@@ -1,0 +1,20 @@
+/* As many columns as fit; a cell is never wider than the poster asked for. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(
+      auto-fill,
+      minmax(max(132px, min(11.4vw, 184px)), 1fr)
+    );
+  gap: 28px 16px;
+  padding: 26px var(--page) 0;
+  transition: opacity 0.15s;
+}
+@media (max-width: 480px) {
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 22px 12px;
+  }
+}
+.waiting {
+  opacity: 0.45;
+}

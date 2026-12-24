@@ -36,7 +36,8 @@ export function WatchLibraryScreen() {
     <View style={styles.screen}>
       <Stack.Screen
         options={{
-          headerShown: true,
+          // In a browser the title scrolls away with the grid (`WatchGrid.web.tsx`).
+          headerShown: Platform.OS !== "web",
           headerTitle: library?.Name ?? "",
           headerBlurEffect: "none",
           headerTransparent: Platform.OS === "ios",
