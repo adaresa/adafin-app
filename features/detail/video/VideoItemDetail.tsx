@@ -239,7 +239,7 @@ function VideoItemBody({
           }
         />
 
-        {isEpisode ? (
+        {isEpisode && item.SeasonId ? (
           <>
             <UnitsHeader title={t("item_card.more_from_this_season")} />
             <SeasonEpisodesCarousel item={item} />
