@@ -1,0 +1,7 @@
+{
+  "name": "steps-a48c6029",
+  "kind": "steps",
+  "text": "- longPressOn: \"The Beverly Hillbillies, Show.*\"\n- extendedWaitUntil:\n    visible: \"Play on SHIELD\"\n    timeout: 6000\n- waitForAnimationToEnd:\n    timeout: 1500\n- takeScreenshot: menu-chosen\n- back\n- tapOn: \"Cast button.*\"\n- tapOn: \"This (phone|tablet|iPhone|iPad)\"\n- longPressOn: \"The Beverly Hillbillies, Show.*\"\n- extendedWaitUntil:\n    visible: \"Play on another device\"\n    timeout: 6000\n- waitForAnimationToEnd:\n    timeout: 1500\n- takeScreenshot: menu-several\n- tapOn: \"Play on another device\"\n- extendedWaitUntil:\n    visible: \"Bedroom\"\n    timeout: 6000\n- waitForAnimationToEnd:\n    timeout: 1500\n- takeScreenshot: list\n- tapOn: \"Bedroom\"\n- waitForAnimationToEnd:\n    timeout: 1200\n- takeScreenshot: pressed-bedroom\n",
+  "device": "",
+  "run": "51487111224"
+}
