@@ -1,0 +1,4 @@
+worked, 0 s at 04:50:57 UTC
+7080
+    topResumedActivity=ActivityRecord{149713573 u0 com.kvaus.adafin/.MainActivity t11}
+
