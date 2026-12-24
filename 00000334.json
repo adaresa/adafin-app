@@ -1,0 +1,7 @@
+{
+  "name": "shell-9348b4d0",
+  "kind": "shell",
+  "text": "k(){ for x in \"$@\"; do adb shell input keyevent $x; sleep 1.2; done; }; k 23; sleep 10; adb shell dumpsys media_session | grep -E \"state=PlaybackState\" | head -3; adb logcat -d | grep -E \"FATAL|ReactNativeJS.*Error\" | tail -5",
+  "device": "",
+  "run": "51533729231"
+}
