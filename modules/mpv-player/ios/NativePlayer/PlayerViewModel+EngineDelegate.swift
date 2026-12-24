@@ -147,13 +147,18 @@ extension PlayerViewModel: PlayerEngineDelegate {
 	}
 
 	func engine(_ engine: TransportEngine, didFailWithError message: String) {
+		fail(message, explanation: message == MpvTls.notTrusted
+			? str("errorNotTrusted", "Couldn't make a secure connection to the video's server.")
+			: str("errorMessage", "Something went wrong while playing it."))
+	}
+
+	/// `message` is for the log and the app; the user reads `explanation`.
+	private func fail(_ message: String, explanation: String) {
 		guard !isTearingDown else { return }
 		// mpv does not reliably pause on a fatal error: release the idle timer by hand.
 		isPlaying = false
 		updateDisplayLinkState()
-		errorMessage = message == MpvTls.notTrusted
-			? str("errorNotTrusted", "Couldn't make a secure connection to the video's server.")
-			: str("errorMessage", "Something went wrong while playing it.")
+		errorMessage = explanation
 		showControls()
 		autoHideTask?.cancel()
 		emit?("onError", ["error": message])
@@ -168,7 +173,7 @@ extension PlayerViewModel: PlayerEngineDelegate {
 		guard !isTearingDown else { return }
 		// Before anything that treats this as watched: no next episode, no closing.
 		if EndOfStream.isCutOff(position: position, duration: duration) {
-			self.engine(engine, didFailWithError: str(
+			fail("the stream was cut off", explanation: str(
 				"connectionLost",
 				"The connection to your server dropped. Go back and press play to go on from here."
 			))
