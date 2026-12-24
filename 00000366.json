@@ -1,0 +1,7 @@
+{
+  "name": "shell-937e3929",
+  "kind": "shell",
+  "text": "s=~/walk/shots\nk(){ adb shell input keyevent $1; sleep ${2:-1}; }\nadb logcat -c\nk 20 1; k 23 0.3\nfor i in 1 2 3 4 5 6; do adb exec-out screencap -p > $s/a$i.png; done\nsleep 3; k 4 3; adb exec-out screencap -p > $s/b.png\nadb logcat -d -v time | grep -iE \"ExoPlayerView|exoplayer|ReactNativeJS|Exception\" | cut -c1-220 | tail -40",
+  "device": "",
+  "run": "51546500557"
+}
