@@ -243,11 +243,15 @@ export const DownloadItems: React.FC<DownloadProps> = ({
 
   // Out of 100, of everything asked for: what is downloaded already counts whole.
   const progress = useMemo(() => {
-    const inProgress = itemsProcesses.reduce(
-      (acc, p) => acc + (p.progress || 0),
-      0,
+    const sum = (list: typeof itemsProcesses) =>
+      list.reduce((acc, p) => acc + (p.progress || 0), 0);
+    if (itemIds.length === 1) return sum(itemsProcesses);
+    // The engine lists a finished one for a moment longer: only the file counts then.
+    const inProgress = sum(
+      itemsProcesses.filter((p) =>
+        itemsNotDownloaded.some((i) => i.Id === p.item.Id),
+      ),
     );
-    if (itemIds.length === 1) return inProgress;
     const downloaded = itemIds.length - itemsNotDownloaded.length;
     return (downloaded * 100 + inProgress) / itemIds.length;
   }, [itemsProcesses, itemsNotDownloaded, itemIds]);
