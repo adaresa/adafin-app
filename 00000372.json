@@ -1,0 +1,7 @@
+{
+  "name": "shell-21a44f73",
+  "kind": "shell",
+  "text": "xcrun simctl terminate $DEVICE com.kvaus.adafin; sleep 2\nnohup script -q /tmp/o.txt xcrun simctl launch --console-pty $DEVICE com.kvaus.adafin >/dev/null 2>&1 </dev/null &\nsleep 14; wc /tmp/o.txt; tail -3 /tmp/o.txt | cut -c1-200",
+  "device": "",
+  "run": "51548442034"
+}
