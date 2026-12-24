@@ -1,0 +1,7 @@
+{
+  "name": "shell-9413305e",
+  "kind": "shell",
+  "text": "s=~/walk/shots; app=com.kvaus.adafin\nk(){ adb shell input keyevent $1; sleep ${2:-1}; }\nadb shell am start -a android.intent.action.VIEW -d \"adafin://items/page?id=$NIGHT\" $app >/dev/null; sleep 10\nk 23 14; adb exec-out screencap -p > $s/a1.png\nk 23 3; adb exec-out screencap -p > $s/a2.png\nk 20 0.6; k 20 0.6; k 23 2; k 20 0.8; adb exec-out screencap -p > $s/a3.png\nk 23 3; adb exec-out screencap -p > $s/a4.png",
+  "device": "",
+  "run": "51552406342"
+}
