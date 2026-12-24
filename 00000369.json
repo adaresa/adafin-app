@@ -1,0 +1,7 @@
+{
+  "name": "shell-970dac5e",
+  "kind": "shell",
+  "text": "xcrun simctl terminate $DEVICE com.kvaus.adafin; sleep 2\nnohup xcrun simctl launch --terminate-running-process --stdout=/tmp/out.txt --stderr=/tmp/err.txt $DEVICE com.kvaus.adafin; sleep 12; ls -la /tmp/out.txt /tmp/err.txt",
+  "device": "",
+  "run": "51548018717"
+}
