@@ -1,0 +1,7 @@
+{
+  "name": "steps-36beb5d9",
+  "kind": "steps",
+  "text": "- openLink: \"adafin://items/page?id=097cc4f6be625552658bccd079c4c065\"\n- extendedWaitUntil:\n    visible: \"Play|Resume\"\n    timeout: 20000\n- waitForAnimationToEnd\n- longPressOn: \"Download.?\"\n- waitForAnimationToEnd\n- takeScreenshot: options\n",
+  "device": "",
+  "run": "51518250639"
+}
