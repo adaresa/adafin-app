@@ -1,0 +1,7 @@
+{
+  "name": "steps-9203dc0e",
+  "kind": "steps",
+  "text": "- tapOn: \"1 Mb/s\"\n- waitForAnimationToEnd\n- tapOn:\n    text: \"Download\"\n    index: 1\n- waitForAnimationToEnd\n- openLink: \"adafin://downloads\"\n- waitForAnimationToEnd\n",
+  "device": "",
+  "run": "51518453253"
+}
