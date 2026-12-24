@@ -1,11 +1,13 @@
 .strip {
   position: relative;
+  /* The room for a card to grow lies under the heading's own gap. */
+  margin-top: -12px;
 }
 .items {
   display: flex;
   gap: 16px;
   /* Room for a card to grow. */
-  padding: 14px var(--page) 10px;
+  padding: 12px var(--page) 10px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;

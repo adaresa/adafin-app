@@ -1,14 +1,17 @@
 import {
+  type CSSProperties,
   type KeyboardEvent,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
+import { useTranslation } from "react-i18next";
 import { tide } from "@/design/colors";
 import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
 import { Dialog } from "./Dialog";
 import css from "./Menu.module.css";
+import { matchingItems } from "./matchingItems";
 import { placeMenu } from "./placeMenu";
 
 export interface MenuItem {
@@ -33,12 +36,16 @@ interface MenuProps {
   /** Null: closed. */
   anchor: MenuAnchor | null;
   title?: string;
+  /** For a button at the right end of a row: the menu ends where the row does. */
+  alignRight?: boolean;
   /** Lines between the groups. */
   groups: MenuItem[][];
   /** Called before the picked item's `onSelect`, and when it closes without one. */
   onClose: (picked: boolean) => void;
 }
 
+/** From this many rows on, a menu gets a search field. */
+const SEARCH_FROM = 40;
 /** Letters typed within this long make one search. */
 const TYPING_MS = 700;
 
@@ -52,12 +59,19 @@ const roleOf = ({ checked, keepOpen }: MenuItem) =>
 function OpenMenu({
   anchor,
   title,
+  alignRight,
   groups,
   onClose,
 }: MenuProps & { anchor: MenuAnchor }) {
+  const { t } = useTranslation();
   const list = useRef<HTMLDivElement>(null);
+  const field = useRef<HTMLInputElement>(null);
+  const [search, setSearch] = useState("");
   const typed = useRef({ text: "", at: 0 });
-  const [place, setPlace] = useState<ReturnType<typeof placeMenu>>();
+  const [place, setPlace] = useState<CSSProperties>();
+  const searchable =
+    groups.reduce((sum, group) => sum + group.length, 0) >= SEARCH_FROM;
+  const shown = matchingItems(groups, search);
 
   useLayoutEffect(() => {
     const menu = list.current?.getBoundingClientRect();
@@ -66,13 +80,18 @@ function OpenMenu({
       anchor instanceof Element
         ? anchor.getBoundingClientRect()
         : new DOMRect(anchor.x, anchor.y, 0, 0);
-    setPlace(
-      placeMenu(at, menu, {
-        width: window.innerWidth,
-        height: window.innerHeight,
-      }),
+    const next = placeMenu(
+      at,
+      menu,
+      { width: window.innerWidth, height: window.innerHeight },
+      alignRight,
     );
-  }, [anchor]);
+    // A search keeps the size of the whole list: nothing jumps while typing.
+    const size = searchable
+      ? { width: menu.width, height: Math.min(menu.height, next.maxHeight) }
+      : undefined;
+    setPlace({ ...next, ...size });
+  }, [anchor, alignRight, searchable]);
 
   // Once it has its place: nothing hidden takes the focus.
   const placed = place !== undefined;
@@ -104,14 +123,27 @@ function OpenMenu({
       rows[(index + rows.length) % rows.length]?.focus();
     };
     if (event.key === "ArrowDown") return go(at + 1);
+    if (event.key === "ArrowUp" && searchable && at === 0) {
+      event.preventDefault();
+      return field.current?.focus();
+    }
     if (event.key === "ArrowUp") return go(at < 0 ? -1 : at - 1);
-    if (event.key === "Home") return go(0);
-    if (event.key === "End") return go(-1);
     if (event.key === "Tab") {
       event.preventDefault();
       return onClose(false);
     }
+    if (event.target === field.current) {
+      if (event.key !== "Enter") return;
+      // Or it also presses the button that gets the focus back.
+      event.preventDefault();
+      if (search) rows[0]?.click();
+      return;
+    }
+    if (event.key === "Home") return go(0);
+    if (event.key === "End") return go(-1);
     if (event.key.length !== 1 || event.metaKey || event.ctrlKey) return;
+    // The letter lands in the field.
+    if (searchable && event.key !== " ") return field.current?.focus();
     const now = Date.now();
     const before = now - typed.current.at < TYPING_MS ? typed.current.text : "";
     // A first Space picks the row, as on any button.
@@ -132,19 +164,31 @@ function OpenMenu({
 
   return (
     <Dialog classes={css.menu} label={title} onClose={() => onClose(false)}>
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: the keys of the rows and the field inside */}
       <div
         ref={list}
-        role='menu'
-        tabIndex={-1}
-        aria-label={title}
         className={css.list}
         style={place ?? { visibility: "hidden" }}
         onKeyDown={onKeyDown}
       >
         {title ? <div className={css.title}>{title}</div> : null}
-        {groups
-          .filter((group) => group.length > 0)
-          .map((group) => (
+        {searchable ? (
+          <div className={css.search}>
+            <TideIcon name='search' size={16} color={tide.text2} />
+            <input
+              ref={field}
+              type='text'
+              value={search}
+              placeholder={t("tabs.search")}
+              aria-label={t("tabs.search")}
+              autoComplete='off'
+              spellCheck={false}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </div>
+        ) : null}
+        <div role='menu' tabIndex={-1} aria-label={title}>
+          {shown.map((group) => (
             // biome-ignore lint/a11y/useSemanticElements: a fieldset is for forms
             <div key={group[0].key} role='group' className={css.group}>
               {group.map((item) => (
@@ -190,6 +234,12 @@ function OpenMenu({
               ))}
             </div>
           ))}
+        </div>
+        {shown.length === 0 ? (
+          <p className={css.none} role='status'>
+            {t("common.no_results")}
+          </p>
+        ) : null}
       </div>
     </Dialog>
   );

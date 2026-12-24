@@ -15,6 +15,7 @@ import { SettingSwitch } from "@/components/common/SettingSwitch";
 import { SUBTITLE_SIZE_PRESETS } from "@/constants/Playback";
 import { tide } from "@/design/colors";
 import { layout, sizes } from "@/design/space";
+import { languageGroups } from "@/features/settings/languageGroups";
 import { SettingValue } from "@/features/settings/SettingValue";
 import { SubtitlePreview } from "@/features/settings/SubtitlePreview";
 import { useSettings } from "@/utils/atoms/settings";
@@ -62,33 +63,32 @@ export const SubtitleToggles: React.FC<Props> = React.memo(({ ...props }) => {
     extra: CultureDto[] = [],
   ) => {
     const selectedLanguage = selectedCulture?.ThreeLetterISOLanguageName;
-    return [
-      {
-        options: [
-          {
-            type: "radio" as const,
-            label: noneLabel,
-            value: "none",
-            selected: !selectedCulture,
-            disabled: locked,
-            onPress: () => select(null),
-          },
-          ...[...extra, ...(cultures ?? [])].map((culture) => ({
-            type: "radio" as const,
-            label: labelFor(culture),
-            value:
-              culture.ThreeLetterISOLanguageName ||
-              culture.DisplayName ||
-              "unknown",
-            selected:
-              selectedLanguage !== undefined &&
-              culture.ThreeLetterISOLanguageName === selectedLanguage,
-            disabled: locked,
-            onPress: () => select(culture),
-          })),
-        ],
-      },
-    ];
+    return languageGroups(
+      [
+        {
+          type: "radio",
+          label: noneLabel,
+          value: "none",
+          selected: !selectedCulture,
+          disabled: locked,
+          onPress: () => select(null),
+        },
+        ...[...extra, ...(cultures ?? [])].map((culture) => ({
+          type: "radio" as const,
+          label: labelFor(culture),
+          value:
+            culture.ThreeLetterISOLanguageName ||
+            culture.DisplayName ||
+            "unknown",
+          selected:
+            selectedLanguage !== undefined &&
+            culture.ThreeLetterISOLanguageName === selectedLanguage,
+          disabled: locked,
+          onPress: () => select(culture),
+        })),
+      ],
+      cultures ?? [],
+    );
   };
 
   const unknownLanguage = t("home.settings.subtitles.unknown_language");

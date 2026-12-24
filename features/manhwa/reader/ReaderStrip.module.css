@@ -1,0 +1,30 @@
+.reader {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #000;
+}
+.main {
+  position: absolute;
+  inset: 0;
+}
+.scroller {
+  position: absolute;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  outline: none;
+  /* The pages keep their own place when one turns out taller. */
+  overflow-anchor: none;
+}
+.strip {
+  margin: 0 auto;
+}
+.widths {
+  display: flex;
+}
+@media (max-width: 640px) {
+  .widths {
+    display: none;
+  }
+}

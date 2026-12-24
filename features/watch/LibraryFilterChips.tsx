@@ -1,53 +1,14 @@
-import { FontAwesome } from "@expo/vector-icons";
 import type { Api } from "@jellyfin/sdk";
 import type { TFunction } from "i18next";
-import type { ReactElement } from "react";
-import { useTranslation } from "react-i18next";
-import { FlatList, TouchableOpacity } from "react-native";
-import { Text } from "@/components/common/Text";
 import { FilterButton } from "@/components/filters/FilterButton";
-import {
-  SortSheetContent,
-  type SortSheetContentProps,
-} from "@/components/filters/SortSheetContent";
-import { useGlobalModal } from "@/providers/GlobalModalProvider";
+import { SortButton } from "@/components/filters/SortButton";
 import type {
   SortByOption,
   SortOrderOption,
   sortOptionsFor,
 } from "@/utils/atoms/filters";
+import type { FilterChip } from "./FilterChipBar";
 import { fetchFilterValues } from "./library/filterValues";
-
-// The filter bar brings this gap as its own padding; a tab without one leaves it itself.
-export const LIST_HEADER_GAP = 16;
-
-export interface FilterChip {
-  key: string;
-  component: ReactElement;
-}
-
-export const FilterChipBar = ({
-  items,
-  extraData,
-}: {
-  items: FilterChip[];
-  extraData?: unknown;
-}) => (
-  <FlatList
-    horizontal
-    showsHorizontalScrollIndicator={false}
-    contentContainerStyle={{
-      display: "flex",
-      paddingHorizontal: 15,
-      paddingVertical: LIST_HEADER_GAP,
-      flexDirection: "row",
-    }}
-    extraData={extraData}
-    data={items}
-    renderItem={({ item }) => item.component}
-    keyExtractor={(item) => item.key}
-  />
-);
 
 interface Picks {
   values: string[];
@@ -131,45 +92,6 @@ export const parentFilterChips = ({
       ]
     : []),
 ];
-
-const SortButton = ({
-  options,
-  sortBy,
-  sortOrder,
-  onChange,
-}: Omit<SortSheetContentProps, "onClose">) => {
-  const { t } = useTranslation();
-  const { showModal, hideModal } = useGlobalModal();
-  return (
-    <TouchableOpacity
-      onPress={() =>
-        showModal(
-          <SortSheetContent
-            options={options}
-            sortBy={sortBy}
-            sortOrder={sortOrder}
-            onChange={onChange}
-            onClose={hideModal}
-          />,
-        )
-      }
-      accessibilityRole='button'
-      accessibilityHint={t("library.filters.sort_by")}
-      className='mr-1 px-3 py-1.5 rounded-full flex flex-row items-center space-x-1 bg-neutral-900 border border-neutral-900'
-    >
-      <Text className='text-neutral-100 text-xs font-semibold'>
-        {options.find((option) => option.key === sortBy)?.value ??
-          t("library.filters.sort_by")}
-      </Text>
-      <FontAwesome
-        name='sort'
-        size={14}
-        color='white'
-        style={{ opacity: 0.5 }}
-      />
-    </TouchableOpacity>
-  );
-};
 
 export const sortChip = ({
   sortOptions,

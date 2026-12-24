@@ -28,7 +28,8 @@ const NAVIGATION_IMPORT =
   /^(?!\s*import\s+type\b).*(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*)["'`]@react-navigation\//;
 
 // NativeWind drops `className` silently outside tailwind.config.js's `content`.
-const UNSTYLED = /^design\/.*\.[jt]sx$/;
+// A browser's file has its classes from a CSS module instead.
+const UNSTYLED = /^design\/(?!.*\.web\.).*\.[jt]sx$/;
 const CLASS_NAME = /\bclassName\s*=/;
 
 // The accent is set once, in design/tailwind-colors.json; a copy of it as hex or
