@@ -1,0 +1,7 @@
+{
+  "name": "shell-4eaedb7d",
+  "kind": "shell",
+  "text": "cd /tmp; codesign --force --sign - --identifier com.kvaus.adafin Adafin.app 2>&1 | tail -3; xcrun simctl install booted Adafin.app && xcrun simctl launch booted com.kvaus.adafin",
+  "device": "",
+  "run": "51509700146"
+}
