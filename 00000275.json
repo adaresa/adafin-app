@@ -1,0 +1,7 @@
+{
+  "name": "shell-dcd4ba6c",
+  "kind": "shell",
+  "text": "adb logcat -c; adb shell am force-stop com.kvaus.adafin; adb shell monkey -p com.kvaus.adafin -c android.intent.category.LEANBACK_LAUNCHER 1 >/dev/null 2>&1; sleep 14; adb exec-out screencap -p > /tmp/a.png\nk(){ adb shell input keyevent $1; sleep ${2:-1}; }\nk 20; k 20; k 22; k 23 5; adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml | grep -oE '(text|content-desc)=\"[^\"]+\"' | head -20; echo ---PAGE\nk 23 12; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml | grep -oE '(text|content-desc)=\"[^\"]+\"' | head -20; echo ---PLAYER\nk 20 1; k 22 1; k 22 1; k 22 2; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml | grep -oE '(text|content-desc)=\"[^\"]+\"' | head -20; echo ---SEEK\nadb logcat -d | grep -iE \"FATAL|ReactNativeJS.*(Error|error)|AndroidRuntime\" | head",
+  "device": "",
+  "run": "51511864692"
+}
