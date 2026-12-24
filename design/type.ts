@@ -27,7 +27,13 @@ const tracking = (size: number, em: number) =>
 // "y" and "g" need this much of it: tighter, and they lose their tails.
 const ANDROID_SERIF_LINE = 1.21;
 
-const serif = (
+// Titles grow with the window's room in a browser.
+const SERIF_SCALE = Platform.OS === "web" ? 1.2 : 1;
+
+const serif = (size: number, line: number, em: number): TextStyle =>
+  serifStyle(size * SERIF_SCALE, line * SERIF_SCALE, em);
+
+const serifStyle = (
   fontSize: number,
   lineHeight: number,
   em: number,

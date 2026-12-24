@@ -45,6 +45,14 @@ const buildMeta = {
 };
 
 export default ({ config }: ConfigContext): ExpoConfig => {
+  // Where a server serves the browser build: "/adafin/web/app".
+  if (process.env.WEB_BASE_PATH) {
+    config.experiments = {
+      ...config.experiments,
+      baseUrl: process.env.WEB_BASE_PATH,
+    };
+  }
+
   if (process.env.EXPO_TV !== "1") {
     config.plugins?.push("expo-background-task");
 

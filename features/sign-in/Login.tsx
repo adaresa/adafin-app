@@ -47,6 +47,7 @@ import {
   HttpNotTriedError,
   ServerTooOldError,
 } from "@/utils/jellyfin/checkServer";
+import { OWN_SERVER } from "@/utils/jellyfin/ownServer";
 import { quickConnectPairingUrl } from "@/utils/quickConnectPairing";
 import {
   getPreviousServers,
@@ -54,8 +55,10 @@ import {
 } from "@/utils/secureCredentials";
 import { serverLine } from "@/utils/serverUrl/serverLine";
 
-// TV has no browser; its login shows a QR code for the same page instead.
-const WebBrowser = !Platform.isTV ? require("expo-web-browser") : null;
+// TV has no browser; its login shows a QR code for the same page instead. In a
+// browser there is no other one to open.
+const WebBrowser =
+  Platform.isTV || Platform.OS === "web" ? null : require("expo-web-browser");
 
 // True when the user closed the browser. Android answers "opened" right away,
 // so there the app coming back to the front stands in for the close.
@@ -328,6 +331,11 @@ export const Login: React.FC = () => {
     [setServer, errorHaptic],
   );
 
+  // The page's own server needs no address: straight to the name and password.
+  useEffect(() => {
+    if (OWN_SERVER && !_apiUrl) void handleConnect(OWN_SERVER);
+  }, []);
+
   // A listed server answers in the address field, where its error shows too.
   const connectToSaved = (server: SavedServer) => {
     setServerURL(server.address);
@@ -445,6 +453,20 @@ export const Login: React.FC = () => {
     return handleConnect(serverURL, connectHeaders);
   };
 
+  if (!onLoginForm && OWN_SERVER) {
+    return (
+      <SignInPage title='Adafin' subtitle={serverError ?? undefined}>
+        {serverError ? (
+          <Button
+            label={t("home.retry")}
+            loading={loadingServerCheck}
+            onPress={() => handleConnect(OWN_SERVER as string)}
+          />
+        ) : null}
+      </SignInPage>
+    );
+  }
+
   if (!onLoginForm && showProfiles) {
     return (
       <SignInPage title={t("login.whos_watching")} centered>
@@ -536,7 +558,7 @@ export const Login: React.FC = () => {
     <SignInPage
       title={t("login.login_title")}
       subtitle={serverLine(api?.basePath, serverName)}
-      onBack={() => removeServer()}
+      onBack={OWN_SERVER ? undefined : () => removeServer()}
       backLabel={t("login.change_server")}
     >
       <View style={styles.fields}>
@@ -580,24 +602,27 @@ export const Login: React.FC = () => {
           maxLength={500}
         />
       </View>
-      <Pressable
-        onPress={() => setSaveAccount(!saveAccount)}
-        style={styles.save}
-        accessibilityRole='switch'
-        accessibilityState={{ checked: saveAccount }}
-        accessibilityLabel={t("save_account.save_for_later")}
-        accessibilityHint={t("save_account.save_for_later_hint")}
-      >
-        <View style={styles.saveLabel}>
-          <TideText variant='rowTitle' color='textBody'>
-            {t("save_account.save_for_later")}
-          </TideText>
-          <TideText variant='caption' color='text2'>
-            {t("save_account.save_for_later_hint")}
-          </TideText>
-        </View>
-        <SettingSwitch value={saveAccount} onValueChange={setSaveAccount} />
-      </Pressable>
+      {/* A browser has nowhere safe to keep an account, and stays signed in anyway. */}
+      {OWN_SERVER ? null : (
+        <Pressable
+          onPress={() => setSaveAccount(!saveAccount)}
+          style={styles.save}
+          accessibilityRole='switch'
+          accessibilityState={{ checked: saveAccount }}
+          accessibilityLabel={t("save_account.save_for_later")}
+          accessibilityHint={t("save_account.save_for_later_hint")}
+        >
+          <View style={styles.saveLabel}>
+            <TideText variant='rowTitle' color='textBody'>
+              {t("save_account.save_for_later")}
+            </TideText>
+            <TideText variant='caption' color='text2'>
+              {t("save_account.save_for_later_hint")}
+            </TideText>
+          </View>
+          <SettingSwitch value={saveAccount} onValueChange={setSaveAccount} />
+        </Pressable>
+      )}
       <Button
         testID='login-submit'
         label={t("login.login_button")}
