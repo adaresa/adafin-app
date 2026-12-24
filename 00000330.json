@@ -1,0 +1,7 @@
+{
+  "name": "steps-027d2b90",
+  "kind": "steps",
+  "text": "- tapOn: \"More ways to connect\"\n- waitForAnimationToEnd\n- tapOn: \"Custom headers.*\"\n- waitForAnimationToEnd\n- tapOn: \"(?i).*add header.*\"\n- waitForAnimationToEnd\n",
+  "device": "",
+  "run": "51519512428"
+}
