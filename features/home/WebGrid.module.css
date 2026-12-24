@@ -18,3 +18,25 @@
 .waiting {
   opacity: 0.45;
 }
+.failed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 28px var(--page) 0;
+  color: var(--text2);
+  font: 400 15px var(--sans);
+}
+.failed button {
+  height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text);
+  font: 500 14px var(--sans);
+  cursor: pointer;
+}
+.failed button:hover {
+  background: var(--surface3);
+}

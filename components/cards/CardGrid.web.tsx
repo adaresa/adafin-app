@@ -28,6 +28,7 @@ export function CardGrid({
   onLongPressItem,
   enableActionSheet,
   listKey,
+  pageFailed,
   ListHeaderComponent,
   ListEmptyComponent,
   ListFooterComponent,
@@ -68,6 +69,7 @@ export function CardGrid({
       {models.length > 0 ? (
         <WebGrid
           cards={models}
+          failed={pageFailed}
           onEnd={onEndReached ? () => onEndReached() : undefined}
           onPress={press}
           onMenu={menu}

@@ -180,23 +180,29 @@ const page: React.FC = () => {
     ],
   );
 
-  const { data, fetchNextPage, hasNextPage, isFetching, isLoading } =
-    useInfiniteQuery({
-      queryKey: [
-        "collection-items",
-        collectionId,
-        selectedGenres,
-        selectedYears,
-        selectedTags,
-        activeSortBy,
-        sortOrder,
-        serverVersion,
-      ],
-      queryFn: fetchItems,
-      getNextPageParam: nextPageStart,
-      initialPageParam: 0,
-      enabled: !!api && !!user?.Id && !!collection,
-    });
+  const {
+    data,
+    isFetchNextPageError,
+    fetchNextPage,
+    hasNextPage,
+    isFetching,
+    isLoading,
+  } = useInfiniteQuery({
+    queryKey: [
+      "collection-items",
+      collectionId,
+      selectedGenres,
+      selectedYears,
+      selectedTags,
+      activeSortBy,
+      sortOrder,
+      serverVersion,
+    ],
+    queryFn: fetchItems,
+    getNextPageParam: nextPageStart,
+    initialPageParam: 0,
+    enabled: !!api && !!user?.Id && !!collection,
+  });
 
   const flatData = useMemo(() => flattenPages(data), [data]);
 
@@ -311,6 +317,7 @@ const page: React.FC = () => {
         sortBy,
         sortOrder,
       ]}
+      pageFailed={isFetchNextPageError}
       onEndReached={() => {
         if (hasNextPage) {
           fetchNextPage();

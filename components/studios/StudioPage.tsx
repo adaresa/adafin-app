@@ -14,7 +14,8 @@ export const StudioPage: React.FC<{ studioId: string }> = ({ studioId }) => {
   const { t } = useTranslation();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
-  const { studio, items, isLoading, loadMore } = useStudioItems(studioId);
+  const { studio, items, isLoading, loadMore, pageFailed } =
+    useStudioItems(studioId);
 
   useEffect(() => {
     navigation.setOptions({ title: studio?.Name ?? "" });
@@ -40,6 +41,7 @@ export const StudioPage: React.FC<{ studioId: string }> = ({ studioId }) => {
           </Text>
         </View>
       }
+      pageFailed={pageFailed}
       onEndReached={loadMore}
       onEndReachedThreshold={0.5}
       // The grid sizes its cards for the width between the side insets.

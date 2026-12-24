@@ -161,6 +161,7 @@ export function WatchGrid({ library, bottomInset }: WatchGridProps) {
         <WebGrid
           cards={shown.cards}
           waiting={waiting}
+          failed={items.isFetchNextPageError}
           onEnd={
             hasNextPage && !isFetchingNextPage
               ? () => void fetchNextPage()

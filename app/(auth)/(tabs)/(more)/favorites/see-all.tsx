@@ -90,17 +90,23 @@ export default function FavoritesSeeAllScreen() {
     [api, itemType, user?.Id],
   );
 
-  const { data, isFetching, fetchNextPage, hasNextPage, isLoading } =
-    useInfiniteQuery({
-      queryKey: ["favorites", "see-all", itemType],
-      queryFn: ({ pageParam = 0 }) => fetchItems({ pageParam }),
-      getNextPageParam: (lastPage, pages) => {
-        if (!lastPage || lastPage.length < pageSize) return undefined;
-        return pages.reduce((acc, page) => acc + page.length, 0);
-      },
-      initialPageParam: 0,
-      enabled: !!api && !!user?.Id && !!itemType,
-    });
+  const {
+    data,
+    isFetching,
+    isFetchNextPageError,
+    fetchNextPage,
+    hasNextPage,
+    isLoading,
+  } = useInfiniteQuery({
+    queryKey: ["favorites", "see-all", itemType],
+    queryFn: ({ pageParam = 0 }) => fetchItems({ pageParam }),
+    getNextPageParam: (lastPage, pages) => {
+      if (!lastPage || lastPage.length < pageSize) return undefined;
+      return pages.reduce((acc, page) => acc + page.length, 0);
+    },
+    initialPageParam: 0,
+    enabled: !!api && !!user?.Id && !!itemType,
+  });
 
   const flatData = useMemo(() => data?.pages.flat() ?? [], [data]);
 
@@ -142,6 +148,7 @@ export default function FavoritesSeeAllScreen() {
           items={flatData}
           columns={nrOfCols}
           enableActionSheet
+          pageFailed={isFetchNextPageError}
           onEndReached={handleEndReached}
           onEndReachedThreshold={0.8}
           contentContainerStyle={{

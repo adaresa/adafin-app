@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { useReached } from "@/hooks/useReached";
 import type { CardModel } from "@/utils/media/cardModel";
 import { WebCard, WebCardSkeleton } from "./WebCard";
@@ -10,8 +11,10 @@ const SKELETON_CARDS = 24;
 
 interface WebGridProps {
   cards: CardModel[];
-  /** Fetches the next titles; undefined while they come, and when there are none. */
+  /** Fetches the next titles; undefined when there are none. */
   onEnd?: () => void;
+  /** The next titles couldn't be fetched: they are asked for again by the user, not by the grid. */
+  failed?: boolean;
   /** Dimmed: the titles of the choice before, until the new ones arrive. */
   waiting?: boolean;
   onPress?: (card: CardModel) => void;
@@ -22,6 +25,7 @@ interface WebGridProps {
 export function WebGrid({
   cards,
   onEnd,
+  failed = false,
   waiting,
   onPress,
   onMenu,
@@ -30,7 +34,8 @@ export function WebGrid({
   useEffect(() => {
     latest.current = onEnd;
   });
-  const more = onEnd !== undefined;
+  const { t } = useTranslation();
+  const more = onEnd !== undefined && !failed;
   const count = cards.length;
   // New only once a page has come: `useReached` asks again for each new one.
   const fetchMore = useCallback(() => latest.current?.(), [count]);
@@ -50,6 +55,14 @@ export function WebGrid({
         ))}
       </div>
       <div ref={end} />
+      {failed ? (
+        <p className={css.failed} role='status'>
+          {t("adafin.watch.more_failed")}
+          <button type='button' onClick={onEnd}>
+            {t("home.retry")}
+          </button>
+        </p>
+      ) : null}
     </>
   );
 }
