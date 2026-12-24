@@ -7,6 +7,7 @@ import {
   MediaStatus,
   MediaType,
 } from "@/features/seerr/types";
+import { localDayKey } from "@/utils/upcomingEpisodes";
 import {
   type ComingUpTitle,
   soonest,
@@ -94,8 +95,9 @@ test("soonest keeps today to two weeks on, in order", () => {
   expect(soonest(undefined, now)).toEqual([]);
 });
 
+// The local day: in UTC it is tomorrow already for part of every evening.
 const inDays = (days: number) =>
-  new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+  localDayKey(new Date(Date.now() + days * 86_400_000));
 const episodeOn = (day: string) => ({
   name: "A Show",
   nextEpisodeToAir: { airDate: day, seasonNumber: 1, episodeNumber: 4 },
