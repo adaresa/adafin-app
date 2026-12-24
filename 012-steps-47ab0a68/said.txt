@@ -1,0 +1,6 @@
+FAILED, 5 s at 04:30:49 UTC
+kotlin.Unit java.lang.IllegalStateException: An error was encountered processing the command (domain=LSApplicationWorkspaceErrorDomain, code=115):
+Simulator device failed to open adafin://items/page?id=cffeedfd8f367f1fce54a62a9ff15d32.
+Underlying error (domain=LSApplicationWorkspaceErrorDomain, code=115):
+	The operation couldn’t be completed. (LSApplicationWorkspaceErrorDomain error 115.)
+
