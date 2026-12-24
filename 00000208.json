@@ -1,0 +1,7 @@
+{
+  "name": "shell-ecc747fa",
+  "kind": "shell",
+  "text": "A=\"Authorization: MediaBrowser Token=\\\"$TOKEN\\\"\"; curl -s -H \"$A\" \"$SERVER/Users/$USER_ID\" | python3 -c \"import json,sys;d=json.load(sys.stdin)[\\\"Policy\\\"];print({k:v for k,v in d.items() if \\\"ownload\\\" in k or \\\"Admin\\\" in k})\"; curl -s -o /dev/null -w \"%{http_code} %{size_download} %{content_type}\\n\" -H \"$A\" \"$SERVER/Items/$EPISODE/Download\"; xcrun simctl spawn booted log show --last 12m --style compact --predicate \"process == \\\"Adafin\\\" AND (eventMessage CONTAINS[c] \\\"download\\\" OR eventMessage CONTAINS \\\"NSURLErrorDomain\\\")\" 2>/dev/null | grep -iE \"error|fail|status\" | cut -c1-420 | head -12",
+  "device": "",
+  "run": "51508078417"
+}
