@@ -1,0 +1,7 @@
+{
+  "name": "shell-1246fb12",
+  "kind": "shell",
+  "text": "set +e\nkill $(cat /tmp/ftv-*.pid) 2>/dev/null; sleep 1; bash /tmp/ftv.sh \"SHIELD\" a; bash /tmp/ftv.sh \"Bedroom\" b; sleep 4; cat /tmp/ftv-a.txt /tmp/ftv-b.txt | cut -c1-90",
+  "device": "",
+  "run": "51487809833"
+}
