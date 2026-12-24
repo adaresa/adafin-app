@@ -102,8 +102,9 @@ export function BottomSheetModal({
           height === undefined
             ? undefined
             : {
+                // "80%" of the window.
                 height: (typeof height === "string"
-                  ? height.replace("%", "vh")
+                  ? `${Number.parseFloat(height)}vh`
                   : height) as number,
               },
         ]}
