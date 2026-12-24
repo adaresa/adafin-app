@@ -1,0 +1,11 @@
+worked, 64 s at 04:48:40 UTC
+fresh measure (kB received, every 2 s):
+72610 72610 72611 72611 72611 72611 72611 72612 
+date: cannot set date: Operation not permitted
+Thu Dec 24 06:47:58 UTC 2026
+two hours later:
+72616 72616 72617 72617 72617 72617 72617 72618 
+again:
+72660 72660 72660 72660 72661 72661 72661 72661 
+date: cannot set date: Operation not permitted
+
