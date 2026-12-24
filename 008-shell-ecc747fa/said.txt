@@ -1,0 +1,16 @@
+worked, 4 s at 04:20:04 UTC
+{'IsAdministrator': True, 'EnableContentDownloading': True}
+200 30348823 video/x-matroska
+2026-12-24 04:08:30.655 Df Adafin[10552:862a] [com.apple.CFNetwork:Default] Task <B220A6B7-F582-4331-B338-B40A618CD141>.<1> finished with error [-999] Error Domain=NSURLErrorDomain Code=-999 "cancelled" UserInfo={NSErrorFailingURLStringKey=https://clients3.google.com/generate_204, NSErrorFailingURLKey=https://clients3.google.com/generate_204, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <B220A6B7-F582-4331-B338-B40A618CD141>.<1>, NSLocalizedDescription=cancelled}
+2026-12-24 04:09:21.720 Df Adafin[10552:9b3e] [com.apple.CFNetwork:Default] Task <DB4CB596-5B80-4C57-BCDA-61C76BDD4140>.<16> finished with error [-999] Error Domain=NSURLErrorDomain Code=-999 "cancelled" UserInfo={NSErrorFailingURLStringKey=http://127.0.0.1:8096/adafin/v1/home/continue, NSErrorFailingURLKey=http://127.0.0.1:8096/adafin/v1/home/continue, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <DB4CB596-5B80-4C57-BCDA-61C76BDD4140>.<16>, NSLocalizedDescription=cancelled}
+2026-12-24 04:09:21.720 Df Adafin[10552:9b3e] [com.apple.CFNetwork:Default] Task <25256C19-C6B3-4039-A0D0-08735D2635EE>.<17> finished with error [-999] Error Domain=NSURLErrorDomain Code=-999 "cancelled" UserInfo={NSErrorFailingURLStringKey=http://127.0.0.1:8096/adafin/v1/home/new, NSErrorFailingURLKey=http://127.0.0.1:8096/adafin/v1/home/new, _NSURLErrorRelatedURLSessionTaskErrorKey=(
+), _NSURLErrorFailingURLSessionTaskErrorKey=LocalDataTask <25256C19-C6B3-4039-A0D0-08735D2635EE>.<17>, NSLocalizedDescription=cancelled}
+2026-12-24 04:12:58.933 E  Adafin[10552:1196f] [com.apple.CFNetwork:Default] BackgroundSession <7BB70681-9637-4899-AC73-5A59C11C4576> failed to create a background NSURLSessionDownloadTask, as remote session is unavailable
+2026-12-24 04:12:58.959 E  Adafin[10552:11970] [com.apple.CFNetwork:Default] Task <8647C3D5-969F-4AF1-AD99-907BEC4C2577>.<1> finished with error [-1] Error Domain=NSURLErrorDomain Code=-1 "unknown error" UserInfo={NSErrorFailingURLStringKey=http://127.0.0.1:8096/Items/004dbfb1aebf9c79711ec274f9769e5f/Download?ApiKey=977a12a933984c449a4132815e712659, NSErrorFailingURLKey=http://127.0.0.1:8096/Items/004dbfb1aebf9c79711
+), _NSURLErrorFailingURLSessionTaskErrorKey=BackgroundDownloadTask <8647C3D5-969F-4AF1-AD99-907BEC4C2577>.<1>, NSLocalizedDescription=unknown error}
+2026-12-24 04:12:58.959 E  Adafin[10552:11970] [com.kvaus.adafin:BackgroundDownloader] Task 1 failed: NSURLErrorDomain code -1
+2026-12-24 04:13:00.742 Df Adafin[10552:118bc] [com.kvaus.adafin:LiveActivity] Downloads finished (failed); ending activity
+2026-12-24 04:13:01.850 E  Adafin[10552:11970] [com.apple.CFNetwork:Default] BackgroundSession <7BB70681-9637-4899-AC73-5A59C11C4576> failed to create a background NSURLSessionDownloadTask, as remote session is unavailable
+
