@@ -1,0 +1,6 @@
+worked, 5 s at 04:48:33 UTC
+restarting adbd as root
+     17 "userData":{"audioStreamIndex":1,"subtitleStreamIndex":3,"isTranscoded":false}
+     34 dingSubProtocol":"http","DefaultAudioStreamIndex":1,"DefaultSubtitleStreamIndex":3
+[{"timestamp":"2026-12-24T04:14:57.037Z","level":"INFO","message":"Server set: http://10.0.2.2:8096"},{"timestamp":"2026-12-24T04:14:57.146Z","level":"INFO","message":"Login: authenticating against http://10.0.2.2:8096"},{"timestamp":"2026-12-24T04:15:04.821Z","level":"INFO","message":"Notification permissions granted."},{"timestamp":"2026-12-24T04:29:03.437Z","level":"WARN","message":"Adafin capabilities unavailable; kept the last"},{"timestamp":"2026-12-24T04:36:18.588Z","level":"DEBUG","message":"Offline progress sync: 1 queued"},{"timestamp":"2026-12-24T04:36:23.211Z","level":"DEBUG","message":"Offline progress sync: pushed"},{"timestamp":"2026-12-24T04:36:23.211Z","level":"INFO","message":"Synced offline progress of 1 item(s)"}]
+
