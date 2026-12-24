@@ -1,0 +1,7 @@
+{
+  "name": "shell-eda449c4",
+  "kind": "shell",
+  "text": "xcrun simctl spawn booted log show --last 2m --style compact 2>/dev/null | grep -iE \"nsurlsessiond|BackgroundDownloader|BackgroundSession\" | grep -iE \"error|fail|task|denied|unknown\" | cut -c1-330 | tail -40",
+  "device": "",
+  "run": "51509255866"
+}
