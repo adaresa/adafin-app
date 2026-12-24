@@ -1,0 +1,7 @@
+{
+  "name": "steps-6cffb0ca",
+  "kind": "steps",
+  "text": "- tapOn: \"French\"\n- waitForAnimationToEnd\n- takeScreenshot: a1\n- tapOn:\n    text: \"Close\"\n    optional: true\n- waitForAnimationToEnd\n- takeScreenshot: a2\n",
+  "device": "",
+  "run": "51535206626"
+}
