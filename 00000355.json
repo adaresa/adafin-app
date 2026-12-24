@@ -1,0 +1,7 @@
+{
+  "name": "shell-c78b6c15",
+  "kind": "shell",
+  "text": "cd ~/walk; pid=$(cat jellyfin.pid); kill $pid; for i in $(seq 30); do kill -0 $pid 2>/dev/null || break; sleep 1; done\ndb=data/data/jellyfin.db; S=$(command -v sqlite3 || echo /usr/bin/sqlite3)\n$S $db \"update BaseItems set Path=null where Name='Sintel' and Type like '%Movie'; update BaseItems set ParentIndexNumber=null, SeasonName=null, SeasonId=null where Type like '%Episode' and SeriesName='Dragnet' and IndexNumber=2; select Id,Name,Type,Path,ParentIndexNumber from BaseItems where Name='Sintel' or (SeriesName='Dragnet' and IndexNumber=2 and Type like '%Episode');\"\nb=$(find server -name jellyfin -type f -perm -100 | head -1)\nnohup setsid \"$b\" --datadir ~/walk/data --cachedir ~/walk/cache --ffmpeg \"$(ls ~/walk/ffmpeg/ffmpeg 2>/dev/null || command -v ffmpeg)\" > jellyfin.log 2>&1 < /dev/null &\necho $! > jellyfin.pid\nfor i in $(seq 60); do [ \"$(curl -fs http://127.0.0.1:8096/health)\" = Healthy ] && break; sleep 1; done; echo health $i\ncurl -s \"http://127.0.0.1:8096/Items?searchTerm=Sintel&recursive=true&userId=$USER_ID&api_key=$TOKEN\" | head -c 900",
+  "device": "",
+  "run": "51535861235"
+}
