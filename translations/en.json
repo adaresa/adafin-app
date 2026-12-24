@@ -323,6 +323,7 @@
         "subtitle_font": "Subtitle font",
         "subtitle_color": "Subtitle color",
         "unknown_language": "Unknown",
+        "preview_text": "This is how your subtitles will look.",
         "preview_load_error": "Preview isn't available",
         "preview_retry": "Try again",
         "color_accessibility_label": "Subtitle color: {{color}}",
