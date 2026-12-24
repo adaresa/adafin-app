@@ -1,0 +1,7 @@
+{
+  "name": "shell-1ef731ee",
+  "kind": "shell",
+  "text": "A=$(xcrun simctl get_app_container $DEVICE com.kvaus.adafin app); grep -rl \"ipify\" \"$A\" | head\nxcrun simctl spawn $DEVICE log show --last 5m --style compact --info --debug --predicate 'process == \"Adafin\" AND (eventMessage CONTAINS[c] \"setCategory\" OR eventMessage CONTAINS[c] \"setActive\" OR eventMessage CONTAINS[c] \"setMode\" OR eventMessage CONTAINS \"Audio output\")' > /tmp/l.txt; wc -l /tmp/l.txt; cut -c1-230 /tmp/l.txt | tail -40",
+  "device": "",
+  "run": "51548853081"
+}
