@@ -1,0 +1,10 @@
+worked, 1 s at 08:44:47 UTC
+out: /Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/tmp/out.txt
+0
+/Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/Containers/Data/Application/72BF9FD0-78F0-442C-B181-A4B8D2F2523A/Library/Caches/com.kvaus.adafin/Cache.db-shm
+/Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/Containers/Data/Application/72BF9FD0-78F0-442C-B181-A4B8D2F2523A/Library/Caches/com.kvaus.adafin/Cache.db-wal
+/Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/Containers/Data/Application/72BF9FD0-78F0-442C-B181-A4B8D2F2523A/Library/Caches/com.kvaus.adafin/Cache.db
+/Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/Containers/Data/Application/72BF9FD0-78F0-442C-B181-A4B8D2F2523A/Library/Caches/com.kvaus.adafin/Cache.db
+http://127.0.0.1:8096/Items/cffeedfd8f367f1fce54a62a9ff15d32/Images/Primary?fillWidth=500&quality=90&tag=bc1ea2723a5290cb48d01d1ae4f7d5b8
+https://api.ipify.org/
+

@@ -1,0 +1,26 @@
+[0,0][402,874] "Adafin"
+[0,62][402,840] "Hide controls"
+[67,421][127,481] "Skip back 10 seconds"
+[67,421][127,481] "Go Backward 10 Seconds" #gobackward.10
+[163,413][239,489] "Play" #play.fill
+[275,421][335,481] "Skip forward 30 seconds"
+[275,421][335,481] "Go Forward 30 Seconds" #goforward.30
+[7,66][51,110] "Close player" #xmark
+[59,69][259,106] "1968, Night of the Living Dead"
+[59,69][88,83] "1968"
+[59,86][259,106] "Night of the Living Dead"
+[351,66][395,110] "Rotate" #rectangle.portrait.rotate
+[289,701][382,715] "Ends at 9:39 AM"
+[20,720][382,764] "40:20 / 1:35:04 | Position"
+[20,758][57,774] "40:20"
+[338,758][382,774] "-54:44"
+[92,784][189,832] "Audio & subtitles"
+[129,788][151,808] "Captions" #captions.bubble
+[92,815][189,829] "Audio & subtitles"
+[261,784][309,832] "More"
+[276,796][294,800] "More" #ellipsis
+[270,815][299,829] "More"
+[55,22][93,42] "8:44 AM"
+[288,26][307,38] "No signal | Cellular"
+[315,26][332,38] "SSID, 3 of 3 Wi-Fi bars" #3 of 3 Wi-Fi bars
+[339,26][366,39] "Not charging | 100% battery power"
