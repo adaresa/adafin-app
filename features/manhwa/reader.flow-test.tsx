@@ -11,6 +11,7 @@ import { type ReactElement, useState } from "react";
 import { Platform } from "react-native";
 import type { Chapter } from "@/features/manhwa/api/chapters";
 import { SeriesDetailScreen } from "@/features/manhwa/library/SeriesDetailScreen";
+import { knownPlaces } from "@/features/manhwa/progress/places";
 import { ReadScreen } from "@/features/manhwa/read/ReadScreen";
 import { ReaderScreen } from "@/features/manhwa/reader/ReaderScreen";
 import {
@@ -114,6 +115,10 @@ afterEach(async () => {
   session = undefined;
   imageCache.clear();
   route.reset();
+  // Kept in memory too, so clearing the storage alone would open the next
+  // test's chapter where this one left it.
+  for (const place of knownPlaces.all())
+    knownPlaces.forget(place, place.bookId);
   clearMmkv();
 });
 
@@ -303,6 +308,7 @@ test("a downloaded chapter reads offline from the phone, and the read reaches th
 
   await nextPage();
   await nextPage();
+  expect(readerPage()).toBe(3);
   await fireEvent.press(
     screen.getByRole("button", { name: "adafin.reader.back" }),
   );
