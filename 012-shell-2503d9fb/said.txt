@@ -1,0 +1,67 @@
+worked, 0 s at 08:51:53 UTC
+4
+10:[NowPlaying] Remote commands ready
+
+11:[MPV] setNowPlayingMetadata: Night of the Living Dead
+
+12:[NowPlaying] Metadata: Night of the Living Dead
+
+13:[NowPlaying] refresh skipped - duration is 0
+
+14:[NowPlaying] Artwork loaded
+
+15:[NowPlaying] refresh skipped - duration is 0
+
+16:[MPV] didChangePause: isPaused=false, cachedDuration=0.0
+
+17:[MPV] syncNowPlaying: pos=0s, dur=0s, playing=true
+
+18:[NowPlaying] refresh skipped - duration is 0
+
+19:[MPV] 🔊 Audio output selected: audiounit
+
+20:[MPV] Audio output ready (audiounit), syncing Now Playing
+
+21:[MPV] syncNowPlaying: pos=2420s, dur=5704s, playing=true
+
+22:[NowPlaying] ✅ Set info: title=Night of the Living Dead, dur=5704s, pos=2420s, rate=1.0
+
+23:[MPV] didChangePause: isPaused=true, cachedDuration=5704.416
+
+24:[MPV] syncNowPlaying: pos=2453s, dur=5704s, playing=false
+
+25:[NowPlaying] ✅ Set info: title=Night of the Living Dead, dur=5704s, pos=2453s, rate=0.0
+
+26:[MPV] didChangePause: isPaused=false, cachedDuration=5704.416
+
+27:[MPV] syncNowPlaying: pos=2453s, dur=5704s, playing=true
+
+28:[NowPlaying] ✅ Set info: title=Night of the Living Dead, dur=5704s, pos=2453s, rate=1.0
+
+29:[MPV] didChangePause: isPaused=true, cachedDuration=5704.416
+
+30:[MPV] syncNowPlaying: pos=2475s, dur=5704s, playing=false
+
+31:[NowPlaying] ✅ Set info: title=Night of the Living Dead, dur=5704s, pos=2475s, rate=0.0
+
+32:[MPV] 🔊 Audio output selected: audiounit
+
+33:[MPV] Audio output ready (audiounit), syncing Now Playing
+
+34:[MPV] 🔊 Audio output selected: audiounit
+
+35:[MPV] Audio output ready (audiounit), syncing Now Playing
+
+36:[MPV] 🔊 Audio output selected: audiounit
+
+37:[MPV] Audio output ready (audiounit), syncing Now Playing
+
+38:[MPV] didChangePause: isPaused=false, cachedDuration=5704.416
+
+39:[MPV] syncNowPlaying: pos=2475s, dur=5704s, playing=true
+
+40:[NowPlaying] ✅ Set info: title=Night of the Living Dead, dur=5704s, pos=2475s, rate=1.0
+
+69871 /Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/Containers/Bundle/Application/F7D3CC9E-FC89-4A4E-BE99-B87A225310F2/Adafin.app/Adafin
+Retired
+
