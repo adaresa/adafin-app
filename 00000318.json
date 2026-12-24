@@ -1,0 +1,7 @@
+{
+  "name": "steps-58c80eb0",
+  "kind": "steps",
+  "text": "- tapOn: \"French\"\n- waitForAnimationToEnd\n- takeScreenshot: french\n- pressKey: back\n- openLink: \"adafin://settings/downloads\"\n- waitForAnimationToEnd\n- takeScreenshot: dlsettings\n",
+  "device": "",
+  "run": "51518127544"
+}
