@@ -1,16 +1,7 @@
 // Values marked "Jellyfin" mirror the server or Jellyfin Web; move them only
 // with those, or groups shared with Web clients drift.
 
-import type { SyncPlayRepeatMode } from "@/features/syncplay/types";
-
 const TICKS_PER_SECOND = 10_000_000;
-
-/** In the order a press steps through them. */
-export const SYNCPLAY_REPEAT_MODES: readonly SyncPlayRepeatMode[] = [
-  "RepeatNone",
-  "RepeatAll",
-  "RepeatOne",
-];
 
 /**
  * The SDK has no timeout and requests run one at a time, so one that never

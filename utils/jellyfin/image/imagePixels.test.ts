@@ -1,5 +1,5 @@
 import { PixelRatio } from "react-native";
-import { fillHeightParams, toImagePixels } from "./imagePixels";
+import { fillHeightImageParams, toImagePixels } from "./imagePixels";
 
 afterEach(() => {
   jest.restoreAllMocks();
@@ -19,16 +19,16 @@ describe("toImagePixels", () => {
   });
 });
 
-describe("fillHeightParams", () => {
+describe("fillHeightImageParams", () => {
   test("carries the box height and bounds both sides of the result", () => {
-    expect(fillHeightParams(1500)).toEqual({
-      fillHeight: "1500",
-      maxWidth: "1920",
-      maxHeight: "1920",
+    expect(fillHeightImageParams(1500)).toEqual({
+      fillHeight: 1500,
+      maxWidth: 1920,
+      maxHeight: 1920,
     });
   });
 
   test("sends whole pixels", () => {
-    expect(fillHeightParams(1049.6).fillHeight).toBe("1050");
+    expect(fillHeightImageParams(1049.6).fillHeight).toBe(1050);
   });
 });

@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAtom, useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo } from "react";
 import { episodeRowState } from "@/features/detail/episodeRowState";
-import { seasonIndexAtom } from "@/features/detail/SeasonPicker";
+import { seasonIndexAtom } from "@/features/detail/seasonIndex";
 import {
   buildOfflineSeasons,
   downloadsKeyPart,
@@ -19,7 +19,7 @@ import {
 } from "@/utils/seasonSelection";
 import { pickInitialSeason, rememberedValue, sortSeasons } from "./seasons";
 
-// SeasonPicker's queries, under its keys, so either page fills the other's cache.
+// The seasons and episodes of a show, online or from its downloads.
 // `wantedSeason` opens when none is remembered; `ready` is false until it is known,
 // so the page does not settle on season 1 first. `allEpisodes`, the show's own list,
 // fills a season until its own answer, which adds the specials shown within it.

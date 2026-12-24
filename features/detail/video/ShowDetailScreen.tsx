@@ -20,7 +20,7 @@ import { TideText } from "@/design/components/TideText";
 import { UnitSeparator } from "@/design/components/UnitRow";
 import { aspect, layout, sizes } from "@/design/space";
 import { ItemPeopleSections } from "@/features/detail/ItemPeopleSections";
-import { seasonIndexAtom } from "@/features/detail/SeasonPicker";
+import { seasonIndexAtom } from "@/features/detail/seasonIndex";
 import { useSeriesQueries } from "@/features/detail/useSeriesQueries";
 import { usePlaysOn } from "@/features/remote/usePlaysOn";
 import { useRequestSheet } from "@/features/search/useRequestSheet";

@@ -14,13 +14,3 @@ export const fillHeightImageParams = (height: number) => ({
   maxWidth: MAX_IMAGE_SIDE_PX,
   maxHeight: MAX_IMAGE_SIDE_PX,
 });
-
-/** {@link fillHeightImageParams} as query string values. */
-export const fillHeightParams = (height: number) => {
-  const { fillHeight, maxWidth, maxHeight } = fillHeightImageParams(height);
-  return {
-    fillHeight: String(fillHeight),
-    maxWidth: String(maxWidth),
-    maxHeight: String(maxHeight),
-  };
-};

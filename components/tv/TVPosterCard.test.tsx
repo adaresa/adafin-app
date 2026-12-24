@@ -14,7 +14,7 @@ jest.mock("@/providers/JellyfinProvider", () =>
 jest.mock("@/components/WatchedIndicator", () => ({
   WatchedIndicator: () => null,
 }));
-jest.mock("@/constants/TVPosterSizes", () => ({
+jest.mock("@/constants/TVSizes", () => ({
   useScaledTVPosterSizes: () => ({ poster: 200, episode: 300 }),
 }));
 jest.mock("@/constants/TVTypography", () => ({

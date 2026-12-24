@@ -47,9 +47,6 @@ export const SEERR_DOWNLOAD_REFRESH_MS = 15_000;
 /** Every poster in the TV grid is mounted at once, so roles come in steps. */
 export const SEERR_TV_PERSON_ROLES_STEP = 40;
 
-/** A season row the quota leaves no room for, greyed as on Seerr's site. */
-export const SEERR_BLOCKED_OPACITY = 0.45;
-
 // Jellyseerr-era names: each is read once, moved to the name above and deleted.
 export const LEGACY_SEERR_USER_STORAGE_KEY = "JELLYSEERR_USER";
 export const LEGACY_SEERR_COOKIES_STORAGE_KEY = "JELLYSEERR_COOKIES";

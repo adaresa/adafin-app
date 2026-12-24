@@ -1,5 +1,5 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
-import { useMemo, useRef } from "react";
+import { useMemo } from "react";
 import { View } from "react-native";
 import {
   LIVE_TV_GUIDE_HOUR_MS,
@@ -25,8 +25,6 @@ export const LiveTVGuideRow = ({
   scrollX?: number;
   isVisible?: boolean;
 }) => {
-  const _positionRefs = useRef<{ [key: string]: number }>({});
-
   // Each program sits at its start time from the guide's first hour: summing from the first program
   // shifted every later one after a gap, or after a program begun before that hour.
   const programsWithPositions = useMemo(
