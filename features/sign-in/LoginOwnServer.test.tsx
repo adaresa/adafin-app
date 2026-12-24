@@ -82,7 +82,7 @@ test("offers another try when the server does not answer", async () => {
   expect(screen.getByText("login.own_server_unreachable")).toBeTruthy();
 
   await act(async () => {
-    await fireEvent.press(screen.getByText("home.retry"));
+    await fireEvent.press(screen.getByText("player.try_again"));
   });
 
   expect(checkServer).toHaveBeenCalledTimes(2);

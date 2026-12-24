@@ -456,7 +456,7 @@ export const Login: React.FC = () => {
       <SignInPage title='Adafin' subtitle={serverError ?? undefined}>
         {serverError ? (
           <Button
-            label={t("home.retry")}
+            label={t("player.try_again")}
             loading={loadingServerCheck}
             onPress={() => handleConnect(OWN_SERVER as string)}
           />
@@ -552,6 +552,15 @@ export const Login: React.FC = () => {
     );
   }
 
+  const codeRow = (
+    <ListItem
+      onPress={() => handleQuickConnect("code")}
+      title={t("login.login_with_code")}
+      subtitle={t("login.login_with_code_hint")}
+      showArrow
+    />
+  );
+
   return (
     <SignInPage
       title={t("login.login_title")}
@@ -584,6 +593,7 @@ export const Login: React.FC = () => {
           label={t("login.password_placeholder")}
           password
           error={loginError}
+          marksError={loginError !== unreachableMessage(t)}
           onChangeText={(password) => {
             setCredentials((prev) => ({ ...prev, password }));
             setLoginError(null);
@@ -630,25 +640,22 @@ export const Login: React.FC = () => {
         style={styles.action}
       />
       {quickConnectOffered ? (
-        <View style={styles.more}>
-          <MoreWays label={t("login.more_ways")}>
-            <ListGroup>
-              {WebBrowser ? (
+        <View style={WebBrowser ? styles.more : styles.onlyWay}>
+          {WebBrowser ? (
+            <MoreWays label={t("login.more_ways")}>
+              <ListGroup>
                 <ListItem
                   onPress={() => handleQuickConnect("browser")}
                   title={t("login.login_with_browser")}
                   subtitle={t("login.login_with_browser_hint")}
                   showArrow
                 />
-              ) : null}
-              <ListItem
-                onPress={() => handleQuickConnect("code")}
-                title={t("login.login_with_code")}
-                subtitle={t("login.login_with_code_hint")}
-                showArrow
-              />
-            </ListGroup>
-          </MoreWays>
+                {codeRow}
+              </ListGroup>
+            </MoreWays>
+          ) : (
+            <ListGroup>{codeRow}</ListGroup>
+          )}
         </View>
       ) : null}
 
@@ -667,6 +674,7 @@ const styles = StyleSheet.create({
   fields: { gap: 14 },
   action: { marginTop: 20 },
   more: { marginTop: 12 },
+  onlyWay: { marginTop: 28 },
   otherServer: { alignSelf: "center", marginTop: 36 },
   save: {
     flexDirection: "row",
