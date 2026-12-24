@@ -1,0 +1,7 @@
+{
+  "name": "steps-b7d60a67",
+  "kind": "steps",
+  "text": "- tapOn: \"Max\"\n- waitForAnimationToEnd\n- takeScreenshot: qualities\n",
+  "device": "",
+  "run": "51518350864"
+}
