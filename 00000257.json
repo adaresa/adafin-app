@@ -1,0 +1,7 @@
+{
+  "name": "shell-14c7f1e3",
+  "kind": "shell",
+  "text": "adb shell input tap 540 1200; sleep 1; for i in 1 2 3 4; do adb exec-out screencap -p > ~/walk/shots/cap$i.png; sleep 1; done; adb shell media dispatch",
+  "device": "",
+  "run": "51510254983"
+}
