@@ -132,7 +132,7 @@ export const usePlayElsewhere = (
         if (target.kind === "open") playOnDevice(item, target.device);
         else void cast(item, target.receiver);
       };
-      const target = obviousTarget(targets);
+      const target = obviousTarget(targets, store.get(chosenDeviceIdAtom));
       return target
         ? {
             label: t("play_on.play_on", { device: targetName(target) }),

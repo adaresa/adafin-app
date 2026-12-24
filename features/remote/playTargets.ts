@@ -27,10 +27,15 @@ export const playTargetsFrom = (
     .map((receiver) => ({ kind: "cast" as const, receiver })),
 ];
 
-/** The one to name in a menu: the only one with Adafin, or else the only one there is. */
+/** The one to name in a menu: the one chosen already, the only one with Adafin, or the only one there is. */
 export const obviousTarget = (
   targets: readonly PlayTarget[],
+  chosenId: string | null,
 ): PlayTarget | null => {
+  const chosen = targets.find(
+    (target) => target.kind === "open" && target.device.deviceId === chosenId,
+  );
+  if (chosen) return chosen;
   const own = targets.filter(
     (target) =>
       target.kind === "closed" ||

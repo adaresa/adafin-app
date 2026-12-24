@@ -13,6 +13,7 @@ import {
 } from "@/test-utils/cast";
 import {
   chosenDeviceAtom,
+  chosenDeviceIdAtom,
   type PlayDevice,
   playDevicesAtom,
 } from "./playDevices";
@@ -135,6 +136,16 @@ test("has several TVs picked from the list", async () => {
   await act(async () => onPick({ kind: "open", device: bedroom }));
   expect(store.get(chosenDeviceAtom)).toEqual(bedroom);
   expect(play).toHaveBeenCalledWith(film);
+});
+
+test("names the TV chosen with the Cast button among several", async () => {
+  store.set(playDevicesAtom, [bedroom, shield]);
+  store.set(chosenDeviceIdAtom, "shield");
+  const { entry } = await menu();
+  expect(entry()?.label).toBe("play_on.play_on");
+  await act(async () => entry()?.run());
+  expect(store.get(chosenDeviceAtom)).toEqual(shield);
+  expect(mockShow).not.toHaveBeenCalled();
 });
 
 describe("on the only Chromecast", () => {
