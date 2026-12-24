@@ -1,0 +1,12 @@
+[0,0][402,874] "Adafin"
+[41,276][361,626] "The Beverly Hillbillies"
+[71,297][331,318] "The Beverly Hillbillies"
+[57,338][345,386] "Play on Bedroom"
+[57,394][345,442] "Go to show"
+[57,450][345,498] "Mark S2 E8 as watched"
+[57,506][345,554] "Remove from Continue"
+[57,562][345,610] "Cancel"
+[57,22][91,42] "2:12 AM"
+[288,26][307,38] "No signal | Cellular"
+[315,26][332,38] "SSID, 3 of 3 Wi-Fi bars" #3 of 3 Wi-Fi bars
+[339,26][366,39] "Not charging | 100% battery power"
