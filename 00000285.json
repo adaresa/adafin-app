@@ -1,0 +1,7 @@
+{
+  "name": "shell-fe0abc23",
+  "kind": "shell",
+  "text": "adb logcat -d -t 400 | grep -iE \"adafin|AndroidRuntime|FATAL|ReactNative\" | cut -c1-200 | tail -15; adb shell pidof com.kvaus.adafin; adb shell dumpsys activity activities | grep -i topResumed",
+  "device": "",
+  "run": "51512486016"
+}
