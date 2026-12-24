@@ -1,0 +1,9 @@
+worked, 0 s at 00:04:46 UTC
+00:01:28 6466 closed
+00:03:48 6466 tls ECONNRESET
+00:03:48 6466 connected Adafin
+00:03:48 open adafin://
+00:03:49 6466 closed
+00:03:54 Living room TV: ready
+00:04:00 Living room TV: Play {"ItemIds":["cffeedfd8f367f1fce54a62a9ff15d32"],"StartPositionTicks":23958547200,"PlayCommand":"PlayNow","ControllingUserId":"401c7f3b800e49d6af553175bdba2140","MediaSourceId":"cffeedfd8f367f1fce54a62a9ff15d32"}
+
