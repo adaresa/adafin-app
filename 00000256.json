@@ -1,0 +1,7 @@
+{
+  "name": "shell-6afad938",
+  "kind": "shell",
+  "text": "xcrun simctl spawn booted log show --last 2m --style compact 2>/dev/null | grep -iE \"bundle ID|BackgroundDownloader|failed to create\" | cut -c1-260|tail",
+  "device": "",
+  "run": "51510194938"
+}
