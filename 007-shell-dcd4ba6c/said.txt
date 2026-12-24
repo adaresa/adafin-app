@@ -1,0 +1,18 @@
+worked, 42 s at 04:47:05 UTC
+cat: /sdcard/u.xml: No such file or directory
+---PAGE
+cat: /sdcard/u.xml: No such file or directory
+---PLAYER
+cat: /sdcard/u.xml: No such file or directory
+---SEEK
+12-24 04:46:23.064  4788  4788 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 04:46:23.068  4788  4788 I AndroidRuntime: Using default boot image
+12-24 04:46:23.068  4788  4788 I AndroidRuntime: Leaving lock profiling enabled
+12-24 04:46:23.221  4788  4788 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-24 04:46:23.288  4788  4788 I AndroidRuntime: VM exiting with result code 0.
+12-24 04:46:46.426  4909  4909 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-24 04:46:46.429  4909  4909 I AndroidRuntime: Using default boot image
+12-24 04:46:46.429  4909  4909 I AndroidRuntime: Leaving lock profiling enabled
+12-24 04:46:46.514  4909  4909 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-24 04:46:46.520  4909  4909 D AndroidRuntime: Shutting down VM
+
