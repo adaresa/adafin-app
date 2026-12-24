@@ -44,19 +44,6 @@ object CastMapping {
         else -> "none"
     }
 
-    /** Not once it stopped: a stop from the TV keeps the idle media, and the sheet would offer to stop it again. */
-    fun isPlaying(playerState: Int): Boolean = when (playerState) {
-        MediaStatus.PLAYER_STATE_PLAYING,
-        MediaStatus.PLAYER_STATE_PAUSED,
-        MediaStatus.PLAYER_STATE_BUFFERING,
-        MediaStatus.PLAYER_STATE_LOADING,
-        -> true
-        else -> false
-    }
-
-    /** The title of what the receiver plays, none once it stopped. */
-    fun playingTitle(playerState: Int, title: String?): String? = if (isPlaying(playerState)) title else null
-
     /** Without text tracks the receiver reloads the stream to burn a subtitle in. */
     fun hasTextTracks(trackTypes: List<Int>): Boolean = trackTypes.any { it == MediaTrack.TYPE_TEXT }
 

@@ -8,8 +8,6 @@ import type {
   CastSessionInfo,
   CastStateValue,
   CastSubscription,
-  OutputPickerAction,
-  OutputPickerOptions,
   PlayServicesStateValue,
   ReceiverMessage,
   RemoteTargetState,
@@ -81,15 +79,6 @@ export const showCastDialog = (): Promise<boolean> =>
 export const showExpandedControls = (): Promise<boolean> =>
   native()?.showExpandedControls() ?? Promise.resolve(false);
 
-/**
- * True once on screen; false on a TV and on a Mac. The module, not native():
- * without Play Services the sheet is where Android offers the fix.
- */
-export const presentOutputPicker = (
-  options: OutputPickerOptions,
-): Promise<boolean> =>
-  CastNative?.presentOutputPicker(options) ?? Promise.resolve(false);
-
 type EventName = keyof CastNativeEvents;
 type Listener<K extends EventName> = CastNativeEvents[K];
 
@@ -100,7 +89,6 @@ const listeners: { [K in EventName]: Set<Listener<K>> } = {
   onMediaStatusChanged: new Set(),
   onReceiverMessage: new Set(),
   onRemoteTargetChanged: new Set(),
-  onOutputPickerAction: new Set(),
 };
 const nativeSubscriptions: Partial<Record<EventName, CastSubscription>> = {};
 
@@ -165,11 +153,6 @@ export const onRemoteTargetChanged = (
   listener: (state: RemoteTargetState) => void,
 ): CastSubscription =>
   subscribe("onRemoteTargetChanged", (state) => listener(state));
-
-export const onOutputPickerAction = (
-  listener: (action: OutputPickerAction) => void,
-): CastSubscription =>
-  subscribe("onOutputPickerAction", ({ action }) => listener(action));
 
 /** Messages arrive raw. A channel on a session that has since changed hears nothing. */
 export const addCastChannel = async (

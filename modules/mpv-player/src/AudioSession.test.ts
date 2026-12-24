@@ -5,7 +5,7 @@ import { join } from "node:path";
 // synchronous round trip to the audio server. Made on the main thread those
 // calls hung the app for 2 to 8 seconds (Sentry REACT-NATIVE-G7, E0, DZ, J4,
 // 3G), so they all live in PlayerAudioSession, on its own queue. This
-// keeps every call there; PlayerAudioSessionTests.swift covers its queue.
+// keeps every call there.
 const iosDir = join(__dirname, "../ios");
 const swiftSources = (readdirSync(iosDir, { recursive: true }) as string[])
   .filter((file) => file.endsWith(".swift"))

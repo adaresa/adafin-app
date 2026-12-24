@@ -6,8 +6,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-// The output sheet reads where playback goes from this state alone, so every session event the SDK
-// can send has to land on a state the sheet can draw. The same cases as RemoteTargetTests.swift.
+// JS reads where playback goes from this state alone, so every session event the SDK
+// can send has to land on a state the screens can draw. The same cases as RemoteTargetTests.swift.
 class RemoteTargetMachineTest {
     private val livingRoom = TargetDevice("device-a", "Living room")
     private val bedroom = TargetDevice("device-b", "Bedroom")
@@ -105,7 +105,7 @@ class RemoteTargetMachineTest {
         machine.connectRequested(bedroom)
 
         // A switch the port refuses at once (a disabled route, an end the SDK keeps) leaves the receiver
-        // that holds the session, with the cause: silence there left the sheet, and the probe, waiting.
+        // that holds the session, with the cause: silence there left the Cast list, and the probe, waiting.
         assertTrue(machine.sessionEvent("startFailed", bedroom, "busy"))
         assertEquals(RemoteTargetSnapshot(TargetPhase.CONNECTED, cast(livingRoom), false, "busy", failedTarget = cast(bedroom)), machine.snapshot)
         assertTrue(machine.sessionEvent("ended", livingRoom, null))
@@ -220,7 +220,7 @@ class RemoteTargetMachineTest {
         assertEquals(RemoteTargetSnapshot(TargetPhase.CONNECTED, cast(livingRoom), false, "kept", failedTarget = cast(livingRoom)), machine.snapshot)
     }
 
-    // The output sheet's slider and mute follow the receiver's own volume, as the SDK reports it.
+    // The volume and mute follow the receiver's own volume, as the SDK reports it.
     @Test
     fun aVolumeChangeWhileConnectedIsPublished() {
         val machine = connectedTo(livingRoom)
@@ -260,7 +260,7 @@ class RemoteTargetMachineTest {
         assertEquals(0.5, machine.snapshot.volume)
     }
 
-    // The sheet writes the cause on the row of the receiver it belongs to, with the SDK's code for it.
+    // The cause names the receiver it belongs to, with the SDK's code for it.
     @Test
     fun aFailedEndNamesItsTargetAndCode() {
         val machine = connectedTo(livingRoom)
@@ -286,7 +286,7 @@ class RemoteTargetMachineTest {
         assertEquals(2004, machine.snapshot.errorCode)
     }
 
-    // A new request replaces the failure the last one left, so the same refusal again is news: the sheet's row that
+    // A new request replaces the failure the last one left, so the same refusal again is news: whoever
     // waits for it reads it, instead of connecting for good.
     @Test
     fun aRequestAgainAfterARefusalPublishesTheNextRefusal() {
@@ -357,25 +357,6 @@ class RemoteTargetMachineTest {
             mapOf("deviceId" to "device-a", "friendlyName" to "Living room", "modelName" to null, "videoOut" to true),
             livingRoom.toMap(),
         )
-    }
-
-    // A failure is read once: a sheet that showed it clears it on closing, so it is not drawn again later.
-    @Test
-    fun aClearedFailureLeavesNoCause() {
-        val machine = connectedTo(livingRoom).also { it.sessionEvent("ended", livingRoom, "lost", 2155) }
-
-        assertTrue(machine.clearFailure())
-        assertEquals(RemoteTargetSnapshot.NONE, machine.snapshot)
-        assertFalse(machine.clearFailure())
-    }
-
-    // A session the SDK kept keeps its cause until it ends: only a failure with nothing held is cleared.
-    @Test
-    fun aHeldSessionKeepsItsCause() {
-        val machine = connectedTo(livingRoom).also { it.sessionEvent("endRefused", livingRoom, "kept") }
-
-        assertFalse(machine.clearFailure())
-        assertEquals("kept", machine.snapshot.error)
     }
 
     @Test
