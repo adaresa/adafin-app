@@ -21,3 +21,13 @@ export const chapterDate = (
         day: "numeric",
       });
 };
+
+/** Whether the chapters arrived on more than one day. */
+export const datesDiffer = (
+  chapters: readonly { addedAt?: string }[],
+): boolean =>
+  new Set(
+    chapters.flatMap(({ addedAt }) =>
+      addedAt ? [new Date(addedAt).toDateString()] : [],
+    ),
+  ).size > 1;

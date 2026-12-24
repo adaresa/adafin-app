@@ -1,6 +1,7 @@
 import axios from "axios";
 import type { TFunction } from "i18next";
 import { markExpectedError } from "@/utils/errors";
+import { OWN_SERVER } from "@/utils/jellyfin/ownServer";
 import { writeErrorLog, writeToLog } from "@/utils/log";
 
 // The alert shows only a translated message; the log says whether it was DNS,
@@ -31,13 +32,22 @@ export const logLoginFailure = (label: string, error: unknown): void => {
   );
 };
 
+/** Only someone who typed the address can be asked to check it. */
+export const unreachableMessage = (t: TFunction): string =>
+  OWN_SERVER
+    ? t("login.own_server_unreachable")
+    : t("login.could_not_connect_to_server");
+
 /** The login form's message for an HTTP failure, marked expected; undefined for anything else. */
 export const loginErrorFor = (
   error: unknown,
   t: TFunction,
 ): Error | undefined => {
   if (!axios.isAxiosError(error)) return undefined;
-  switch (error.response?.status) {
+  if (!error.response) {
+    return markExpectedError(new Error(unreachableMessage(t)));
+  }
+  switch (error.response.status) {
     case 401:
       return markExpectedError(
         new Error(t("login.invalid_username_or_password")),

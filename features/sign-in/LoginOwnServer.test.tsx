@@ -79,10 +79,10 @@ test("connects by itself, without asking for an address", async () => {
 test("offers another try when the server does not answer", async () => {
   checkServer.mockResolvedValue(undefined);
   await render(<Login />);
-  expect(screen.getByText("login.could_not_connect_to_server")).toBeTruthy();
+  expect(screen.getByText("login.own_server_unreachable")).toBeTruthy();
 
   await act(async () => {
-    await fireEvent.press(screen.getByText("home.retry"));
+    await fireEvent.press(screen.getByText("player.try_again"));
   });
 
   expect(checkServer).toHaveBeenCalledTimes(2);

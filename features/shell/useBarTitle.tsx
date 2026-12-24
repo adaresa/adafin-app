@@ -15,7 +15,7 @@ import { duration } from "@/design/motion";
 import { type } from "@/design/type";
 
 /** Space above the large title of a page that uses `useBarTitle`. */
-export const PAGE_TITLE_TOP = 4;
+export const PAGE_TITLE_TOP = Platform.OS === "web" ? 24 : 4;
 
 /** Solid: rows scrolling under a see-through bar read through its title. */
 const BarBackground = () => (
