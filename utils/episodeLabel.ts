@@ -1,6 +1,4 @@
-import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import type { TFunction } from "i18next";
-import { seasonLabel } from "@/utils/seasonLabel";
 
 /** "Episode N" in the app's language, nothing for an episode without a number. */
 export const episodeNumberLabel = (
@@ -10,28 +8,3 @@ export const episodeNumberLabel = (
   index === null || index === undefined
     ? ""
     : t("item_card.episode_number", { episode_number: index });
-
-/** The players' line above an episode's title: series, season and number, each when known. */
-export const episodeSubtitle = (
-  t: TFunction,
-  episode: Pick<
-    BaseItemDto,
-    "SeriesName" | "SeasonName" | "ParentIndexNumber" | "IndexNumber"
-  >,
-): string => {
-  const hasSeason =
-    !!episode.SeasonName ||
-    (episode.ParentIndexNumber !== null &&
-      episode.ParentIndexNumber !== undefined);
-  const where = [
-    hasSeason
-      ? seasonLabel(t, episode.SeasonName, episode.ParentIndexNumber)
-      : "",
-    episodeNumberLabel(t, episode.IndexNumber),
-  ]
-    .filter(Boolean)
-    .join(" ");
-  const series = episode.SeriesName ?? "";
-  if (!where) return series;
-  return series ? `${series} - ${where}` : where;
-};

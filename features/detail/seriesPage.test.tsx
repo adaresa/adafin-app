@@ -107,10 +107,6 @@ jest.mock("@/features/detail/ItemPeopleSections", () => ({
 }));
 jest.mock("@/components/Ratings", () => ({ Ratings: () => null }));
 jest.mock("@/hooks/useLeaveWhenGone", () => ({ useLeaveWhenGone: () => {} }));
-jest.mock("@/features/detail/SeasonPicker", () => ({
-  SeasonPicker: () => null,
-  seasonIndexAtom: jest.requireActual("jotai").atom({}),
-}));
 jest.mock("@/components/SimilarItems", () => ({ SimilarItems: () => null }));
 jest.mock("@/features/detail/tv/TVShowScreen", () => ({
   TVShowScreen: () => null,

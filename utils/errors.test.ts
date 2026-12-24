@@ -18,7 +18,6 @@ import {
   describeHttpResponse,
   isAbortLikeError,
   isConnectivityError,
-  isGatewayPageError,
   isGatewayStatus,
   isStaleIdError,
   templateRequestPath,
@@ -344,50 +343,6 @@ describe("isGatewayStatus", () => {
     expect(isGatewayStatus(444)).toBe(true);
     expect(isGatewayStatus(500)).toBe(false);
     expect(isGatewayStatus(403)).toBe(false);
-  });
-});
-
-// A page in the server's place under a 200, such as the season's episodes
-// answered with no Items: a call site reading the body throws it with the
-// response (utils/jellyfin/queryResult.ts).
-describe("isGatewayPageError", () => {
-  const PAGE = "<!DOCTYPE html><html><head><title>Sign in</title></head>";
-  const page = (data: unknown, contentType?: string, status = 200) =>
-    isGatewayPageError(
-      httpError(status, {
-        headers: contentType ? { "content-type": contentType } : {},
-        data,
-      }),
-    );
-
-  test("a page answered with a success status is a gateway's", () => {
-    expect(page(PAGE, "text/html; charset=utf-8")).toBe(true);
-    expect(page(PAGE)).toBe(true);
-    expect(page(PAGE, "text/plain")).toBe(true);
-    expect(page(`\n  ${PAGE}`, undefined, 203)).toBe(true);
-    expect(page("", "text/html")).toBe(true);
-  });
-
-  // Not a page: whatever answered, it can still be the app reading the wrong
-  // thing, which is worth a report.
-  test("any other body is left to be reported", () => {
-    expect(page("")).toBe(false);
-    expect(page(null, "application/json")).toBe(false);
-    expect(page({ TotalRecordCount: 0 }, "application/json")).toBe(false);
-    expect(page("OK", "text/plain")).toBe(false);
-    expect(page("Sign in <html>")).toBe(false);
-  });
-
-  test("a page under an error status is not", () => {
-    expect(page(PAGE, "text/html", 403)).toBe(false);
-    expect(page(PAGE, "text/html", 404)).toBe(false);
-    expect(page(PAGE, "text/html", 500)).toBe(false);
-  });
-
-  test("is false for anything that is not an HTTP response", () => {
-    expect(isGatewayPageError(httpError(undefined))).toBe(false);
-    expect(isGatewayPageError(new Error(PAGE))).toBe(false);
-    expect(isGatewayPageError(PAGE)).toBe(false);
   });
 });
 

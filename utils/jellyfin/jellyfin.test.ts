@@ -1,4 +1,4 @@
-import { isBaseItemDto, isJellyfinItem, refetchUnlessItem } from "./jellyfin";
+import { isJellyfinItem, refetchUnlessItem } from "./jellyfin";
 
 // What answers 200 in the server's place reaches these checks unchecked: a
 // proxy's sign-in page is a string.
@@ -11,19 +11,6 @@ const NOT_ITEMS: [string, unknown][] = [
   ["a list", [{ Id: "series-1" }]],
   ["a boxed string", new String("<!doctype html>")],
 ];
-
-describe("isBaseItemDto", () => {
-  test("tells an item, with its image tags, from a person", () => {
-    expect(
-      isBaseItemDto({ Id: "a", ImageTags: {}, BackdropImageTags: [] }),
-    ).toBe(true);
-    expect(isBaseItemDto({ Id: "a", PrimaryImageTag: "tag" })).toBe(false);
-  });
-
-  test.each(NOT_ITEMS)("is false, without throwing, for %s", (_name, value) => {
-    expect(isBaseItemDto(value)).toBe(false);
-  });
-});
 
 describe("isJellyfinItem", () => {
   test("is true for an item as Jellyfin sends one", () => {

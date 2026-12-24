@@ -3,7 +3,7 @@ import { getShowApi } from "@jellyfin/sdk/lib/utils/api";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { atom, useAtom } from "jotai";
 import { useCallback, useEffect, useMemo } from "react";
-import type { SeasonIndexState } from "@/features/detail/SeasonDropdown";
+import type { SeasonIndexState } from "@/features/detail/seasonIndex";
 import {
   getDownloadedEpisodesForSeason,
   getDownloadedSeasonNumbers,
