@@ -1,0 +1,17 @@
+.top {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  box-sizing: border-box;
+  min-height: clamp(520px, 82vh, 860px);
+  padding: calc(var(--nav) + 48px) var(--page) 36px;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 26px;
+}

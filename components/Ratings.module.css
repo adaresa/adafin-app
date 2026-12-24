@@ -1,0 +1,25 @@
+.ratings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin-top: 12px;
+  color: var(--text);
+  font: 500 15px var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+.ratings:empty {
+  display: none;
+}
+.score {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.age {
+  padding: 2px 7px;
+  border: 1px solid var(--text3);
+  border-radius: 4px;
+  color: var(--text-body);
+  font-size: 13px;
+}

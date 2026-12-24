@@ -1,23 +1,29 @@
 .row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 24px;
+  gap: 14px 24px;
   padding: 28px var(--page) 0;
+}
+/* Over artwork, Play leads the line of buttons and the state stands under it. */
+[data-detail-top] .row {
+  display: contents;
 }
 .button {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-width: 232px;
-  height: 54px;
-  padding: 0 30px;
+  height: 50px;
+  padding: 0 28px 0 22px;
   border: 0;
-  border-radius: 27px;
+  border-radius: 25px;
   background: var(--accent);
   color: var(--on-accent);
-  font: 600 17px var(--sans);
+  font: 600 16px var(--sans);
+  white-space: nowrap;
   cursor: pointer;
+  transition: filter 0.16s;
 }
 .button:hover {
   filter: brightness(1.12);
@@ -29,9 +35,18 @@
 .state {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
   color: var(--text2);
   font: 400 14px var(--sans);
+}
+.state:empty {
+  display: none;
+}
+[data-detail-top] .state {
+  order: 1;
+  flex-basis: 100%;
+  margin-top: 6px;
+  color: var(--text-body);
 }
 .accent {
   color: var(--accent-text);
@@ -40,7 +55,7 @@
   width: 240px;
   height: 4px;
   border-radius: 2px;
-  background: var(--track);
+  background: var(--track-on-image);
   overflow: hidden;
 }
 .track span {

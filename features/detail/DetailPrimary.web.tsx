@@ -39,7 +39,7 @@ export function DetailPrimary({
         {notice ? <span>{notice}</span> : null}
         {line ? <span className={css.accent}>{line}</span> : null}
         {progress ? <span>{progress}</span> : null}
-        {progress && fraction !== undefined ? (
+        {progress && fraction !== undefined && fraction < 1 ? (
           <span className={css.track}>
             <span style={{ width: `${fraction * 100}%` }} />
           </span>
