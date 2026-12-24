@@ -207,9 +207,9 @@
         "server": "Server"
       },
       "quick_connect": {
-        "quick_connect_title": "Quick Connect",
+        "quick_connect_title": "Log in another device",
         "authorize_button": "Log in another device",
-        "enter_the_quick_connect_code": "Type the Quick Connect code it shows",
+        "enter_the_quick_connect_code": "Type the code shown on the other device",
         "success": "Done",
         "quick_connect_authorized": "The other device is logged in",
         "quick_connect_authorized_for": "The other device is logged in as {{username}}",
@@ -224,7 +224,7 @@
         "media_controls_title": "Media controls",
         "forward_skip_length": "Forward skip length",
         "rewind_length": "Rewind length",
-        "seconds_unit": "s"
+        "seconds_unit": " s"
       },
       "video_player": {
         "title": "Video player",
@@ -394,10 +394,10 @@
         "still_watching": "Ask \"Are you still watching?\"",
         "still_watching_hint": "After a long session, before the next episode",
         "still_watching_presets": {
-          "short": "Short",
-          "default": "Default",
-          "long": "Long",
-          "veryLong": "Very long"
+          "short": "After 1 hour",
+          "default": "After 1.5 hours",
+          "long": "After 2.5 hours",
+          "veryLong": "After 4 hours"
         },
         "segment_skip_settings": "Skip intros & credits",
         "segment_skip_settings_description": "By itself, after asking, or never",
@@ -860,7 +860,7 @@
     "playlists": "Playlists",
     "noDataTitle": "No favorites yet",
     "noData": "Items you mark as favorites show up here.",
-    "noDataHint": "Tap the heart on a movie or show to keep it here."
+    "noDataHint": "Press the heart on a movie or show to keep it here."
   },
   "custom_links": {
     "could_not_open_link": "Could not open this link",
