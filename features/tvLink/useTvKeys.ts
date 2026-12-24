@@ -1,21 +1,19 @@
 import { atom, useAtomValue } from "jotai";
 import { useCallback, useEffect, useRef } from "react";
-import type { NetworkTv } from "@/modules/tv-link";
 import { writeErrorLog, writeInfoLog } from "@/utils/log";
 import { myTvsAtom, networkTvsAtom } from "./closedTvs";
 import { connectRemote } from "./connect";
 import type { TvRemote } from "./protocol";
 
-/** Device id to the TV on the network, for those Adafin was opened on from here: they know this phone. */
-const pairedTvsAtom = atom(
-  (get) =>
-    new Map(
-      get(myTvsAtom).flatMap(({ deviceId, networkId }) => {
-        const tv = get(networkTvsAtom).find(({ id }) => id === networkId);
-        return networkId && tv ? [[deviceId, tv] as [string, NetworkTv]] : [];
-      }),
-    ),
-);
+/** Device id to the TV's id on the network, for those Adafin was opened on from here: they know this phone. */
+const pairedTvsAtom = atom((get) => {
+  const there = new Set(get(networkTvsAtom).map(({ id }) => id));
+  return new Map(
+    get(myTvsAtom).flatMap(({ deviceId, networkId }) =>
+      networkId && there.has(networkId) ? [[deviceId, networkId]] : [],
+    ) as [string, string][],
+  );
+});
 
 /** After a failure the next try waits: each can take seconds, with a finger on the button. */
 const RETRY_MS = 30_000;
@@ -28,12 +26,11 @@ const RETRY_MS = 30_000;
 export const useTvKeys = (
   deviceId: string | undefined,
 ): ((key: number) => Promise<boolean>) | null => {
-  const tv = useAtomValue(pairedTvsAtom).get(deviceId ?? "");
+  const tvId = useAtomValue(pairedTvsAtom).get(deviceId ?? "");
   const link = useRef<Promise<TvRemote> | null>(null);
   const failedAt = useRef(Number.NEGATIVE_INFINITY);
-  const latest = useRef(tv);
-  latest.current = tv;
-  const tvId = tv?.id;
+  /** The TV to hold a connection to; none once the caller is gone. */
+  const wanted = useRef<string | null>(null);
 
   const connect = useCallback(async (): Promise<TvRemote | null> => {
     const before = link.current;
@@ -41,7 +38,7 @@ export const useTvKeys = (
     if (open?.isOpen()) return open;
     // Presses that came while it was closed share one new connection.
     if (link.current !== before) return connect();
-    const to = latest.current;
+    const to = wanted.current;
     if (!to || Date.now() - failedAt.current < RETRY_MS) return null;
     const opening = connectRemote(to);
     link.current = opening;
@@ -56,9 +53,11 @@ export const useTvKeys = (
 
   useEffect(() => {
     if (!tvId) return;
+    wanted.current = tvId;
     failedAt.current = Number.NEGATIVE_INFINITY;
     void connect();
     return () => {
+      wanted.current = null;
       const closing = link.current;
       link.current = null;
       closing?.then(

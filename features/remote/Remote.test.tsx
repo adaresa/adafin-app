@@ -340,6 +340,21 @@ describe("the remote", () => {
       expect(mockConnectRemote).toHaveBeenCalledTimes(2);
     });
 
+    test("doesn't connect for a press that waited when the remote closed", async () => {
+      let fail = (_error: Error) => {};
+      mockConnectRemote.mockReturnValue(
+        new Promise((_, reject) => {
+          fail = reject;
+        }),
+      );
+      const view = await show(<RemoteSheet />);
+      await press("remote.volume_up");
+      await view.unmount();
+      fail(new Error("unreachable"));
+      await wait(0);
+      expect(mockConnectRemote).toHaveBeenCalledTimes(1);
+    });
+
     test("asks Adafin there when the TV doesn't take the phone, without trying at each press", async () => {
       mockConnectRemote.mockRejectedValue(new Error("unpaired"));
       await show(
