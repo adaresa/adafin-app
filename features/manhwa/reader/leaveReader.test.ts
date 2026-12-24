@@ -6,10 +6,8 @@ jest.mock("@/features/manhwa/library/navigation", () => ({
 
 const load = (pathname: string) => {
   let leave: typeof Leave | undefined;
-  Object.defineProperty(globalThis, "window", {
-    configurable: true,
-    value: { location: { pathname } },
-  });
+  performance.getEntriesByType = () =>
+    [{ name: `https://example.com${pathname}` }] as PerformanceEntry[];
   jest.isolateModules(() => {
     leave = require("./leaveReader.web").leaveReader;
   });
@@ -25,9 +23,9 @@ const router = (canGoBack: boolean) =>
     replace: jest.Mock;
   };
 
-const real = Object.getOwnPropertyDescriptor(globalThis, "window");
+const real = performance.getEntriesByType;
 afterAll(() => {
-  if (real) Object.defineProperty(globalThis, "window", real);
+  performance.getEntriesByType = real;
 });
 
 test("in a browser, leaving a reloaded reader opens the series, once", () => {

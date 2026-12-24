@@ -7,7 +7,7 @@ import { usePageTitle } from "@/features/shell/usePageTitle";
 import { storage } from "@/utils/mmkv";
 import { chapterEnd } from "./chapterEnd";
 import { EndOfChapter } from "./EndOfChapter";
-import { releasePage } from "./pageCache.web";
+import { closePages, openPages, releasePages } from "./pageCache.web";
 import { readingPosition } from "./pages";
 import type { ReaderStrip as PhoneStrip } from "./ReaderStrip";
 import css from "./ReaderStrip.module.css";
@@ -213,9 +213,13 @@ export const ReaderStrip: typeof PhoneStrip = (props) => {
 
   usePageTitle(seriesTitle ? `${title} · ${seriesTitle}` : title);
 
-  const drawnUrls = useRef<string[]>([]);
-  drawnUrls.current = pages.map(urlOf);
-  useEffect(() => () => drawnUrls.current.forEach(releasePage), []);
+  // Named before the chapter that closes lets go, so that its pages fetched
+  // ahead stay: layout effects run before the clean-up below.
+  useLayoutEffect(() => {
+    openPages(pages.map(urlOf));
+    return closePages;
+  }, [pages, urlOf]);
+  useEffect(() => releasePages, []);
 
   const visible = shown || near || (panel && !docked);
   const step = (target: Chapter | undefined) =>
