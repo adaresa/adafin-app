@@ -2,31 +2,37 @@ import type {
   BaseItemDto,
   MediaSourceInfo,
 } from "@jellyfin/sdk/lib/generated-client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { type SharedValue, useSharedValue } from "react-native-reanimated";
 import { resolveStartTicks } from "@/features/player/sessionPosition";
 import { useTrickplay } from "@/hooks/useTrickplay";
 import { getPlayingRunTimeTicks } from "@/utils/jellyfin/mediaSourceVersion";
-import { ticksToMs } from "@/utils/time";
+import { msToTicks, ticksToMs } from "@/utils/time";
 
 /** The playing version's runtime (seek limit, remaining time, countdown) and trickplay. */
 export function usePlayingRuntime(
   item: BaseItemDto,
   mediaSource: MediaSourceInfo | null | undefined,
+  { progress, playing }: { progress: SharedValue<number>; playing: boolean },
 ) {
   const {
     trickPlayUrl,
     calculateTrickplayUrl,
     trickplayInfo,
-    prefetchAllTrickplayImages,
+    prefetchTrickplayAt,
   } = useTrickplay(item, mediaSource?.Id);
 
   const maxMs = ticksToMs(getPlayingRunTimeTicks(item, mediaSource));
   const max = useSharedValue(maxMs);
 
+  // Once the picture runs: the first seek then finds its frames, and the start
+  // of the video had the network to itself.
+  const [startedId, setStartedId] = useState<string>();
+  if (playing && startedId !== item.Id) setStartedId(item.Id);
+  const started = startedId === item.Id;
   useEffect(() => {
-    prefetchAllTrickplayImages();
-  }, [prefetchAllTrickplayImages]);
+    if (started) prefetchTrickplayAt(msToTicks(progress.value));
+  }, [started, prefetchTrickplayAt, progress]);
 
   return { trickPlayUrl, calculateTrickplayUrl, trickplayInfo, maxMs, max };
 }

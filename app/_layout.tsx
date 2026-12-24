@@ -16,6 +16,7 @@ import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client
 import * as BackgroundTask from "expo-background-task";
 import { Image } from "expo-image";
 import { Platform } from "react-native";
+import { BitrateAhead } from "@/components/BitrateAhead";
 import { GlobalModal } from "@/components/GlobalModal";
 import { ActionSheetHost } from "@/components/menu/ActionSheetHost";
 import { OfflineProgressSync } from "@/components/OfflineProgressSync";
@@ -469,6 +470,7 @@ const AppTree = memo(function AppTree() {
                                     )}
                                     <SeerrAutoLogin />
                                     <OfflineProgressSync />
+                                    <BitrateAhead />
                                   </ThemeProvider>
                                 </IntroSheetProvider>
                               </BottomSheetModalProvider>
