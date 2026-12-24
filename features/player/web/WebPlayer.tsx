@@ -687,7 +687,11 @@ export function WebPlayer() {
           ) : null}
           {menu === "episodes" ? (
             <PlayerMenu label={t("player.episodes")} shape='wide'>
-              <EpisodeChoices item={item} onPlay={goToByHand} />
+              <EpisodeChoices
+                item={item}
+                place={length > 0 ? time / length : 0}
+                onPlay={goToByHand}
+              />
             </PlayerMenu>
           ) : null}
           {menu === "more" ? (

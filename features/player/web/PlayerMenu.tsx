@@ -185,10 +185,13 @@ const THUMB_WIDTH = 148;
 function EpisodeRow({
   episode,
   current,
+  place,
   onPlay,
 }: {
   episode: BaseItemDto;
   current: boolean;
+  /** How far the video is, 0 to 1. */
+  place: number;
   onPlay: (episode: BaseItemDto) => void;
 }) {
   const { t } = useTranslation();
@@ -198,7 +201,12 @@ function EpisodeRow({
     [episode, api, t],
   );
   if (!unit) return null;
-  const { progress } = unit;
+  // The server's place for the one playing is behind; "Watched" needs no line.
+  const watched = current
+    ? place
+    : unit.status === "finished"
+      ? 0
+      : (unit.progress?.fraction ?? 0);
   return (
     <button
       type='button'
@@ -210,9 +218,9 @@ function EpisodeRow({
     >
       <span className={css.thumb}>
         <CardImage image={unit.wide} placeholder={unit.rowTitle} />
-        {progress && progress.fraction > 0 ? (
+        {watched > 0 ? (
           <span className={css.watched}>
-            <span style={{ width: `${progress.fraction * 100}%` }} />
+            <span style={{ width: `${watched * 100}%` }} />
           </span>
         ) : null}
       </span>
@@ -234,9 +242,12 @@ function EpisodeRow({
 /** The show's episodes, a season at a time. */
 export function EpisodeChoices({
   item,
+  place,
   onPlay,
 }: {
   item: BaseItemDto;
+  /** How far the one playing is, 0 to 1. */
+  place: number;
   onPlay: (episode: BaseItemDto) => void;
 }) {
   const { t } = useTranslation();
@@ -288,6 +299,7 @@ export function EpisodeChoices({
               key={episode.Id}
               episode={episode}
               current={episode.Id === item.Id}
+              place={place}
               onPlay={onPlay}
             />
           ))
