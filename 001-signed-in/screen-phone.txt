@@ -1,0 +1,1 @@
+Failed to inspect screen: Device became unreachable during deviceInfo
