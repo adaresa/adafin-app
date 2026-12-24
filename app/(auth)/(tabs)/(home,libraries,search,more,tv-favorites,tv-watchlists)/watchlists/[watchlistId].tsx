@@ -1,6 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import { FlashList } from "@shopify/flash-list";
 import { useLocalSearchParams, useNavigation } from "expo-router";
 import { useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -13,8 +12,8 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { CardGrid } from "@/components/cards/CardGrid";
 import { posterGridColumns } from "@/components/cards/posterGridColumns";
-import { useCardGrid } from "@/components/cards/useCardGrid";
 import {
   HeaderButton,
   HeaderButtonGroup,
@@ -147,14 +146,6 @@ function WatchlistDetail({ id: watchlistIdNum }: { id?: number }) {
     [removeFromWatchlist, watchlistIdNum, watchlist?.name, t],
   );
 
-  // The owner's long press removes the item instead of opening the played/favorite sheet.
-  const grid = useCardGrid({
-    items: items ?? [],
-    columns: nrOfCols,
-    onLongPressItem: isOwner ? handleRemoveItem : undefined,
-    enableActionSheet: !isOwner,
-  });
-
   const ListHeader = useMemo(
     () =>
       watchlist ? (
@@ -232,31 +223,24 @@ function WatchlistDetail({ id: watchlistIdNum }: { id?: number }) {
   }
 
   return (
-    <>
-      <FlashList
-        key={orientation}
-        data={grid.data}
-        numColumns={nrOfCols}
-        contentInsetAdjustmentBehavior='automatic'
-        ListHeaderComponent={ListHeader}
-        ListEmptyComponent={EmptyComponent}
-        extraData={[orientation, nrOfCols]}
-        keyExtractor={grid.keyExtractor}
-        contentContainerStyle={{
-          paddingBottom: 24,
-          paddingLeft: insets.left,
-          paddingRight: insets.right,
-        }}
-        refreshControl={
-          <PullRefreshControl
-            refreshing={refreshing}
-            onRefresh={handleRefresh}
-          />
-        }
-        renderItem={grid.renderItem}
-        ItemSeparatorComponent={() => <View style={{ height: grid.rowGap }} />}
-      />
-      {grid.actionSheet}
-    </>
+    <CardGrid
+      items={items ?? []}
+      columns={nrOfCols}
+      // The owner's long press removes the item instead of opening the played/favorite sheet.
+      onLongPressItem={isOwner ? handleRemoveItem : undefined}
+      enableActionSheet={!isOwner}
+      listKey={orientation}
+      ListHeaderComponent={ListHeader}
+      ListEmptyComponent={EmptyComponent}
+      extraData={[orientation, nrOfCols]}
+      contentContainerStyle={{
+        paddingBottom: 24,
+        paddingLeft: insets.left,
+        paddingRight: insets.right,
+      }}
+      refreshControl={
+        <PullRefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
+      }
+    />
   );
 }
