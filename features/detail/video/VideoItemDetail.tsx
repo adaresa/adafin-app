@@ -33,6 +33,7 @@ import { DetailHero } from "../DetailHero";
 import { DetailOverview } from "../DetailOverview";
 import { DetailPage } from "../DetailPage";
 import { DetailPrimary } from "../DetailPrimary";
+import { DetailTop } from "../DetailTop";
 import { UnitsHeader } from "../UnitsHeader";
 import { useDetailRefresh } from "../useDetailRefresh";
 import { qualityLabels } from "./fileDetails";
@@ -176,51 +177,57 @@ function VideoItemBody({
           paddingRight: insets.right,
         }}
       >
-        <DetailHero
-          backdrop={images.backdrop}
-          poster={images.poster}
-          kind={isEpisode ? "show" : "movie"}
-          eyebrow={videoEyebrow(t, item)}
-          title={item.Name ?? ""}
-          onTitleLayout={onTitleLayout}
-          meta={[
-            ...videoMeta(t, item),
-            ...qualityLabels(t, selectedOptions.mediaSource),
-          ]}
-          onPosterPress={
-            isEpisode && item.SeriesId
-              ? () =>
-                  router.push({
-                    pathname: "/series/[id]",
-                    params: { id: item.SeriesId! },
-                  })
-              : undefined
+        <DetailTop
+          hero={
+            <DetailHero
+              backdrop={images.backdrop}
+              poster={images.poster}
+              kind={isEpisode ? "show" : "movie"}
+              eyebrow={videoEyebrow(t, item)}
+              title={item.Name ?? ""}
+              onTitleLayout={onTitleLayout}
+              meta={[
+                ...videoMeta(t, item),
+                ...qualityLabels(t, selectedOptions.mediaSource),
+              ]}
+              onPosterPress={
+                isEpisode && item.SeriesId
+                  ? () =>
+                      router.push({
+                        pathname: "/series/[id]",
+                        params: { id: item.SeriesId! },
+                      })
+                  : undefined
+              }
+              posterAccessibilityLabel={
+                item.SeriesName
+                  ? t("adafin.detail.open_series", { series: item.SeriesName })
+                  : undefined
+              }
+            />
           }
-          posterAccessibilityLabel={
-            item.SeriesName
-              ? t("adafin.detail.open_series", { series: item.SeriesName })
-              : undefined
+          primary={
+            <DetailPrimary
+              label={playable ? primary.label : undefined}
+              icon='play'
+              onPress={play}
+              // The resume point shown is still the primary version's.
+              disabled={pending}
+              accessibilityHint={t("accessibility.play_hint")}
+              accessory={<SyncPlayQueueButton items={[item]} />}
+              playsOn={playsOn}
+              progressLine={playable ? primary.side : undefined}
+              fraction={playable ? primary.fraction : undefined}
+              notice={playable ? undefined : t("player.unsupported_item_type")}
+            />
+          }
+          actions={<DetailActions actions={actions} />}
+          overview={<DetailOverview text={item.Overview} />}
+          ratings={
+            // An episode's meta line names its show instead of the age rating.
+            <Ratings item={item} hideOfficialRating={!isEpisode} />
           }
         />
-        <DetailPrimary
-          label={playable ? primary.label : undefined}
-          icon='play'
-          onPress={play}
-          // The resume point shown is still the primary version's.
-          disabled={pending}
-          accessibilityHint={t("accessibility.play_hint")}
-          accessory={<SyncPlayQueueButton items={[item]} />}
-          playsOn={playsOn}
-          progressLine={playable ? primary.side : undefined}
-          fraction={playable ? primary.fraction : undefined}
-          notice={playable ? undefined : t("player.unsupported_item_type")}
-        />
-        <DetailActions actions={actions} />
-        <DetailOverview text={item.Overview} />
-        <View style={styles.ratings}>
-          {/* An episode's meta line names its show instead of the age rating. */}
-          <Ratings item={item} hideOfficialRating={!isEpisode} />
-        </View>
 
         {isEpisode ? (
           <>
@@ -247,6 +254,5 @@ function VideoItemBody({
 }
 
 const styles = StyleSheet.create({
-  ratings: { paddingHorizontal: layout.screenMargin, paddingTop: 16 },
   credits: { paddingHorizontal: layout.screenMargin, paddingVertical: 16 },
 });
