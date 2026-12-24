@@ -1,0 +1,63 @@
+worked, 0 s at 04:38:40 UTC
+12-24 04:31:57.905  5958  6279 E mpv     : mpv_get_property(track-list/3/title) format 1 returned error property unavailable
+12-24 04:31:57.905  5958  6279 E mpv     : mpv_get_property(track-list/3/external-filename) format 1 returned error property unavailable
+12-24 04:31:57.905  5958  6279 E mpv     : mpv_get_property(track-list/4/title) format 1 returned error property unavailable
+12-24 04:31:57.905  5958  6279 E mpv     : mpv_get_property(track-list/4/external-filename) format 1 returned error property unavailable
+12-24 04:31:57.905  5958  6279 E mpv     : mpv_get_property(track-list/5/title) format 1 returned error property unavailable
+12-24 04:31:57.905  5958  6279 E mpv     : mpv_get_property(track-list/5/external-filename) format 1 returned error property unavailable
+12-24 04:31:58.367  5958  6279 E mpv     : mpv_get_property(track-list/1/title) format 1 returned error property unavailable
+12-24 04:31:58.367  5958  6279 E mpv     : mpv_get_property(track-list/2/title) format 1 returned error property unavailable
+12-24 04:31:58.631  5958  6279 I MPVLayerRenderer: setting sid to 2
+12-24 04:31:58.644  5958  6278 V mpv     : [sub/ass:v] Using subtitle decoder srt
+12-24 04:31:58.644  5958  6278 V mpv     : [sub/ass:v] libass API version: 0x1704000
+12-24 04:31:58.644  5958  6278 V mpv     : [sub/ass:v] libass source: commit: 0.17.4-0-gbbb3c7f1570a4a021e52683f3fbdf74fe492ae84
+12-24 04:31:58.644  5958  6278 V mpv     : [sub/ass:v] Shaper: FriBidi 1.0.16 (SIMPLE) HarfBuzz-ng 14.1.0 (COMPLEX)
+12-24 04:31:58.644  5958  6278 V mpv     : [sub/ass:v] Setting up fonts...
+12-24 04:31:58.644  5958  6278 V mpv     : [sub/ass:v] Loading font file '/storage/emulated/0/Android/data/com.kvaus.adafin/files/mpv/fonts/OpenDyslexic-Regular.otf'
+12-24 04:31:58.644  5958  6278 V mpv     : [sub/ass:v] Loading font file '/storage/emulated/0/Android/data/com.kvaus.adafin/files/mpv/fonts/OpenDyslexic-Bold.otf'
+12-24 04:31:58.644  5958  6278 V mpv     : [sub/ass:v] Loading font file '/storage/emulated/0/Android/data/com.kvaus.adafin/files/mpv/fonts/OpenDyslexic-Italic.otf'
+12-24 04:31:58.644  5958  6278 V mpv     : [sub/ass:v] Loading font file '/storage/emulated/0/Android/data/com.kvaus.adafin/files/mpv/fonts/OpenDyslexic-BoldItalic.otf'
+12-24 04:31:58.648  5958  6278 V mpv     : [sub/ass:info] No usable fontconfig configuration file found, using fallback.
+12-24 04:31:58.649  5958  6278 V mpv     : [sub/ass:v] Using font provider fontconfig
+12-24 04:31:58.650  5958  6278 V mpv     : [sub/ass:v] Done.
+12-24 04:31:58.661  5958  6278 V mpv     : [cplayer:info]  ○ Subs   --sid=1  --slang=eng  (subrip [Advanced Sub Station Alpha]) [default]
+12-24 04:31:58.661  5958  6278 V mpv     : [cplayer:info]  ● Subs   --sid=2  --slang=fre  (subrip [Advanced Sub Station Alpha])
+12-24 04:31:58.661  5958  6278 V mpv     : [cplayer:info]  ○ Subs   --sid=3  --slang=est  (subrip)
+12-24 04:31:58.661  5958  6278 V mpv     : [cplayer:v] Set property: sid=2 -> 1
+12-24 04:31:58.661  5958  6278 V mpv     : [cplayer:v] Set property: sub-ass-style-overrides="" -> 1
+12-24 04:31:58.662  5958  6278 V mpv     : [cplayer:v] Set property: sub-font="sans-serif" -> 1
+12-24 04:31:58.662  5958  6278 V mpv     : [cplayer:v] Set property: sub-ass-override="scale" -> 1
+12-24 04:31:58.669  5958  6278 V mpv     : [sub/ass:v] fontselect: (sans-serif, 400, 0) -> /system/fonts/Roboto-Regular.ttf, 0, Roboto-Regular
+12-24 04:32:20.483  5958  6278 V mpv     : [cplayer:warn] Audio device underrun detected.
+12-24 04:37:29.647  5958  6602 V mpv     : [cplayer:v] List of enabled features: aaudio android android-media-ndk audiotrack build-date cplugins dvbin egl-android ffmpeg gl glibc-thread-name gpl libass libavdevice libdl libplacebo linux-fst
+12-24 04:37:31.576  5958  6603 I MPVLayerRenderer: setting sid to null
+12-24 04:37:31.578  5958  6602 V mpv     : [cplayer:v] Set property: sid="no" -> 1
+12-24 04:37:31.578  5958  6602 V mpv     : [cplayer:v] Set property: sub-ass-style-overrides="" -> 1
+12-24 04:37:32.211  5958  6602 V mpv     : [cplayer:info] ○ Subs   --sid=1  --slang=eng  (subrip) [default]
+12-24 04:37:32.211  5958  6602 V mpv     : [cplayer:info] ○ Subs   --sid=2  --slang=fre  (subrip)
+12-24 04:37:32.211  5958  6602 V mpv     : [cplayer:info] ○ Subs   --sid=3  --slang=est  (subrip)
+12-24 04:37:32.215  5958  6603 I MPVLayerRenderer: setting sid to null
+12-24 04:37:32.224  5958  6602 I MPVLayerRenderer: setting sid to null
+12-24 04:37:32.236  5958  6602 V mpv     : [cplayer:v] Set property: sid="no" -> 1
+12-24 04:37:32.236  5958  6602 V mpv     : [cplayer:v] Set property: sub-ass-style-overrides="" -> 1
+12-24 04:37:32.236  5958  6602 V mpv     : [cplayer:v] Set property: sid="no" -> 1
+12-24 04:37:32.236  5958  6602 V mpv     : [cplayer:v] Set property: sub-ass-style-overrides="" -> 1
+12-24 04:37:32.392  5958  6603 E mpv     : mpv_get_property(track-list/1/title) format 1 returned error property unavailable
+12-24 04:37:32.473  5958  6603 E mpv     : mpv_get_property(track-list/2/title) format 1 returned error property unavailable
+12-24 04:37:32.473  5958  6603 I MPVLayerRenderer: setting sid to null
+12-24 04:37:32.474  5958  6602 V mpv     : [cplayer:v] Set property: sid="no" -> 1
+12-24 04:37:32.474  5958  6602 V mpv     : [cplayer:v] Set property: sub-ass-style-overrides="" -> 1
+12-24 04:37:34.458  5958  6602 V mpv     : [cplayer:v] Set property: sub-font="sans-serif" -> 1
+12-24 04:37:34.459  5958  6602 V mpv     : [cplayer:v] Set property: sub-ass-override="scale" -> 1
+12-24 04:37:34.502  5958  6602 V mpv     : [cplayer:warn] Audio device underrun detected.
+12-24 04:37:35.961  5958  6602 V mpv     : [cplayer:warn] 
+12-24 04:37:35.961  5958  6602 V mpv     : [cplayer:warn] Audio/Video desynchronisation detected! Possible reasons include too slow
+12-24 04:37:35.961  5958  6602 V mpv     : [cplayer:warn] hardware, temporary CPU spikes, broken drivers, and broken files. Audio
+12-24 04:37:35.961  5958  6602 V mpv     : [cplayer:warn] position will not match to the video (see A-V status field).
+12-24 04:37:35.961  5958  6602 V mpv     : [cplayer:warn] Consider trying `--profile=fast` and/or `--hwdec=auto` as they may help.
+12-24 04:37:35.961  5958  6602 V mpv     : [cplayer:warn] 
+-rw-r--r-- 6 runner runner 141943454 Dec 13 04:09 /home/runner/work/adafin-app/adafin-app/e2e/flows/.state/media/movies/Night of the Living Dead (1968)/Night of the Living Dead (1968).mkv
+packet,2430.000000,4.000000,23
+packet,2435.000000,4.000000,23
+packet,2440.000000,4.000000,23
+
