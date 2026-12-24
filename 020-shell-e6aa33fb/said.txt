@@ -1,0 +1,11 @@
+FAILED, 0 s at 02:15:59 UTC
+02:15:29 6466 tls ECONNRESET
+02:15:29 6466 connected Adafin
+02:15:29 doesn't know this phone
+02:15:29 6466 closed
+02:15:29 6466 tls ECONNRESET
+02:15:29 6467 connected Adafin
+02:15:29 asks to pair: iPhone
+02:15:29 code 834ABA
+tail: /tmp/tv.txt: No such file or directory
+
