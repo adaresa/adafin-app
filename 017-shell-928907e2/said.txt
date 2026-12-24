@@ -1,0 +1,20 @@
+FAILED, 0 s at 00:02:21 UTC
+
+23:59:31 up as Living room TV
+00:00:03 6466 tls ECONNRESET
+00:00:03 6466 connected Adafin
+00:00:03 doesn't know this phone
+00:00:03 6466 closed
+00:00:03 6466 tls ECONNRESET
+00:00:03 6467 connected Adafin
+00:00:03 asks to pair: iPhone
+00:00:03 code 177725
+00:01:22 paired
+00:01:24 6467 closed
+00:01:24 6466 tls ECONNRESET
+00:01:24 6466 connected Adafin
+00:01:24 key 26
+00:01:26 open adafin://
+00:01:28 6466 closed
+cat: /tmp/tv2.txt: No such file or directory
+
