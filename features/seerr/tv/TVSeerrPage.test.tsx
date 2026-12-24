@@ -20,7 +20,7 @@ Object.defineProperty(RN, "TVFocusGuideView", {
 });
 
 let mockFocused = true;
-let mockSegments = ["(auth)", "(tabs)", "(tv-favorites)"];
+let mockTab = "(tv-favorites)";
 const DEFAULT_PARAMS = {
   id: "2190",
   mediaType: MediaType.TV,
@@ -30,9 +30,9 @@ const DEFAULT_PARAMS = {
 };
 let mockParams: Record<string, string> = { ...DEFAULT_PARAMS };
 
+jest.mock("@/hooks/useTabGroup", () => ({ useTabGroup: () => mockTab }));
 jest.mock("expo-router", () => ({
   useLocalSearchParams: () => mockParams,
-  useSegments: () => mockSegments,
   useIsFocused: () => mockFocused,
   useFocusEffect: () => {},
 }));
@@ -147,7 +147,7 @@ const openAndCloseSeasonModal = async (
 beforeEach(() => {
   jest.useFakeTimers();
   mockFocused = true;
-  mockSegments = ["(auth)", "(tabs)", "(tv-favorites)"];
+  mockTab = "(tv-favorites)";
   mockParams = { ...DEFAULT_PARAMS };
   mockButtonMounts = 0;
   mockOffer = {

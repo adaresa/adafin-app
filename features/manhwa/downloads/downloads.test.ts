@@ -2,6 +2,7 @@ import type { NetInfoState } from "@react-native-community/netinfo";
 import { MANHWA_DOWNLOADS_PURGE_STORAGE_KEY } from "@/constants/Manhwa";
 import type { ProgressEntry } from "@/features/manhwa/progress/progressQueue";
 import { userAtom } from "@/utils/atoms/api";
+import { isMeteredNetwork } from "@/utils/meteredNetwork";
 import { storage } from "@/utils/mmkv";
 import { store } from "@/utils/store";
 import { ownerKey } from "./downloadIndex";
@@ -9,7 +10,6 @@ import {
   downloadBlocker,
   downloadIndex,
   downloadSettingsAtom,
-  isMeteredNetwork,
   keepWhileReading,
   onReadSettled,
   ownerOf,

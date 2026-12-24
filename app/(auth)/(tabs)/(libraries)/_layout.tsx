@@ -29,7 +29,7 @@ export default function IndexLayout() {
   if (!settings?.libraryOptions) return null;
 
   return (
-    <TabPages>
+    <TabPages tab='(libraries)'>
       <Stack screenOptions={tabStackOptions}>
         <Stack.Screen
           name={tabRoot("watch")}

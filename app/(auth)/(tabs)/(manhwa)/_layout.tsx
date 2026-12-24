@@ -16,7 +16,7 @@ export default function ManhwaLayout() {
   const tabStackOptions = useTabStackScreenOptions();
   const { t } = useTranslation();
   return (
-    <TabPages>
+    <TabPages tab='(manhwa)'>
       <Stack screenOptions={tabStackOptions}>
         <Stack.Screen
           name={tabRoot("read")}
