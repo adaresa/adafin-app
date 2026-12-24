@@ -38,7 +38,9 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
                 classes={css.section}
                 aria-current={active ? "page" : undefined}
                 onPress={() => {
-                  if (href !== path) router.push(href);
+                  // Not push: it waits for the focus to come back to this
+                  // layout's screen, which never loses it.
+                  if (href !== path) router.navigate(href);
                 }}
               >
                 <TideIcon

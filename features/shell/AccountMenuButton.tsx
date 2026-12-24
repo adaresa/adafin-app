@@ -82,7 +82,7 @@ export function AccountMenuButton() {
               key: "settings",
               icon: "settings",
               label: t("tabs.settings"),
-              onSelect: () => router.push(SETTINGS_HREF),
+              onSelect: () => router.navigate(SETTINGS_HREF),
             },
             {
               key: "logout",
