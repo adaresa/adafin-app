@@ -37,8 +37,8 @@ export function SearchField({
   testID,
 }: SearchFieldProps) {
   const { t } = useTranslation();
-  // Android's field has no clear button of its own; iOS's does (`clearButtonMode`).
-  const ownClearButton = Platform.OS === "android";
+  // Only iOS's field has a clear button of its own (`clearButtonMode`).
+  const ownClearButton = Platform.OS !== "ios";
   return (
     <View style={[styles.field, style]}>
       <TideIcon name='search' size={16} color={tide.text2} />
@@ -97,6 +97,8 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
+    // A browser's own field is wider than a narrow box and would run out of it.
+    minWidth: 0,
     color: tide.text,
     fontSize: 16,
     paddingVertical: 8,

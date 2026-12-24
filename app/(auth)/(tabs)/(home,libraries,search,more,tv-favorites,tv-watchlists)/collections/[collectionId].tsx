@@ -3,7 +3,6 @@ import type {
   ItemSortBy,
 } from "@jellyfin/sdk/lib/generated-client/models";
 import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
-import { FlashList } from "@shopify/flash-list";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import {
   useFocusEffect,
@@ -15,13 +14,13 @@ import type React from "react";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, useWindowDimensions, View } from "react-native";
+import { CardGrid } from "@/components/cards/CardGrid";
 import { posterGridColumns } from "@/components/cards/posterGridColumns";
-import { useCardGrid } from "@/components/cards/useCardGrid";
 import { Text } from "@/components/common/Text";
 import { ResetFiltersButton } from "@/components/filters/ResetFiltersButton";
 import { Loader } from "@/components/Loader";
+import { FilterChipBar } from "@/features/watch/FilterChipBar";
 import {
-  FilterChipBar,
   parentFilterChips,
   sortChip,
 } from "@/features/watch/LibraryFilterChips";
@@ -201,12 +200,6 @@ const page: React.FC = () => {
 
   const flatData = useMemo(() => flattenPages(data), [data]);
 
-  const grid = useCardGrid({
-    items: flatData,
-    columns: nrOfCols,
-    enableActionSheet: true,
-  });
-
   const ListHeaderComponent = useCallback(
     () => (
       <FilterChipBar
@@ -260,8 +253,9 @@ const page: React.FC = () => {
     ],
   );
 
-  // On TV the head stays while the list loads: remounted, it would lose the focus.
-  if (isCollectionLoading || (isLoading && !Platform.isTV)) {
+  // On TV and in a browser the head stays while the list loads: remounted, it would lose the focus.
+  const keepsHeader = Platform.isTV || Platform.OS === "web";
+  if (isCollectionLoading || (isLoading && !keepsHeader)) {
     return (
       <View className='w-full h-full flex items-center justify-center'>
         <Loader />
@@ -295,39 +289,37 @@ const page: React.FC = () => {
   }
 
   return (
-    <>
-      <FlashList
-        ListEmptyComponent={
-          <View className='flex flex-col items-center justify-center h-full'>
+    <CardGrid
+      items={flatData}
+      columns={nrOfCols}
+      enableActionSheet
+      ListEmptyComponent={
+        <View className='flex flex-col items-center justify-center h-full'>
+          {isLoading ? (
+            <Loader />
+          ) : (
             <Text className='font-bold text-xl text-neutral-500'>
               {t("search.no_results")}
             </Text>
-          </View>
+          )}
+        </View>
+      }
+      extraData={[
+        selectedGenres,
+        selectedYears,
+        selectedTags,
+        sortBy,
+        sortOrder,
+      ]}
+      onEndReached={() => {
+        if (hasNextPage) {
+          fetchNextPage();
         }
-        extraData={[
-          selectedGenres,
-          selectedYears,
-          selectedTags,
-          sortBy,
-          sortOrder,
-        ]}
-        contentInsetAdjustmentBehavior='automatic'
-        data={grid.data}
-        renderItem={grid.renderItem}
-        keyExtractor={grid.keyExtractor}
-        numColumns={nrOfCols}
-        onEndReached={() => {
-          if (hasNextPage) {
-            fetchNextPage();
-          }
-        }}
-        onEndReachedThreshold={0.5}
-        ListHeaderComponent={ListHeaderComponent}
-        contentContainerStyle={{ paddingBottom: 24 }}
-        ItemSeparatorComponent={() => <View style={{ height: grid.rowGap }} />}
-      />
-      {grid.actionSheet}
-    </>
+      }}
+      onEndReachedThreshold={0.5}
+      ListHeaderComponent={ListHeaderComponent}
+      contentContainerStyle={{ paddingBottom: 24 }}
+    />
   );
 };
 

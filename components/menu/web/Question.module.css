@@ -1,0 +1,58 @@
+.question {
+  width: min(420px, calc(100vw - 32px));
+  max-height: 85vh;
+  margin: auto;
+  overflow-y: auto;
+  border-radius: 20px;
+  background: var(--sheet);
+  box-shadow: 0 24px 80px rgb(0 0 0 / 0.6);
+}
+.question::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+.body {
+  padding: 26px 26px 22px;
+}
+.body h2 {
+  margin: 0;
+  font: 600 22px / 1.25 var(--serif);
+  overflow-wrap: anywhere;
+}
+.body p {
+  margin: 10px 0 0;
+  color: var(--text-body);
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+.answers button {
+  min-height: 40px;
+  padding: 8px 20px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--surface2);
+  color: var(--text);
+  font: 600 14px var(--sans);
+  cursor: pointer;
+}
+.answers button:hover {
+  background: var(--surface3);
+}
+.answers .main {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.answers .main:hover {
+  background: var(--accent-text);
+}
+.answers .destructive {
+  color: var(--danger);
+}

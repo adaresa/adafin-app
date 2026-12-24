@@ -6,7 +6,7 @@ import { tide } from "@/design/colors";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
 import { FilterSheetContent } from "./FilterSheetContent";
 
-interface FilterButtonProps<T> extends ViewProps {
+export interface FilterButtonProps<T> extends ViewProps {
   id: string;
   queryKey: string;
   values: T[];
@@ -18,7 +18,7 @@ interface FilterButtonProps<T> extends ViewProps {
 }
 
 // One or the other: a chip given neither would render and never open.
-type FilterSource<T> =
+export type FilterSource<T> =
   | { queryFn: (params: any) => Promise<any>; options?: undefined }
   | { options: T[]; queryFn?: undefined };
 

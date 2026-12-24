@@ -1,0 +1,76 @@
+.menu {
+  /* The dialog fills the window so that everything around the menu is outside it. */
+  position: fixed;
+  inset: 0;
+  width: auto;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  overflow: hidden;
+}
+.list {
+  position: fixed;
+  box-sizing: border-box;
+  min-width: 200px;
+  max-width: min(360px, calc(100vw - 16px));
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--outline);
+  border-radius: 14px;
+  background: var(--surface2);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 0.5);
+  outline: none;
+}
+.title {
+  padding: 8px 12px 6px;
+  color: var(--text2);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.group + .group {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+.item {
+  display: flex;
+  width: 100%;
+  min-height: 38px;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--text);
+  font: 500 14px / 1.35 var(--sans);
+  text-align: start;
+  cursor: pointer;
+}
+.item:focus {
+  background: var(--surface3);
+  outline: none;
+}
+.item:disabled {
+  color: var(--text3);
+  cursor: default;
+}
+.danger {
+  color: var(--danger);
+}
+.label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.label small {
+  display: block;
+  color: var(--text2);
+  font-size: 12.5px;
+  font-weight: 400;
+}
+.check {
+  width: 18px;
+  height: 18px;
+}
