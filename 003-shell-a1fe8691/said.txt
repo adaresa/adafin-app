@@ -1,0 +1,5 @@
+worked, 26 s at 02:01:00 UTC
+02:00:57 SHIELD: ready
+4:const device = "SHIELD";
+15:      Authorization: `MediaBrowser Client="Adafin", Device="${device}", DeviceId="walk-a", Version="1.0"${token ? `, Token="${token}"` : 
+
