@@ -894,11 +894,11 @@
     "not_started": "{{device}} didn't start playing",
     "opens": "Opens Adafin there",
     "opening": "Opening Adafin on {{device}}",
-    "code_title": "Enter the code on {{device}}",
+    "code_title": "Type the code from {{device}}",
     "code_help": "6 letters and numbers. You only do this once.",
     "code_wrong": "That isn't the code on the TV. Try again.",
     "not_opened": "Adafin didn't open on {{device}}",
-    "not_opened_help": "Check that the TV is on the same Wi-Fi, or open Adafin there yourself.",
+    "not_opened_help": "Check that the TV is on and on your home network, or open Adafin there yourself.",
     "try_again": "Try again"
   },
   "remote": {
