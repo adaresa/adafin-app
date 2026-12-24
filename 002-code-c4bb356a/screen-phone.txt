@@ -1,0 +1,6 @@
+[0,0][402,874] "Adafin"
+[101,337][301,537] "" #SplashScreenLogo
+[55,22][92,42] "2:00 AM"
+[288,26][307,38] "No signal | Cellular"
+[315,26][332,38] "SSID, 3 of 3 Wi-Fi bars" #3 of 3 Wi-Fi bars
+[339,26][366,39] "Not charging | 100% battery power"
