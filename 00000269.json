@@ -1,0 +1,7 @@
+{
+  "name": "shell-8d406bbf",
+  "kind": "shell",
+  "text": "adb logcat -d -t 5000 | grep -iE \"mpv\" | grep -iE \"sub/|Subs |sid|fontsel\" | cut -c1-200 | tail -30; f=$(find ~/walk/code ~/walk/server ~/work/adafin-app -name \"Night*.mkv\" 2>/dev/null | head -1); ls -l \"$f\"; ~/walk/ffmpeg/ffmpeg -v error -ss 2760 -t 12 -i \"$f\" -map 0:s:1 -f srt - | head -12",
+  "device": "",
+  "run": "51511282243"
+}
