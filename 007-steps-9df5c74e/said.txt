@@ -1,0 +1,2 @@
+FAILED, 61 s at 08:47:01 UTC
+Assertion is false: "Play" is visible
