@@ -1,0 +1,152 @@
+.top,
+.bottom {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  background: rgb(7 6 10 / 0.9);
+  backdrop-filter: blur(18px);
+  transition:
+    opacity 0.18s,
+    visibility 0.18s;
+}
+.top {
+  top: 0;
+  gap: 6px;
+  height: 64px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--line);
+}
+.bottom {
+  bottom: 0;
+  justify-content: center;
+  gap: 20px;
+  height: 60px;
+  padding: 0 20px;
+  border-top: 1px solid var(--line);
+}
+/* Still there for the Tab key, which brings the bar back. */
+.hidden:not(:has(:focus-visible)) {
+  opacity: 0;
+  pointer-events: none;
+}
+.titles {
+  flex: 1;
+  min-width: 0;
+  margin-left: 8px;
+}
+.titles h1,
+.titles p {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.titles h1 {
+  font: 600 18px var(--serif);
+}
+.titles p {
+  margin-top: 2px;
+  color: var(--text2);
+  font: 400 13px var(--sans);
+}
+.icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.icon:hover:enabled {
+  background: var(--surface3);
+}
+.icon[aria-pressed="true"] {
+  background: var(--surface3);
+}
+.icon:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex: none;
+  width: 112px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  background: none;
+  color: var(--text);
+  font: 500 15px var(--sans);
+}
+button.step {
+  cursor: pointer;
+}
+button.step:hover {
+  background: var(--surface3);
+}
+.slider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1;
+  max-width: 620px;
+  color: var(--text2);
+  font: 400 14px var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+.slider span {
+  min-width: 26px;
+  text-align: center;
+}
+.slider input {
+  flex: 1;
+  min-width: 0;
+  height: 4px;
+  margin: 0;
+  border-radius: 2px;
+  appearance: none;
+  cursor: pointer;
+}
+.slider input:disabled {
+  cursor: default;
+}
+.slider input::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--text);
+}
+.slider input::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--text);
+}
+@media (max-width: 640px) {
+  .top {
+    height: 56px;
+    padding: 0 8px;
+  }
+  .bottom {
+    gap: 4px;
+    padding: 0 8px;
+  }
+  .step {
+    width: auto;
+    padding: 0 8px;
+  }
+}
