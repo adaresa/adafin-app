@@ -1,0 +1,7 @@
+{
+  "name": "steps-e56468da",
+  "kind": "steps",
+  "text": "- openLink: \"adafin://account\"\n- waitForAnimationToEnd\n- tapOn: \"Log out\"\n- waitForAnimationToEnd\n- tapOn:\n    point: 50%,86%\n- extendedWaitUntil:\n    visible: \"Connect\"\n    timeout: 20000\n- tapOn: \"More ways to connect\"\n- waitForAnimationToEnd\n- scrollUntilVisible:\n    element: \"Custom headers\"\n    direction: DOWN\n    optional: true\n- takeScreenshot: ways\n",
+  "device": "",
+  "run": "51532907256"
+}
