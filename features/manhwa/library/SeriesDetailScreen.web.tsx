@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { tide } from "@/design/colors";
 import { SearchField } from "@/design/components/SearchField";
@@ -16,6 +16,7 @@ import css from "./SeriesDetailScreen.module.css";
 import { AccessStateView, RequestErrorView, StateView } from "./StateView";
 import { type SeriesPage, useSeriesPage } from "./useSeriesPage";
 import { ChapterCell } from "./web/ChapterCell";
+import { datesDiffer } from "./web/chapterDate";
 
 const SKELETON_CHAPTERS = 12;
 
@@ -60,6 +61,7 @@ function Chapters({ page }: { page: SeriesPage }) {
     (chapter: Chapter) => showChapterMenu(chapter, marksOf(chapter)),
     [showChapterMenu, marksOf],
   );
+  const dated = useMemo(() => datesDiffer(chapterList ?? []), [chapterList]);
   if (!series) return null;
   const order = t(
     page.order === "newest"
@@ -101,6 +103,7 @@ function Chapters({ page }: { page: SeriesPage }) {
               series={series}
               cardOptions={page.cardOptions}
               current={chapter.id === page.primary?.target.bookId}
+              dated={dated}
               onOpen={page.open}
               onMenu={onMenu}
             />
