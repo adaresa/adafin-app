@@ -19,9 +19,14 @@ interface TrackEvent {
   EndPositionTicks: number;
 }
 
-/** Markup and positioning that a plain subtitle can carry. */
+/** The words of a plain subtitle, without the markup and positioning it can carry. */
 const plain = (text: string) =>
-  text.replace(/<[^>]+>|\{\\[^}]*\}/g, "").replace(/\\N/g, "\n");
+  new DOMParser()
+    .parseFromString(
+      text.replace(/\{\\[^}]*\}/g, "").replace(/\\N|<br\s*\/?>/gi, "\n"),
+      "text/html",
+    )
+    .body.textContent.trim();
 
 /**
  * The chosen subtitles over the video. Styled ones are drawn by libass as
