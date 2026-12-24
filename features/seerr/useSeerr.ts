@@ -1,11 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { atom, useAtom, useAtomValue } from "jotai";
+import { useAtom, useAtomValue } from "jotai";
 import {
   SEERR_COOKIES_STORAGE_KEY,
   SEERR_PUBLIC_SETTINGS_STALE_MS,
-  SEERR_USER_STORAGE_KEY,
 } from "@/constants/Seerr";
-import type { User as SeerrUser } from "@/features/seerr/types";
 import { storage } from "@/utils/mmkv";
 import "@/augmentations";
 import { t } from "i18next";
@@ -19,7 +17,11 @@ import {
 } from "@/features/seerr/media";
 import { isSeerrQuery, touchedByRequest } from "@/features/seerr/queries";
 import { sendSeerrRequest } from "@/features/seerr/requestFlow";
-import { clearSeerrStorageData, SeerrApi } from "@/features/seerr/SeerrApi";
+import {
+  clearSeerrStorageData,
+  SeerrApi,
+  seerrUserAtom,
+} from "@/features/seerr/SeerrApi";
 import type { MediaRequestBody } from "@/features/seerr/types";
 import { useNetworkAwareQueryClient } from "@/hooks/useNetworkAwareQueryClient";
 import { useSettings } from "@/utils/atoms/settings";
@@ -27,8 +29,6 @@ import {
   customHeadersVersionAtom,
   getIntegrationHeaders,
 } from "@/utils/customHeaders";
-
-const seerrUserAtom = atom(storage.get<SeerrUser>(SEERR_USER_STORAGE_KEY));
 
 export const seerrPublicSettingsQuery = (seerrApi: SeerrApi | undefined) => ({
   // Per server: after signing in to another one, its own settings apply.

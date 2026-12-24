@@ -22,6 +22,8 @@ notice a new one.
 - `web/stubs/` stands in for packages that exist only as native code; they are
   swapped in `metro.config.js`. A stand-in answers "nothing here", so a feature
   built on one must be hidden on the web, not left to fail quietly.
+- Seerr can't be called from a page, so `features/seerr/relay.web.ts` goes
+  through the plugin, which also keeps Seerr's session (its `docs/api.md`).
 - Secrets are not kept after the page closes (`web/stubs/secureStore.js`).
 
 ## What not to touch for the web

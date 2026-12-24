@@ -9,9 +9,11 @@ import type { Results, User as SeerrUser } from "@/features/seerr/types";
 import { storage } from "@/utils/mmkv";
 import "@/augmentations";
 import { t } from "i18next";
+import { atom } from "jotai";
 import { toast } from "sonner-native";
 import { settleSeerrFailure } from "@/features/seerr/errorReporting";
 import { episodeStillUrl, tmdbImageUrl } from "@/features/seerr/images";
+import { seerrRelay } from "@/features/seerr/relay";
 import { endsSeerrSession } from "@/features/seerr/requestFlow";
 import { seerrQueryString } from "@/features/seerr/search";
 import { rememberSeerrSession } from "@/features/seerr/session";
@@ -38,6 +40,7 @@ import type {
 import { IssueStatus, type IssueType } from "@/features/seerr/types";
 import { writeErrorLog, writeToLog } from "@/utils/log";
 import { isVersionBelow } from "@/utils/serverUrl/semver";
+import { store } from "@/utils/store";
 
 interface SearchParams {
   query: string;
@@ -60,9 +63,14 @@ const POSTER_PLACEHOLDER =
 
 const AUTH_ME = "/auth/me";
 
+export const seerrUserAtom = atom(
+  storage.get<SeerrUser>(SEERR_USER_STORAGE_KEY),
+);
+
 export const clearSeerrStorageData = () => {
   storage.remove(SEERR_USER_STORAGE_KEY);
   storage.remove(SEERR_COOKIES_STORAGE_KEY);
+  seerrRelay?.forget();
 };
 
 export enum Endpoints {
@@ -123,6 +131,8 @@ const truncateForLog = (value: unknown): string | undefined => {
 
 export class SeerrApi {
   axios: AxiosInstance;
+  /** Seerr's own address, where its pictures are. */
+  private url: string;
   private customHeaders: Record<string, string>;
   private apiKey?: string;
   // API-key calls act as the key's owner; requests carry this id instead.
@@ -134,14 +144,16 @@ export class SeerrApi {
     customHeaders?: Record<string, string>,
     apiKey?: string,
   ) {
+    this.url = baseUrl;
     this.axios = axios.create({
-      baseURL: baseUrl,
+      baseURL: seerrRelay?.baseUrl ?? baseUrl,
       withCredentials: true,
       withXSRFToken: true,
       xsrfHeaderName: "XSRF-TOKEN",
     });
     this.customHeaders = customHeaders ?? {};
-    this.apiKey = apiKey;
+    // A relay knows its user, and passes no key on.
+    this.apiKey = seerrRelay ? undefined : apiKey;
 
     this.setInterceptors();
   }
@@ -462,32 +474,19 @@ export class SeerrApi {
 
   imageProxy(path: string | null | undefined, size: string) {
     return (
-      tmdbImageUrl(
-        this.axios.defaults.baseURL ?? "",
-        path,
-        size,
-        this.cacheImages,
-      ) ?? POSTER_PLACEHOLDER
+      tmdbImageUrl(this.url, path, size, this.cacheImages) ?? POSTER_PLACEHOLDER
     );
   }
 
   withImageCache(): SeerrApi {
-    const api = new SeerrApi(
-      this.axios.defaults.baseURL ?? "",
-      this.customHeaders,
-      this.apiKey,
-    );
+    const api = new SeerrApi(this.url, this.customHeaders, this.apiKey);
     api.actAsUserId = this.actAsUserId;
     api.cacheImages = true;
     return api;
   }
 
   episodeStill(still: string | null | undefined) {
-    return episodeStillUrl(
-      this.axios.defaults.baseURL ?? "",
-      still,
-      this.cacheImages,
-    );
+    return episodeStillUrl(this.url, still, this.cacheImages);
   }
 
   async submitIssue(mediaId: number, issueType: IssueType, message: string) {
@@ -567,11 +566,16 @@ export class SeerrApi {
         // Only a refused read ends the session (a request past the quota is a
         // 403 too), and only once /auth/me agrees: right after a sign-in Seerr
         // can refuse reads while it still saves the session.
-        if (
+        const refused =
           endsSeerrSession(status, error.config?.method, path) &&
-          (path?.endsWith(AUTH_ME) || !(await this.knowsSession()))
-        ) {
-          clearSeerrStorageData();
+          (path?.endsWith(AUTH_ME) || !(await this.knowsSession()));
+        // A browser drops the cookie when it runs out, which Seerr answers with
+        // a 401. A tab can stay open past that: without its user,
+        // SeerrAutoLogin signs in again.
+        const ranOut = seerrRelay && status === 401;
+        if (refused || ranOut) clearSeerrStorageData();
+        if (seerrRelay && (refused || ranOut)) {
+          store.set(seerrUserAtom, undefined);
         }
         return Promise.reject(error);
       },
@@ -580,7 +584,10 @@ export class SeerrApi {
     this.axios.interceptors.request.use(
       async (config) => {
         // set() normalizes the name, so a differently-cased duplicate is not sent.
-        for (const [key, value] of Object.entries(this.customHeaders)) {
+        for (const [key, value] of Object.entries({
+          ...this.customHeaders,
+          ...seerrRelay?.headers(),
+        })) {
           config.headers.set(key, value);
         }
 
