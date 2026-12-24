@@ -10,7 +10,10 @@ import { Button } from "@/design/components/Button";
 import { TideText } from "@/design/components/TideText";
 import { radii, sizes, space } from "@/design/space";
 import { type } from "@/design/type";
-import { playDevicesAtom } from "@/features/remote/playDevices";
+import {
+  type PlayDevice,
+  playDevicesAtom,
+} from "@/features/remote/playDevices";
 import { thisDeviceName } from "@/features/remote/thisDeviceName";
 import { useChooseDevice } from "@/features/remote/useChooseDevice";
 import type { NetworkTv } from "@/modules/tv-link";
@@ -27,7 +30,14 @@ const CODE_LENGTH = 6;
 type Step = "opening" | "code" | "failed";
 
 /** Opens Adafin on a TV where it's closed and has videos play there. The first time, the TV asks for a code. */
-export function OpenTvSheet({ tv }: { tv: NetworkTv }) {
+export function OpenTvSheet({
+  tv,
+  onOpened,
+}: {
+  tv: NetworkTv;
+  /** In place of choosing the TV for whatever plays next. Closes the sheet itself. */
+  onOpened?: (device: PlayDevice) => void;
+}) {
   const { t } = useTranslation();
   const store = useStore();
   const choose = useChooseDevice();
@@ -81,7 +91,7 @@ export function OpenTvSheet({ tv }: { tv: NetworkTv }) {
         knownTvsAtom,
         withNetworkId(store.get(knownTvsAtom), opened.deviceId, tv.id),
       );
-      choose(opened);
+      (onOpened ?? choose)(opened);
     } catch (error) {
       if (signal.aborted) return;
       if (!(error instanceof TvLinkError && error.problem === "unpaired")) {
@@ -91,7 +101,7 @@ export function OpenTvSheet({ tv }: { tv: NetworkTv }) {
       }
       await pair();
     }
-  }, [store, tv, choose, pair]);
+  }, [store, tv, choose, onOpened, pair]);
 
   // Once: `open` changes with the Cast state, which is no reason to start over.
   const first = useRef(open);

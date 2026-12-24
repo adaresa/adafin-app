@@ -22,6 +22,7 @@ import {
   FEATURED_HERO_HEIGHT,
   FEATURED_HERO_TEXT_REACH,
 } from "@/design/components/FeaturedHero";
+import { usePlayElsewhere } from "@/features/remote/usePlayElsewhere";
 import { SEARCH_REQUESTS_HREF } from "@/features/search/routes";
 import { useComingUp } from "@/features/search/useComingUp";
 import { FLOATING_BAR_CLEARANCE } from "@/features/shell/floatingTabBarLayout";
@@ -132,7 +133,12 @@ export function HomeScreen() {
     },
     [actions],
   );
-  const continueMenu = useContinueMenu({ open: actions.open, row: "continue" });
+  const playElsewhere = usePlayElsewhere(actions.play);
+  const continueMenu = useContinueMenu({
+    open: actions.open,
+    row: "continue",
+    playElsewhere,
+  });
   const openMenu = useCallback(
     (card: CardModel) => {
       const entry = continueByKey.current.get(card.id);
