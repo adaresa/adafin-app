@@ -895,7 +895,7 @@
     "opens": "Opens Adafin there",
     "opening": "Opening Adafin on {{device}}",
     "code_title": "Enter the code on {{device}}",
-    "code_help": "The TV shows 6 letters and numbers. You only do this once.",
+    "code_help": "6 letters and numbers. You only do this once.",
     "code_wrong": "That isn't the code on the TV. Try again.",
     "not_opened": "Adafin didn't open on {{device}}",
     "not_opened_help": "Check that the TV is on the same Wi-Fi, or open Adafin there yourself.",
