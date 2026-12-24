@@ -1,15 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { type Href, useLocalSearchParams, useNavigation } from "expo-router";
-import { useAtomValue, useSetAtom } from "jotai";
-import {
-  Fragment,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Platform,
@@ -22,11 +13,6 @@ import {
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getItemNavigation } from "@/components/common/TouchableItemRouter";
-import {
-  MY_REQUESTS_PREVIEW,
-  SEARCH_DEBOUNCE_MS,
-  SEARCH_SECTION_SHOWN,
-} from "@/constants/Search";
 import { tide } from "@/design/colors";
 import { Button } from "@/design/components/Button";
 import { Chip } from "@/design/components/Chip";
@@ -38,25 +24,12 @@ import { TideText } from "@/design/components/TideText";
 import { useTideHaptic } from "@/design/haptics";
 import { aspect, layout } from "@/design/space";
 import { HomeRowSkeleton } from "@/features/home/HomeRow";
-import { useManhwaContext } from "@/features/manhwa/library/queries";
+import { ManhwaAddSection } from "@/features/manhwa/requests/ManhwaAddSection";
 import { ManhwaRequestRow } from "@/features/manhwa/requests/ManhwaRequestRow";
 import {
-  type ManhwaRequestTarget,
-  useManhwaRequestSheet,
-} from "@/features/manhwa/requests/ManhwaRequestSheet";
-import {
-  ManhwaAddSection,
   ManhwaGenreShelf,
   ManhwaStartSections,
 } from "@/features/manhwa/requests/ManhwaSearchSections";
-import { useManhwaRequests } from "@/features/manhwa/requests/queries";
-import {
-  manhwaLimiter,
-  manhwaTabVisibleAtom,
-} from "@/features/manhwa/session/state";
-import { networks, studios } from "@/features/seerr/data";
-import { MediaType } from "@/features/seerr/types";
-import { useSeerr } from "@/features/seerr/useSeerr";
 import { FLOATING_BAR_CLEARANCE } from "@/features/shell/floatingTabBarLayout";
 import { useMiniBarsSpace } from "@/features/shell/miniBars";
 import {
@@ -65,31 +38,13 @@ import {
   useTabRootScroll,
 } from "@/features/shell/TabRootHeader";
 import useRouter from "@/hooks/useAppRouter";
-import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { PullRefreshControl } from "@/modules/pull-refresh";
-import { apiAtom, userAtom } from "@/utils/atoms/api";
-import { serverKey } from "@/utils/capabilities/parse";
 import { eventBus } from "@/utils/eventBus";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
 import { spoken } from "@/utils/media/format";
-import { fromManhwaSeries } from "@/utils/media/fromManhwa";
 import { AddTitlesSection } from "./AddTitlesSection";
-import { companyTiles, GenreShelf, GenreShelfSkeleton } from "./GenreShelf";
-import { searchSections } from "./gating";
-import {
-  type GenreMedia,
-  genreTileImageSize,
-  searchCompanyHref,
-  searchGenreHref,
-} from "./genres";
-import {
-  itemInScope,
-  type SearchScope,
-  type SeerrTitle,
-  scopeShows,
-  seerrInScope,
-} from "./model";
-import { requestsInScope } from "./myRequests";
+import { GenreShelf, GenreShelfSkeleton } from "./GenreShelf";
+import { type SearchScope } from "./model";
 import { OfflineSearch } from "./OfflineSearch";
 import { RequestRow } from "./RequestRow";
 import {
@@ -97,19 +52,7 @@ import {
   ResultRow,
   ResultSeparator,
 } from "./ResultRow";
-import {
-  addRecent,
-  recentSearchesAtom,
-  removeRecent,
-  updateRecentAtom,
-} from "./recent";
-import {
-  DISCOVER_TITLES,
-  jellyfinRows,
-  moreKind,
-  targetOf,
-  watchDetail,
-} from "./resultRows";
+import { DISCOVER_TITLES, moreKind, watchDetail } from "./resultRows";
 import {
   SEARCH_REQUESTS_HREF,
   searchDiscoverHref,
@@ -124,17 +67,7 @@ import {
 } from "./SearchSections";
 import { SharpTop } from "./SharpTop";
 import { USES_SYSTEM_SEARCH_FIELD } from "./systemSearchField";
-import { useDebouncedValue } from "./useDebouncedValue";
-import { useRequestSheet } from "./useRequestSheet";
-import {
-  useAddSearch,
-  useDiscover,
-  useGenres,
-  useMoreSearch,
-  useReadSearch,
-  useWatchSearch,
-} from "./useSearchData";
-import { useYourRequests } from "./useYourRequests";
+import { useSearchPage } from "./useSearchPage";
 
 /** The floating tab bar (iOS's, and Android's `FloatingTabBar`) draws over the page. */
 const BOTTOM_CLEARANCE =
@@ -146,11 +79,6 @@ const SCOPE_LABEL: Record<SearchScope, string> = {
   movies: "adafin.search.scope_movies",
   shows: "adafin.search.scope_shows",
   manhwa: "adafin.search.scope_manhwa",
-};
-
-const GENRE_SHELF_TITLE: Record<GenreMedia, string> = {
-  [MediaType.MOVIE]: "adafin.search.movie_genres",
-  [MediaType.TV]: "adafin.search.show_genres",
 };
 
 /** The system search field's handle (iOS 26's Search, and TV's search page). */
@@ -171,41 +99,31 @@ export function SearchScreen() {
   const params = useLocalSearchParams<{ q?: string }>();
   const queryClient = useQueryClient();
   const selectHaptic = useTideHaptic("select");
-
-  const api = useAtomValue(apiAtom);
-  const user = useAtomValue(userAtom);
-  const manhwaVisible = useAtomValue(manhwaTabVisibleAtom);
-  const { session } = useManhwaContext();
-  // Resolved as the request queries resolve it: the server's flag, this build
-  // and the server's own origin.
-  const manhwaRequests = useManhwaRequests();
-  const { seerrApi } = useSeerr();
-  const { isConnected, serverConnected } = useNetworkStatus();
-  const online = isConnected && serverConnected !== false;
-
-  const sections = searchSections({
-    seerr: Boolean(seerrApi),
-    manhwa: manhwaVisible,
-    manhwaRequests: Boolean(manhwaRequests.base),
-    online,
-  });
-
-  const [text, setText] = useState(params.q ?? "");
-  const [scope, setScope] = useState<SearchScope>("all");
-  const debounced = useDebouncedValue(text.trim(), SEARCH_DEBOUNCE_MS);
-  // Clearing the field shows the start page at once, not after the pause.
-  const query = text.trim() === "" ? "" : debounced;
-  const effectiveScope = sections.scopes.includes(scope) ? scope : "all";
-  const show = scopeShows(effectiveScope);
-
-  const owner = `${api?.basePath ? serverKey(api.basePath) : ""}|${user?.Id ?? ""}`;
-  const recent = useAtomValue(recentSearchesAtom)[owner] ?? [];
-  const updateRecent = useSetAtom(updateRecentAtom);
-  const remember = useCallback(
-    (value: string) =>
-      updateRecent({ owner, change: (list) => addRecent(list, value) }),
-    [owner, updateRecent],
-  );
+  const page = useSearchPage({ q: params.q, imageWidth: ROW_IMAGE_REQUEST });
+  const {
+    sections,
+    text,
+    setText,
+    placeholder,
+    query,
+    recent,
+    remember,
+    requestRows,
+    startEmpty,
+    watchRows,
+    episodeRows,
+    readRows,
+    moreRows,
+    addRows,
+    addManhwa,
+    libraryCount,
+    expanded,
+    shown,
+    open,
+    openSeerr,
+    openManhwa,
+    openRequest,
+  } = page;
 
   // iOS 26: the system field, which sits in the tab bar; elsewhere the page's
   // own field under the tab header (`systemSearchField.ts`).
@@ -214,9 +132,6 @@ export function SearchScreen() {
   const scroller = useRef<ScrollViewInstance>(null);
   const rememberRef = useRef(remember);
   rememberRef.current = remember;
-  const placeholder = manhwaVisible
-    ? t("adafin.search.placeholder_all")
-    : t("adafin.search.placeholder");
   useLayoutEffect(() => {
     if (!USES_SYSTEM_SEARCH_FIELD) return;
     navigation.setOptions({
@@ -289,50 +204,6 @@ export function SearchScreen() {
     </>
   );
 
-  const watch = useWatchSearch(query, sections.watch && show.watch);
-  const more = useMoreSearch(query, sections.watch && show.watch);
-  const read = useReadSearch(query, sections.read && show.read);
-  const libraryIds = useMemo(
-    () => new Set(watch.titles.map((item) => item.Id ?? "")),
-    [watch.titles],
-  );
-  const add = useAddSearch(query, sections.addTitles && show.watch, libraryIds);
-  const discover = useDiscover(sections.discover && query === "");
-  const genreRows = useGenres(sections.discover && query === "");
-  const requests = useYourRequests(sections.yourRequests);
-  const studioTiles = useMemo(
-    () => companyTiles(studios, seerrApi),
-    [seerrApi],
-  );
-  const networkTiles = useMemo(
-    () => companyTiles(networks, seerrApi),
-    [seerrApi],
-  );
-  const openStudio = (key: string) => {
-    const studio = studios.find(({ id }) => String(id) === key);
-    if (studio) router.push(searchCompanyHref(MediaType.MOVIE, studio));
-  };
-  const openNetwork = (key: string) => {
-    const network = networks.find(({ id }) => String(id) === key);
-    if (network) router.push(searchCompanyHref(MediaType.TV, network));
-  };
-  const { open: openSheet, sheet } = useRequestSheet();
-  const manhwaSheet = useManhwaRequestSheet();
-
-  const manhwaOptions = useMemo(
-    () => ({
-      t,
-      imageHeaders: (uri: string) => session?.imageHeaders(uri),
-      admit: (load: () => Promise<unknown>) => manhwaLimiter.run(load),
-    }),
-    [t, session],
-  );
-
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  useEffect(() => setExpanded({}), [query]);
-  const shown = <T,>(key: string, items: T[]) =>
-    expanded[key] ? items : items.slice(0, SEARCH_SECTION_SHOWN);
-
   const [refreshing, setRefreshing] = useState(false);
   const refresh = async () => {
     setRefreshing(true);
@@ -349,78 +220,10 @@ export function SearchScreen() {
     }
   };
 
-  const open = (href: Href) => {
-    if (query) remember(query);
-    router.push(href);
-  };
-  const openSeerr = (title: SeerrTitle) => {
-    if (query) remember(query);
-    openSheet(targetOf(title));
-  };
-  const openManhwa = (target: ManhwaRequestTarget) => {
-    if (query) remember(query);
-    manhwaSheet.open(target);
-  };
-
-  if (!sections.downloadsOnly && !api) return null;
+  if (!page.ready) return null;
 
   // Offline swaps only the body: the field stays mounted, keyboard and all.
-  const offline = sections.downloadsOnly;
-
-  const cardOptions = { api, t, posterWidth: ROW_IMAGE_REQUEST };
-  const watchRows = jellyfinRows(
-    watch.titles.filter((item) => itemInScope(item, show)),
-    cardOptions,
-  );
-  const episodeRows = show.shows
-    ? jellyfinRows(watch.episodes, cardOptions)
-    : [];
-  const readRows = show.read
-    ? read.series.map((series) => ({
-        series,
-        card: fromManhwaSeries(series, manhwaOptions),
-      }))
-    : [];
-  // People, collections and music belong to no one medium: All only.
-  const moreRows = effectiveScope === "all" ? more.items : [];
-  const addRows = add.titles.filter((title) =>
-    seerrInScope(title.mediaType, show),
-  );
-  // Seerr's films and shows only: none at all on the Manhwa chip, where a
-  // trending row still loading drew a skeleton that never filled.
-  const discoverRows = (show.watch ? discover : [])
-    .filter((row) => !row.media || seerrInScope(row.media, show))
-    .map((row) => ({
-      ...row,
-      titles: row.titles.filter((title) => seerrInScope(title.mediaType, show)),
-    }));
-  const genreShelves = genreRows.filter((row) => seerrInScope(row.media, show));
-  // Trending mixes films and shows: its page keeps the chip's.
-  const onlyMedia =
-    effectiveScope === "movies"
-      ? MediaType.MOVIE
-      : effectiveScope === "shows"
-        ? MediaType.TV
-        : undefined;
-
-  const libraryCount =
-    watchRows.length + episodeRows.length + readRows.length + moreRows.length;
-  const waiting =
-    (show.watch && (watch.loading || add.loading)) ||
-    (show.read && read.loading);
-  const settled = !waiting && !watch.fetching;
-  const addManhwa = sections.addManhwa && show.read;
-  const nothing = libraryCount === 0 && addRows.length === 0 && !addManhwa;
-
-  // The scope chips apply here too: Watch's films and shows, Read's manhwa.
-  const requestRows = sections.yourRequests
-    ? requestsInScope(requests.entries, show).slice(0, MY_REQUESTS_PREVIEW)
-    : [];
-  const startEmpty =
-    recent.length === 0 &&
-    !(sections.discover && show.watch) &&
-    !addManhwa &&
-    requestRows.length === 0;
+  const { offline } = page;
 
   return (
     <View style={styles.screen}>
@@ -471,10 +274,10 @@ export function SearchScreen() {
                     <Chip
                       key={value}
                       label={t(SCOPE_LABEL[value])}
-                      selected={effectiveScope === value}
+                      selected={page.scope === value}
                       onPress={() => {
-                        if (value !== scope) selectHaptic();
-                        setScope(value);
+                        if (value !== page.scope) selectHaptic();
+                        page.setScope(value);
                       }}
                     />
                   ))}
@@ -488,9 +291,7 @@ export function SearchScreen() {
                       <SectionHeader
                         title={t("adafin.search.recent")}
                         first
-                        onSeeAll={() =>
-                          updateRecent({ owner, change: () => [] })
-                        }
+                        onSeeAll={page.forgetAll}
                         actionLabel={t("adafin.search.clear")}
                         actionIcon={null}
                       />
@@ -502,12 +303,7 @@ export function SearchScreen() {
                           <RecentRow
                             text={entry}
                             onPress={() => fillField(entry)}
-                            onRemove={() =>
-                              updateRecent({
-                                owner,
-                                change: (list) => removeRecent(list, entry),
-                              })
-                            }
+                            onRemove={() => page.forget(entry)}
                           />
                         </View>
                       ))}
@@ -527,7 +323,7 @@ export function SearchScreen() {
                           {entry.kind === "seerr" ? (
                             <RequestRow
                               request={entry.request}
-                              onOpen={openSheet}
+                              onOpen={openRequest}
                             />
                           ) : (
                             <ManhwaRequestRow
@@ -545,7 +341,7 @@ export function SearchScreen() {
 
                   {/* On the Manhwa scope its shelves stand alone. */}
                   {addManhwa &&
-                  (effectiveScope === "manhwa" || !sections.discover) ? (
+                  (page.scope === "manhwa" || !sections.discover) ? (
                     <ManhwaStartSections
                       first={recent.length === 0 && requestRows.length === 0}
                       onOpen={openManhwa}
@@ -553,7 +349,7 @@ export function SearchScreen() {
                   ) : null}
 
                   {sections.discover
-                    ? discoverRows.map((row, index) => (
+                    ? page.discoverRows.map((row, index) => (
                         <Fragment key={row.key}>
                           {row.loading ? (
                             <HomeRowSkeleton shape='poster' />
@@ -561,7 +357,7 @@ export function SearchScreen() {
                             <DiscoverShelf
                               title={DISCOVER_TITLES[row.key](t)}
                               titles={row.titles}
-                              mixed={!row.media && !onlyMedia}
+                              mixed={!row.media && !page.onlyMedia}
                               first={
                                 index === 0 &&
                                 recent.length === 0 &&
@@ -570,39 +366,22 @@ export function SearchScreen() {
                               onOpen={openSeerr}
                               onSeeAll={() =>
                                 router.push(
-                                  searchDiscoverHref(row.key, onlyMedia),
+                                  searchDiscoverHref(row.key, page.onlyMedia),
                                 )
                               }
                             />
                           )}
                           {/* Genres right under the first row, as Seerr's own Discover. */}
                           {index === 0
-                            ? genreShelves.map((genres) =>
+                            ? page.genreShelves.map((genres) =>
                                 genres.loading ? (
                                   <GenreShelfSkeleton key={genres.media} />
                                 ) : (
                                   <GenreShelf
                                     key={genres.media}
-                                    title={t(GENRE_SHELF_TITLE[genres.media])}
-                                    tiles={genres.genres.map((genre) => ({
-                                      key: String(genre.id),
-                                      name: genre.name,
-                                      image: {
-                                        uri: seerrApi?.imageProxy(
-                                          genre.backdrops?.[0],
-                                          genreTileImageSize(genre.id),
-                                        ),
-                                      },
-                                    }))}
-                                    onOpen={(key) => {
-                                      const genre = genres.genres.find(
-                                        ({ id }) => String(id) === key,
-                                      );
-                                      if (genre)
-                                        router.push(
-                                          searchGenreHref(genres.media, genre),
-                                        );
-                                    }}
+                                    title={genres.title}
+                                    tiles={genres.tiles}
+                                    onOpen={genres.onOpen}
                                   />
                                 ),
                               )
@@ -614,15 +393,13 @@ export function SearchScreen() {
                           {row.key === "popular_movies" ? (
                             <GenreShelf
                               title={t("adafin.search.studios")}
-                              tiles={studioTiles}
-                              onOpen={openStudio}
+                              {...page.studioShelf}
                             />
                           ) : null}
                           {row.key === "popular_tv" ? (
                             <GenreShelf
                               title={t("adafin.search.networks")}
-                              tiles={networkTiles}
-                              onOpen={openNetwork}
+                              {...page.networkShelf}
                             />
                           ) : null}
                         </Fragment>
@@ -634,7 +411,7 @@ export function SearchScreen() {
                       <EmptyState
                         title={t("adafin.search.start_title")}
                         message={
-                          manhwaVisible
+                          page.manhwaVisible
                             ? t("adafin.search.start_message_all")
                             : t("adafin.search.start_message")
                         }
@@ -644,7 +421,7 @@ export function SearchScreen() {
                 </>
               ) : (
                 <>
-                  {watch.failed ? (
+                  {page.failed ? (
                     <View style={styles.failed}>
                       <TideText variant='secondary' color='text2'>
                         {t("adafin.search.failed")}
@@ -652,12 +429,12 @@ export function SearchScreen() {
                       <Button
                         variant='secondary'
                         label={t("adafin.search.retry")}
-                        onPress={() => watch.refetch()}
+                        onPress={page.retry}
                       />
                     </View>
                   ) : null}
 
-                  {libraryCount === 0 && waiting ? <SkeletonRows /> : null}
+                  {libraryCount === 0 && page.waiting ? <SkeletonRows /> : null}
 
                   {watchRows.length > 0 ? (
                     <Section
@@ -665,9 +442,7 @@ export function SearchScreen() {
                       count={watchRows.length}
                       first
                       expanded={expanded.watch}
-                      onExpand={() =>
-                        setExpanded((e) => ({ ...e, watch: true }))
-                      }
+                      onExpand={() => page.expand("watch")}
                     >
                       {shown("watch", watchRows).map(({ item, card }) => (
                         <ResultRow
@@ -690,9 +465,7 @@ export function SearchScreen() {
                       count={readRows.length}
                       first={watchRows.length === 0}
                       expanded={expanded.read}
-                      onExpand={() =>
-                        setExpanded((e) => ({ ...e, read: true }))
-                      }
+                      onExpand={() => page.expand("read")}
                     >
                       {shown("read", readRows).map(({ series, card }) => (
                         <ResultRow
@@ -715,9 +488,7 @@ export function SearchScreen() {
                       title={t("adafin.search.episodes")}
                       count={episodeRows.length}
                       expanded={expanded.episodes}
-                      onExpand={() =>
-                        setExpanded((e) => ({ ...e, episodes: true }))
-                      }
+                      onExpand={() => page.expand("episodes")}
                     >
                       {shown("episodes", episodeRows).map(({ item, card }) => (
                         <ResultRow
@@ -740,9 +511,7 @@ export function SearchScreen() {
                       title={t("adafin.search.more_in_library")}
                       count={moreRows.length}
                       expanded={expanded.more}
-                      onExpand={() =>
-                        setExpanded((e) => ({ ...e, more: true }))
-                      }
+                      onExpand={() => page.expand("more")}
                     >
                       {shown("more", moreRows).map((item) => {
                         const kind = moreKind(t, item);
@@ -755,7 +524,7 @@ export function SearchScreen() {
                             round={kind.round}
                             image={{
                               uri:
-                                getItemImageUrl(api, item, "primary", {
+                                getItemImageUrl(page.api, item, "primary", {
                                   width: ROW_IMAGE_REQUEST,
                                 }) ?? undefined,
                               aspect: kind.round ? 1 : aspect.poster,
@@ -788,7 +557,7 @@ export function SearchScreen() {
                     />
                   ) : null}
 
-                  {settled && nothing && !watch.failed ? (
+                  {page.empty ? (
                     <EmptyState
                       title={t("adafin.search.no_results", { query })}
                       message={
@@ -805,8 +574,8 @@ export function SearchScreen() {
         </Animated.ScrollView>
       </SharpTop>
       <StatusBackdrop scrollY={scrollY} />
-      {sheet}
-      {manhwaSheet.sheet}
+      {page.sheets.seerr}
+      {page.sheets.manhwa}
     </View>
   );
 }
