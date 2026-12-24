@@ -1,0 +1,7 @@
+{
+  "name": "steps-091541fe",
+  "kind": "steps",
+  "text": "- hideKeyboard\n- tapOn: \"10.0.2.2:8096\"\n- waitForAnimationToEnd\n- takeScreenshot: login\n",
+  "device": "",
+  "run": "51534964186"
+}
