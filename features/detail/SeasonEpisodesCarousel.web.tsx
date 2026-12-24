@@ -64,7 +64,12 @@ export function SeasonEpisodesCarousel({
             <span className={css.name}>{unit.rowTitle}</span>
             <span className={css.line}>
               {unavailable ??
-                [unit.detail, unit.statusLabel].filter(Boolean).join(" · ")}
+                [
+                  unit.status === "inProgress" ? undefined : unit.detail,
+                  unit.statusLabel,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
             </span>
           </WebLink>
         );

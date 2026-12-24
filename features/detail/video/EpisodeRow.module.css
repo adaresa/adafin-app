@@ -118,6 +118,12 @@ button.picture {
     opacity: 1;
   }
 }
+/* Without a pointer, or room, the menu alone marks an episode as watched. */
+@media (hover: none), (max-width: 760px) {
+  .mark {
+    display: none;
+  }
+}
 @media (max-width: 760px) {
   .row {
     gap: 14px;

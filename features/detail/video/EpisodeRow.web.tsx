@@ -39,7 +39,12 @@ export const EpisodeRow = memo(function EpisodeRow(props: EpisodeRowProps) {
       ) : null}
     </>
   );
-  const line = [unit.detail, played ? undefined : unit.statusLabel]
+  // What is left says more than the whole length.
+  const started = unit.status === "inProgress" && !unavailable;
+  const line = [
+    started ? undefined : unit.detail,
+    played ? undefined : unit.statusLabel,
+  ]
     .filter(Boolean)
     .join(" · ");
   const markLabel = t(
@@ -88,7 +93,7 @@ export const EpisodeRow = memo(function EpisodeRow(props: EpisodeRowProps) {
         {unavailable ? null : (
           <button
             type='button'
-            className={`${css.action} ${played ? css.kept : ""}`}
+            className={`${css.action} ${played ? css.kept : css.mark}`}
             aria-label={markLabel}
             aria-pressed={played}
             title={markLabel}
