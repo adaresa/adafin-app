@@ -1,4 +1,5 @@
 import { type NativeModule, requireNativeModule } from "expo";
+import { Platform } from "react-native";
 import type {
   CastDevice,
   CastMediaStatus,
@@ -47,7 +48,10 @@ export declare class CastNativeModule extends NativeModule<CastNativeEvents> {
 // Optional: tvOS has a stub, but a bundle can load where the module is absent.
 let native: CastNativeModule | null = null;
 try {
-  native = requireNativeModule<CastNativeModule>("StreamyfinCast");
+  // The web build's stand-in for native modules would answer as if it could cast.
+  if (Platform.OS !== "web") {
+    native = requireNativeModule<CastNativeModule>("StreamyfinCast");
+  }
 } catch {
   native = null;
 }
