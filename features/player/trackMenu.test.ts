@@ -172,12 +172,12 @@ describe("buildSubtitleMenu", () => {
         {
           ...base,
           offlineTranscoded: { burnedInIndex: 1 },
-          burnedInLabel: (subtitle) => `${subtitle} (burned in)`,
+          burnedInLabel: (subtitle) => `${subtitle} (part of the picture)`,
         },
       );
       expect(rows).toHaveLength(1);
       expect(rows[0].kind).toBe("burnedIn");
-      expect(rows[0].label).toBe("Swedish (burned in)");
+      expect(rows[0].label).toBe("Swedish (part of the picture)");
       expect(rows[0].selected).toBe(true);
     });
 

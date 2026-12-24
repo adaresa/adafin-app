@@ -20,7 +20,7 @@ const menus = (streams: Jellyfin12MediaStream[]) =>
     downloadedItem: null,
     offLabel: "None",
     originalLabel: "Original",
-    burnedInLabel: (subtitle: string) => `${subtitle} (burned in)`,
+    burnedInLabel: (subtitle: string) => `${subtitle} (part of the picture)`,
     qualityLabel: (bitrate: { key: string }) =>
       bitrate.key === "Auto" ? "Auto" : bitrate.key,
     bitrateValue: "max",
@@ -135,13 +135,13 @@ describe("buildTrackMenus", () => {
       } as DownloadedItem,
       offLabel: "None",
       originalLabel: "Original",
-      burnedInLabel: (subtitle: string) => `${subtitle} (burned in)`,
+      burnedInLabel: (subtitle: string) => `${subtitle} (part of the picture)`,
       qualityLabel: (bitrate: { key: string }) => bitrate.key,
       bitrateValue: "max",
     });
     expect(subtitles).toEqual([
       {
-        label: "English - PGSSUB (burned in)",
+        label: "English - PGSSUB (part of the picture)",
         jellyfinIndex: 3,
         selected: true,
         requiresReload: false,
@@ -180,7 +180,7 @@ describe("buildTrackMenus", () => {
       } as DownloadedItem,
       offLabel: "None",
       originalLabel: "Original",
-      burnedInLabel: (subtitle: string) => `${subtitle} (burned in)`,
+      burnedInLabel: (subtitle: string) => `${subtitle} (part of the picture)`,
       qualityLabel: (bitrate: { key: string }) => bitrate.key,
       bitrateValue: "max",
     });
