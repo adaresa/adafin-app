@@ -1,0 +1,2 @@
+FAILED, 32 s at 02:06:23 UTC
+Assertion is false: "The Beverly Hillbillies, Show.*" is visible
