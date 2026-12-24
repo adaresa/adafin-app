@@ -1,0 +1,7 @@
+{
+  "name": "shell-74a9a3e0",
+  "kind": "shell",
+  "text": "A=$(xcrun simctl get_app_container $DEVICE com.kvaus.adafin app); strings -a \"$A/Adafin\" | grep -n -B6 -A6 ipify | head -40\npgrep -fl \"Adafin.app/Adafin\"; ls -t ~/Library/Logs/DiagnosticReports | head\nxcrun simctl terminate $DEVICE com.kvaus.adafin; sleep 1\ncat > /tmp/pt.py <<'P'\nimport pty,os,sys\nf=open('/tmp/o.txt','wb',0)\ndef r(fd):\n    d=os.read(fd,4096); f.write(d); return d\npty.spawn(['xcrun','simctl','launch','--console-pty',os.environ['DEVICE'],'com.kvaus.adafin'],r,lambda fd:b'')\nP\nnohup python3 /tmp/pt.py >/dev/null 2>&1 </dev/null &\nsleep 14; wc /tmp/o.txt; tail -3 /tmp/o.txt | cut -c1-200",
+  "device": "",
+  "run": "51548999518"
+}
