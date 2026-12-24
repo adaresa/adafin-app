@@ -1,0 +1,17 @@
+[0,0][402,874] "Adafin"
+[0,78][402,132] "" #Settings
+[26,88][50,112] "Close"
+[167,89][234,110] "Settings"
+[20,136][382,174] "Settings"
+[20,200][381,250] "Playback"
+[20,251][381,301] "Audio & subtitles"
+[20,301][381,351] "Downloads"
+[72,393][169,413] "App language"
+[295,392][346,413] "System"
+[20,428][381,478] "Log in another device"
+[20,505][381,555] "Advanced"
+[20,555][381,605] "About"
+[55,22][92,42] "5:53 AM"
+[288,26][307,38] "No signal | Cellular"
+[315,26][332,38] "SSID, 3 of 3 Wi-Fi bars" #3 of 3 Wi-Fi bars
+[339,26][366,39] "Not charging | 100% battery power"
