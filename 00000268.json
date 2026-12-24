@@ -1,0 +1,7 @@
+{
+  "name": "shell-30cef9d3",
+  "kind": "shell",
+  "text": "adb logcat -d -t 4000 | grep -iE \"mpv\" | grep -iE \"sub/|Subs |sid|pause|seek\" | cut -c1-200 | tail -30; f=$(find / -name \"Night*.mkv\" 2>/dev/null | head -1); ls -l \"$f\"; ~/walk/ffmpeg/ffprobe -v error -select_streams s:1 -read_intervals 2430%+12 -show_entries packet=pts_time,duration_time,size -of csv \"$f\" | head",
+  "device": "",
+  "run": "51511033562"
+}
