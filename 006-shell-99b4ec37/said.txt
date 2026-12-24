@@ -1,0 +1,4 @@
+worked, 2 s at 04:28:46 UTC
+run-as: package not debuggable: com.kvaus.adafin
+Active default network: none
+
