@@ -1,0 +1,12 @@
+worked, 2 s at 04:34:40 UTC
+2026-12-24 04:34:05.798 E  nsurlsessiond[1690:28c06] [com.apple.nsurlsessiond:background] Process with pid 55954 does not have a bundle ID, rejecting connection
+2026-12-24 04:34:05.800 E  Adafin[55954:296ab] [com.apple.CFNetwork:Default] BackgroundSession <51D81662-C0AE-448C-B36B-0A23FBE4D093> failed to create a background NSURLSessionDownloadTask, as remote session is unavailable
+2026-12-24 04:34:05.812 Df Adafin[55954:296ab] [com.kvaus.adafin:BackgroundDownloader] Started download task 1, 0 other(s) in the session
+2026-12-24 04:34:05.813 E  Adafin[55954:27e57] [com.kvaus.adafin:BackgroundDownloader] Task 1 failed: NSURLErrorDomain code -1
+2026-12-24 04:34:05.820 E  Adafin[55954:29676] [com.kvaus.adafin:BackgroundDownloader] Continued processing submit failed: The operation couldn’t be completed. (BGTaskSchedulerErrorDomain error 1.)
+2026-12-24 04:34:06.215 E  liveactivitiesd[1683:220ad] [com.apple.activitykit:activityManager] No asset provider bundle ID provided
+2026-12-24 04:34:15.170 Df testmanagerd[4814:294a1] [com.apple.dt.xctest:Default] Got bundle ID for pid 55954: com.kvaus.adafin
+2026-12-24 04:34:15.171 Df testmanagerd[4814:294a1] [com.apple.dt.xctest:Default] Got bundle ID for pid 1611: com.apple.springboard
+2026-12-24 04:34:15.196 Df testmanagerd[4814:294a1] [com.apple.dt.xctest:Default] Got bundle ID for pid 55954: com.kvaus.adafin
+2026-12-24 04:34:15.197 Df testmanagerd[4814:294a1] [com.apple.dt.xctest:Default] Got bundle ID for pid 1611: com.apple.springboard
+
