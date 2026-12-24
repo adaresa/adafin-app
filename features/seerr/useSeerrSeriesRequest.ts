@@ -1,5 +1,4 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
-import { useSegments } from "expo-router";
 import { useAtomValue } from "jotai";
 import { useMemo } from "react";
 import { Dimensions, Platform } from "react-native";
@@ -11,6 +10,7 @@ import { seerrSeriesPageParams } from "@/features/seerr/seriesRequest";
 import { useSeerr } from "@/features/seerr/useSeerr";
 import useRouter from "@/hooks/useAppRouter";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
+import { useTabGroup } from "@/hooks/useTabGroup";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
@@ -24,8 +24,7 @@ export const useSeerrSeriesRequest = (
   // Offline mode is a route flag: the Seerr page could never load offline.
   const { isConnected } = useNetworkStatus();
   const router = useRouter();
-  const segments = useSegments();
-  const from = seerrTabGroupOrHome(segments as string[]);
+  const from = seerrTabGroupOrHome(useTabGroup());
 
   return useMemo(() => {
     if (!seerrApi || isOffline || !isConnected) return undefined;

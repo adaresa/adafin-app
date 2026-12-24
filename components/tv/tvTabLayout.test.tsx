@@ -3,13 +3,14 @@ import { render } from "@testing-library/react-native";
 import { Platform } from "react-native";
 
 const mockBar = jest.fn((_props: object) => null);
+const mockStack = jest.fn(() => null);
 let mockSegments: string[] = [];
 jest.mock("@/components/tv/TVNavBar", () => ({
   TVNavBar: (props: object) => mockBar(props),
 }));
 jest.mock("expo-router", () => ({
   Redirect: () => null,
-  Stack: () => null,
+  Stack: () => mockStack(),
   useSegments: () => mockSegments,
 }));
 jest.mock("expo-router/native-tabs", () => ({ NativeTabs: () => null }));
@@ -57,4 +58,17 @@ test("under a panel the bar stays as its page left it, out of reach", async () =
       covered: true,
     }),
   );
+});
+
+// A page opened or closed drew every page under it again.
+test("going to another page leaves the pages undrawn", async () => {
+  mockSegments = ["(auth)", "(tabs)", "(search)"];
+  const { rerender } = await render(<TabLayout />);
+  mockStack.mockClear();
+  mockSegments = ["(auth)", "(tabs)", "(search)", "seerr", "page"];
+  await rerender(<TabLayout />);
+  expect(mockBar).toHaveBeenLastCalledWith(
+    expect.objectContaining({ hidden: true }),
+  );
+  expect(mockStack).not.toHaveBeenCalled();
 });

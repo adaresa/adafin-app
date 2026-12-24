@@ -336,16 +336,18 @@ async function run() {
   );
   check(
     "Seerr navigation accepts supported tab groups and falls back from TV settings",
-    [
-      "(home)",
-      "(libraries)",
-      "(search)",
-      "(more)",
-      "(tv-favorites)",
-      "(tv-watchlists)",
-    ].every((group) => seerrTabGroup(["(auth)", "(tabs)", group]) === group) &&
-      seerrTabGroup(["(auth)", "(tabs)", "(tv-settings)"]) === undefined &&
-      seerrTabGroupOrHome(["(auth)", "(tabs)", "(tv-settings)"]) === "(home)",
+    (
+      [
+        "(home)",
+        "(libraries)",
+        "(search)",
+        "(more)",
+        "(tv-favorites)",
+        "(tv-watchlists)",
+      ] as const
+    ).every((group) => seerrTabGroup(group) === group) &&
+      seerrTabGroup("(tv-settings)") === undefined &&
+      seerrTabGroupOrHome("(tv-settings)") === "(home)",
   );
 }
 

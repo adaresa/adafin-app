@@ -14,8 +14,8 @@ jest.mock("@/providers/GlobalModalProvider", () => ({
   useGlobalModal: () => ({
     showModal: jest.fn(),
     hideModal: jest.fn(),
-    isVisible: false,
   }),
+  useGlobalModalSheet: () => ({ isVisible: false }),
 }));
 
 const groups: OptionGroup[] = [

@@ -1,4 +1,3 @@
-import { useSegments } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { CardImage } from "@/design/components/CardImage";
 import { PressableScale } from "@/design/components/PressableScale";
@@ -7,6 +6,7 @@ import { aspect } from "@/design/space";
 import { seerrTabGroup } from "@/features/seerr/navigation";
 import { useSeerr } from "@/features/seerr/useSeerr";
 import useRouter from "@/hooks/useAppRouter";
+import { useTabGroup } from "@/hooks/useTabGroup";
 import { SEERR_POSTER_SIZE } from "@/utils/media/fromSeerr";
 
 const WIDTH = 104;
@@ -25,8 +25,7 @@ export default function PersonPoster({
 }) {
   const { seerrApi } = useSeerr();
   const router = useRouter();
-  const segments = useSegments();
-  const from = seerrTabGroup(segments as string[]);
+  const from = seerrTabGroup(useTabGroup());
   if (!from) return null;
 
   return (

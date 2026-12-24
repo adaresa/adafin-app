@@ -5,6 +5,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -25,6 +26,7 @@ interface GlobalModalState {
   options?: ModalOptions;
 }
 
+/** What opens and closes the sheet. Never changes, so its callers don't draw again as sheets come and go. */
 interface GlobalModalContextType {
   showModal: (content: ReactNode, options?: ModalOptions) => void;
   hideModal: () => void;
@@ -34,6 +36,10 @@ interface GlobalModalContextType {
    * content shown while it still slides away is closed along with it.
    */
   afterModalClosed: (run: () => void) => void;
+}
+
+/** The sheet itself. */
+interface GlobalModalSheetContextType {
   /** `GlobalModal`'s, when its sheet is gone. */
   onModalClosed: () => void;
   isVisible: boolean;
@@ -49,6 +55,20 @@ export const useGlobalModal = () => {
   const context = useContext(GlobalModalContext);
   if (!context) {
     throw new Error("useGlobalModal must be used within GlobalModalProvider");
+  }
+  return context;
+};
+
+const GlobalModalSheetContext = createContext<
+  GlobalModalSheetContextType | undefined
+>(undefined);
+
+export const useGlobalModalSheet = () => {
+  const context = useContext(GlobalModalSheetContext);
+  if (!context) {
+    throw new Error(
+      "useGlobalModalSheet must be used within GlobalModalProvider",
+    );
   }
   return context;
 };
@@ -123,19 +143,20 @@ export const GlobalModalProvider: React.FC<GlobalModalProviderProps> = ({
     return () => subscription.remove();
   }, [isVisible, hideModal]);
 
-  const value = {
-    showModal,
-    hideModal,
-    afterModalClosed,
-    onModalClosed,
-    isVisible,
-    modalState,
-    modalRef,
-  };
+  const value = useMemo(
+    () => ({ showModal, hideModal, afterModalClosed }),
+    [showModal, hideModal, afterModalClosed],
+  );
+  const sheet = useMemo(
+    () => ({ onModalClosed, isVisible, modalState, modalRef }),
+    [onModalClosed, isVisible, modalState],
+  );
 
   return (
     <GlobalModalContext.Provider value={value}>
-      {children}
+      <GlobalModalSheetContext.Provider value={sheet}>
+        {children}
+      </GlobalModalSheetContext.Provider>
     </GlobalModalContext.Provider>
   );
 };

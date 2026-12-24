@@ -13,12 +13,16 @@ import {
   SHEET_RADIUS,
 } from "@/constants/Values";
 import { tide } from "@/design/colors";
-import { useGlobalModal } from "@/providers/GlobalModalProvider";
+import {
+  useGlobalModal,
+  useGlobalModalSheet,
+} from "@/providers/GlobalModalProvider";
 
 // Mounted at the root, after BottomSheetModalProvider; driven by useGlobalModal.
 export const GlobalModal = () => {
-  const { hideModal, onModalClosed, modalState, modalRef, isVisible } =
-    useGlobalModal();
+  const { hideModal } = useGlobalModal();
+  const { onModalClosed, modalState, modalRef, isVisible } =
+    useGlobalModalSheet();
   // Derived here rather than passed in by callers: this component re-renders on
   // rotation, so a sheet that is already open follows the new window size.
   const { height: windowHeight, width: windowWidth } = useWindowDimensions();

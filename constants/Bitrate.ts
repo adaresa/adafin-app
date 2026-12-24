@@ -25,6 +25,12 @@ export const BITRATE_DETECTION_TTL_MS = 60 * 60 * 1000;
  */
 export const AUTO_STREAM_CACHED_TO_END_SLACK_SECONDS = 2;
 
+/**
+ * Measuring ahead of Play waits this long after the app opens or a video
+ * closes, and for the page's own requests, which would slow the measure.
+ */
+export const BITRATE_AHEAD_DELAY_MS = 4_000;
+
 /** A failed detection is remembered so later plays don't wait on it again. */
 export const BITRATE_DETECTION_RETRY_MS = 2 * 60 * 1000;
 

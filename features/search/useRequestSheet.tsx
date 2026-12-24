@@ -3,7 +3,7 @@ import {
   type BottomSheetBackdropProps,
   type BottomSheetModal,
 } from "@gorhom/bottom-sheet";
-import { type Href, useSegments } from "expo-router";
+import { type Href } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { useWindowDimensions } from "react-native";
 import { SheetModal } from "@/components/common/SheetModal";
@@ -14,6 +14,7 @@ import { MediaType } from "@/features/seerr/types";
 import { useSeerr } from "@/features/seerr/useSeerr";
 import useRouter from "@/hooks/useAppRouter";
 import { useSheetOpenState } from "@/hooks/useSheetOpenState";
+import { useTabGroup } from "@/hooks/useTabGroup";
 import { RequestSheet, type RequestTarget } from "./RequestSheet";
 
 /** TMDB's poster size the full Seerr page is handed. */
@@ -46,8 +47,7 @@ function RequestSheetModal({
   const router = useRouter();
   const { seerrApi } = useSeerr();
   const { height } = useWindowDimensions();
-  const segments = useSegments();
-  const tabGroup = seerrTabGroup(segments as string[]) ?? "(search)";
+  const tabGroup = seerrTabGroup(useTabGroup()) ?? "(search)";
   const onDismiss = useSheetOpenState(ref, Boolean(target));
   // The title stays drawn while the sheet slides away.
   const last = useRef<RequestTarget | undefined>(target);
