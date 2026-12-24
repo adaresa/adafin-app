@@ -1,0 +1,6 @@
+worked, 6 s at 08:48:13 UTC
+/Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/Containers/Bundle/Application/F7D3CC9E-FC89-4A4E-BE99-B87A225310F2/Adafin.app/Adafin
+getpwuid_r did not find a match for uid 501
+       1 /tmp/l.txt
+Timestamp               Ty Process[PID:TID]
+
