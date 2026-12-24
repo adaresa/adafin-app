@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useWindowDimensions } from "react-native";
 import { READER_WIDTH_STORAGE_KEY } from "@/constants/Manhwa";
 import type { Chapter } from "@/features/manhwa/api/chapters";
+import { usePageTitle } from "@/features/shell/usePageTitle";
 import { storage } from "@/utils/mmkv";
 import { chapterEnd } from "./chapterEnd";
 import { EndOfChapter } from "./EndOfChapter";
@@ -210,13 +211,7 @@ export const ReaderStrip: typeof PhoneStrip = (props) => {
   }, []);
   useEffect(focusStrip, []);
 
-  useEffect(() => {
-    const before = document.title;
-    document.title = seriesTitle ? `${title} · ${seriesTitle}` : title;
-    return () => {
-      document.title = before;
-    };
-  }, [title, seriesTitle]);
+  usePageTitle(seriesTitle ? `${title} · ${seriesTitle}` : title);
 
   const drawnUrls = useRef<string[]>([]);
   drawnUrls.current = pages.map(urlOf);

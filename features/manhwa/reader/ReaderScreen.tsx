@@ -1,4 +1,3 @@
-import { useKeepAwake } from "expo-keep-awake";
 import { useLocalSearchParams } from "expo-router";
 import { useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -53,6 +52,7 @@ import { ReaderChrome } from "./ReaderChrome";
 import { ReaderStrip } from "./ReaderStrip";
 import { useChapterRecovery } from "./useChapterRecovery";
 import type { ChaptersSheetSource } from "./useReaderChapter";
+import { useScreenAwake } from "./useScreenAwake";
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: tide.reader },
@@ -78,7 +78,7 @@ const StateScreen: React.FC<{
 export const ReaderScreen: React.FC = () => {
   const { t } = useTranslation();
   const router = useRouter();
-  useKeepAwake();
+  useScreenAwake();
   const params = useLocalSearchParams<{
     bookId: string;
     seriesId?: string;
