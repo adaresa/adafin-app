@@ -7,7 +7,7 @@ import { storage } from "@/utils/mmkv";
 import { store } from "@/utils/store";
 import { relayAt } from "./relay.web";
 import {
-  clearSeerrStorageData,
+  endSeerrSession,
   SeerrApi,
   seerrLapsesAtom,
   seerrUserAtom,
@@ -64,7 +64,7 @@ describe("Seerr in a browser", () => {
   test("drops the session it keeps when the app forgets Seerr", () => {
     storage.setAny(SEERR_USER_STORAGE_KEY, { id: 7 });
     storage.setAny(SEERR_COOKIES_STORAGE_KEY, []);
-    clearSeerrStorageData();
+    endSeerrSession();
     expect(storage.getString(SEERR_USER_STORAGE_KEY)).toBeUndefined();
     expect(fetched).toHaveBeenCalledWith(
       `${relayAt("https://tv.example/jellyfin").baseUrl}/session`,
@@ -95,6 +95,8 @@ describe("Seerr in a browser", () => {
       store.set(seerrUserAtom, { id: 7 } as never);
       const api = new SeerrApi("https://seerr.example");
       new AxiosMockAdapter(api.axios).onAny().reply(() => {
+        endSeerrSession();
+        fetched.mockClear();
         storage.setAny(SEERR_USER_STORAGE_KEY, sam);
         store.set(seerrUserAtom, sam);
         storage.set("token", "def");
