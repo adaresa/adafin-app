@@ -11,7 +11,7 @@ import {
   seriesDownloads,
 } from "./downloadIndex";
 
-const JESS = ownerKey("server-1", "user-jess");
+const READER = ownerKey("server-1", "user-reader");
 const ROOT = ownerKey("server-1", "user-root");
 
 const record = (
@@ -39,22 +39,24 @@ const record = (
 describe("DownloadIndex: one account's downloads", () => {
   test("shows only the signed-in account's chapters, and none while signed out", () => {
     const index = new DownloadIndex(
-      memoryIndexStore([record(JESS, "BOOK1"), record(ROOT, "BOOK2")]),
+      memoryIndexStore([record(READER, "BOOK1"), record(ROOT, "BOOK2")]),
     );
-    expect(index.forOwner(JESS).map((entry) => entry.bookId)).toEqual([
+    expect(index.forOwner(READER).map((entry) => entry.bookId)).toEqual([
       "BOOK1",
     ]);
     expect(index.get(ROOT, "BOOK1")).toBeUndefined();
     expect(index.forOwner(undefined)).toEqual([]);
-    expect(index.othersThan(JESS).map((entry) => entry.owner)).toEqual([ROOT]);
+    expect(index.othersThan(READER).map((entry) => entry.owner)).toEqual([
+      ROOT,
+    ]);
   });
 
   test("the same book downloaded by two accounts is two separate records", () => {
     const index = new DownloadIndex(memoryIndexStore());
-    index.update(JESS, "BOOK1", () => record(JESS, "BOOK1"));
+    index.update(READER, "BOOK1", () => record(READER, "BOOK1"));
     index.update(ROOT, "BOOK1", () => record(ROOT, "BOOK1", { number: "9" }));
     index.remove(ROOT, "BOOK1");
-    expect(index.get(JESS, "BOOK1")?.number).toBe("1");
+    expect(index.get(READER, "BOOK1")?.number).toBe("1");
     expect(index.get(ROOT, "BOOK1")).toBeUndefined();
   });
 
@@ -72,21 +74,23 @@ describe("DownloadIndex: one account's downloads", () => {
     const first = new DownloadIndex(persistentIndexStore(storage, "k"));
     const listener = jest.fn();
     first.subscribe(listener);
-    first.update(JESS, "BOOK1", () => record(JESS, "BOOK1"));
+    first.update(READER, "BOOK1", () => record(READER, "BOOK1"));
     expect(listener).toHaveBeenCalledTimes(1);
 
     const second = new DownloadIndex(persistentIndexStore(storage, "k"));
-    expect(second.get(JESS, "BOOK1")?.copy?.sizeBytes).toBe(300);
-    second.remove(JESS, "BOOK1");
+    expect(second.get(READER, "BOOK1")?.copy?.sizeBytes).toBe(300);
+    second.remove(READER, "BOOK1");
     expect(values.has("k")).toBe(false);
   });
 
   test("a record with neither a job nor a copy is dropped", () => {
-    const index = new DownloadIndex(memoryIndexStore([record(JESS, "BOOK1")]));
-    index.update(JESS, "BOOK1", (current) =>
+    const index = new DownloadIndex(
+      memoryIndexStore([record(READER, "BOOK1")]),
+    );
+    index.update(READER, "BOOK1", (current) =>
       current ? { ...current, copy: undefined } : current,
     );
-    expect(index.get(JESS, "BOOK1")).toBeUndefined();
+    expect(index.get(READER, "BOOK1")).toBeUndefined();
   });
 });
 
@@ -96,7 +100,7 @@ describe("downloadStatus", () => {
     expect(downloadStatus(undefined)).toBe("none");
     expect(
       downloadStatus(
-        record(JESS, "B1", {
+        record(READER, "B1", {
           copy: undefined,
           job: { state: "queued", queuedAt },
         }),
@@ -104,18 +108,18 @@ describe("downloadStatus", () => {
     ).toBe("queued");
     expect(
       downloadStatus(
-        record(JESS, "B1", {
+        record(READER, "B1", {
           copy: undefined,
           job: { state: "failed", reason: "gone", queuedAt },
         }),
       ),
     ).toBe("failed");
-    expect(downloadStatus(record(JESS, "B1"))).toBe("complete");
-    expect(downloadStatus(record(JESS, "B1", { stale: true }))).toBe("stale");
+    expect(downloadStatus(record(READER, "B1"))).toBe("complete");
+    expect(downloadStatus(record(READER, "B1", { stale: true }))).toBe("stale");
     // A failed re-download of a stale chapter still has its old copy.
     expect(
       downloadStatus(
-        record(JESS, "B1", {
+        record(READER, "B1", {
           stale: true,
           job: { state: "failed", reason: "unavailable", queuedAt },
         }),
@@ -163,7 +167,10 @@ describe("reconcileRecord", () => {
       completed: true,
       readDate: "2026-12-01T11:00:00.000Z",
     };
-    const next = reconcileRecord(record(JESS, "BOOK1"), chapter({ progress }));
+    const next = reconcileRecord(
+      record(READER, "BOOK1"),
+      chapter({ progress }),
+    );
     expect(next?.serverProgress).toEqual(progress);
     expect(next?.stale).toBe(false);
     expect(reconcileRecord(next as DownloadRecord, chapter({ progress }))).toBe(
@@ -175,13 +182,13 @@ describe("reconcileRecord", () => {
 describe("offline views", () => {
   test("offlineChapters lists a series' downloaded chapters in reading order", () => {
     const records = [
-      record(JESS, "BOOK3"),
-      record(JESS, "BOOK1"),
-      record(JESS, "BOOK2", {
+      record(READER, "BOOK3"),
+      record(READER, "BOOK1"),
+      record(READER, "BOOK2", {
         copy: undefined,
         job: { state: "queued", queuedAt: "2026-12-01T10:00:00.000Z" },
       }),
-      record(JESS, "BOOK7", { seriesId: "OTHER" }),
+      record(READER, "BOOK7", { seriesId: "OTHER" }),
     ];
     expect(
       offlineChapters(records, "SERIES1").map((entry) => entry.id),
@@ -190,9 +197,9 @@ describe("offline views", () => {
 
   test("seriesDownloads sums chapters and space per title", () => {
     const records = [
-      record(JESS, "BOOK1"),
-      record(JESS, "BOOK2"),
-      record(JESS, "BOOK7", { seriesId: "OTHER", seriesTitle: "Another" }),
+      record(READER, "BOOK1"),
+      record(READER, "BOOK2"),
+      record(READER, "BOOK7", { seriesId: "OTHER", seriesTitle: "Another" }),
     ];
     expect(seriesDownloads(records)).toEqual([
       {
