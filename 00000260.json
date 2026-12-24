@@ -1,0 +1,7 @@
+{
+  "name": "shell-eb021ee0",
+  "kind": "shell",
+  "text": "adb logcat -d -t 6000 | grep -iE \"mpv|sub|track\" | grep -viE \"SubscriptionManager|subscriber|telephony|GnssHal|wifi\" | cut -c1-260 | tail -70",
+  "device": "",
+  "run": "51510364152"
+}
