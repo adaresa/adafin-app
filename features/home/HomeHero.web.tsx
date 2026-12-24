@@ -112,3 +112,8 @@ export function HomeHero({ pages, onAction }: HomeHeroProps) {
     </section>
   );
 }
+
+/** The hero's place while Home loads. */
+export function HomeHeroSkeleton() {
+  return <div className={css.hero} aria-hidden />;
+}
