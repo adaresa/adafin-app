@@ -1,0 +1,7 @@
+{
+  "name": "shell-478fa359",
+  "kind": "shell",
+  "text": "D=$(xcrun simctl get_app_container booted com.kvaus.adafin data); find $D -name \"*.mp4*\" -o -name \"*mmkv*\" | head -20; F=$(find $D -path \"*mmkv*\" -name \"mmkv.default\" | head -1); strings -n 20 \"$F\" | grep -oE \"\\\"message\\\":\\\"[^\\\"]{0,300}\" | tail -30",
+  "device": "",
+  "run": "51508995745"
+}
