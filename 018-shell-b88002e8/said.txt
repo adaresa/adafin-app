@@ -1,0 +1,12 @@
+worked, 71 s at 02:14:52 UTC
+bash: line 0: kill: (68059) - No such process
+bash: line 0: kill: (68070) - No such process
+/Users/runner/work/adafin-app/adafin-app/e2e/walk/faketv.mjs
+/Users/runner/work/adafin-app/adafin-app/e2e/walk
+name=__entitlements, segment=__TEXT, address=0x100003620, size=0x0160 offset=0x003620, align=0, type=REGULAR, reloc_offset=0, nb_reloc=0 reserved1=0, reserved2=0, reserved3=0, flags=[]
+com.kvaus.adafin: 81231
+bash: line 28: 80834 Terminated: 15          nohup node "$W" http://127.0.0.1:8096 "$WALK_USER" "$PASSWORD" > /tmp/tv0.txt 2>&1
+02:14:26 Living room TV: ready
+02:14:26 up as Living room TV
+200
+
