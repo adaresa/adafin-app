@@ -1,0 +1,7 @@
+{
+  "name": "shell-0323656d",
+  "kind": "shell",
+  "text": "set +e\nkill $(cat /tmp/ftv-*.pid) 2>/dev/null; sleep 1; bash /tmp/ftv.sh \"Living room Google TV Streamer\" c; sleep 4; cat /tmp/ftv-c.txt | cut -c1-90\ncurl -s -o /dev/null -w \"%{http_code}\\n\" -X POST \"http://127.0.0.1:8096/UserItems/1a4228368b957d68e48df298aa19d5b9/UserData?userId=$USER_ID\" -H \"Authorization: MediaBrowser Token=\\\"$TOKEN\\\"\" -H 'Content-Type: application/json' -d '{\"PlaybackPositionTicks\":4800000000,\"Played\":false,\"LastPlayedDate\":\"2026-12-24T02:00:00Z\"}'",
+  "device": "",
+  "run": "51488447993"
+}
