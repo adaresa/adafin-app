@@ -270,6 +270,7 @@ export const useDirectPlayerMedia = ({
               player: getActivePlayerType(settings),
               audioMode: settings.audioTranscodeMode,
             }),
+            player: getActivePlayerType(settings),
           });
           if (abandoned()) {
             // Nothing else closes it. After a Stop the loader stays up, or the player mounts again.

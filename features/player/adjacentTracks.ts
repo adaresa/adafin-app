@@ -3,11 +3,13 @@ import {
   type MediaSourceInfo,
   SubtitlePlaybackMode,
 } from "@jellyfin/sdk/lib/generated-client/models";
+import { listedMediaSource } from "@/features/downloads/listedMediaSource";
 import {
   type DownloadedTrackIndexes,
   recordedTracks,
 } from "@/features/downloads/recordedTracks";
 import { SUBTITLES_OFF } from "@/features/player/subtitleIndex";
+import { burnedInDownloadSubtitle } from "@/features/player/trackMenu";
 import type { Settings } from "@/utils/atoms/settings";
 import {
   getDefaultPlaySettings,
@@ -94,7 +96,15 @@ export const adjacentTracks = ({
   // Offline the next episode's file can be another version than the server's first.
   const resolved = getDefaultPlaySettings(
     nextDownload?.mediaSource
-      ? { ...item, MediaSources: [nextDownload.mediaSource] }
+      ? {
+          ...item,
+          MediaSources: [
+            listedMediaSource({
+              ...nextDownload,
+              mediaSource: nextDownload.mediaSource,
+            }),
+          ],
+        }
       : item,
     settings,
     {
@@ -105,15 +115,25 @@ export const adjacentTracks = ({
   );
   // What does not carry over is what the download recorded.
   const recorded = recordedTracks(nextDownload?.userData);
+  // Its file may never have reached the device.
+  const recordedSubtitle =
+    recorded?.subtitleStreamIndex === undefined ||
+    recorded.subtitleStreamIndex === SUBTITLES_OFF ||
+    resolved.mediaSource?.MediaStreams?.some(
+      ({ Type, Index }) =>
+        Type === "Subtitle" && Index === recorded.subtitleStreamIndex,
+    );
   return {
     mediaSource: resolved.mediaSource,
     audioIndex:
       recorded && !resolved.carried?.audio
         ? recorded.audioStreamIndex
         : resolved.audioIndex,
+    // One burned into the next file shows whatever carries over.
     subtitleIndex:
-      recorded && !resolved.carried?.subtitle
+      burnedInDownloadSubtitle(nextDownload)?.Index ??
+      (recorded && recordedSubtitle && !resolved.carried?.subtitle
         ? recorded.subtitleStreamIndex
-        : resolved.subtitleIndex,
+        : resolved.subtitleIndex),
   };
 };

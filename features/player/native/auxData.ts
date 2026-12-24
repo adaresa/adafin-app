@@ -124,6 +124,7 @@ const warmNextSubtitles = (
       player: getActivePlayerType(settings),
       audioMode: settings?.audioTranscodeMode,
     }),
+    player: getActivePlayerType(settings),
   }).then((complete) => {
     // A sidecar still off disk: the next push tries again.
     if (!complete) core.warmedSubtitleItemIds.delete(nextId);

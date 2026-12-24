@@ -81,6 +81,7 @@ const streamHeaders = async (stream: {
     t,
     strings: {} as NativePlayerStrings,
     originalLabel: "Original",
+    burnedInLabel: (subtitle: string) => subtitle,
     qualityLabel: (bitrate: { key: string }) =>
       bitrate.key === "Auto" ? "Auto" : bitrate.key,
     item,
@@ -171,6 +172,7 @@ describe("the native player's video output driver", () => {
       t,
       strings: {} as NativePlayerStrings,
       originalLabel: "Original",
+      burnedInLabel: (subtitle: string) => subtitle,
       qualityLabel: (bitrate: { key: string }) =>
         bitrate.key === "Auto" ? "Auto" : bitrate.key,
       item,
@@ -202,6 +204,7 @@ describe("the native player's exit confirmation", () => {
       t,
       strings: {} as NativePlayerStrings,
       originalLabel: "Original",
+      burnedInLabel: (subtitle: string) => subtitle,
       qualityLabel: (bitrate: { key: string }) =>
         bitrate.key === "Auto" ? "Auto" : bitrate.key,
       item,
@@ -239,6 +242,7 @@ describe("the native player's technical info", () => {
       t,
       strings: {} as NativePlayerStrings,
       originalLabel: "Original",
+      burnedInLabel: (subtitle: string) => subtitle,
       qualityLabel: (bitrate: { key: string }) =>
         bitrate.key === "Auto" ? "Auto" : bitrate.key,
       item,
@@ -290,6 +294,7 @@ describe("the native player's quality", () => {
       t,
       strings: {} as NativePlayerStrings,
       originalLabel: "Original",
+      burnedInLabel: (subtitle: string) => subtitle,
       qualityLabel: (bitrate: { key: string }) =>
         bitrate.key === "Auto" ? "Automatique" : bitrate.key,
       item: played,
@@ -452,6 +457,7 @@ describe("the native player's quality, when the request names none", () => {
       t,
       strings: {} as NativePlayerStrings,
       originalLabel: "Original",
+      burnedInLabel: (subtitle: string) => subtitle,
       qualityLabel: (bitrate: { key: string }) =>
         bitrate.key === "Auto" ? "Auto" : bitrate.key,
       item,
@@ -522,6 +528,7 @@ describe("the native player's swipe gestures", () => {
       t,
       strings: {} as NativePlayerStrings,
       originalLabel: "Original",
+      burnedInLabel: (subtitle: string) => subtitle,
       qualityLabel: (bitrate: { key: string }) =>
         bitrate.key === "Auto" ? "Auto" : bitrate.key,
       item,
@@ -611,6 +618,7 @@ describe("external sidecar subtitles", () => {
       t,
       strings: {} as NativePlayerStrings,
       originalLabel: "Original",
+      burnedInLabel: (subtitle: string) => subtitle,
       qualityLabel: (bitrate: { key: string }) =>
         bitrate.key === "Auto" ? "Auto" : bitrate.key,
       item,

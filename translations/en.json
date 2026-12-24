@@ -955,7 +955,8 @@
       "audio": "Audio",
       "speed": "Speed",
       "technical_info": "Technical info",
-      "show_technical_info": "Show technical info"
+      "show_technical_info": "Show technical info",
+      "subtitle_burned_in": "{{subtitle}} (burned in)"
     },
     "technical_info": {
       "video": "Video:",

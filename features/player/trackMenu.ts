@@ -1,5 +1,9 @@
 // One builder for every audio/subtitle menu, so all surfaces agree.
-import type { MediaStream } from "@jellyfin/sdk/lib/generated-client";
+import type {
+  MediaSourceInfo,
+  MediaStream,
+} from "@jellyfin/sdk/lib/generated-client";
+import type { DownloadedTrackIndexes } from "@/features/downloads/recordedTracks";
 import {
   compareTracksForMenu,
   isBurnedInSubtitle,
@@ -9,7 +13,11 @@ import {
   streamLanguageName,
   tagOriginalAudioTrack,
 } from "@/utils/jellyfin/trackLabel";
-import { localSubtitleIndex, SUBTITLES_OFF } from "./subtitleIndex";
+import {
+  isLocalSubtitleIndex,
+  localSubtitleIndex,
+  SUBTITLES_OFF,
+} from "./subtitleIndex";
 
 export type TrackRowKind = "off" | "server" | "sidecar" | "burnedIn";
 
@@ -19,6 +27,7 @@ export interface TrackMenuRow {
   selected: boolean;
   kind: TrackRowKind;
   language?: string;
+  forced?: boolean;
   requiresReload: boolean;
   localPath?: string;
 }
@@ -40,11 +49,54 @@ export interface SubtitleMenuOptions {
   offLabel: string;
   isTranscoding: boolean;
   localSubs?: LocalSubtitleFile[];
+  // Lists only what a download holds: the file's own subtitles and the files beside it.
+  offline?: boolean;
   // A transcoded download burned any image sub in.
   offlineTranscoded?: { burnedInIndex?: number };
   formatLabel?: (stream: MediaStream) => string;
-  burnedInSuffix?: string;
+  burnedInLabel?: (subtitle: string) => string;
 }
+
+/**
+ * Not when the server would burn it in (a track the download left out), or when its file kept a
+ * server URL (a failed fetch). Older records name no method: those are kept.
+ */
+const isHeldByDownload = (stream: MediaStream): boolean => {
+  if (stream.DeliveryMethod === "Encode") return false;
+  if (stream.DeliveryMethod === "External") {
+    return stream.DeliveryUrl?.startsWith("file://") === true;
+  }
+  return true;
+};
+
+const burnedInStream = (
+  streams: MediaStream[] | null | undefined,
+  burnedInIndex: number | undefined,
+): (MediaStream & { Index: number }) | undefined => {
+  if (burnedInIndex === undefined) return undefined;
+  const burned = streams?.find(
+    (s): s is MediaStream & { Index: number } =>
+      s.Type === "Subtitle" && s.Index === burnedInIndex,
+  );
+  return needsReprocessing(burned) ? burned : undefined;
+};
+
+/** The subtitle a transcoded download has in its picture: picking it changes nothing. */
+export const burnedInDownloadSubtitle = (
+  download:
+    | {
+        mediaSource?: MediaSourceInfo | null;
+        userData?: DownloadedTrackIndexes | null;
+      }
+    | null
+    | undefined,
+) =>
+  download?.userData?.isTranscoded
+    ? burnedInStream(
+        download.mediaSource?.MediaStreams,
+        download.userData.subtitleStreamIndex,
+      )
+    : undefined;
 
 export const buildSubtitleMenu = (
   streams: MediaStream[] | null | undefined,
@@ -55,9 +107,10 @@ export const buildSubtitleMenu = (
     offLabel,
     isTranscoding,
     localSubs,
+    offline,
     offlineTranscoded,
     formatLabel = defaultLabel,
-    burnedInSuffix = "(burned in)",
+    burnedInLabel = (subtitle: string) => subtitle,
   } = options;
 
   // Aliased to -1, an unindexed stream would persist "off" as the series preference.
@@ -66,45 +119,51 @@ export const buildSubtitleMenu = (
       s.Type === "Subtitle" && typeof s.Index === "number",
   );
 
-  if (offlineTranscoded?.burnedInIndex !== undefined) {
-    const burned = subtitleStreams.find(
-      (s) => s.Index === offlineTranscoded.burnedInIndex,
-    );
-    if (burned && isImageBasedSubtitle(burned)) {
-      return [
-        {
-          index: burned.Index,
-          label: `${formatLabel(burned)} ${burnedInSuffix}`.trim(),
-          selected: true,
-          kind: "burnedIn",
-          language: burned.Language ?? undefined,
-          requiresReload: false,
-        },
-      ];
-    }
+  const burned = burnedInStream(
+    subtitleStreams,
+    offlineTranscoded?.burnedInIndex,
+  );
+  if (burned) {
+    return [
+      {
+        index: burned.Index,
+        label: burnedInLabel(formatLabel(burned)),
+        selected: true,
+        kind: "burnedIn",
+        language: burned.Language ?? undefined,
+        requiresReload: false,
+      },
+    ];
   }
 
-  const current = subtitleStreams.find((s) => s.Index === selectedIndex);
+  const listed = subtitleStreams.filter(
+    (stream) =>
+      !(offlineTranscoded && isImageBasedSubtitle(stream)) &&
+      (!offline || isHeldByDownload(stream)),
+  );
+  const current = listed.find((s) => s.Index === selectedIndex);
 
   const rows: TrackMenuRow[] = [
     {
       index: SUBTITLES_OFF,
       label: offLabel,
-      selected: selectedIndex === SUBTITLES_OFF,
+      selected:
+        selectedIndex === SUBTITLES_OFF ||
+        // The one picked for the download never reached the device: nothing shows.
+        (offline === true && !current && !isLocalSubtitleIndex(selectedIndex)),
       kind: "off",
       requiresReload: isTranscoding && needsReprocessing(current),
     },
   ];
 
-  for (const stream of [...subtitleStreams].sort(compareTracksForMenu)) {
-    if (offlineTranscoded && isImageBasedSubtitle(stream)) continue;
-
+  for (const stream of listed.sort(compareTracksForMenu)) {
     rows.push({
       index: stream.Index,
       label: formatLabel(stream),
       selected: stream.Index === selectedIndex,
       kind: "server",
       language: stream.Language ?? undefined,
+      forced: stream.IsForced === true,
       requiresReload:
         isTranscoding &&
         (needsReprocessing(stream) || needsReprocessing(current)),

@@ -30,10 +30,8 @@ function ownedNames(owner: FileOwner): OwnedNames {
   return {
     video,
     subtitles: (owner.mediaSource?.MediaStreams ?? [])
-      .filter(
-        (stream) =>
-          stream?.Type === "Subtitle" && stream.DeliveryMethod === "External",
-      )
+      // Whatever its label: the database relabels text ones that were fetched as files.
+      .filter((stream) => stream?.Type === "Subtitle")
       .map((stream) => subtitleFileName(video, stream)),
     trickplay: trickplayDirName(video),
   };

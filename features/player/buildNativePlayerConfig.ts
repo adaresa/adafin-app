@@ -15,6 +15,7 @@ import { buildSubtitleStyle } from "@/features/player/subtitleStyle";
 import {
   buildAudioMenu,
   buildSubtitleMenu,
+  burnedInDownloadSubtitle,
   type TrackMenuRow,
 } from "@/features/player/trackMenu";
 import type {
@@ -303,6 +304,7 @@ export const buildTrackMenus = (options: {
   downloadedItem: DownloadedItem | null;
   offLabel: string;
   originalLabel: string;
+  burnedInLabel: (subtitle: string) => string;
   qualityLabel: (bitrate: Bitrate) => string;
   bitrateValue: BitrateRequest;
   localSubtitle?: { label: string; selected: boolean };
@@ -311,8 +313,9 @@ export const buildTrackMenus = (options: {
   const streams = options.mediaSource.MediaStreams ?? [];
 
   // A transcoded download holds only the audio track encoded into it.
+  const downloadUserData = options.downloadedItem?.userData;
   const offlineTranscoded =
-    options.offline && options.downloadedItem?.userData?.isTranscoded === true;
+    options.offline && downloadUserData?.isTranscoded === true;
 
   const toMenuItem = (row: TrackMenuRow): NativePlayerTrackMenuItem => ({
     label: row.label,
@@ -327,6 +330,11 @@ export const buildTrackMenus = (options: {
       selectedIndex: options.subtitleIndex,
       offLabel: options.offLabel,
       isTranscoding,
+      offline: options.offline,
+      offlineTranscoded: offlineTranscoded
+        ? { burnedInIndex: downloadUserData?.subtitleStreamIndex }
+        : undefined,
+      burnedInLabel: options.burnedInLabel,
       formatLabel: nativeLabels(streams, "Subtitle"),
       localSubs: options.localSubtitle
         ? // Selection returns as an index: the path is unused.
@@ -393,6 +401,7 @@ export async function buildNativePlayerConfig(params: {
   t: TFunction;
   strings: NativePlayerStrings;
   originalLabel: string;
+  burnedInLabel: (subtitle: string) => string;
   qualityLabel: (bitrate: Bitrate) => string;
   item?: BaseItemDto;
   // The old stream still loads, skewing Auto's measure.
@@ -423,17 +432,21 @@ export async function buildNativePlayerConfig(params: {
 
   const startTicks = resolveStartTicks(req.playbackPositionTicks, item);
   // Bare requests (top shelf, Play commands) would otherwise skip series memory and language preferences.
-  const { audioIndex, subtitleIndex } = resolveTrackIndexes({
-    item,
-    settings,
-    offline,
-    downloaded: downloadedItem?.userData,
-    requested: {
-      audioIndex: req.audioIndex,
-      subtitleIndex: req.subtitleIndex,
-      mediaSourceId: req.mediaSourceId,
-    },
-  });
+  const { audioIndex, subtitleIndex: resolvedSubtitleIndex } =
+    resolveTrackIndexes({
+      item,
+      settings,
+      offline,
+      downloaded: downloadedItem?.userData,
+      requested: {
+        audioIndex: req.audioIndex,
+        subtitleIndex: req.subtitleIndex,
+        mediaSourceId: req.mediaSourceId,
+      },
+    });
+  // It shows whatever was asked for: another one would draw over it, with no row to turn it off.
+  const subtitleIndex =
+    burnedInDownloadSubtitle(downloadedItem)?.Index ?? resolvedSubtitleIndex;
   const bitrateValue = withDefaultBitrate(
     liveTvBitrateRequest(item, req.bitrateValue),
     settings.defaultBitrate,
@@ -473,6 +486,7 @@ export async function buildNativePlayerConfig(params: {
         player: engine,
         audioMode: settings.audioTranscodeMode,
       }),
+      player: engine,
     });
     if (!res?.url || !res.mediaSource || !res.sessionId) return null;
     stream = {
@@ -599,6 +613,7 @@ export async function buildNativePlayerConfig(params: {
       downloadedItem,
       offLabel: strings.off ?? "None",
       originalLabel: params.originalLabel,
+      burnedInLabel: params.burnedInLabel,
       qualityLabel: params.qualityLabel,
       bitrateValue,
     }),

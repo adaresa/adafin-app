@@ -1,5 +1,6 @@
 import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
 import { SUBTITLE_BACKGROUND_PER_SUBTITLE_MS } from "@/constants/Playback";
+import { listedMediaSource } from "@/features/downloads/listedMediaSource";
 import {
   buildNativePlayerStrings,
   buildTrackMenus,
@@ -85,6 +86,8 @@ export const pushTrackMenus = (
       downloadedItem: session.downloadedItem,
       offLabel: buildNativePlayerStrings(t).off ?? "None",
       originalLabel: t("common.original_audio"),
+      burnedInLabel: (subtitle) =>
+        t("player.menu.subtitle_burned_in", { subtitle }),
       qualityLabel: (bitrate) => bitrateLabel(t, bitrate),
       bitrateValue: session.bitrateValue,
       localSubtitle: session.localSubtitle
@@ -242,6 +245,11 @@ export const handleAudioSelection = async (
 ) => {
   const target = resolveAudioSwitch(session.stream.mediaSource, jellyfinIndex);
   if (target.reload) {
+    // A download holds no other track: a reload opens the same file.
+    if (session.offline) {
+      pushTrackMenus(core, session);
+      return;
+    }
     const replaced = await core.replaceStream(session, {
       audioIndex: jellyfinIndex,
       positionTicks: msToTicks(positionSec * 1000),
@@ -266,17 +274,25 @@ export const handleSubtitleSelection = async (
     index: session.currentSubtitleIndex,
     local: session.localSubtitle?.active === true,
   };
+  // The old stream still shows the old subtitle: the menu and the reports
+  // must not name the one that never came.
+  const takeBack = () => {
+    session.currentSubtitleIndex = before.index;
+    if (session.localSubtitle) session.localSubtitle.active = before.local;
+    pushTrackMenus(core, session);
+  };
   const renegotiate = async () => {
+    // A download has no server behind it: a reload opens the same file.
+    if (session.offline) {
+      takeBack();
+      return;
+    }
     const replaced = await core.replaceStream(session, {
       subtitleIndex: jellyfinIndex,
       positionTicks: msToTicks(positionSec * 1000),
     });
     if (replaced || core.sessionRef.current !== session) return;
-    // The old stream still shows the old subtitle: the menu and the reports
-    // must not name the one that never came.
-    session.currentSubtitleIndex = before.index;
-    if (session.localSubtitle) session.localSubtitle.active = before.local;
-    pushTrackMenus(core, session);
+    takeBack();
     noticeFailure(core, session, "adafin.player.change_failed");
   };
   if (isLocalSubtitleIndex(jellyfinIndex)) {
@@ -294,7 +310,9 @@ export const handleSubtitleSelection = async (
   const target = subs?.find((s) => s.Index === jellyfinIndex);
   const current = subs?.find((s) => s.Index === session.currentSubtitleIndex);
   // Burned-in subtitles are pixels: to one or away from one needs the server.
+  // A download keeps the TranscodingUrl it came from.
   if (
+    !session.offline &&
     isTranscoding &&
     ((target && isImageBasedSubtitle(target)) ||
       (current && isImageBasedSubtitle(current)))
@@ -359,7 +377,12 @@ export const evaluateAutoSubtitle = (
   const settings = core.settingsRef.current;
   if (!settings?.subtitlesOnMute) return;
   const { t } = core.env.current;
-  const streams = session.stream.mediaSource.MediaStreams ?? [];
+  // A download has only what it lists, and no server to restart the stream.
+  const source =
+    session.offline && session.downloadedItem
+      ? listedMediaSource(session.downloadedItem)
+      : session.stream.mediaSource;
+  const streams = source.MediaStreams ?? [];
   const subs = streams.filter((s) => s.Type === "Subtitle");
   const currentSubtitleIndex = shownSubtitleIndex(session);
   const audioStreams = streams.filter((s) => s.Type === "Audio");
@@ -384,7 +407,7 @@ export const evaluateAutoSubtitle = (
         preferredLanguage:
           settings.defaultSubtitleLanguage?.ThreeLetterISOLanguageName,
         audioLanguage,
-        isTranscoding: Boolean(session.stream.mediaSource.TranscodingUrl),
+        isTranscoding: !session.offline && Boolean(source.TranscodingUrl),
         allowStreamRestart: settings.subtitlesOnMuteAllowRestart,
       }),
   });

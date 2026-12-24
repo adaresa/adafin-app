@@ -18,6 +18,7 @@ import {
 // pulls in the axios-dependent `/api` modules and breaks unit tests.
 const EXTERNAL_DELIVERY = "External" as SubtitleDeliveryMethod;
 const ENCODE_DELIVERY = "Encode" as SubtitleDeliveryMethod;
+const HLS_DELIVERY = "Hls" as SubtitleDeliveryMethod;
 
 export const isImageBasedSubtitle = (sub: MediaStream): boolean =>
   sub.IsTextSubtitleStream === false;
@@ -163,6 +164,26 @@ export const resolveSubtitleTrack = (params: {
   if (!target) return { kind: "notFound" };
 
   if (isBurnedInSubtitle(target)) return { kind: "burnedIn" };
+
+  // A rendition inside the stream can show up as external, with no URL: only
+  // tracks known to be separately loaded files are left out. Several matches
+  // are for the embedded path below to settle.
+  if (target.DeliveryMethod === HLS_DELIVERY) {
+    const sidecarUrls = getExpectedExternalUrl
+      ? subtitleStreams.filter(isExternalSubtitle).map(getExpectedExternalUrl)
+      : [];
+    const candidates = playerTracks.filter(
+      (track) =>
+        !track.external ||
+        !sidecarUrls.some((url) =>
+          externalFilenameMatches(track.externalFilename, url),
+        ),
+    );
+    const matches = embeddedIdentityTracks(candidates, target);
+    if (matches.length === 1) {
+      return { kind: "select", trackId: matches[0].id };
+    }
+  }
 
   if (isExternalSubtitle(target)) {
     const playerExternals = playerTracks.filter((t) => t.external === true);
