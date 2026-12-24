@@ -1,0 +1,7 @@
+{
+  "name": "shell-c4f4eb37",
+  "kind": "shell",
+  "text": "A=\"adb -s emulator-5554\"; $A shell input keyevent 20; sleep 1; $A shell input keyevent 23; sleep 3; $A exec-out screencap -p > ~/walk/shots/pick.png; $A shell input keyevent 4; sleep 1;  $A shell input keyevent 85; sleep 6; $A exec-out screencap -p > ~/walk/shots/french.png; $A shell input keyevent 4; sleep 1; $A shell input keyevent 4; sleep 4; ",
+  "device": "",
+  "run": "51518127550"
+}
