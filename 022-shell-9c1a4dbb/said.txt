@@ -1,0 +1,13 @@
+worked, 0 s at 02:17:03 UTC
+02:15:29 asks to pair: iPhone
+02:15:29 code 834ABA
+02:16:29 paired
+02:16:31 6467 closed
+02:16:31 6466 tls ECONNRESET
+02:16:31 6466 connected Adafin
+02:16:31 key 26
+02:16:33 open adafin://
+02:16:35 6466 closed
+02:16:39 Living room TV: ready
+02:16:40 Living room TV: Play {"ItemIds":["20ab088f65e5f18cfc1f1730e9be3703","f09f20b96ebb34e3e1fcb0f93896964e","f369fe6
+
