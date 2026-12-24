@@ -25,10 +25,7 @@ import {
   useDownloadRecord,
   useDownloadRecords,
 } from "@/features/manhwa/downloads/useDownloads";
-import {
-  manhwaReaderHref,
-  manhwaSeriesHref,
-} from "@/features/manhwa/library/navigation";
+import { manhwaReaderHref } from "@/features/manhwa/library/navigation";
 import {
   useManhwaChapters,
   useManhwaContext,
@@ -49,6 +46,7 @@ import { readsFromServer } from "@/utils/network/connectivity";
 import { useDeviceOnline } from "@/utils/network/useDeviceOnline";
 import { perfStep } from "@/utils/perf/trace";
 import { type ChapterSource } from "./chapterEnd";
+import { leaveReader } from "./leaveReader";
 import { type ReaderPage } from "./pages";
 import { useChapterPages } from "./queries";
 import { ReaderChrome } from "./ReaderChrome";
@@ -185,11 +183,10 @@ export const ReaderScreen: React.FC = () => {
     ? t("adafin.manhwa.chapter_number", { number: chapter.number })
     : t("adafin.manhwa.chapter");
 
-  const onBack = useCallback(() => {
-    if (router.canGoBack()) router.back();
-    // Opened by its address, with no page before it.
-    else if (seriesId) router.replace(manhwaSeriesHref(seriesId));
-  }, [router, seriesId]);
+  const onBack = useCallback(
+    () => leaveReader(router, seriesId),
+    [router, seriesId],
+  );
   const onOpenChapter = useCallback(
     (target: Chapter) => router.replace(manhwaReaderHref(seriesId, target.id)),
     [router, seriesId],

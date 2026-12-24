@@ -1,0 +1,105 @@
+.cell {
+  position: relative;
+  height: 68px;
+  /* Hundreds of chapters: only those near the window are laid out. */
+  content-visibility: auto;
+  border-radius: 12px;
+  background: var(--surface);
+  transition: background 0.15s;
+}
+.cell:hover {
+  background: var(--surface2);
+}
+.link {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100%;
+  padding: 0 52px 0 18px;
+  border-radius: inherit;
+  color: var(--text);
+  text-decoration: none;
+}
+.link:focus-visible {
+  outline-offset: -2px;
+}
+.name {
+  font: 500 15px / 1.3 var(--sans);
+}
+.read .name {
+  color: var(--text2);
+}
+.detail {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+  color: var(--text2);
+  font: 400 13px / 1.3 var(--sans);
+}
+.read .detail {
+  color: var(--text3);
+}
+.fresh {
+  color: var(--accent-text);
+}
+.track {
+  position: absolute;
+  inset: auto 18px 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--track);
+  overflow: hidden;
+}
+.track span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.done,
+.more {
+  position: absolute;
+  top: 16px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+}
+.done {
+  pointer-events: none;
+}
+.more {
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  opacity: 0;
+}
+.more:hover {
+  background: var(--surface3);
+}
+.more:focus-visible {
+  opacity: 1;
+}
+.done:has(+ .more:focus-visible) {
+  opacity: 0;
+}
+@media (hover: hover) {
+  .cell:hover .more {
+    opacity: 1;
+  }
+  .cell:hover .done {
+    opacity: 0;
+  }
+}
+/* A touch screen has no pointer to show it under. */
+@media (hover: none) {
+  .more {
+    opacity: 1;
+  }
+  .done {
+    right: 44px;
+  }
+}
