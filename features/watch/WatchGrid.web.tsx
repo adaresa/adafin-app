@@ -144,14 +144,16 @@ export function WatchGrid({ library, bottomInset }: WatchGridProps) {
           },
           {
             key: "reset",
-            component: filtered ? (
-              <ResetButton
-                onPress={() => {
-                  page.current?.scrollTo({ top: 0 });
-                  resetFilters();
-                }}
-              />
-            ) : null,
+            // With nothing to show, the message under it has the button.
+            component:
+              filtered && shown.cards.length > 0 ? (
+                <ResetButton
+                  onPress={() => {
+                    page.current?.scrollTo({ top: 0 });
+                    resetFilters();
+                  }}
+                />
+              ) : null,
           },
         ]}
       />

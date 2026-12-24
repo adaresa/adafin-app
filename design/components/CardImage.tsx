@@ -3,6 +3,7 @@ import {
   Platform,
   type StyleProp,
   StyleSheet,
+  type TextStyle,
   View,
   type ViewStyle,
 } from "react-native";
@@ -15,7 +16,8 @@ import { aspect as aspects, hairline, radii } from "../space";
 import { useReduceMotion } from "../useReduceMotion";
 import { TideText } from "./TideText";
 
-// A browser's cards are larger: the title stands where a poster has its own.
+// In a browser the title stands where a poster has its own, and only where there is no picture:
+// while one loads it would jump.
 const WEB = Platform.OS === "web";
 const INSET_BLUR_RADIUS = 18;
 const INSET_DIM = "rgba(0, 0, 0, 0.22)";
@@ -72,7 +74,7 @@ export function CardImage({
   const reduceMotion = useReduceMotion();
   const { source, failed, setFailed } = useAdmittedSource(image);
   const transition = reduceMotion ? 0 : duration.base;
-  const showPlaceholder = !source || failed;
+  const showPlaceholder = failed || !(WEB ? image.uri : source);
 
   return (
     <View
@@ -157,7 +159,13 @@ const styles = StyleSheet.create({
     justifyContent: WEB ? "flex-end" : "center",
     padding: WEB ? 12 : 8,
   },
-  placeholderText: { textAlign: WEB ? "left" : "center" },
+  placeholderText: WEB
+    ? ({
+        // Smaller on a narrow window's cards. React Native's types know no CSS lengths.
+        fontSize: "clamp(13px, 1.2vw, 17px)",
+        lineHeight: "1.2em",
+      } as unknown as TextStyle)
+    : { textAlign: "center" },
   inset: {
     position: "absolute",
     left: INSET_MARGIN,
