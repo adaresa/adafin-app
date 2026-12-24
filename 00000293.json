@@ -1,0 +1,7 @@
+{
+  "name": "shell-86ffecf5",
+  "kind": "shell",
+  "text": "ps aux | grep -i jellyfin | head -5; docker ps 2>/dev/null; which sqlite3 python3; find / -name \"jellyfin.db\" 2>/dev/null; tail -5 /tmp/*.log 2>/dev/null | head -20",
+  "device": "",
+  "run": "51515201712"
+}
