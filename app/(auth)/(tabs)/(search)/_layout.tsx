@@ -9,12 +9,15 @@ import {
 } from "@/components/stacks/NestedTabPageStack";
 import { USES_SYSTEM_SEARCH_FIELD } from "@/features/search/systemSearchField";
 import { AccountButton } from "@/features/shell/AccountButton";
+import { tabRoot } from "@/features/shell/routes";
 import { TabPages } from "@/features/shell/TabPages";
 import { tabRootHeaderOptions } from "@/features/shell/TabRootHeader";
 
 // Your requests, opened from the account sheet, has Search's root under it,
 // so it has a way back, as Watch does.
-export const unstable_settings = Platform.isTV ? {} : { anchor: "index" };
+export const unstable_settings = Platform.isTV
+  ? {}
+  : { anchor: tabRoot("search") };
 
 export default function SearchLayout() {
   const tabStackOptions = useTabStackScreenOptions();
@@ -23,7 +26,7 @@ export default function SearchLayout() {
     <TabPages>
       <Stack screenOptions={tabStackOptions}>
         <Stack.Screen
-          name='index'
+          name={tabRoot("search")}
           options={{
             // The page draws its own top (`TabRootHeader`); the title stays for the
             // back button. iOS 26 keeps the bar, transparent, for the system search
