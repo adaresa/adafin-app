@@ -6,7 +6,10 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { HomeScreen } from "@/features/home/HomeScreen";
 import { continueHides } from "@/features/home/useContinueHides";
-import { chooseAction } from "@/test-utils/actionSheet";
+import {
+  chooseAction,
+  showActionSheetWithOptions,
+} from "@/test-utils/actionSheet";
 import { renderSignedIn } from "@/test-utils/flows/app";
 import { resetReading, setChapterRead } from "@/test-utils/flows/manhwa";
 import { cardTitles } from "@/test-utils/flows/screen";
@@ -72,7 +75,7 @@ test("a first visit shows what the server recently added, and nothing to continu
   expect(screen.queryByText(CONTINUE)).toBeNull();
 });
 
-test("Continue holds what was left unfinished on other devices, newest first: a chapter, the next episode, a film", async () => {
+test("Continue holds what was left unfinished on other devices, newest first, under a hero with the show that has new episodes", async () => {
   await setUserData([server.movies["Flow Movie"].id], {
     PlaybackPositionTicks: 24 * SECOND_TICKS,
     LastPlayedDate: hoursAgo(3),
@@ -92,18 +95,10 @@ test("Continue holds what was left unfinished on other devices, newest first: a 
 
   // The chapter needs the manhwa session first, so the row fills in stages.
   await waitFor(() =>
-    expect(cardTitles(CONTINUE)).toEqual([
-      "Flow Manhwa",
-      "Flow Show",
-      "Flow Movie",
-    ]),
+    expect(cardTitles(CONTINUE)).toEqual(["Flow Manhwa", "Flow Movie"]),
   );
-  // The show's card offers its next episode, not the one watched.
-  expect(
-    screen.getByLabelText(/^Flow Show, .*, Crossing, adafin\.media\.next_up$/),
-  ).toBeTruthy();
-  // The featured hero leads with what is new in a title being watched: the
-  // show's two episodes that arrived after the one watched.
+  // The show stands in the featured hero instead of the row: its two episodes
+  // that arrived after the one watched are new.
   expect(
     screen.getByLabelText(/^adafin\.home\.hero_new_episodes, Flow Show/),
   ).toBeTruthy();
@@ -118,6 +113,8 @@ test("Remove from Continue leaves the title out, on every device when the server
     PlaybackPositionTicks: 24 * SECOND_TICKS,
     LastPlayedDate: hoursAgo(1),
   });
+  // Read last, so it stands in the featured hero and the film in the row.
+  await setChapterRead(server.manhwa.books[0].id, 2);
   if (serverHides) {
     await onServer(async () =>
       expect(await serverContinue()).toContain("Flow Movie"),
@@ -130,8 +127,10 @@ test("Remove from Continue leaves the title out, on every device when the server
     // Its Continue card: Continue is drawn before Recently added.
     const [continueCard] = screen.getAllByLabelText(/^Flow Movie, /);
     fireEvent(continueCard, "longPress");
-    // The title's page, then Remove from Continue.
-    await act(async () => chooseAction(1));
+    const [{ options }] = showActionSheetWithOptions.mock.calls.at(-1);
+    await act(async () =>
+      chooseAction(options.indexOf("adafin.home.remove_from_continue")),
+    );
 
     // Continue goes when its only card does.
     expect(screen.queryByText(CONTINUE)).toBeNull();
