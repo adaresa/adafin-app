@@ -12,7 +12,7 @@ class SubtitlePlacementTest {
     fun `rests at the margin from Settings`() {
         assertBottom(0.08f)
         placement.marginY = 50
-        assertBottom(0.05f)
+        assertBottom(0.069f)
     }
 
     @Test
@@ -29,7 +29,7 @@ class SubtitlePlacementTest {
         placement.marginY = 50
         placement.position = 70
         placement.position = 100
-        assertBottom(0.05f)
+        assertBottom(0.069f)
     }
 
     @Test

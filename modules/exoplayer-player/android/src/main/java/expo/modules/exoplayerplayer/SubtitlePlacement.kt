@@ -15,8 +15,8 @@ internal class SubtitlePlacement {
             val resting = when (alignY) {
                 "top" -> 0.9f
                 "center" -> 0.5f
-                // Pixels, roughly converted.
-                else -> marginY?.let { it / 1000f } ?: RESTING_FRACTION
+                // mpv counts it in pixels of a picture 720 high.
+                else -> marginY?.let { it / 720f } ?: RESTING_FRACTION
             }
             val raised = if (position < RESTING_POSITION) {
                 0.95f - (position.coerceAtLeast(0) / 100f) * (0.95f - RESTING_FRACTION)
