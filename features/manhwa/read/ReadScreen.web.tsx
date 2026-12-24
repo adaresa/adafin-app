@@ -107,12 +107,14 @@ export function ReadScreen() {
                 <span>{page.all.length}</span>
               </h2>
               {page.searchable ? (
-                <SearchField
-                  value={page.query}
-                  onChangeText={page.setQuery}
-                  placeholder={t("adafin.manhwa.search_placeholder")}
-                  style={{ width: 280, marginHorizontal: 0 }}
-                />
+                <div className={css.search}>
+                  <SearchField
+                    value={page.query}
+                    onChangeText={page.setQuery}
+                    placeholder={t("adafin.manhwa.search_placeholder")}
+                    style={{ marginHorizontal: 0 }}
+                  />
+                </div>
               ) : null}
               {page.all.length > 1 ? (
                 <button

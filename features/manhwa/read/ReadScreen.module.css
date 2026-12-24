@@ -55,6 +55,9 @@
 .sort:hover {
   background: var(--surface2);
 }
+.search {
+  width: 280px;
+}
 .grid {
   display: grid;
   grid-template-columns: repeat(
@@ -74,5 +77,10 @@
 @media (max-width: 720px) {
   .header {
     flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .search {
+    order: 1;
+    width: 100%;
   }
 }

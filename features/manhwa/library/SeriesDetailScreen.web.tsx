@@ -71,12 +71,14 @@ function Chapters({ page }: { page: SeriesPage }) {
       <header className={css.header}>
         <h2>{t("adafin.manhwa.chapters")}</h2>
         {page.searchable ? (
-          <SearchField
-            value={page.query}
-            onChangeText={page.setQuery}
-            placeholder={t("adafin.manhwa.chapter_search_placeholder")}
-            style={{ width: 240, marginHorizontal: 0 }}
-          />
+          <div className={css.search}>
+            <SearchField
+              value={page.query}
+              onChangeText={page.setQuery}
+              placeholder={t("adafin.manhwa.chapter_search_placeholder")}
+              style={{ marginHorizontal: 0 }}
+            />
+          </div>
         ) : null}
         {chapterList && chapterList.length > 1 ? (
           <button
