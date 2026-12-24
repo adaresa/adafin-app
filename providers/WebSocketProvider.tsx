@@ -74,7 +74,6 @@ interface WebSocketProviderProps {
 type WebSocketMessageHandler = (data: any, message: WebSocketMessage) => void;
 
 interface WebSocketContextType {
-  ws: WebSocket | null;
   isConnected: boolean;
   /** Calls the handler for every matching message. Returns the unsubscribe. */
   subscribe: (
@@ -479,16 +478,17 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
     },
     [ws, isConnected],
   );
+  const value = useMemo(
+    () => ({
+      isConnected,
+      subscribe,
+      sendMessage,
+      retainInBackground: socketLifecycle.retainInBackground,
+    }),
+    [isConnected, subscribe, sendMessage, socketLifecycle],
+  );
   return (
-    <WebSocketContext.Provider
-      value={{
-        ws,
-        isConnected,
-        subscribe,
-        sendMessage,
-        retainInBackground: socketLifecycle.retainInBackground,
-      }}
-    >
+    <WebSocketContext.Provider value={value}>
       {children}
     </WebSocketContext.Provider>
   );

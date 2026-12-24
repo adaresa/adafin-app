@@ -1,6 +1,6 @@
 import "@/augmentations";
 import { useQueryClient } from "@tanstack/react-query";
-import { atom, useAtom } from "jotai";
+import { atom, useAtom, useAtomValue } from "jotai";
 import type React from "react";
 import {
   createContext,
@@ -9,6 +9,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
 } from "react";
 import { useTranslation } from "react-i18next";
 import { forgetShownBadges } from "@/design/shownBadges";
@@ -51,6 +52,12 @@ export const pendingAccountSaveAtom = atom<{ serverName?: string } | null>(
 const JellyfinContext = createContext<JellyfinContextValue | undefined>(
   undefined,
 );
+
+/** On its own: it draws again on every navigation. */
+const ProtectedRoute = ({ loaded }: { loaded: boolean }) => {
+  useProtectedRoute(useAtomValue(userAtom), loaded);
+  return null;
+};
 
 /** Wiring only; the layers in `features/sign-in/session/` run their effects in this order. */
 export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
@@ -169,37 +176,66 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
 
   const loaded = useSessionRestore(env);
 
-  const contextValue: JellyfinContextValue = {
-    discoverServers,
-    // Kept as typed (a deep link keeps the trailing slash); later reads key on this spelling.
-    setServer: (server) =>
-      setServerMutation.mutateAsync({
-        ...server,
-        address: normalizeHttpBaseUrl(server.address),
-      }),
-    removeServer: () => removeServerMutation.mutateAsync(),
-    login: (username, password, serverName, options) =>
-      loginMutation.mutateAsync({ username, password, serverName, options }),
-    saveCurrentAccount,
-    logout: () => logoutMutation.mutateAsync(),
-    initiateQuickConnect,
-    stopQuickConnectPolling,
-    isQuickConnectApproved,
-    quickConnectStatus,
-    loginWithSavedCredential: (serverUrl, userId) =>
-      loginWithSavedCredentialMutation.mutateAsync({ serverUrl, userId }),
-    loginWithPassword: (serverUrl, username, password) =>
-      loginWithPasswordMutation.mutateAsync({ serverUrl, username, password }),
-    removeSavedCredential: (serverUrl, userId) =>
-      removeSavedCredentialMutation.mutateAsync({ serverUrl, userId }),
-    switchServerUrl,
-  };
+  // Made anew each render, and read when called.
+  const latest = useRef({ discoverServers });
+  latest.current = { discoverServers };
 
-  useProtectedRoute(user, loaded);
+  const setServer = setServerMutation.mutateAsync;
+  const removeServer = removeServerMutation.mutateAsync;
+  const login = loginMutation.mutateAsync;
+  const logout = logoutMutation.mutateAsync;
+  const signInSaved = loginWithSavedCredentialMutation.mutateAsync;
+  const signInWithPassword = loginWithPasswordMutation.mutateAsync;
+  const removeSaved = removeSavedCredentialMutation.mutateAsync;
+
+  // Kept while nothing in it changes: a mutation's `mutateAsync` stays the same.
+  const contextValue = useMemo<JellyfinContextValue>(
+    () => ({
+      discoverServers: (url) => latest.current.discoverServers(url),
+      // Kept as typed (a deep link keeps the trailing slash); later reads key on this spelling.
+      setServer: (server) =>
+        setServer({
+          ...server,
+          address: normalizeHttpBaseUrl(server.address),
+        }),
+      removeServer: () => removeServer(),
+      login: (username, password, serverName, options) =>
+        login({ username, password, serverName, options }),
+      saveCurrentAccount,
+      logout: () => logout(),
+      initiateQuickConnect,
+      stopQuickConnectPolling,
+      isQuickConnectApproved,
+      quickConnectStatus,
+      loginWithSavedCredential: (serverUrl, userId) =>
+        signInSaved({ serverUrl, userId }),
+      loginWithPassword: (serverUrl, username, password) =>
+        signInWithPassword({ serverUrl, username, password }),
+      removeSavedCredential: (serverUrl, userId) =>
+        removeSaved({ serverUrl, userId }),
+      switchServerUrl,
+    }),
+    [
+      setServer,
+      removeServer,
+      login,
+      saveCurrentAccount,
+      logout,
+      initiateQuickConnect,
+      stopQuickConnectPolling,
+      isQuickConnectApproved,
+      quickConnectStatus,
+      signInSaved,
+      signInWithPassword,
+      removeSaved,
+      switchServerUrl,
+    ],
+  );
 
   return (
     <JellyfinContext.Provider value={contextValue}>
       {children}
+      <ProtectedRoute loaded={loaded} />
     </JellyfinContext.Provider>
   );
 };
