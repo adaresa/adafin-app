@@ -1,0 +1,8 @@
+worked, 7 s at 04:52:25 UTC
+12-24 04:46:18.309  5958  6764 I MPVLayerRenderer: setting sid to null
+12-24 04:46:20.205  5958  6765 I MPVLayerRenderer: setting sid to 1
+12-24 04:46:20.335  5958  6764 V mpv     : [cplayer:info]  ● Subs   --sid=1  --slang=eng  (subrip [Advanced Sub Station Alpha]) [default]
+12-24 04:46:20.335  5958  6764 V mpv     : [cplayer:info]  ○ Subs   --sid=2  --slang=fre  (subrip)
+12-24 04:46:20.335  5958  6764 V mpv     : [cplayer:info]  ○ Subs   --sid=3  --slang=est  (subrip)
+12-24 04:46:20.350  5958  6765 I MPVLayerRenderer: setting sid to 1
+
