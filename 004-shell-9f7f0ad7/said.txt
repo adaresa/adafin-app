@@ -1,0 +1,23 @@
+worked, 0 s at 05:12:40 UTC
+7773
+/home/runner/walk/data/data/jellyfin.db
+/usr/local/lib/android/sdk/platform-tools/sqlite3
+android.apk
+android.apk.built
+android.apk.idsig
+android.apk.new
+built
+cache
+code
+code-51514861512
+data
+ffmpeg
+jellyfin.log
+jellyfin.pid
+maestro
+said
+server
+shots
+walk.jks
+/home/runner/work/adafin-app/adafin-app/e2e/walk
+
