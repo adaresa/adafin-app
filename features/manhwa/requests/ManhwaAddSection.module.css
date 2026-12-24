@@ -1,0 +1,5 @@
+.note {
+  margin: 14px var(--page) 0;
+  color: var(--text2);
+  font: 400 14px / 1.4 var(--sans);
+}

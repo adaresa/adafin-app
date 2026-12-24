@@ -25,7 +25,7 @@ import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { serverKey } from "@/utils/capabilities/parse";
 import { fromManhwaSeries } from "@/utils/media/fromManhwa";
-import { companyTiles } from "./GenreShelf";
+import { companyTiles } from "./companyTiles";
 import { searchSections } from "./gating";
 import {
   type GenreMedia,

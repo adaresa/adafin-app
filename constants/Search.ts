@@ -1,4 +1,5 @@
 import type { PersonKind } from "@jellyfin/sdk/lib/generated-client/models";
+import { Platform } from "react-native";
 
 /** Per section of the library search. */
 export const SEARCH_RESULT_LIMIT = 10;
@@ -38,8 +39,8 @@ export const SEARCH_WATCH_LIMIT = 24;
 export const SEARCH_MORE_LIMIT = 12;
 /** Rows before "Show all". */
 export const SEARCH_SECTION_SHOWN = 6;
-/** "Not in your library" rows from Seerr. */
-export const SEARCH_ADD_LIMIT = 8;
+/** "Not in your library" titles from Seerr: rows on a phone, posters in a browser. */
+export const SEARCH_ADD_LIMIT = Platform.OS === "web" ? 20 : 8;
 /** The TV's row of the same titles runs along the page. */
 export const TV_SEARCH_ADD_LIMIT = 20;
 export const SEARCH_STALE_MS = 60_000;

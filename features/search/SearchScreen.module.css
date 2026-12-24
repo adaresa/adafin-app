@@ -1,0 +1,136 @@
+.page {
+  flex: 1;
+  height: 100%;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: calc(var(--nav) + 20px) 0 72px;
+  background: var(--bg);
+}
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 20px;
+  padding: 0 var(--page);
+}
+.field {
+  flex: 1 1 380px;
+  max-width: 720px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 56px;
+  padding: 0 10px 0 20px;
+  border-radius: 14px;
+  background: var(--surface2);
+  box-shadow: inset 0 0 0 1px transparent;
+  transition: box-shadow 0.15s;
+}
+.field:focus-within {
+  box-shadow: inset 0 0 0 1px var(--text3);
+}
+.field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--text);
+  caret-color: var(--accent-text);
+  font: 400 20px var(--sans);
+}
+.field input::placeholder {
+  color: var(--text2);
+  opacity: 1;
+}
+.clear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.clear:hover {
+  background: var(--surface3);
+}
+.scopes {
+  display: flex;
+  gap: 8px;
+}
+.recent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 22px var(--page) 0;
+}
+.recent h2 {
+  margin: 0 6px 0 0;
+  color: var(--text2);
+  font: 400 14px var(--sans);
+}
+.entry {
+  display: flex;
+  align-items: center;
+  max-width: 280px;
+  height: 34px;
+  border-radius: 20px;
+  background: var(--surface);
+  transition: background 0.15s;
+}
+.entry:hover {
+  background: var(--surface2);
+}
+.entry button {
+  height: 100%;
+  border: 0;
+  background: none;
+  color: var(--text-body);
+  font: 400 14px var(--sans);
+  cursor: pointer;
+}
+.entry button:first-child {
+  min-width: 0;
+  padding: 0 4px 0 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.entry .remove {
+  display: flex;
+  align-items: center;
+  padding: 0 12px 0 6px;
+}
+.clearAll {
+  margin-left: 6px;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: 500 14px var(--sans);
+  cursor: pointer;
+}
+.clearAll:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.waiting {
+  margin-top: 34px;
+}
+.centre {
+  padding-top: 12vh;
+}
+.failed {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 28px var(--page) 0;
+  color: var(--text2);
+  font: 400 15px var(--sans);
+}

@@ -1,0 +1,34 @@
+.page {
+  flex: 1;
+  height: 100%;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: calc(var(--nav) + 24px) 0 72px;
+  background: var(--bg);
+}
+.title {
+  margin: 0;
+  padding: 0 var(--page);
+  font: 600 38px / 1.2 var(--serif);
+  letter-spacing: -0.01em;
+}
+.caption {
+  margin: 8px 0 0;
+  padding: 0 var(--page);
+  color: var(--text2);
+  font: 400 15px / 1.4 var(--sans);
+}
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px var(--page) 0;
+  color: var(--text2);
+  font: 400 15px var(--sans);
+}
+.rows {
+  margin-top: 14px;
+}
+.centre {
+  padding-top: 12vh;
+}

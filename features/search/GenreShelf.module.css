@@ -1,0 +1,61 @@
+.tile,
+.block {
+  flex: none;
+  width: clamp(168px, 15.4vw, 256px);
+  aspect-ratio: 16 / 9;
+  border-radius: 9px;
+}
+.tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 14px;
+  border: 1px solid var(--image-edge);
+  background: var(--surface2);
+  overflow: hidden;
+  cursor: pointer;
+  transition:
+    transform 0.18s ease-out,
+    background 0.15s;
+}
+.scrim {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.3);
+  transition: opacity 0.18s;
+}
+.dark {
+  background: rgb(0 0 0 / 0.45);
+}
+.name {
+  position: relative;
+  color: var(--text);
+  font: 600 19px / 1.2 var(--serif);
+  text-align: center;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.6);
+}
+@media (hover: hover) {
+  .tile:hover {
+    transform: scale(1.04);
+    background: var(--surface3);
+  }
+  .tile:hover .scrim {
+    opacity: 0.6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile:hover {
+    transform: none;
+  }
+}
+.loading {
+  display: flex;
+  gap: 16px;
+  margin-top: 82px;
+  padding: 0 var(--page) 10px;
+  overflow: hidden;
+}
+.block {
+  background: var(--surface);
+}
