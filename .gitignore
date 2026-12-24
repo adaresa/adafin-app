@@ -101,6 +101,3 @@ e2e/**/__pycache__/
 # state, config and logs out of git until the folder is deleted.
 e2e/syncplay/.state/
 e2e/syncplay/artifacts/
-
-# Copied from @jellyfin/libass-wasm for the browser build
-public/libass/

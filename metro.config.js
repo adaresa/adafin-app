@@ -51,6 +51,8 @@ const WEB_MODULES = {
   "expo-background-task": web("native.js"),
   "expo-task-manager": web("native.js"),
   "react-native-udp": web("native.js"),
+  "expo-secure-store": web("secureStore.js"),
+  "@expo/vector-icons": web("vectorIcons.js"),
 };
 const EXPO_MODULE_LOOKUP =
   /expo-modules-core\/.*\/requireNativeModule(\.web)?\.[jt]s$/;

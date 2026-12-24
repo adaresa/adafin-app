@@ -5,7 +5,6 @@
   "scripts": {
     "clean": "echo y | expo prebuild --clean",
     "start": "expo start",
-    "web:build": "mkdir -p public/libass && cp node_modules/@jellyfin/libass-wasm/dist/js/default.woff2 node_modules/@jellyfin/libass-wasm/dist/js/subtitles-octopus-worker.js node_modules/@jellyfin/libass-wasm/dist/js/subtitles-octopus-worker.wasm public/libass/ && expo export --platform web",
     "prebuild": "cross-env EXPO_TV=0 bun run clean",
     "prebuild:tv": "cross-env EXPO_TV=1 bun run clean",
     "ios:install-metal-toolchain": "bash scripts/ios/install-metal-toolchain.sh",
