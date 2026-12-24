@@ -1,0 +1,6 @@
+worked, 1 s at 04:26:20 UTC
+/Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/Containers/Data/Application/BB45BD7B-F4BA-455C-8762-7CAF537E7B8D/Documents/mmkv
+/Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/Containers/Data/Application/BB45BD7B-F4BA-455C-8762-7CAF537E7B8D/Documents/mmkv/mmkv.default
+/Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/Containers/Data/Application/BB45BD7B-F4BA-455C-8762-7CAF537E7B8D/Documents/mmkv/mmkv.default.crc
+grep: maximum repetition exceeds 255
+
