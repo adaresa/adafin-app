@@ -1,0 +1,24 @@
+worked, 5 s at 04:28:48 UTC
+2026-12-24 04:27:36.129 A  Adafin[25224:12038] (libsystem_containermanager.dylib) container_create_or_lookup_app_group_path_by_app_group_identifier
+2026-12-24 04:27:36.130 Df Adafin[25224:12038] [com.apple.containermanager:xpc] Requesting app group container lookup; identifier = group.com.kvaus.adafin.downloads, euid = 501, uid = 501, platform = 7
+2026-12-24 04:27:36.131 Df containermanagerd[1679:2f2e] [com.apple.xpc:connection] [0x103d9c000] activating connection: mach=false listener=false peer=true name=com.apple.containermanagerd.peer[25224].0x103d9c000
+2026-12-24 04:27:36.137 E  containermanagerd[1679:2f2e] [com.apple.containermanager:xpc] [501] command=38, client=<com.kvaus.adafin/(null), u=<501/20/501/2/501>, uid=501, pid=25224, sandboxed=0, platform=7 (1/1/0) [(null)], cached>, error=(55|3|0|[~~])
+2026-12-24 04:27:36.144 E  Adafin[25224:12038] [com.apple.containermanager:unspecified] container_create_or_lookup_app_group_path_by_app_group_identifier: client is not entitled
+2026-12-24 04:27:36.392 Df Adafin[25224:1be5b] [com.apple.xpc:connection] [0x10b63d040] activating connection: mach=true listener=false peer=false name=com.apple.nsurlsessiond
+2026-12-24 04:27:36.415 Df nsurlsessiond[1690:1bd74] [com.apple.nsurlsessiond:background] Evaluating new XPC connection <NSXPCConnection: 0x109118dc0> connection from pid 25224 on mach service named com.apple.nsurlsessiond with client bundle identifier (null)
+2026-12-24 04:27:36.420 E  nsurlsessiond[1690:1bd74] [com.apple.nsurlsessiond:background] Process with pid 25224 does not have a bundle ID, rejecting connection
+2026-12-24 04:27:36.420 Df nsurlsessiond[1690:1bd74] [com.apple.xpc:connection] [0x105dfa580] invalidated because the current process cancelled the connection by calling xpc_connection_cancel()
+2026-12-24 04:27:36.420 E  nsurlsessiond[1690:0] (libxpc.dylib) Peer connection was rejected by the listener (xpc_connection_cancel())
+2026-12-24 04:27:36.420 Df nsurlsessiond[1690:1bd74] [com.apple.xpc:connection] [0x105dfa580] activating connection: mach=false listener=false peer=true name=com.apple.nsurlsessiond.peer[25224].0x105dfa580
+2026-12-24 04:27:36.420 Df Adafin[25224:1c264] [com.apple.xpc:connection] [0x10b63d040] Re-initialization successful; calling out to event handler with XPC_ERROR_CONNECTION_INTERRUPTED
+2026-12-24 04:27:36.420 E  Adafin[25224:1be5b] [com.apple.CFNetwork:Default] BackgroundSession <DB4E4250-401F-4C0F-A075-832719F09281> an error occurred on the xpc connection to setup the background session: Error Domain=NSCocoaErrorDomain Code=4097 "connection to service named com.apple.nsurlsessiond" UserInfo={NSDebugDescription=connection to service named com.apple.nsurlsessiond}
+2026-12-24 04:27:36.420 E  Adafin[25224:1be5b] [com.apple.CFNetwork:Default] BackgroundSession <DB4E4250-401F-4C0F-A075-832719F09281> failed to create a background NSURLSessionDownloadTask, as remote session is unavailable
+2026-12-24 04:27:36.438 Df Adafin[25224:1c264] [com.apple.xpc:connection] [0x10b63d040] invalidated because the current process cancelled the connection by calling xpc_connection_cancel()
+2026-12-24 04:27:36.815 E  liveactivitiesd[1683:1c2ca] [com.apple.activitykit:requestResolver] com.kvaus.adafin is not entitled to specify a scene target. Defaulting containingProcess target to com.kvaus.adafin
+2026-12-24 04:27:36.816 Df liveactivitiesd[1683:1c2ca] [com.apple.activitykit:xpc] User consent granted by scene target widget(containingProcess: com.kvaus.adafin)
+2026-12-24 04:27:36.821 Df liveactivitiesd[1683:1c2ca] [com.apple.activitykit:xpc] Requester is not targeted by an activity request assertion: com.kvaus.adafin
+2026-12-24 04:27:36.845 Df liveactivitiesd[1683:1c2ca] [com.apple.activitykit:xpc] Requester is foreground: com.kvaus.adafin
+2026-12-24 04:27:36.853 Df liveactivitiesd[1683:1c2ca] [com.apple.activitykit:activityManager] Subscribing participant SessionCore.XPCInputParticipant to activity: 04C7AF3F-F2B6-4489-A775-60E600393B0D
+2026-12-24 04:27:36.853 Df liveactivitiesd[1683:1c2ca] [com.apple.activitykit:activityManager] Subscribing participant SessionCore.XPCOutputParticipant to activity: 04C7AF3F-F2B6-4489-A775-60E600393B0D
+Executable=/Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/Containers/Bundle/Application/020102C5-983B-4517-A773-80686604AF3F/Adafin.app/Adafin
+
