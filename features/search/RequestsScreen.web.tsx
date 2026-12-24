@@ -1,5 +1,4 @@
 import { Stack } from "expo-router";
-import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/design/components/Button";
 import { EmptyState } from "@/design/components/EmptyState";
@@ -15,6 +14,7 @@ import { REQUESTS_CAPTION, REQUESTS_EMPTY_MESSAGE } from "./requestsText";
 import { searchManhwaSeriesHref } from "./routes";
 import { useRequestSheet } from "./useRequestSheet";
 import { useYourRequests } from "./useYourRequests";
+import { WebListEnd } from "./WebListEnd";
 
 const SKELETON_ROWS = 6;
 
@@ -25,21 +25,9 @@ export function RequestsScreen() {
   const { open: openSheet, sheet } = useRequestSheet();
   const manhwaSheet = useManhwaRequestSheet();
   const requests = useYourRequests(true);
-  const { entries: rows, kinds, hasNextPage, isFetchingNextPage } = requests;
+  const { entries: rows, kinds, nextPageFailed } = requests;
   const title = t("adafin.search.your_requests");
   usePageTitle(title);
-
-  const end = useRef<HTMLDivElement>(null);
-  const loadMore = useRef(requests.fetchNextPage);
-  loadMore.current = requests.fetchNextPage;
-  useEffect(() => {
-    if (!hasNextPage || isFetchingNextPage || !end.current) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry?.isIntersecting) void loadMore.current();
-    });
-    observer.observe(end.current);
-    return () => observer.disconnect();
-  }, [hasNextPage, isFetchingNextPage]);
 
   const search = {
     label: t("adafin.search.find_something"),
@@ -69,7 +57,7 @@ export function RequestsScreen() {
       {kinds && rows.length > 0 ? (
         <>
           <p className={css.caption}>{t(REQUESTS_CAPTION[kinds])}</p>
-          {requests.seerrFailed ? (
+          {requests.seerrFailed && !nextPageFailed ? (
             <div className={css.notice} role='status'>
               <span>{t("adafin.search.requests_seerr_failed")}</span>
               <Button variant='secondary' {...retry} />
@@ -105,7 +93,13 @@ export function RequestsScreen() {
           <EmptyState {...empty} />
         </div>
       )}
-      <div ref={end} />
+      <WebListEnd
+        onEnd={
+          requests.hasNextPage ? () => void requests.fetchNextPage() : undefined
+        }
+        loading={requests.isFetchingNextPage}
+        failed={nextPageFailed}
+      />
       {sheet}
       {manhwaSheet.sheet}
     </div>

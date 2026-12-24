@@ -1,17 +1,15 @@
 import { Stack } from "expo-router";
-import { type ReactNode, useEffect, useRef } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Chip } from "@/design/components/Chip";
 import { EmptyState } from "@/design/components/EmptyState";
 import { usePageTitle } from "@/features/shell/usePageTitle";
 import type { TitleGridProps } from "./TitleGrid";
 import css from "./TitleGrid.module.css";
+import { WebListEnd } from "./WebListEnd";
 import { WebPosterGrid, WebPosterGridSkeleton } from "./WebPosterGrid";
 
 export type { TitleGridProps } from "./TitleGrid";
-
-/** How far under the window the next page of titles is asked for. */
-const AHEAD = "1200px";
 
 /** A page of titles to request in a browser: its name, the orders, and posters. */
 export function TitleGrid({
@@ -24,28 +22,15 @@ export function TitleGrid({
   onRefresh,
   empty,
   loadingMore,
+  moreFailed,
   onEndReached,
   children,
 }: TitleGridProps) {
   const { t } = useTranslation();
   usePageTitle(name);
-  const page = useRef<HTMLDivElement>(null);
-  const end = useRef<HTMLDivElement>(null);
-  // A page that ends inside the window asks again: the observer is new after each.
-  useEffect(() => {
-    if (!onEndReached || !end.current || loading || loadingMore) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) onEndReached();
-      },
-      { root: page.current, rootMargin: `0px 0px ${AHEAD}` },
-    );
-    observer.observe(end.current);
-    return () => observer.disconnect();
-  }, [onEndReached, loading, loadingMore, cards.length]);
 
   return (
-    <div ref={page} className={css.page}>
+    <div className={css.page}>
       <Stack.Screen options={{ headerShown: false }} />
       {name ? <h1 className={css.title}>{name}</h1> : null}
       {chips}
@@ -68,8 +53,13 @@ export function TitleGrid({
           />
         </div>
       )}
-      {loadingMore ? <WebPosterGridSkeleton rows={1} /> : null}
-      <div ref={end} />
+      <WebListEnd
+        onEnd={cards.length > 0 ? onEndReached : undefined}
+        loading={loadingMore}
+        failed={moreFailed}
+      >
+        <WebPosterGridSkeleton rows={1} />
+      </WebListEnd>
       {children}
     </div>
   );

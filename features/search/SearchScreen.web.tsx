@@ -296,6 +296,7 @@ export function SearchScreen() {
                   .filter(Boolean)
                   .join(" · ")}
                 image={card.poster}
+                href={card.route}
                 onPress={() => card.route && page.open(card.route)}
                 accessibilityLabel={card.accessibilityLabel}
               />
@@ -315,6 +316,7 @@ export function SearchScreen() {
           <div className={rowCss.rows}>
             {rowsOf("more", moreRows).map((item) => {
               const kind = moreKind(t, item);
+              const href = getItemNavigation(item, "(search)") as Href;
               return (
                 <ResultRow
                   key={item.Id}
@@ -330,9 +332,8 @@ export function SearchScreen() {
                     aspect: kind.round ? 1 : aspect.poster,
                     fit: "fill",
                   }}
-                  onPress={() =>
-                    page.open(getItemNavigation(item, "(search)") as Href)
-                  }
+                  href={href}
+                  onPress={() => page.open(href)}
                   accessibilityLabel={spoken(item.Name ?? "", kind.label)}
                 />
               );
