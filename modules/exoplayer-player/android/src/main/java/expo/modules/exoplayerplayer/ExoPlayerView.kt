@@ -4,7 +4,6 @@ package expo.modules.exoplayerplayer
 
 import android.content.Context
 import android.graphics.Color
-import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -472,41 +471,12 @@ class ExoPlayerView(context: Context, appContext: AppContext) : ExpoView(context
     }
 
     private fun buildMediaItem(config: VideoLoadConfig): MediaItem {
-        val builder = MediaItem.Builder().setUri(config.url)
-
-        // The URL goes into the id so it reaches Format.id: JS matches external subtitles by it.
-        val subs = config.externalSubtitles
-        if (!subs.isNullOrEmpty()) {
-            val subtitleConfigs = subs.mapNotNull { subUrl ->
-                val mime = mimeTypeForSubtitleUrl(subUrl) ?: return@mapNotNull null
-                MediaItem.SubtitleConfiguration.Builder(Uri.parse(subUrl))
-                    .setMimeType(mime)
-                    .setId(SIDELOAD_ID_PREFIX + subUrl)
-                    .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
-                    .build()
-            }
-            if (subtitleConfigs.isNotEmpty()) {
-                sideLoadedSubs = subtitleConfigs
-                builder.setSubtitleConfigurations(subtitleConfigs)
-            } else {
-                sideLoadedSubs = emptyList()
-            }
-        } else {
-            sideLoadedSubs = emptyList()
-        }
-
-        return builder.build()
-    }
-
-    private fun mimeTypeForSubtitleUrl(url: String): String? {
-        val lower = url.substringBeforeLast('?').lowercase()
-        return when {
-            lower.endsWith(".vtt") || lower.endsWith(".webvtt") -> "text/vtt"
-            lower.endsWith(".srt") -> "application/x-subrip"
-            lower.endsWith(".ssa") || lower.endsWith(".ass") -> "text/x-ssa"
-            lower.endsWith(".ttml") || lower.endsWith(".xml") -> "application/ttml+xml"
-            else -> null
-        }
+        // The URL in each file's id reaches Format.id: JS matches external subtitles by it.
+        sideLoadedSubs = config.externalSubtitles.orEmpty().mapNotNull { sidecarSubtitle(it) }
+        return MediaItem.Builder()
+            .setUri(config.url)
+            .setSubtitleConfigurations(sideLoadedSubs)
+            .build()
     }
 
     // MARK: - Playback Controls
@@ -588,8 +558,7 @@ class ExoPlayerView(context: Context, appContext: AppContext) : ExpoView(context
         if (cfg.initialAudioId != null && cfg.initialAudioId > 0) {
             setAudioTrack(cfg.initialAudioId)
         }
-        // No initialSubtitleId means JS picks by URL at onTracksReady; disabling text here would
-        // kill Media3's auto-pick of the default sidecar before that, leaving subtitles off.
+        // No initialSubtitleId means JS picks by URL at onTracksReady; no file plays before that.
         if (cfg.initialSubtitleId != null) {
             if (cfg.initialSubtitleId <= 0) {
                 disableSubtitles()
@@ -634,15 +603,10 @@ class ExoPlayerView(context: Context, appContext: AppContext) : ExpoView(context
     fun addSubtitleFile(url: String, select: Boolean) {
         val p = player ?: return
         val sourceFactory = mediaSourceFactory ?: return
-        val mime = mimeTypeForSubtitleUrl(url) ?: return
         val currentMediaItem = p.currentMediaItem ?: return
-        val newSubConfig = MediaItem.SubtitleConfiguration.Builder(Uri.parse(url))
-            .setMimeType(mime)
-            .setId(SIDELOAD_ID_PREFIX + url)
-            .setSelectionFlags(if (select) C.SELECTION_FLAG_DEFAULT else 0)
-            .build()
+        val newSubConfig = sidecarSubtitle(url, select) ?: return
 
-        val combined = sideLoadedSubs + newSubConfig
+        val combined = sideLoadedSubs.withAdded(newSubConfig)
         sideLoadedSubs = combined
 
         val rebuilt = currentMediaItem.buildUpon()

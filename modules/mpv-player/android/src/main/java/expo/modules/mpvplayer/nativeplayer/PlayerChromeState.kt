@@ -229,7 +229,9 @@ abstract class PlayerChromeState {
         }
     }
 
+    /** Locked controls stay locked whatever asks for them (the next episode loading): only unlocking shows them. */
     fun showControls() {
+        if (controlsLocked) return
         controlsVisible = true
         scheduleAutoHide()
     }

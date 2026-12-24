@@ -1,6 +1,7 @@
 package expo.modules.mpvplayer
 
 import android.content.Context
+import android.util.Log
 import dev.jdtech.mpv.MPVLib as LibMPV
 
 /**
@@ -114,10 +115,14 @@ class MPVLib private constructor(private val instance: LibMPV) {
         fun create(context: Context): MPVLib {
             val lib = LibMPV.create(context)
                 ?: throw IllegalStateException("LibMPV.create returned null")
+            // Before any option or command, so none of mpv's messages reach logcat.
+            applyMpvLogLevel(lib::requestLogMessages) { Log.w(TAG, it) }
             val wrapper = MPVLib(lib)
             lib.addObserver(wrapper.libObserver)
             return wrapper
         }
+
+        private const val TAG = "MPVLib"
 
         // mpv_error MPV_ERROR_UNINITIALIZED: what a call on a destroyed handle returns.
         const val MPV_ERROR_UNINITIALIZED = -3
