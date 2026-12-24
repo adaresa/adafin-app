@@ -1,0 +1,17 @@
+worked, 14 s at 04:38:12 UTC
+12-24 04:37:33.295  5958  6602 V mpv     : [cplayer:info] VO: [gpu-next] 640x360 yuv420p
+12-24 04:37:33.295  5958  6602 V mpv     : [cplayer:v] VO: Description: Video output based on libplacebo
+12-24 04:37:33.295  5958  6602 V mpv     : [vo/gpu-next:v] reconfig to 640x360 yuv420p bt.601/bt.709/bt.1886/limited/display CL=mpeg2/4/h264 crop=640x360+0+0 A=none
+12-24 04:37:33.295  5958  6602 V mpv     : [vo/gpu-next:v] Window size: 1080x2400 (Borders: l=0 t=0 r=0 b=0)
+12-24 04:37:33.295  5958  6602 V mpv     : [vo/gpu-next:v] Video source: 640x360 (1:1)
+12-24 04:37:33.295  5958  6602 V mpv     : [vo/gpu-next:v] Video display: (0, 0) 640x360 -> (0, 896) 1080x607
+12-24 04:37:33.295  5958  6602 V mpv     : [vo/gpu-next:v] Video scale: 1.687500/1.686111
+12-24 04:37:33.295  5958  6602 V mpv     : [vo/gpu-next:v] OSD borders: l=0 t=896 r=0 b=897
+12-24 04:37:33.295  5958  6602 V mpv     : [vo/gpu-next:v] Video borders: l=0 t=896 r=0 b=897
+12-24 04:37:34.432  5958  6602 V mpv     : [vo/gpu-next/libplacebo:v] Spent 200.994 ms compiling shader (slow!)
+12-24 04:37:34.451  5958  6602 V mpv     : [vo/gpu-next/libplacebo:v] Dithering to 8 bit depth
+12-24 04:37:35.299  5958  6602 V mpv     : [vo/gpu-next/libplacebo:v] Spent 292.178 ms compiling shader (slow!)
+12-24 04:37:35.954  5958  6602 V mpv     : [vo/gpu-next/libplacebo:v] Spent 430.190 ms compiling shader (slow!)
+12-24 04:37:39.117  5958  6602 V mpv     : [vo/gpu-next/libplacebo:v] Estimated source FPS: 10.000, display FPS: 1.250
+12-24 04:37:40.477  5958  6602 V mpv     : [vo/gpu-next/libplacebo:v] Estimated source FPS: 10.000, display FPS: 2.000
+
