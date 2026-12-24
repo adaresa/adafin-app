@@ -1,0 +1,7 @@
+{
+  "name": "shell-9c1a4dbb",
+  "kind": "shell",
+  "text": "cat /tmp/standin/log | tail -9; tail -3 /tmp/tv.txt | cut -c1-120",
+  "device": "",
+  "run": "51489975301"
+}
