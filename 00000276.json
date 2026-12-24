@@ -1,0 +1,7 @@
+{
+  "name": "shell-f470d3d6",
+  "kind": "shell",
+  "text": "for i in $NIGHT $CHARADE; do curl -s \"http://127.0.0.1:8096/Items/$i?userId=$USER_ID&ApiKey=$TOKEN&fields=MediaSources\" | jq -c \"[.Name, .UserData, (.MediaSources[0]|[.DefaultSubtitleStreamIndex,.DefaultAudioStreamIndex,[.MediaStreams[]|[.Index,.Type,.Language,.IsDefault]]])]\"; done; curl -s \"http://127.0.0.1:8096/Users/$USER_ID?ApiKey=$TOKEN\" | jq -c .Configuration",
+  "device": "",
+  "run": "51511938671"
+}
