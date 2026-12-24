@@ -67,9 +67,16 @@ export const seerrUserAtom = atom(
   storage.get<SeerrUser>(SEERR_USER_STORAGE_KEY),
 );
 
-export const clearSeerrStorageData = () => {
+/** Counts the sessions that ended by themselves in a browser, for SeerrAutoLogin. */
+export const seerrLapsesAtom = atom(0);
+
+const clearStoredSession = () => {
   storage.remove(SEERR_USER_STORAGE_KEY);
   storage.remove(SEERR_COOKIES_STORAGE_KEY);
+};
+
+export const clearSeerrStorageData = () => {
+  clearStoredSession();
   seerrRelay?.forget();
 };
 
@@ -133,6 +140,10 @@ export class SeerrApi {
   axios: AxiosInstance;
   /** Seerr's own address, where its pictures are. */
   private url: string;
+  /** Taken once: a sign-in that outlives its account must not go on as the next. */
+  private relayHeaders = seerrRelay?.headers();
+  /** Whose session each relayed call went out with. */
+  private askedAs = new WeakMap<object, SeerrUser | undefined>();
   private customHeaders: Record<string, string>;
   private apiKey?: string;
   // API-key calls act as the key's owner; requests carry this id instead.
@@ -530,6 +541,27 @@ export class SeerrApi {
     );
   }
 
+  /** A relayed call's answer that came after another sign-in says nothing about the session there is now. */
+  private outlived(error: AxiosError): boolean {
+    if (!seerrRelay) return false;
+    const user = error.config && this.askedAs.get(error.config);
+    return (
+      !user ||
+      store.get(seerrUserAtom) !== user ||
+      seerrRelay.headers().Authorization !== this.relayHeaders?.Authorization
+    );
+  }
+
+  /**
+   * Without its user, SeerrAutoLogin signs in again. The relay's cookies stay:
+   * that sign-in may have set them already.
+   */
+  private endRelayedSession() {
+    clearStoredSession();
+    store.set(seerrUserAtom, undefined);
+    store.set(seerrLapsesAtom, (count) => count + 1);
+  }
+
   private setInterceptors() {
     this.axios.interceptors.response.use(
       async (response) => {
@@ -567,15 +599,14 @@ export class SeerrApi {
         // 403 too), and only once /auth/me agrees: right after a sign-in Seerr
         // can refuse reads while it still saves the session.
         const refused =
+          !this.outlived(error) &&
           endsSeerrSession(status, error.config?.method, path) &&
           (path?.endsWith(AUTH_ME) || !(await this.knowsSession()));
-        // A browser drops the cookie when it runs out, which Seerr answers with
-        // a 401. A tab can stay open past that: without its user,
-        // SeerrAutoLogin signs in again.
-        const ranOut = seerrRelay && status === 401;
-        if (refused || ranOut) clearSeerrStorageData();
-        if (seerrRelay && (refused || ranOut)) {
-          store.set(seerrUserAtom, undefined);
+        if (!seerrRelay) {
+          if (refused) clearSeerrStorageData();
+        } else if ((refused || status === 401) && !this.outlived(error)) {
+          // A browser drops the cookie when it runs out: a 401 to Seerr.
+          this.endRelayedSession();
         }
         return Promise.reject(error);
       },
@@ -586,10 +617,11 @@ export class SeerrApi {
         // set() normalizes the name, so a differently-cased duplicate is not sent.
         for (const [key, value] of Object.entries({
           ...this.customHeaders,
-          ...seerrRelay?.headers(),
+          ...this.relayHeaders,
         })) {
           config.headers.set(key, value);
         }
+        if (seerrRelay) this.askedAs.set(config, store.get(seerrUserAtom));
 
         if (this.apiKey) {
           config.headers.set("X-Api-Key", this.apiKey);

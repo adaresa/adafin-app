@@ -1,7 +1,7 @@
 /** Another way to Seerr than its own address. */
 export interface SeerrRelay {
   baseUrl: string;
-  /** Read for each call: who is signed in can change. */
+  /** Who is signed in to the server now. */
   headers: () => Record<string, string>;
   /** Drops the sessions it keeps. */
   forget: () => void;
