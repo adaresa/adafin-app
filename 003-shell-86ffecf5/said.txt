@@ -1,0 +1,14 @@
+worked, 158 s at 05:12:34 UTC
+runner      7773  7.0  3.6 37364080 604596 ?     Sl   05:04   0:21 /home/runner/walk/server/jellyfin/jellyfin --datadir /home/runner/walk/data --cachedir /home/runner/walk/cache --ffmpeg /home/runner/walk/ffmpeg/ffmpeg
+runner      9205  0.0  0.0   7964  3680 ?        S    05:09   0:00 bash -c ps aux | grep -i jellyfin | head -5; docker ps 2>/dev/null; which sqlite3 python3; find / -name "jellyfin.db" 2>/dev/null; tail -5 /tmp/*.log 2>/dev/null | head -20
+runner      9207  0.0  0.0   7148  2420 ?        S    05:09   0:00 grep -i jellyfin
+CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES
+/usr/local/lib/android/sdk/platform-tools/sqlite3
+/usr/bin/python3
+/home/runner/walk/data/data/jellyfin.db
+12-24 05:00:01.530  3099  3099 I adb     : main.cpp:65 
+12-24 05:01:44.546  3099  3099 W adb     : sockets.cpp:324 timeout expired while flushing socket, closing
+12-24 05:01:45.002  3099  3099 W adb     : sockets.cpp:324 timeout expired while flushing socket, closing
+12-24 05:01:45.110  3099  3099 W adb     : sockets.cpp:324 timeout expired while flushing socket, closing
+12-24 05:01:45.217  3099  3099 W adb     : sockets.cpp:324 timeout expired while flushing socket, closing
+
