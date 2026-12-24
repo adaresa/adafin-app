@@ -1,293 +1,263 @@
-import type {
-  BaseItemDto,
-  MediaStream,
-} from "@jellyfin/sdk/lib/generated-client/models";
-import { type PointerEvent, useRef, useState } from "react";
+import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { tide } from "@/design/colors";
 import { SizedSymbol } from "@/design/components/SizedSymbol";
-import { ticksToSeconds } from "@/utils/time";
+import { chapterAt, formatChapterTime } from "@/utils/chapters";
+import { episodePosition } from "@/utils/media/format";
+import { keepFocus, PlayerButton } from "./PlayerButton";
+import { Timeline } from "./Timeline";
 import css from "./WebControls.module.css";
 
-const SKIP_S = 10;
+export type Menu = "episodes" | "tracks" | "chapters" | "more";
 
-const ICONS = {
-  back: "arrow_back",
-  play: "play_arrow",
-  pause: "pause",
-  rewind: "replay_10",
-  forward: "forward_10",
-  next: "skip_next",
-  volume: "volume_up",
-  muted: "volume_off",
-  tracks: "subtitles",
-  fullScreen: "fullscreen",
-} as const;
+/** The glyphs that carry their number: other lengths get a plain arrow. */
+const COUNTED = [5, 10, 30];
 
-/** "4:05", "1:02:09". */
-const clock = (seconds: number): string => {
-  const whole = Math.max(0, Math.floor(seconds));
-  const parts = [Math.floor(whole / 60) % 60, whole % 60];
-  const hours = Math.floor(whole / 3600);
-  if (hours > 0) parts.unshift(hours);
-  return parts
-    .map((part, i) => (i === 0 ? String(part) : String(part).padStart(2, "0")))
-    .join(":");
-};
-
-function IconButton({
-  icon,
-  label,
-  size = 30,
-  onClick,
-}: {
-  icon: keyof typeof ICONS;
-  label: string;
-  size?: number;
-  onClick: () => void;
-}) {
+/** A round arrow with the seconds in it, for the length chosen in Settings. */
+function SkipIcon({ seconds, back }: { seconds: number; back: boolean }) {
+  const way = back ? "replay" : "forward";
+  const plain = back ? "fast_rewind" : "fast_forward";
+  const name = COUNTED.includes(seconds)
+    ? (`${way}_${seconds as 5 | 10 | 30}` as const)
+    : plain;
   return (
-    <button
-      type='button'
-      className={css.icon}
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-    >
-      <SizedSymbol
-        name={{ ios: "play", android: ICONS[icon] }}
-        size={size}
-        tintColor={tide.text}
-      />
-    </button>
+    <SizedSymbol
+      name={{ ios: "goforward", android: name }}
+      size={30}
+      tintColor='currentColor'
+    />
   );
 }
 
-function Timeline({
-  time,
-  buffered,
-  length,
-  onSeek,
-}: {
+export interface WebControlsProps {
+  item: BaseItemDto;
+  sourceId?: string | null;
+  shown: boolean;
+  live: boolean;
+  playing: boolean;
+  /** Seconds, as are the lengths. */
   time: number;
-  buffered: number;
   length: number;
+  buffered: number;
+  volume: number;
+  fullScreen: boolean;
+  back: number;
+  forward: number;
+  menu: Menu | null;
+  /** The open menu, drawn by the player. */
+  children: ReactNode;
+  onMenu: (menu: Menu) => void;
+  onToggle: () => void;
   onSeek: (to: number) => void;
-}) {
-  const bar = useRef<HTMLDivElement>(null);
-  const [hover, setHover] = useState<number | null>(null);
-  const [drag, setDrag] = useState<number | null>(null);
-  const at = (event: PointerEvent) => {
-    const box = bar.current?.getBoundingClientRect();
-    if (!box) return 0;
-    const part = (event.clientX - box.left) / box.width;
-    return Math.min(1, Math.max(0, part)) * length;
-  };
-  const percent = (value: number) =>
-    `${length > 0 ? Math.min(100, (value / length) * 100) : 0}%`;
-  const shown = drag ?? time;
-  return (
-    <div
-      ref={bar}
-      className={css.timeline}
-      role='slider'
-      tabIndex={-1}
-      aria-valuemin={0}
-      aria-valuemax={Math.round(length)}
-      aria-valuenow={Math.round(shown)}
-      aria-valuetext={clock(shown)}
-      onPointerMove={(event) => {
-        setHover(at(event));
-        if (drag !== null) setDrag(at(event));
-      }}
-      onPointerLeave={() => setHover(null)}
-      onPointerDown={(event) => {
-        event.currentTarget.setPointerCapture(event.pointerId);
-        setDrag(at(event));
-      }}
-      onPointerUp={(event) => {
-        onSeek(at(event));
-        setDrag(null);
-      }}
-    >
-      <div className={css.rail}>
-        <span className={css.buffered} style={{ width: percent(buffered) }} />
-        <span className={css.played} style={{ width: percent(shown) }} />
-      </div>
-      <span className={css.thumb} style={{ left: percent(shown) }} />
-      {hover !== null ? (
-        <span className={css.hover} style={{ left: percent(hover) }}>
-          {clock(hover)}
-        </span>
-      ) : null}
-    </div>
-  );
+  onHold: (held: boolean) => void;
+  onSkip: (by: number) => void;
+  onVolume: (to: number) => void;
+  onMute: () => void;
+  /** Absent where the browser has none for a page. */
+  onFullScreen?: () => void;
+  onClose: () => void;
+  onNext?: () => void;
 }
 
 export function WebControls({
-  shown,
   item,
-  streams,
+  sourceId,
+  shown,
+  live,
   playing,
   time,
+  length,
   buffered,
   volume,
-  audioIndex,
-  subtitleIndex,
+  fullScreen,
+  back,
+  forward,
+  menu,
+  children,
   onMenu,
   onToggle,
   onSeek,
+  onHold,
+  onSkip,
   onVolume,
   onMute,
   onFullScreen,
   onClose,
   onNext,
-  onAudio,
-  onSubtitle,
-}: {
-  shown: boolean;
-  item: BaseItemDto;
-  streams: MediaStream[];
-  playing: boolean;
-  time: number;
-  buffered: number;
-  volume: number;
-  audioIndex: number;
-  subtitleIndex: number;
-  onMenu: (open: boolean) => void;
-  onToggle: () => void;
-  onSeek: (to: number) => void;
-  onVolume: (to: number) => void;
-  onMute: () => void;
-  onFullScreen: () => void;
-  onClose: () => void;
-  onNext?: () => void;
-  onAudio: (index: number) => void;
-  onSubtitle: (index: number) => void;
-}) {
+}: WebControlsProps) {
   const { t } = useTranslation();
-  const [menu, setMenu] = useState(false);
-  const openMenu = (open: boolean) => {
-    setMenu(open);
-    onMenu(open);
-  };
-  const length = ticksToSeconds(item.RunTimeTicks ?? 0);
+  const chapter =
+    !live && (item.Chapters?.length ?? 0) > 1
+      ? chapterAt(time * 1000, item.Chapters)
+      : null;
   const episode = item.Type === "Episode";
-  const lists = [
-    {
-      title: t("player.menu.audio"),
-      chosen: audioIndex,
-      choose: onAudio,
-      options: streams.filter((s) => s.Type === "Audio"),
-    },
-    {
-      title: t("player.menu.subtitles"),
-      chosen: subtitleIndex,
-      choose: onSubtitle,
-      options: [
-        { Index: -1, DisplayTitle: t("player.subtitles_off") },
-        ...streams.filter((s) => s.Type === "Subtitle"),
-      ],
-    },
-  ];
 
   return (
     <div className={`${css.controls} ${shown ? "" : css.hidden}`}>
-      <div className={css.top}>
-        <IconButton icon='back' label={t("common.back")} onClick={onClose} />
-        <div>
-          <strong>{episode ? item.SeriesName : item.Name}</strong>
-          {episode ? (
-            <span>
-              S{item.ParentIndexNumber} E{item.IndexNumber} · {item.Name}
-            </span>
-          ) : null}
-        </div>
-      </div>
-      {menu ? (
-        <div className={css.menu}>
-          {lists.map(({ title, chosen, choose, options }) => (
-            <div key={title}>
-              <h3>{title}</h3>
-              {options.map((option) => (
-                <button
-                  key={option.Index}
-                  type='button'
-                  aria-pressed={option.Index === chosen}
-                  onClick={() => {
-                    choose(option.Index ?? -1);
-                    openMenu(false);
-                  }}
-                >
-                  {option.DisplayTitle}
-                </button>
-              ))}
-            </div>
-          ))}
-        </div>
-      ) : null}
       <div className={css.bottom}>
-        <Timeline
-          time={time}
-          buffered={buffered}
-          length={length}
-          onSeek={onSeek}
-        />
+        {live ? null : (
+          <Timeline
+            item={item}
+            sourceId={sourceId}
+            time={time}
+            buffered={buffered}
+            length={length}
+            onSeek={onSeek}
+            onHold={onHold}
+          />
+        )}
         <div className={css.buttons}>
-          <IconButton
+          <PlayerButton
             icon={playing ? "pause" : "play"}
             label={t(playing ? "player.pause" : "player.play")}
             size={38}
             onClick={onToggle}
           />
-          <IconButton
-            icon='rewind'
-            label={`−${SKIP_S} s`}
-            onClick={() => onSeek(time - SKIP_S)}
-          />
-          <IconButton
-            icon='forward'
-            label={`+${SKIP_S} s`}
-            onClick={() => onSeek(time + SKIP_S)}
-          />
-          <IconButton
-            icon={volume > 0 ? "volume" : "muted"}
-            label={t("player.mute")}
-            onClick={onMute}
-          />
-          <input
-            type='range'
-            className={css.volume}
-            aria-label={t("player.mute")}
-            min={0}
-            max={1}
-            step={0.05}
-            value={volume}
-            onChange={(event) => onVolume(Number(event.target.value))}
-          />
-          <span className={css.time}>
-            {clock(time)} / {clock(length)}
-          </span>
+          {live ? null : (
+            <>
+              <PlayerButton
+                icon={<SkipIcon seconds={back} back />}
+                label={t("player.skip_back", { seconds: back })}
+                onClick={() => onSkip(-back)}
+              />
+              <PlayerButton
+                icon={<SkipIcon seconds={forward} back={false} />}
+                label={t("player.skip_forward", { seconds: forward })}
+                onClick={() => onSkip(forward)}
+              />
+            </>
+          )}
+          <div className={css.sound}>
+            <PlayerButton
+              icon={
+                volume === 0 ? "muted" : volume < 0.5 ? "volumeDown" : "volume"
+              }
+              label={t("player.mute")}
+              hint='M'
+              onClick={onMute}
+            />
+            <input
+              type='range'
+              aria-label={t("player.volume")}
+              min={0}
+              max={1}
+              step={0.05}
+              value={volume}
+              style={{
+                background: `linear-gradient(to right, var(--text) ${volume * 100}%, var(--track-on-image) 0)`,
+              }}
+              onChange={(event) => onVolume(Number(event.target.value))}
+              // Let go of, it hands the arrow keys back to the player.
+              onPointerUp={(event) => event.currentTarget.blur()}
+            />
+          </div>
+          {live ? (
+            <span className={css.live}>{t("player.live")}</span>
+          ) : (
+            <span className={css.time}>
+              {formatChapterTime(time * 1000)}
+              <span> / {formatChapterTime(length * 1000)}</span>
+            </span>
+          )}
+          {chapter ? (
+            <span className={css.place}>
+              <button
+                type='button'
+                className={css.chapter}
+                aria-label={t("chapters.open")}
+                aria-expanded={menu === "chapters"}
+                onMouseDown={keepFocus}
+                onClick={() => onMenu("chapters")}
+              >
+                {chapter.name ??
+                  t("chapters.chapter_number", { number: chapter.index + 1 })}
+              </button>
+              {menu === "chapters" ? children : null}
+            </span>
+          ) : null}
           <span className={css.gap} />
           {onNext ? (
-            <IconButton
-              icon='next'
-              label={t("player.next_episode")}
+            <PlayerButton
+              icon='nextItem'
+              label={t(episode ? "player.next_episode" : "player.next_item")}
+              hint='N'
               onClick={onNext}
             />
           ) : null}
-          <IconButton
-            icon='tracks'
-            label={t("player.menu.subtitles")}
-            onClick={() => openMenu(!menu)}
+          {episode && item.SeriesId ? (
+            <PlayerButton
+              icon='episodes'
+              label={t("player.episodes")}
+              expanded={menu === "episodes"}
+              onClick={() => onMenu("episodes")}
+            />
+          ) : null}
+          <PlayerButton
+            icon='subtitles'
+            label={t("player.audio_and_subtitles")}
+            hint='C'
+            expanded={menu === "tracks"}
+            onClick={() => onMenu("tracks")}
           />
-          <IconButton
-            icon='fullScreen'
-            label={t("player.full_screen")}
-            onClick={onFullScreen}
+          <PlayerButton
+            icon='settings'
+            label={t("player.more")}
+            expanded={menu === "more"}
+            onClick={() => onMenu("more")}
           />
+          {onFullScreen ? (
+            <PlayerButton
+              icon={
+                <SizedSymbol
+                  name={{
+                    ios: "arrow.up.left.and.arrow.down.right",
+                    android: fullScreen ? "fullscreen_exit" : "fullscreen",
+                  }}
+                  size={32}
+                  tintColor='currentColor'
+                />
+              }
+              label={t("player.full_screen")}
+              hint='F'
+              onClick={onFullScreen}
+            />
+          ) : null}
+          {menu === "chapters" ? null : children}
         </div>
       </div>
+      {/* After the rest, so the Tab key comes to it last. */}
+      <div className={css.top}>
+        <button
+          type='button'
+          className={css.close}
+          aria-label={t("player.close_player")}
+          onMouseDown={keepFocus}
+          onClick={onClose}
+        >
+          <SizedSymbol
+            name={{ ios: "chevron.backward", android: "arrow_back" }}
+            size={28}
+            tintColor='currentColor'
+          />
+        </button>
+        <PlayerTitle item={item} />
+      </div>
+    </div>
+  );
+}
+
+export function PlayerTitle({ item }: { item: BaseItemDto }) {
+  const { t } = useTranslation();
+  const episode = item.Type === "Episode";
+  const under = episode
+    ? [episodePosition(t, item.ParentIndexNumber, item.IndexNumber), item.Name]
+        .filter(Boolean)
+        .join(" · ")
+    : item.ProductionYear;
+  return (
+    <div className={css.title}>
+      <strong>{(episode && item.SeriesName) || item.Name}</strong>
+      {under ? <span>{under}</span> : null}
     </div>
   );
 }
