@@ -1,0 +1,7 @@
+{
+  "name": "shell-c68b130f",
+  "kind": "shell",
+  "text": "nohup node faketv.mjs http://127.0.0.1:8096 $WALK_USER $PASSWORD > /tmp/tv.txt 2>&1 & sleep 5; head -c 600 /tmp/tv.txt",
+  "device": "",
+  "run": "51509686113"
+}
