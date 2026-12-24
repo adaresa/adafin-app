@@ -1,0 +1,7 @@
+worked, 29 s at 08:28:49 UTC
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+12-24 08:28:31.208  3709  3763 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:8096/Videos/f6d88e5fd08e8ff43b44d74b5e5038b9/stream?static=true&container=mkv&mediaSourceId=f6d88e5fd08e8ff43b44d74b5e5038b9&subtitleStreamIndex=3&audioStreamInde
+12-24 08:28:31.416  3709  3709 I ExoPlayerView: Audio output bitstream-capable=false (JOC=false, EAC3=false, AC3=false, DTS=false, DTSHD=false)
+12-24 08:28:31.419  3709  3709 I ExoPlayerImpl: Init fd9a4b3 [AndroidXMedia3/1.11.1] [emu64xa, sdk_google_atv64_amati_x86_64, Google, 36]
+12-24 08:28:31.439  3709  3709 W ExoPlayerView: Rebuffer: pos=2395s buffered=0.0s speed=1.0 playWhenReady=false
+
