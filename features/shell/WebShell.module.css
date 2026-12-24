@@ -1,0 +1,89 @@
+.shell {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+.nav {
+  position: absolute;
+  z-index: 10;
+  inset: 0 0 auto;
+  height: var(--nav);
+  padding: 0 var(--page);
+  display: flex;
+  align-items: center;
+  gap: 36px;
+  background: linear-gradient(rgb(7 6 10 / 0.72), rgb(7 6 10 / 0));
+}
+.nav::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--bg);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.solid::before {
+  opacity: 0.96;
+}
+.brand,
+.tab,
+.icon {
+  border: 0;
+  background: none;
+  color: var(--text-body);
+  font: 500 15px var(--sans);
+  cursor: pointer;
+  padding: 0;
+  text-decoration: none;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--text);
+  font: 600 22px var(--serif);
+}
+.tabs {
+  display: flex;
+  gap: 26px;
+  flex: 1;
+}
+.tab {
+  position: relative;
+  padding: 8px 0;
+  transition: color 0.15s;
+}
+.tab:hover,
+.icon:hover {
+  color: var(--text);
+}
+.current {
+  color: var(--text);
+  font-weight: 600;
+}
+.current::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.icon {
+  display: flex;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  align-items: center;
+  justify-content: center;
+}
+.icon:hover {
+  background: var(--surface2);
+}
+.end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

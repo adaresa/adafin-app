@@ -6,6 +6,7 @@ import {
   AppState,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  Platform,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -49,8 +50,16 @@ import { ReaderChrome } from "./ReaderChrome";
 import { useReaderProgress } from "./useReaderProgress";
 import { useReaderStatusBar } from "./useReaderStatusBar";
 
+/** A page as wide as a computer's window would show a slice of a panel. */
+const MAX_PAGE_WIDTH = Platform.OS === "web" ? 760 : Number.POSITIVE_INFINITY;
+
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: tide.reader },
+  column: {
+    width: "100%",
+    maxWidth: Platform.OS === "web" ? MAX_PAGE_WIDTH : undefined,
+    alignSelf: "center",
+  },
 });
 
 /** Room to scroll the end card clear of the bottom bar. */
@@ -137,6 +146,7 @@ export const ReaderStrip: React.FC<StripProps> = ({
   const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const pageWidth = Math.min(windowWidth, MAX_PAGE_WIDTH);
   const listRef = useRef<FlashListRef<ReaderPage>>(null);
   const count = pages.length;
   /** Source pages: the slider, the labels and progress count these. */
@@ -359,28 +369,29 @@ export const ReaderStrip: React.FC<StripProps> = ({
           setChromeVisible(false);
         }}
         showsVerticalScrollIndicator={false}
-        ListFooterComponent={footer}
+        ListFooterComponent={<View style={styles.column}>{footer}</View>}
         renderItem={({ item }) => {
           const uri = urlOf(item);
           return (
             // A recycled cell must not keep another page's retry state.
-            <PageView
-              key={item.number}
-              page={item}
-              count={pageCount}
-              uri={uri}
-              localUri={localUriOf?.(item)}
-              width={windowWidth}
-              height={pageHeight(item, windowWidth, measured[item.number])}
-              viewportHeight={windowHeight}
-              loader={loader}
-              imageHeaders={imageHeaders}
-              probe={probe}
-              retryEpoch={retryEpoch}
-              onChapterFailure={onChapterFailure}
-              onMeasured={onMeasured}
-              onTap={onTap}
-            />
+            <View key={item.number} style={styles.column}>
+              <PageView
+                page={item}
+                count={pageCount}
+                uri={uri}
+                localUri={localUriOf?.(item)}
+                width={pageWidth}
+                height={pageHeight(item, pageWidth, measured[item.number])}
+                viewportHeight={windowHeight}
+                loader={loader}
+                imageHeaders={imageHeaders}
+                probe={probe}
+                retryEpoch={retryEpoch}
+                onChapterFailure={onChapterFailure}
+                onMeasured={onMeasured}
+                onTap={onTap}
+              />
+            </View>
           );
         }}
       />

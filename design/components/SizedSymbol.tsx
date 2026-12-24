@@ -9,13 +9,20 @@ import { Platform, useWindowDimensions } from "react-native";
 export function SizedSymbol({
   size,
   style,
+  name,
   ...props
 }: SymbolViewProps & { size: number }) {
   const { fontScale } = useWindowDimensions();
+  // The browser draws Android's symbols.
+  const drawn =
+    Platform.OS === "web" && typeof name === "object"
+      ? { web: name.android }
+      : name;
   const android = Platform.OS === "android" && fontScale > 0;
   return (
     <SymbolView
       {...props}
+      name={drawn}
       size={android ? size / fontScale : size}
       resizeMode='scaleAspectFit'
       style={android ? [{ width: size, height: size }, style] : style}
