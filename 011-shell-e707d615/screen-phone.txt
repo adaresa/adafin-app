@@ -1,0 +1,28 @@
+[0,0][402,874] "" #Home screen icons
+[28,88][96,178] "Fitness" #Fitness
+[33,157][91,176] "" #label-view
+[120,88][188,178] "Watch" #Watch
+[128,157][180,176] "" #label-view
+[211,88][283,178] "Contacts" #Contacts
+[213,157][281,176] "" #label-view
+[306,88][374,178] "Files" #Files
+[318,157][361,176] "" #label-view
+[28,188][96,279] "Preview" #Preview
+[31,257][93,277] "" #label-view
+[120,188][188,279] "2 apps | Utilities folder" #Utilities
+[195,188][300,282] "maestro-driver-iosUITests-Runner" #maestro-driver-iosUITests-Runner
+[197,254][298,280] "" #label-view
+[306,188][374,279] "Recently updated | Adafin" #Adafin
+[313,257][366,277] "" #label-view
+[162,703][240,733] "Page 2 of 2 | Search" #spotlight-pill
+[162,703][240,738] "Page 2 of 2" #Page control
+[162,703][240,733] "" #spotlight-pill
+[173,713][185,723] "Search" #magnifyingglass
+[188,711][228,725] "Search"
+[0,753][402,857] "Dock"
+[123,771][191,839] "Safari" #Safari
+[211,771][279,839] "Messages" #Messages
+[55,22][93,42] "4:30 AM"
+[288,26][307,38] "No signal | Cellular"
+[315,26][332,38] "SSID, 3 of 3 Wi-Fi bars" #3 of 3 Wi-Fi bars
+[339,26][366,39] "Not charging | 100% battery power"

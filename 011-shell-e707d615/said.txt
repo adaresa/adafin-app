@@ -1,0 +1,14 @@
+FAILED, 16 s at 04:30:19 UTC
+Executable=/private/tmp/Adafin.app/Adafin
+Identifier=com.kvaus.adafin
+Format=app bundle with Mach-O thin (arm64)
+CodeDirectory v=20400 size=166089 flags=0x2(adhoc) hashes=5184+3 location=embedded
+Signature=adhoc
+Adafin.app: replacing existing signature
+An error was encountered processing the command (domain=FBSOpenApplicationServiceErrorDomain, code=1):
+Simulator device failed to launch com.kvaus.adafin.
+The request was denied by service delegate (SBMainWorkspace).
+Underlying error (domain=FBSOpenApplicationServiceErrorDomain, code=1):
+	The request to open "com.kvaus.adafin" failed.
+	The request was denied by service delegate (SBMainWorkspace).
+
