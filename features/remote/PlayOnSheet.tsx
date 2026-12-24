@@ -6,6 +6,8 @@ import { SheetScrollView } from "@/components/common/SheetContent";
 import { MenuRow, MenuTitle } from "@/components/menu/MenuSheet";
 import { TideText } from "@/design/components/TideText";
 import { space } from "@/design/space";
+import { closedTvsAtom, plainName } from "@/features/tvLink/closedTvs";
+import { OpenTvSheet } from "@/features/tvLink/OpenTvSheet";
 import {
   CastState,
   connectToCastDevice,
@@ -21,23 +23,23 @@ import { readLocalPlayback } from "./localPlayback";
 import {
   chosenDeviceAtom,
   chosenDeviceIdAtom,
-  type PlayDevice,
   playDevicesAtom,
 } from "./playDevices";
 import { thisDeviceName } from "./thisDeviceName";
-import { useMoveToDevice } from "./useSendToDevice";
+import { useChooseDevice } from "./useChooseDevice";
 
 /** Where videos play from now on, for the global modal. One that plays here moves along. */
 export function PlayOnSheet() {
   const { t } = useTranslation();
-  const { hideModal } = useGlobalModal();
+  const { hideModal, showModal } = useGlobalModal();
   const devices = useAtomValue(playDevicesAtom);
+  const closedTvs = useAtomValue(closedTvsAtom);
   const chosen = useAtomValue(chosenDeviceAtom);
   const setChosen = useSetAtom(chosenDeviceIdAtom);
   const casting = useCastState() === CastState.CONNECTED;
   const castDevice = useCastDevice();
   const castStatus = useCastMediaStatus();
-  const move = useMoveToDevice();
+  const choose = useChooseDevice();
   // The app on a TV does more than its Chromecast: one line for both.
   // A Chromecast can't take over what plays here.
   const playsHere = readLocalPlayback() !== null;
@@ -45,17 +47,10 @@ export function PlayOnSheet() {
     ({ friendlyName, videoOut }) =>
       videoOut &&
       !playsHere &&
-      !devices.some(({ name, adafin }) => adafin && name === friendlyName),
+      !devices.some(({ name, adafin }) => adafin && name === friendlyName) &&
+      !closedTvs.some(({ name }) => plainName(name) === friendlyName),
   );
 
-  const choose = (device: PlayDevice) => {
-    hideModal();
-    setChosen(device.deviceId);
-    if (casting) void disconnectRemoteTarget();
-    const playing = readLocalPlayback();
-    if (playing) void move(device, playing);
-    else toast.success(t("play_on.chosen", { device: device.name }));
-  };
   const cast = async (deviceId: string) => {
     hideModal();
     setChosen(null);
@@ -88,6 +83,15 @@ export function PlayOnSheet() {
           onPress={() => choose(device)}
         />
       ))}
+      {closedTvs.map((tv) => (
+        <MenuRow
+          key={tv.id}
+          label={tv.name}
+          details={[t("play_on.opens")]}
+          selected={false}
+          onPress={() => showModal(<OpenTvSheet tv={tv} />)}
+        />
+      ))}
       {receivers.map(({ deviceId, friendlyName }) => (
         <MenuRow
           key={deviceId}
@@ -97,7 +101,7 @@ export function PlayOnSheet() {
           onPress={() => void cast(deviceId)}
         />
       ))}
-      {devices.some(({ adafin }) => adafin) ? null : (
+      {closedTvs.length || devices.some(({ adafin }) => adafin) ? null : (
         <TideText variant='secondary' color='text2' style={styles.note}>
           {t("home.sessions.no_other_devices")}
         </TideText>

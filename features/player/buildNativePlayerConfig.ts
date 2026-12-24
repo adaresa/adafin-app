@@ -143,6 +143,9 @@ export const buildNativePlayerStrings = (
   back: t("common.back"),
   brightness: t("player.brightness"),
   closePlayer: t("player.close_player"),
+  connectionLost: t("player.connection_lost_go_back"),
+  errorMessage: t("player.error_message"),
+  errorNotTrusted: t("player.error_not_trusted"),
   errorTitle: t("player.error_title"),
   hideControls: t("player.hide_controls"),
   keepWatching: t("player.keep_watching"),
@@ -640,6 +643,7 @@ export async function buildNativePlayerConfig(params: {
       pinchToZoomEnabled: !Platform.isTV && settings.enablePinchToZoom,
       doubleTapToSeekEnabled: !Platform.isTV && settings.enableDoubleTapToSeek,
       confirmExitEnabled: settings.confirmBeforeStoppingPlayback,
+      technicalInfoEnabled: settings.showTechnicalDetails,
       subtitleSearchEnabled: !offline && !!api,
       subtitleSearchLanguages: COMMON_SUBTITLE_LANGUAGES.map((l) => ({
         code: l.code,

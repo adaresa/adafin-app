@@ -152,7 +152,6 @@
         "app": "App",
         "technical_details": "Show technical details",
         "technical_details_hint": "Quality and file details in a title's More menu, and technical info in the player",
-        "technical_details_hint_menu": "Quality and file details in a title's More menu",
         "audio_subtitles": "More audio & subtitles",
         "home": "Home screen",
         "account": "Account & server"
@@ -891,7 +890,15 @@
     "continue_here": "Continue on this {{device}}",
     "move": "Play on another device",
     "one_only": "{{device}} plays this video, not the whole list",
-    "not_started": "{{device}} didn't start playing"
+    "not_started": "{{device}} didn't start playing",
+    "opens": "Opens Adafin there",
+    "opening": "Opening Adafin on {{device}}",
+    "code_title": "Type the code from {{device}}",
+    "code_help": "6 letters and numbers. You only do this once.",
+    "code_wrong": "That isn't the code on the TV. Try again.",
+    "not_opened": "Adafin didn't open on {{device}}",
+    "not_opened_help": "Check that the TV is on and on your home network, or open Adafin there yourself.",
+    "try_again": "Try again"
   },
   "remote": {
     "starting_on": "Starting on {{device}}",
@@ -936,8 +943,10 @@
     "volume": "Volume",
     "try_again": "Try again",
     "loading": "Loading the video",
+    "connection_lost_go_back": "The connection to your server dropped. Go back and press play to go on from here.",
     "error_title": "This video couldn't play",
     "error_message": "Something went wrong while playing it. Try again, or go back and pick something else.",
+    "error_not_trusted": "Couldn't make a secure connection to the video's server. It may be offline, or its certificate may have expired.",
     "connection_lost_message": "The video goes on by itself when your server can be reached again.",
     "connection_lost_title": "Connection lost",
     "error_no_stream": "Your server didn't send a stream for it. Try again in a moment.",

@@ -173,7 +173,10 @@ extension MPVLayerRenderer {
             let zoom = subtitleFill ? fill : fit
             canvas = CGSize(width: w * zoom, height: h * zoom)
         }
-        var style = subtitleStyle
+        var sid: Int64 = -1
+        _ = getProperty(handle: handle, name: "sid", format: MPV_FORMAT_INT64, value: &sid)
+        let codec = sid >= 0 ? subtitleCodec(handle: handle, trackId: sid) : nil
+        var style = subtitleStyle.drawing(codec: codec)
         style.position = style.raised(
             by: subtitleClearance, canvasHeight: canvas.height, viewportHeight: subtitleViewport.height
         )
@@ -193,9 +196,6 @@ extension MPVLayerRenderer {
             canvas: canvas, viewport: subtitleViewport, reference: reference,
             position: subtitleStyle.position
         ) ?? []
-        var sid: Int64 = -1
-        _ = getProperty(handle: handle, name: "sid", format: MPV_FORMAT_INT64, value: &sid)
-        let codec = sid >= 0 ? subtitleCodec(handle: handle, trackId: sid) : nil
         let isASS = codec == "ass" || codec == "ssa"
         let overrides = (isASS ? ["Encoding=-1"] : []) + marginOverrides
         guard overrides != subtitleASSOverrides else { return }

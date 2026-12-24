@@ -50,6 +50,9 @@ extension MPVLayerRenderer {
             ("demuxer-cache-duration", MPV_FORMAT_DOUBLE),
             ("current-ao", MPV_FORMAT_STRING)
         ]
+        #if os(iOS)
+        mpv_observe_property(handle, 0, "hwdec-current", MPV_FORMAT_STRING)
+        #endif
         for (name, format) in properties {
             mpv_observe_property(handle, 0, name, format)
         }

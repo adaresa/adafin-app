@@ -218,6 +218,43 @@ describe("the native player's exit confirmation", () => {
   });
 });
 
+describe("the native player's technical info", () => {
+  const offered = async (showTechnicalDetails: boolean) => {
+    jest.mocked(getStreamUrl).mockResolvedValue({
+      url: `${SERVER}/Videos/1/stream.mkv`,
+      sessionId: "session-1",
+      mediaSource: { Id: "source-1", MediaStreams: [] },
+    } as Awaited<ReturnType<typeof getStreamUrl>>);
+
+    const built = await buildNativePlayerConfig({
+      api,
+      userId: "user-1",
+      settings: {
+        playbackSpeedPerShow: {},
+        playbackSpeedPerMedia: {},
+        showTechnicalDetails,
+      } as Settings,
+      req: { itemId: "item-1", offline: false },
+      getDownloadedItemById: () => undefined,
+      t,
+      strings: {} as NativePlayerStrings,
+      originalLabel: "Original",
+      qualityLabel: (bitrate: { key: string }) =>
+        bitrate.key === "Auto" ? "Auto" : bitrate.key,
+      item,
+    });
+    return built?.config.ui?.technicalInfoEnabled;
+  };
+
+  test("is offered with technical details on", async () => {
+    expect(await offered(true)).toBe(true);
+  });
+
+  test("is left out otherwise", async () => {
+    expect(await offered(false)).toBe(false);
+  });
+});
+
 describe("the native player's quality", () => {
   const AUTO = { key: "Auto", value: undefined };
 
