@@ -1,0 +1,7 @@
+{
+  "name": "shell-3fea8df0",
+  "kind": "shell",
+  "text": "echo $DEVICE; ls ~/walk; xcrun simctl list devices booted",
+  "device": "",
+  "run": "51545592478"
+}
