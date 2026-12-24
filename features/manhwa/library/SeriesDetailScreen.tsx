@@ -1,7 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useNetInfo } from "@react-native-community/netinfo";
-import { useLocalSearchParams } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import {
   FlatList,
@@ -13,11 +12,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Loader } from "@/components/Loader";
-import { DETAIL_CHAPTER_ORDER_STORAGE_KEY } from "@/constants/Detail";
-import {
-  MANHWA_DOWNLOAD_NEXT_COUNT,
-  MANHWA_LIST_WITHOUT_SEARCH,
-} from "@/constants/Manhwa";
+import { MANHWA_DOWNLOAD_NEXT_COUNT } from "@/constants/Manhwa";
 import { tide } from "@/design/colors";
 import {
   type ControlCell,
@@ -37,22 +32,15 @@ import { DetailPage } from "@/features/detail/DetailPage";
 import { DetailPrimary } from "@/features/detail/DetailPrimary";
 import { ChapterRow } from "@/features/detail/manhwa/ChapterRow";
 import {
-  type ChapterOrder,
   manhwaMeta,
-  manhwaPrimary,
-  manhwaProgress,
-  orderChapters,
   releaseLine,
   seriesControl,
 } from "@/features/detail/manhwa/presentation";
 import { UnitsHeader } from "@/features/detail/UnitsHeader";
 import { useDetailHeader } from "@/features/detail/useDetailHeader";
-import { type Chapter, filterChapters } from "@/features/manhwa/api/chapters";
-import type { LibrarySeries } from "@/features/manhwa/api/library";
-import { offlineChapters } from "@/features/manhwa/downloads/downloadIndex";
+import { type Chapter } from "@/features/manhwa/api/chapters";
 import {
   isChapterRead,
-  offlineSeries,
   removeDownloads,
   type SeriesRef,
 } from "@/features/manhwa/downloads/downloads";
@@ -64,47 +52,17 @@ import { useDownloadActions } from "@/features/manhwa/downloads/useDownloadActio
 import {
   useDownloadEngineState,
   useDownloadRecords,
-  useManhwaOffline,
 } from "@/features/manhwa/downloads/useDownloads";
 import { isRead } from "@/features/manhwa/progress/chapterRead";
-import { offlineResume } from "@/features/manhwa/progress/offlineResume";
-import {
-  useKnownPlaces,
-  useNewestPlace,
-} from "@/features/manhwa/progress/places";
 import { queuedProgress } from "@/features/manhwa/progress/progressSync";
-import { usePrefetchChapterStart } from "@/features/manhwa/reader/prefetch";
-import { manhwaLimiter } from "@/features/manhwa/session/state";
 import { useMiniBarsSpace } from "@/features/shell/miniBars";
 import { useActionSheet } from "@/hooks/useActionSheet";
-import useRouter from "@/hooks/useAppRouter";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { PullRefreshControl } from "@/modules/pull-refresh";
-import {
-  fromManhwaSeries,
-  type ManhwaCardOptions,
-} from "@/utils/media/fromManhwa";
-import { storage } from "@/utils/mmkv";
-import { manhwaReaderHref } from "./navigation";
-import {
-  useManhwaChapters,
-  useManhwaContext,
-  useManhwaLibrary,
-} from "./queries";
+import { fromManhwaSeries } from "@/utils/media/fromManhwa";
 import { AccessStateView, RequestErrorView, StateView } from "./StateView";
 import { manhwaStyles } from "./styles";
-import { useChapterMarks } from "./useChapterMarks";
-
-const withOfflineResume = (
-  series: LibrarySeries | undefined,
-  chapters: readonly Chapter[],
-  place: Parameters<typeof offlineResume>[2],
-) => (series ? offlineResume(series, chapters, place) : undefined);
-
-const readOrder = (): ChapterOrder =>
-  storage.getString(DETAIL_CHAPTER_ORDER_STORAGE_KEY) === "oldest"
-    ? "oldest"
-    : "newest";
+import { useSeriesPage } from "./useSeriesPage";
 
 // Reads the engine itself, so a page landing redraws this, not the whole page.
 function SeriesDownloadControl({
@@ -133,100 +91,31 @@ function SeriesDownloadControl({
 
 export const SeriesDetailScreen: React.FC = () => {
   const { t } = useTranslation();
-  const router = useRouter();
   const insets = useSafeAreaInsets();
   const miniBars = useMiniBarsSpace();
-  const { seriesId, offline: offlineParam } = useLocalSearchParams<{
-    seriesId: string;
-    offline?: string;
-  }>();
-  // Opened from Downloads: the downloaded chapters only.
-  const fromDownloads = offlineParam === "true";
+  const page = useSeriesPage();
+  const {
+    session,
+    access,
+    library,
+    chapters,
+    series,
+    seriesRef,
+    offline,
+    serviceOffline,
+    chapterList,
+    loadedChapters,
+    query,
+    order,
+    marksOf,
+    cardOptions,
+    primary,
+    progress,
+  } = page;
   const { showActionSheetWithOptions } = useActionSheet();
-  const { session, access, server, userId } = useManhwaContext();
-  const library = useManhwaLibrary();
-  const chapters = useManhwaChapters(seriesId, library);
-  const [query, setQuery] = useState("");
-  const [order, setOrder] = useState<ChapterOrder>(readOrder);
-  const records = useDownloadRecords();
-  const serviceOffline = useManhwaOffline(access);
-  const offline = serviceOffline || fromDownloads;
   const network = useNetInfo();
   const actions = useDownloadActions();
-  // The device's newest read wins over a library that has not caught up.
-  const newestPlace = useNewestPlace({ server, userId });
-  const places = useKnownPlaces({ server, userId });
-
-  const offlineList = useMemo(
-    () => (offline && seriesId ? offlineChapters(records, seriesId) : []),
-    [offline, records, seriesId],
-  );
-  const librarySeries = library.data?.find((entry) => entry.id === seriesId);
-  // One object while nothing changes, so the memoised rows stay as they are.
-  const series = useMemo(
-    () =>
-      librarySeries
-        ? newestPlace(librarySeries)
-        : offline && seriesId
-          ? withOfflineResume(
-              offlineSeries(records, seriesId),
-              offlineList,
-              places.get(seriesId),
-            )
-          : undefined,
-    [
-      librarySeries,
-      newestPlace,
-      offline,
-      seriesId,
-      records,
-      offlineList,
-      places,
-    ],
-  );
   const { onScroll, onTitleLayout } = useDetailHeader(series?.title);
-  const chapterList = offline ? offlineList : chapters.data;
-
-  const visibleChapters = useMemo(
-    () => orderChapters(filterChapters(chapterList ?? [], query), order),
-    [chapterList, query, order],
-  );
-
-  // Prefetches what Read opens, unless it is downloaded or we are offline.
-  const openTarget = series
-    ? manhwaPrimary(t, series, chapterList?.[0])?.target
-    : undefined;
-  const openDownloaded = records.some(
-    (record) => record.bookId === openTarget?.bookId && record.copy,
-  );
-  usePrefetchChapterStart(openTarget, !offline && !openDownloaded);
-
-  const cardOptions = useMemo<ManhwaCardOptions>(
-    () => ({
-      t,
-      imageHeaders: (uri: string) => session?.imageHeaders(uri),
-      admit: (load: () => Promise<unknown>) => manhwaLimiter.run(load),
-    }),
-    [t, session],
-  );
-
-  const open = useCallback(
-    (bookId: string, page?: number) => {
-      if (seriesId) router.push(manhwaReaderHref(seriesId, bookId, page));
-    },
-    [router, seriesId],
-  );
-
-  const seriesRef = useMemo<SeriesRef | undefined>(
-    () =>
-      series
-        ? { id: series.id, title: series.title, coverUrl: series.coverUrl }
-        : undefined,
-    [series?.id, series?.title, series?.coverUrl],
-  );
-  const loadedChapters = !offline ? chapters.data : undefined;
-
-  const marksOf = useChapterMarks(seriesId, loadedChapters);
   const { chapterItems, showChapterMenu } = actions;
   const { refreshing, onRefresh } = usePullToRefresh(() =>
     serviceOffline && session
@@ -242,14 +131,6 @@ export const SeriesDetailScreen: React.FC = () => {
       ]),
     [marksOf, chapterItems, showChapterMenu],
   );
-
-  const toggleOrder = useCallback(() => {
-    setOrder((current) => {
-      const next = current === "newest" ? "oldest" : "newest";
-      storage.set(DETAIL_CHAPTER_ORDER_STORAGE_KEY, next);
-      return next;
-    });
-  }, []);
 
   const moreMenu = useCallback(() => {
     if (!seriesRef || !loadedChapters) return;
@@ -355,14 +236,6 @@ export const SeriesDetailScreen: React.FC = () => {
   }
 
   const card = fromManhwaSeries(series, cardOptions);
-  const primary = manhwaPrimary(t, series, chapterList?.[0]);
-  // Offline it counts what is on the device.
-  const progress = manhwaProgress(
-    t,
-    offline ? { ...series, chapters: offlineList.length } : series,
-    offline,
-  );
-
   const detailActions: DetailAction[] = [];
   if (loadedChapters && loadedChapters.length > 0) {
     const downloadNext = () =>
@@ -371,7 +244,7 @@ export const SeriesDetailScreen: React.FC = () => {
         nextUnread(
           loadedChapters,
           isRead,
-          openTarget?.bookId,
+          page.openTarget?.bookId,
           MANHWA_DOWNLOAD_NEXT_COUNT,
         ),
       );
@@ -423,12 +296,12 @@ export const SeriesDetailScreen: React.FC = () => {
         icon='read'
         onPress={
           primary
-            ? () => open(primary.target.bookId, primary.target.page)
+            ? () => page.open(primary.target.bookId, primary.target.page)
             : undefined
         }
-        progressLine={progress.line}
+        progressLine={progress?.line}
         progressSide={primary?.side}
-        fraction={progress.fraction}
+        fraction={progress?.fraction}
         release={releaseLine(t, series.newChapters)}
       />
       <DetailActions actions={detailActions} />
@@ -438,7 +311,7 @@ export const SeriesDetailScreen: React.FC = () => {
         trailing={
           chapterList && chapterList.length > 1 ? (
             <Pressable
-              onPress={toggleOrder}
+              onPress={page.toggleOrder}
               hitSlop={8}
               accessibilityRole='button'
               accessibilityLabel={t("adafin.detail.chapter_order", {
@@ -471,12 +344,12 @@ export const SeriesDetailScreen: React.FC = () => {
           </TideText>
         </View>
       ) : null}
-      {(chapterList?.length ?? 0) > MANHWA_LIST_WITHOUT_SEARCH || query ? (
+      {page.searchable ? (
         <View style={styles.search}>
           <TideIcon name='search' size={16} color={tide.text3} />
           <TextInput
             value={query}
-            onChangeText={setQuery}
+            onChangeText={page.setQuery}
             placeholder={t("adafin.manhwa.chapter_search_placeholder")}
             placeholderTextColor={tide.text3}
             keyboardType='numbers-and-punctuation'
@@ -522,7 +395,7 @@ export const SeriesDetailScreen: React.FC = () => {
   return (
     <DetailPage>
       <FlatList
-        data={visibleChapters}
+        data={page.visibleChapters}
         keyExtractor={(chapter) => chapter.id}
         contentInsetAdjustmentBehavior='never'
         onScroll={onScroll}
@@ -554,7 +427,7 @@ export const SeriesDetailScreen: React.FC = () => {
             series={series}
             seriesRef={seriesRef}
             cardOptions={cardOptions}
-            onOpen={open}
+            onOpen={page.open}
             onMenu={actions.chapterMenu}
             onLongPress={longPressMenu}
           />

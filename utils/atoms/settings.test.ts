@@ -402,6 +402,18 @@ describe("refreshing the plugin settings", () => {
     store.set(pluginSettingsAtom, undefined);
   });
 
+  // A new object with the same settings drew every reader of the settings again
+  // each time the app came to the foreground.
+  test("the same settings again keep their object, a changed one does not", async () => {
+    const before = store.get(pluginSettingsAtom);
+    await refreshAgainst(async () => structuredClone(stored));
+    expect(store.get(pluginSettingsAtom)).toBe(before);
+
+    const changed = { showCustomMenuLinks: { locked: false, value: true } };
+    await refreshAgainst(async () => changed);
+    expect(store.get(pluginSettingsAtom)).toEqual(changed);
+  });
+
   // The refresh runs every time the app comes to the foreground, which is when
   // a request is most likely to fail: the network is not back yet. Writing
   // "no plugin" over the stored copy dropped every admin lock and hid the tabs

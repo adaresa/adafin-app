@@ -14,6 +14,7 @@ export const networkStatusModule = {
 
 export const globalModalModule = {
   useGlobalModal: () => ({ showModal: () => {}, hideModal: () => {} }),
+  useGlobalModalSheet: () => ({ isVisible: false }),
 };
 
 export const downloadModule = {

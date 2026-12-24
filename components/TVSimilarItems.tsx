@@ -1,5 +1,4 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import { useSegments } from "expo-router";
 import React, { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { View, type ViewProps } from "react-native";
@@ -10,6 +9,7 @@ import { TVSectionTitle } from "@/components/tv/TVSectionTitle";
 import { TV_SNAP_ROW } from "@/constants/TVScroll";
 import useRouter from "@/hooks/useAppRouter";
 import { useSimilarItems } from "@/hooks/useSimilarItems";
+import { useTabGroup } from "@/hooks/useTabGroup";
 import { useTVItemActionModal } from "@/hooks/useTVItemActionModal";
 
 interface TVSimilarItemsProps extends ViewProps {
@@ -30,8 +30,7 @@ export const TVSimilarItems: React.FC<TVSimilarItemsProps> = ({
 }) => {
   const { t } = useTranslation();
   const router = useRouter();
-  const segments = useSegments();
-  const from = (segments as string[])[2] || "(home)";
+  const from = useTabGroup() ?? "(home)";
   const { showItemActions } = useTVItemActionModal();
   const { data: similarItems = [] } = useSimilarItems(item);
 

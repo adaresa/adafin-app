@@ -18,7 +18,7 @@ import {
 import { isSeerrQuery, touchedByRequest } from "@/features/seerr/queries";
 import { sendSeerrRequest } from "@/features/seerr/requestFlow";
 import {
-  clearSeerrStorageData,
+  endSeerrSession,
   SeerrApi,
   seerrUserAtom,
 } from "@/features/seerr/SeerrApi";
@@ -78,7 +78,7 @@ export const useSeerr = () => {
   const seerrApi = useSeerrImageCache(client);
 
   const clearAllSeerrData = useCallback(async () => {
-    clearSeerrStorageData();
+    endSeerrSession();
     // The persisted cache outlives the session; the next Seerr would show it.
     queryClient.removeQueries({
       predicate: (query) => isSeerrQuery(query.queryKey),
