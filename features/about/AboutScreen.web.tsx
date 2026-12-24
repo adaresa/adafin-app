@@ -29,7 +29,8 @@ const saveLogs = () => {
   link.href = url;
   link.download = "adafin-logs.txt";
   link.click();
-  URL.revokeObjectURL(url);
+  // Not at once: some browsers begin the download after the click.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 };
 
 /** About, in a browser: the server updates the page, and the phone's video player is not in it. */
