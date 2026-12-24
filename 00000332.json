@@ -1,0 +1,7 @@
+{
+  "name": "steps-446101d9",
+  "kind": "steps",
+  "text": "- tapOn:\n    point: 40%,84%\n- waitForAnimationToEnd\n- tapOn: \"Add header\"\n- waitForAnimationToEnd\n- takeScreenshot: header\n",
+  "device": "",
+  "run": "51533136676"
+}
