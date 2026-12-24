@@ -1,0 +1,7 @@
+{
+  "name": "shell-57c08d27",
+  "kind": "shell",
+  "text": "s=~/walk/shots\nk(){ adb shell input keyevent $1; sleep ${2:-1}; }\nk 23 3\nk 23 1; k 23 1\nk 20; k 20\nk 23 2\nadb exec-out screencap -p > $s/a-menu.png\nadb shell uiautomator dump /sdcard/u.xml >/dev/null; adb exec-out cat /sdcard/u.xml | grep -oE '(text|content-desc)=\"[^\"]+\"|focused=\"true\"' | head -60\ngrep -iE \"subtitle\" ~/walk/jellyfin.log | tail -5",
+  "device": "",
+  "run": "51546406104"
+}
