@@ -1,0 +1,7 @@
+{
+  "name": "shell-9f7f0ad7",
+  "kind": "shell",
+  "text": "cat ~/walk/jellyfin.pid; find ~/walk/data -name \"*.db\" | head; which sqlite3; ls ~/walk; pwd",
+  "device": "",
+  "run": "51515514391"
+}
