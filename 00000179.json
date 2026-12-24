@@ -1,0 +1,7 @@
+{
+  "name": "shell-343532bc",
+  "kind": "shell",
+  "text": "grep -ho \"ItemIds[^,]*\" /tmp/ftv-*.txt; curl -s \"http://127.0.0.1:8096/Items?userId=$USER_ID&recursive=true&includeItemTypes=Episode&searchTerm=Clampetts%20Are%20Overdrawn\" -H \"Authorization: MediaBrowser Token=\\\"$TOKEN\\\"\" | grep -o \"\\\"Id\\\":\\\"[0-9a-f]*\" | head -2",
+  "device": "",
+  "run": "51488920875"
+}
