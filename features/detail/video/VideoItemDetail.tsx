@@ -23,11 +23,16 @@ import { usePlaysOn } from "@/features/remote/usePlaysOn";
 import { useMiniBarsSpace } from "@/features/shell/miniBars";
 import { SyncPlayQueueButton } from "@/features/syncplay/SyncPlayQueueButton";
 import useRouter from "@/hooks/useAppRouter";
+import { useEpisodeAirLabels } from "@/hooks/useEpisodeAirLabels";
 import { useFavorite } from "@/hooks/useFavorite";
 import { useMarkAsPlayed } from "@/hooks/useMarkAsPlayed";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import { apiAtom } from "@/utils/atoms/api";
-import { isPlayableItem } from "@/utils/jellyfin/media/isPlayableItem";
+import {
+  hasNoSource,
+  isPlayableItem,
+  unplayableReasonKey,
+} from "@/utils/jellyfin/media/isPlayableItem";
 import { type DetailAction, DetailActions } from "../DetailActions";
 import { DetailHero } from "../DetailHero";
 import { DetailOverview } from "../DetailOverview";
@@ -122,11 +127,12 @@ function VideoItemBody({
   );
   const images = heroImages(api, item, false, windowWidth);
   const playable = isPlayableItem(item);
+  const { availabilityLabel } = useEpisodeAirLabels();
   const primary = playText(t, playItem ?? item);
   const played = Boolean(playedItem.UserData?.Played);
 
   const actions: DetailAction[] = [];
-  if (itemWithSources && item.Type !== "Program") {
+  if (itemWithSources && item.Type !== "Program" && !hasNoSource(item)) {
     actions.push({
       key: "download",
       label: t("adafin.detail.download"),
@@ -213,7 +219,11 @@ function VideoItemBody({
           playsOn={playsOn}
           progressLine={playable ? primary.side : undefined}
           fraction={playable ? primary.fraction : undefined}
-          notice={playable ? undefined : t("player.unsupported_item_type")}
+          notice={
+            playable
+              ? undefined
+              : (availabilityLabel(item) ?? t(unplayableReasonKey(item)))
+          }
         />
         <DetailActions actions={actions} />
         <DetailOverview text={item.Overview} />

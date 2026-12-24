@@ -40,13 +40,40 @@ const UNPLAYABLE_KINDS: ReadonlySet<BaseItemKind> = new Set<BaseItemKind>([
   ...UNPLAYABLE_LEAF_KINDS,
 ]);
 
+/** Negotiated through the channel, not a file: its location type must never stop one. */
+const LIVE_TV_KINDS: ReadonlySet<BaseItemKind> = new Set<BaseItemKind>([
+  "Program",
+  "TvChannel",
+  "LiveTvChannel",
+  "LiveTvProgram",
+]);
+
 /**
  * Behind every Play affordance and the stream negotiation itself. `MediaType`
  * too, since the server marks books and photos there whatever the kind.
  */
 export const isPlayableItem = (
-  item: Pick<BaseItemDto, "Type" | "MediaType">,
+  item: Pick<BaseItemDto, "Type" | "MediaType" | "LocationType">,
 ): boolean => {
   if (item.MediaType === "Book" || item.MediaType === "Photo") return false;
+  if (hasNoSource(item)) return false;
   return !item.Type || !UNPLAYABLE_KINDS.has(item.Type);
 };
+
+/**
+ * Listed by the server with no file behind it: a missing or unaired episode, or a plugin's title
+ * with no source yet. The player would wait on a black screen for ever.
+ */
+export const hasNoSource = (
+  item: Pick<BaseItemDto, "Type" | "LocationType">,
+): boolean =>
+  item.LocationType === "Virtual" &&
+  !(item.Type && LIVE_TV_KINDS.has(item.Type));
+
+/** The string that says why there is no Play button. */
+export const unplayableReasonKey = (
+  item: Pick<BaseItemDto, "Type" | "LocationType">,
+): "player.no_playable_source" | "player.unsupported_item_type" =>
+  hasNoSource(item)
+    ? "player.no_playable_source"
+    : "player.unsupported_item_type";

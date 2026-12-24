@@ -35,7 +35,10 @@ import { autoBitrateOptions } from "@/utils/jellyfin/autoBitrateOptions";
 import { resolveMaxStreamingBitrate } from "@/utils/jellyfin/maxStreamingBitrate";
 import { closeLiveStream } from "@/utils/jellyfin/media/closeLiveStream";
 import { getStreamUrl } from "@/utils/jellyfin/media/getStreamUrl";
-import { isPlayableItem } from "@/utils/jellyfin/media/isPlayableItem";
+import {
+  isPlayableItem,
+  unplayableReasonKey,
+} from "@/utils/jellyfin/media/isPlayableItem";
 import { writeErrorLog } from "@/utils/log";
 import { generateDeviceProfile } from "@/utils/profiles/native";
 
@@ -296,7 +299,7 @@ export const useDirectPlayerMedia = ({
         if (isExpectedError(error)) {
           tellFailure(
             item && !isPlayableItem(item)
-              ? "player.unsupported_item_type"
+              ? unplayableReasonKey(item)
               : "player.error_no_stream",
           );
         }

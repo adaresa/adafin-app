@@ -977,6 +977,7 @@
     "hash_match": "Hash match",
     "still_watching": "Are you still watching?",
     "error": "Error",
+    "no_playable_source": "There is no video file for this yet",
     "unsupported_item_type": "Adafin can't play this type of item",
     "client_error": "Client error",
     "could_not_create_stream_for_chromecast": "Could not create a stream for Chromecast",
