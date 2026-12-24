@@ -1,0 +1,13 @@
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.identity strong {
+  display: block;
+  font: 600 20px / 28px var(--sans);
+}
+.identity span {
+  color: var(--text2);
+  font: 14px / 20px var(--sans);
+}

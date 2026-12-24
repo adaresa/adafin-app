@@ -1,0 +1,27 @@
+.tmdb {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 4px;
+}
+.tmdb p {
+  flex: 1;
+  margin: 0;
+  color: var(--text3);
+  font: 13px / 19px var(--sans);
+}
+.source {
+  margin: 0;
+  color: var(--text2);
+  font: 14px / 22px var(--sans);
+}
+.source a {
+  color: var(--accent-text);
+}
+.text {
+  margin: 0;
+  color: var(--text-body);
+  font: 14px / 22px var(--sans);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

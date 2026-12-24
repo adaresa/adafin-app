@@ -28,6 +28,41 @@
   font-size: 13px;
   overflow-wrap: anywhere;
 }
+/* Stays while the rows scroll under it, over the menu's own padding. */
+.search {
+  position: sticky;
+  z-index: 1;
+  top: -6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: -6px -6px 6px;
+  padding: 6px 18px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface2);
+}
+.search input {
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  /* Under 16 px an iPhone zooms in on the field. */
+  font: 500 16px var(--sans);
+  outline: none;
+}
+.search input::placeholder {
+  color: var(--text2);
+}
+.none {
+  margin: 0;
+  padding: 16px 12px;
+  color: var(--text2);
+  font-size: 14px;
+  text-align: center;
+}
 .group + .group {
   margin-top: 6px;
   padding-top: 6px;
@@ -47,6 +82,9 @@
   font: 500 14px / 1.35 var(--sans);
   text-align: start;
   cursor: pointer;
+}
+.search ~ div .item {
+  scroll-margin-top: 58px;
 }
 .item:focus {
   background: var(--surface3);

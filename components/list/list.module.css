@@ -1,0 +1,98 @@
+.title {
+  margin: 0 0 10px 4px;
+  color: var(--text2);
+  font: 500 14px / 20px var(--sans);
+}
+.card {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.card > :not(:first-child) {
+  border-top: 1px solid var(--line);
+}
+.description {
+  margin: 8px 4px 0;
+  color: var(--text3);
+  font: 13px / 19px var(--sans);
+}
+.row {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 18px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 15px / 21px var(--sans);
+  text-align: left;
+}
+button.row,
+label.row {
+  cursor: pointer;
+}
+button.row:focus-visible {
+  outline-offset: -2px;
+  border-radius: 14px;
+}
+button.row:hover,
+label.row:hover {
+  background: var(--surface2);
+}
+.disabled,
+button.disabled:hover,
+label.disabled:hover {
+  background: none;
+  cursor: default;
+}
+.disabled > * {
+  opacity: 0.5;
+}
+.icon {
+  display: flex;
+  margin-right: 14px;
+}
+.label {
+  min-width: 0;
+  /* The label gives way to a control only once it wraps. */
+  flex: 0 1 auto;
+}
+.accent {
+  color: var(--accent-text);
+}
+.red {
+  color: var(--danger);
+}
+.hint {
+  display: block;
+  margin-top: 1px;
+  color: var(--text2);
+  font: 13px / 18px var(--sans);
+}
+.value {
+  flex: 1;
+  padding-left: 16px;
+  color: var(--text2);
+  text-align: right;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.control {
+  display: flex;
+  justify-content: flex-end;
+  max-width: 70%;
+  margin-left: auto;
+  padding-left: 16px;
+}
+.arrow {
+  display: flex;
+  margin-left: auto;
+  padding-left: 12px;
+}
+.control + .arrow {
+  margin-left: 0;
+  padding-left: 8px;
+}
