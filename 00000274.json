@@ -1,0 +1,7 @@
+{
+  "name": "steps-7499eb3c",
+  "kind": "steps",
+  "text": "- runFlow: steps/close-player.yaml\n- runFlow:\n    file: steps/play-film.yaml\n    env:\n      FILM: ${CHARADE}\n- runFlow: steps/pause-player.yaml\n- tapOn: \"Audio & subtitles\"\n- waitForAnimationToEnd\n",
+  "device": "",
+  "run": "51511672542"
+}
