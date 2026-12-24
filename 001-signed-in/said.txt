@@ -1,0 +1,9 @@
+worked, 237 s at 01:39:36 UTC
+kotlin.Unit java.lang.IllegalStateException: An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=60):
+Simulator device failed to open adafin://login?apiUrl=http%3A%2F%2F127.0.0.1%3A8096&username=alex&password=Flows-local-2026.
+Operation timed out
+Underlying error (domain=NSPOSIXErrorDomain, code=60):
+	The operation couldn’t be completed. Operation timed out
+	Operation timed out
+
+2 steps done
