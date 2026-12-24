@@ -1,0 +1,7 @@
+{
+  "name": "shell-c3167101",
+  "kind": "shell",
+  "text": "sleep 8; adb logcat -d | grep -E \"setting sid|Subs  .*sid\" | cut -c1-140 | tail -8; curl -s \"http://127.0.0.1:8096/Items/$NIGHT?userId=$USER_ID&ApiKey=$TOKEN&fields=MediaSources\" | jq -c \".MediaSources[0].DefaultSubtitleStreamIndex\"",
+  "device": "",
+  "run": "51512358369"
+}
