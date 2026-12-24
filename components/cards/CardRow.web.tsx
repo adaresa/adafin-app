@@ -1,19 +1,19 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import type { Href } from "expo-router";
-import { useSegments } from "expo-router";
 import { type ComponentProps, useMemo } from "react";
 import {
   getItemNavigation,
   itemRouter,
 } from "@/components/common/TouchableItemRouter";
-import { aspect } from "@/design/space";
 import { WebCard, WebCardSkeleton } from "@/features/home/WebCard";
 import { WebStrip } from "@/features/home/WebStrip";
 import { useReached } from "@/hooks/useReached";
-import type { CardImage, CardModel } from "@/utils/media/cardModel";
-import type { CardData, CardKind } from "./CardData";
+import { useTabGroup } from "@/hooks/useTabGroup";
+import type { CardModel } from "@/utils/media/cardModel";
+import type { CardKind } from "./CardData";
 import type { CardRow as PhoneCardRow } from "./CardRow";
 import css from "./CardRow.module.css";
+import { cardModelOf } from "./cardModelOf";
 import { useItemCardBehavior } from "./useItemCardBehavior";
 
 type Props = ComponentProps<typeof PhoneCardRow>;
@@ -26,39 +26,6 @@ const routeOf = (item: BaseItemDto, from: string) =>
   ("CollectionType" in item && item.CollectionType === "music"
     ? itemRouter(item, from)
     : getItemNavigation(item, from)) as Href;
-
-/** The row's card as the browser's one card draws it. */
-const modelOf = (card: CardData, route: Href | undefined): CardModel => {
-  const image = (shape: number): CardImage => ({
-    uri: card.imageUrl ?? undefined,
-    aspect: shape,
-    fit: "fill",
-  });
-  return {
-    id: card.id,
-    // Only words and pictures are read from here: a row says nothing about the kind.
-    kind: "movie",
-    mediaKind: "movie",
-    mediaLabel: "",
-    title: card.title,
-    subtitle: card.subtitle ?? undefined,
-    poster: image(aspect.poster),
-    wide: image(aspect.landscape),
-    progress: card.progress
-      ? { fraction: card.progress, left: card.subtitle ?? undefined }
-      : card.subtitle
-        ? { fraction: 0, left: card.subtitle }
-        : undefined,
-    badges: {
-      newCount: card.badgeLabel ? 1 : 0,
-      newLabel: card.badgeLabel ?? undefined,
-      downloaded: false,
-      finished: false,
-    },
-    route,
-    accessibilityLabel: [card.title, card.subtitle].filter(Boolean).join(", "),
-  };
-};
 
 /** `CardRow` in a browser: the same rows with Home's cards and arrows. */
 export function CardRow({
@@ -86,8 +53,7 @@ export function CardRow({
   headerAccessory,
   enableActionSheet,
 }: Props) {
-  const segments: string[] = useSegments();
-  const from = segments[2] ?? "(home)";
+  const from = useTabGroup() ?? "(home)";
   const { cards, handlePress, handleLongPress, actionSheet } =
     useItemCardBehavior({
       items,
@@ -107,7 +73,7 @@ export function CardRow({
     const itemById = new Map(items?.map((item) => [item.Id, item]));
     return cards.map((card) => {
       const item = itemById.get(card.id);
-      return { card, model: modelOf(card, item && routeOf(item, from)) };
+      return { card, model: cardModelOf(card, item && routeOf(item, from)) };
     });
   }, [cards, items, from]);
   const end = useReached(loadingMore ? undefined : onEndReached);
