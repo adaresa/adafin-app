@@ -1,6 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act } from "react";
-import { createRoot, type Root } from "react-dom/client";
+import { act, type ReactNode } from "react";
 import { PersonPage } from "./PersonPage.web";
 
 // React Native's jest setup and the jsdom environment don't go together: only the page is borrowed.
@@ -63,7 +62,7 @@ const titles = (from: number) =>
   }));
 
 let page: HTMLElement;
-let root: Root;
+let root: { render: (node: ReactNode) => void; unmount: () => void };
 const client = new QueryClient({
   defaultOptions: {
     queries: {
@@ -103,7 +102,7 @@ beforeEach(() => {
     }
   } as unknown as typeof IntersectionObserver;
   page = document.createElement("div");
-  root = createRoot(page);
+  root = require("react-dom/client").createRoot(page);
 });
 afterEach(() => act(async () => root.unmount()));
 
