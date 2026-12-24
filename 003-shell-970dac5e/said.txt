@@ -1,0 +1,5 @@
+FAILED, 18 s at 08:43:00 UTC
+com.kvaus.adafin: 47143
+ls: /tmp/err.txt: No such file or directory
+ls: /tmp/out.txt: No such file or directory
+
