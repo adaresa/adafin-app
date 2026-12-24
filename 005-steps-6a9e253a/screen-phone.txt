@@ -1,0 +1,46 @@
+[0,0][402,874] "Adafin"
+[0,62][402,116] "" #The Beverly Hillbillies
+[16,62][60,106] "Home" #BackButton
+[109,73][292,94] "The Beverly Hillbillies"
+[0,0][402,116] "" #header-shade
+[0,0][402,116] "" #header-solid
+[157,12][187,26] "SHOW"
+[140,33][382,93] "The Beverly Hillbillies"
+[140,99][382,133] "1962–1971 · Comedy · TV-G · 2 seasons"
+[20,155][382,205] "Resume · S2 E8"
+[20,217][382,245] "43 of 72 episodes watched, 17 min left"
+[12,263][106,325] "Download"
+[106,263][201,325] "Mark as watched"
+[201,263][295,325] "Add to favorites"
+[295,263][390,325] "More options"
+[20,345][382,410] "Jed Clampett's swamp is loaded with oil. When a wildcatter discovers the huge pool, Jed sells his land to the O.K. Oil Company and at the urging of cousin Pearl, moves his family to a 35-room mansion in Beverly Hills, California."
+[30,423][44,438] ""
+[48,422][66,439] "6.9"
+[348,476][392,521] "Download"
+[20,486][128,511] "Season 2, choose a season"
+[269,490][344,507] "36 episodes"
+[20,539][347,602] "Season 2, episode 1, Jed Gets the Misery, 26 min, Watched"
+[347,548][391,592] "Download failed. Retry"
+[20,622][347,685] "Season 2, episode 2, Hair-Raising Holiday, 26 min, Watched"
+[347,632][391,676] "Download failed. Retry"
+[20,705][347,768] "Season 2, episode 3, Granny's Garden, 26 min, Watched"
+[347,715][391,759] "Download failed. Retry"
+[20,789][347,852] "Season 2, episode 4, Elly Starts to School, 26 min, Watched"
+[347,798][391,842] "Download failed. Retry"
+[-120,-166][522,166] "" #AdditionalDimmingOverlay
+[-120,731][522,1017] "" #AdditionalDimmingOverlay
+[0,791][402,874] "Tab Bar"
+[25,795][99,849] "Home" (selected)
+[45,801][78,829] "home" #house
+[90,795][164,849] "Watch"
+[110,801][144,828] "tv" #tv
+[155,795][229,849] "Read"
+[176,802][207,827] "bookmark" #book
+[220,795][307,849] "Downloads"
+[250,801][278,828] "Arrow Down Circle" #arrow.down.circle
+[319,791][381,853] "Search"
+[336,808][364,835] "Search" #magnifyingglass
+[56,22][91,42] "4:13 AM"
+[288,26][307,38] "No signal | Cellular"
+[315,26][332,38] "SSID, 3 of 3 Wi-Fi bars" #3 of 3 Wi-Fi bars
+[339,26][366,39] "Not charging | 100% battery power"
