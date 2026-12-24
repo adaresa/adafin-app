@@ -1,0 +1,7 @@
+{
+  "name": "shell-e6e1ed10",
+  "kind": "shell",
+  "text": "adb shell svc wifi enable; adb shell svc data enable; sleep 6",
+  "device": "",
+  "run": "51510429892"
+}
