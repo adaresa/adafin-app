@@ -1,0 +1,2 @@
+FAILED, 42 s at 04:49:38 UTC
+Assertion is false: "(?s)Resume.*" is visible
