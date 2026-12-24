@@ -1,0 +1,7 @@
+{
+  "name": "steps-133847e1",
+  "kind": "steps",
+  "text": "- runFlow: steps/pause-player.yaml\n- tapOn: \"Audio & subtitles\"\n- waitForAnimationToEnd\n- takeScreenshot: menu\n- tapOn: \"French\"\n- tapOn:\n    text: \"Close\"\n    index: 1\n- waitForAnimationToEnd\n",
+  "device": "",
+  "run": "51510837281"
+}
