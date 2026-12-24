@@ -19,6 +19,7 @@ export const ChapterCell = memo(function ChapterCell({
   series,
   cardOptions,
   current,
+  dated,
   onOpen,
   onMenu,
 }: {
@@ -27,6 +28,8 @@ export const ChapterCell = memo(function ChapterCell({
   cardOptions: ManhwaCardOptions;
   /** Where Read goes on. */
   current: boolean;
+  /** Off when every chapter arrived together: the date would say nothing. */
+  dated: boolean;
   onOpen: (bookId: string) => void;
   onMenu: (chapter: Chapter) => void;
 }) {
@@ -34,7 +37,9 @@ export const ChapterCell = memo(function ChapterCell({
   const unit = unitFromManhwaChapter(chapter, series, cardOptions);
   const read = unit.status === "finished";
   const fraction = read ? 0 : (unit.progress?.fraction ?? 0);
-  const added = chapterDate(t, chapter.addedAt, Date.now(), i18n.language);
+  const added = dated
+    ? chapterDate(t, chapter.addedAt, Date.now(), i18n.language)
+    : undefined;
   const detail = unit.status === "inProgress" ? unit.statusLabel : added;
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the right click is a second way to the menu's button
