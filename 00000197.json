@@ -1,0 +1,7 @@
+{
+  "name": "steps-77e71649",
+  "kind": "steps",
+  "text": "appId: com.kvaus.adafin\n---\n- tapOn: {point: \"50%,85.8%\"}\n- waitForAnimationToEnd\n- takeScreenshot: ring1\n- swipe: {direction: UP, duration: 300}\n- swipe: {direction: DOWN, duration: 300}\n- takeScreenshot: ring2\n",
+  "device": "",
+  "run": "51506959055"
+}
