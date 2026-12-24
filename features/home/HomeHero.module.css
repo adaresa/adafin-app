@@ -178,7 +178,8 @@
     bottom: 64px;
     max-width: none;
   }
-  /* No room beside the words: the cover lies behind them, as on a phone. */
+  /* No room beside the words: the cover lies behind them, as on a phone. It has its own title
+     printed low, so it is gone from the line above the buttons down and leaves the blur. */
   .cover {
     inset: 0;
     width: 100%;
@@ -187,6 +188,7 @@
     object-position: 50% 20%;
     border-radius: 0;
     box-shadow: none;
+    mask-image: linear-gradient(#000 40%, transparent calc(100% - 160px));
   }
   .shade {
     background: linear-gradient(rgb(7 6 10 / 0.1) 25%, var(--bg) 92%);
