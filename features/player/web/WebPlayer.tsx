@@ -214,12 +214,13 @@ export function WebPlayer() {
       state.setWaiting(false);
       setBlocked(true);
     },
-    onTrouble: (what) => {
+    isServerThere: () => checkApiReachable(api?.basePath),
+    onTrouble: (what, carried) => {
       if (
         what === "unplayable" &&
         refusePlayback({
           asFile: !source?.TranscodingUrl,
-          videoCodec: streams.find((s) => s.Type === "Video")?.Codec,
+          videoCodec: carried ?? streams.find((s) => s.Type === "Video")?.Codec,
         })
       ) {
         return reload();

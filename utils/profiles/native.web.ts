@@ -35,12 +35,17 @@ export const forgetRefusedFile = () => {
  * to blame. False when there is nothing left to leave out.
  */
 export const refusePlayback = (failed: {
-  /** The server sent the file as it is. */
+  /**
+   * The server sent the file as it is. It does so even when asked not to, if
+   * the account may not convert.
+   */
   asFile: boolean;
+  /** What the stream carried, which after a conversion is not what the file holds. */
   videoCodec: string | null | undefined;
 }): boolean => {
   const codec = failed.videoCodec?.toLowerCase();
   if (failed.asFile) {
+    if (refused.files) return false;
     refused.files = true;
   } else if (codec && codec !== "h264" && !refused.codecs.has(codec)) {
     refused.codecs.add(codec);

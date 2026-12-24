@@ -20,6 +20,7 @@ const videoCodecs = () => {
 };
 
 afterEach(() => {
+  forgetRefusedFile();
   Reflect.deleteProperty(globalThis, "MediaSource");
   Reflect.deleteProperty(globalThis, "ManagedMediaSource");
 });
@@ -49,6 +50,13 @@ test("asks an iPhone's Safari through the media source it has", () => {
     ManagedMediaSource: { isTypeSupported: () => true },
   });
   expect(videoCodecs().converted).toBe("h264,hevc,av1");
+});
+
+test("gives up on a file the server sends again, having been told not to", () => {
+  browserThatPlays();
+  const failed = { asFile: true, videoCodec: "h264" };
+  expect(refusePlayback(failed)).toBe(true);
+  expect(refusePlayback(failed)).toBe(false);
 });
 
 // A browser can claim H.265 and still have no working decoder for it.

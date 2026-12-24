@@ -1,4 +1,4 @@
-import { hlsTrouble } from "./useBrowserStream";
+import { codecName, hlsTrouble } from "./useBrowserStream";
 
 const media = (details: string) => ({ type: "mediaError", details }) as never;
 const network = (code?: number) =>
@@ -26,4 +26,11 @@ test("tells a server that is away from one that answers with an error", () => {
   expect(hlsTrouble(network(502), 0)).toBe("offline");
   expect(hlsTrouble(network(500), 0)).toBe("failed");
   expect(hlsTrouble(network(404), 0)).toBe("failed");
+});
+
+test("names a playlist's picture as the server does", () => {
+  expect(codecName("avc1.640028")).toBe("h264");
+  expect(codecName("hvc1.2.4.L120.B0")).toBe("hevc");
+  expect(codecName("av01.0.08M.10")).toBe("av1");
+  expect(codecName(undefined)).toBeUndefined();
 });

@@ -27,6 +27,9 @@ test("leaves the browser its own shortcuts", () => {
 
 test("a focused control keeps its own keys", () => {
   expect(press(" ", { on: "BUTTON" })).toBeNull();
+  expect(press(" ", { on: "SELECT" })).toBeNull();
+  expect(press("s", { on: "SELECT", inMenu: true })).toBeNull();
+  expect(press("2", { on: "SELECT", inMenu: true })).toBeNull();
   expect(press("ArrowUp", { on: "INPUT" })).toBeNull();
   expect(press("ArrowDown", { on: "BUTTON", inMenu: true })).toBeNull();
   expect(press("Escape", { on: "BUTTON", inMenu: true })).toBe("escape");

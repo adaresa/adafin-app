@@ -37,6 +37,15 @@ export const hlsTrouble = (
   }
 };
 
+/** A playlist's codec by the name the server uses for it. */
+export const codecName = (codec: string | undefined): string | undefined => {
+  if (!codec) return undefined;
+  if (/^avc/.test(codec)) return "h264";
+  if (/^(hvc|hev|dvh)/.test(codec)) return "hevc";
+  if (/^av01/.test(codec)) return "av1";
+  return undefined;
+};
+
 /**
  * Puts a negotiated stream into a `<video>`: hls.js for a playlist, the browser
  * itself for a file.
@@ -47,6 +56,7 @@ export const useBrowserStream = ({
   startAt,
   startPaused,
   onRefusedPlay,
+  isServerThere,
   onTrouble,
 }: {
   video: RefObject<HTMLVideoElement | null>;
@@ -57,11 +67,20 @@ export const useBrowserStream = ({
   startPaused: () => boolean;
   /** The browser wants a click before it plays sound. */
   onRefusedPlay: () => void;
-  onTrouble: (trouble: StreamTrouble) => void;
+  isServerThere: () => Promise<boolean>;
+  /** With the picture's codec, where the playlist named it. */
+  onTrouble: (trouble: StreamTrouble, videoCodec?: string) => void;
 }) => {
-  const latest = useRef({ startAt, startPaused, onRefusedPlay, onTrouble });
+  const asked = {
+    startAt,
+    startPaused,
+    onRefusedPlay,
+    isServerThere,
+    onTrouble,
+  };
+  const latest = useRef(asked);
   useEffect(() => {
-    latest.current = { startAt, startPaused, onRefusedPlay, onTrouble };
+    latest.current = asked;
   });
 
   useEffect(() => {
@@ -70,10 +89,11 @@ export const useBrowserStream = ({
     const start = latest.current.startAt();
     const paused = latest.current.startPaused();
     let told = false;
+    let carried: string | undefined;
     const tell = (trouble: StreamTrouble) => {
       if (told) return;
       told = true;
-      latest.current.onTrouble(trouble);
+      latest.current.onTrouble(trouble, carried);
     };
     const play = () => {
       if (paused) return;
@@ -98,6 +118,10 @@ export const useBrowserStream = ({
         backBufferLength: 90,
       });
       let repairedAt = Number.NEGATIVE_INFINITY;
+      // Read before hls.js drops the levels this browser turns down.
+      hls.on(Hls.Events.MANIFEST_LOADED, (_event, { levels }) => {
+        carried = codecName(levels[0]?.videoCodec);
+      });
       hls.on(Hls.Events.MANIFEST_PARSED, play);
       hls.on(Hls.Events.ERROR, (_event, data) => {
         if (!data.fatal) return;
@@ -110,6 +134,7 @@ export const useBrowserStream = ({
       hls.loadSource(stream.url);
       hls.attachMedia(element);
       return () => {
+        told = true;
         element.removeEventListener("loadeddata", checkPicture);
         hls.destroy();
       };
@@ -119,16 +144,18 @@ export const useBrowserStream = ({
       if (start > 0) element.currentTime = start;
       play();
     };
-    const failed = () =>
-      tell(
-        element.error?.code === MediaError.MEDIA_ERR_NETWORK
-          ? "offline"
-          : "unplayable",
-      );
+    // A file that can't be fetched is "not supported" too, so ask the server first.
+    const failed = async () => {
+      const offline =
+        element.error?.code === MediaError.MEDIA_ERR_NETWORK ||
+        !(await latest.current.isServerThere());
+      tell(offline ? "offline" : "unplayable");
+    };
     element.addEventListener("loadedmetadata", ready, { once: true });
     element.addEventListener("error", failed);
     element.src = stream.url;
     return () => {
+      told = true;
       element.removeEventListener("loadeddata", checkPicture);
       element.removeEventListener("loadedmetadata", ready);
       element.removeEventListener("error", failed);

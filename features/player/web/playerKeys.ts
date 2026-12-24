@@ -52,7 +52,9 @@ interface Key {
 /** What a key asks of the player, or null where the browser or the focused control should have it. */
 export const playerCommand = (key: Key): PlayerCommand | null => {
   if (key.ctrlKey || key.metaKey || key.altKey) return null;
-  if (key.key === " " && ["BUTTON", "SELECT"].includes(key.on)) return null;
+  if (key.key === " " && key.on === "BUTTON") return null;
+  // Typing finds an entry in a list.
+  if (key.key.length === 1 && key.on === "SELECT") return null;
   if (key.key.startsWith("Arrow")) {
     if (key.inMenu || key.on === "INPUT" || key.on === "SELECT") return null;
   }
