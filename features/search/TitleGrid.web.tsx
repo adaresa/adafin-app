@@ -46,13 +46,7 @@ export function TitleGrid({
 
   return (
     <div ref={page} className={css.page}>
-      <Stack.Screen
-        options={{
-          headerShown: true,
-          headerTransparent: true,
-          headerTitle: "",
-        }}
-      />
+      <Stack.Screen options={{ headerShown: false }} />
       {name ? <h1 className={css.title}>{name}</h1> : null}
       {chips}
       {cards.length > 0 ? (

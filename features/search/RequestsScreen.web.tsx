@@ -1,3 +1,4 @@
+import { Stack } from "expo-router";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/design/components/Button";
@@ -63,6 +64,7 @@ export function RequestsScreen() {
 
   return (
     <div className={css.page}>
+      <Stack.Screen options={{ headerShown: false }} />
       <h1 className={css.title}>{title}</h1>
       {kinds && rows.length > 0 ? (
         <>
