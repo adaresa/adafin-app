@@ -17,6 +17,12 @@ import { WebLink } from "./WebLink";
 import css from "./WebShell.module.css";
 
 const TAB_GROUPS = new Set(["(home)", "(libraries)", "(manhwa)", "(search)"]);
+const PAGE_TABS = [
+  ["/collections/", "(libraries)"],
+  ["/items/page", "(libraries)"],
+  ["/series/", "(libraries)"],
+  ["/manhwa/series/", "(manhwa)"],
+];
 
 /** How far a page scrolls before the bar gets a background. */
 const SOLID_FROM = 24;
@@ -63,10 +69,10 @@ export function WebShell({
     return () => cancelAnimationFrame(frame);
   }, [pathname]);
 
-  // Opened from a link, a collection is in the first tab that has such pages, Home.
-  const inFront = pathname.startsWith("/collections/")
-    ? "(libraries)"
-    : segments.find((segment) => TAB_GROUPS.has(segment));
+  // Opened from a link, these pages are in the first tab that has them, not the one they belong to.
+  const inFront =
+    PAGE_TABS.find(([start]) => pathname.startsWith(start))?.[1] ??
+    segments.find((segment) => TAB_GROUPS.has(segment));
   const tabs = [
     {
       group: "(home)",
