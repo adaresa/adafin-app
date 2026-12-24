@@ -10,6 +10,7 @@ jest.mock("expo-router", () => ({
   Stack: () => null,
   useSegments: () => mockSegments,
 }));
+jest.mock("@/components/tv/TVNavBar", () => ({ TVNavBar: () => null }));
 jest.mock("expo-router/native-tabs", () => {
   const Trigger = Object.assign(() => null, {
     Label: () => null,

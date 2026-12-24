@@ -1,5 +1,4 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import { useSegments } from "expo-router";
 import { useAtomValue } from "jotai";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ItemActionSheetHost } from "@/components/common/ItemActionSheetHost";
@@ -8,6 +7,7 @@ import {
   itemRouter,
 } from "@/components/common/TouchableItemRouter";
 import useRouter from "@/hooks/useAppRouter";
+import { useTabGroup } from "@/hooks/useTabGroup";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { buildItemCards, type CardData, type CardKind } from "./CardData";
 
@@ -43,12 +43,11 @@ export function useItemCardBehavior({
 }: Options) {
   const api = useAtomValue(apiAtom);
   const router = useRouter();
-  const segments = useSegments();
   const [actionSheetItem, setActionSheetItem] = useState<BaseItemDto | null>(
     null,
   );
 
-  const from = (segments as string[])[2] || "(home)";
+  const from = useTabGroup() ?? "(home)";
 
   // A ref, so a paged list growing `items` does not give every Card a new handler.
   const itemsRef = useRef(items);

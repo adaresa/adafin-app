@@ -20,7 +20,7 @@ export default function SearchLayout() {
   const tabStackOptions = useTabStackScreenOptions();
   const { t } = useTranslation();
   return (
-    <TabPages>
+    <TabPages tab='(search)'>
       <Stack screenOptions={tabStackOptions}>
         <Stack.Screen
           name='index'

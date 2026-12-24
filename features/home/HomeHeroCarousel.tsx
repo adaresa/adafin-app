@@ -5,7 +5,6 @@ import type {
 } from "@jellyfin/sdk/lib/generated-client/models";
 import { getLibraryApi, getShowApi } from "@jellyfin/sdk/lib/utils/api";
 import { useQuery } from "@tanstack/react-query";
-import { useSegments } from "expo-router";
 import { useAtomValue } from "jotai";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -13,6 +12,7 @@ import { useWindowDimensions } from "react-native";
 import useRouter from "@/hooks/useAppRouter";
 import { useHaptic } from "@/hooks/useHaptic";
 import { useHeadersForUrl } from "@/hooks/useHeadersForUrl";
+import { useTabGroup } from "@/hooks/useTabGroup";
 import {
   type HeroCarouselFilterSection,
   type HeroCarouselFilterToggleEvent,
@@ -241,8 +241,7 @@ export const HomeHeroCarousel = () => {
   const lightHapticFeedback = useHaptic("light");
   const { width: windowWidth } = useWindowDimensions();
   const metrics = useMemo(() => heroMetrics(windowWidth), [windowWidth]);
-  const segments = useSegments();
-  const from = (segments as string[])[2] || "(home)";
+  const from = useTabGroup() ?? "(home)";
   const imageHeaders = useHeadersForUrl(api?.basePath);
 
   const hiddenSections = settings?.hiddenHomeHeroSections;

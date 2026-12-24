@@ -19,7 +19,7 @@ export default function IndexLayout() {
   const { t } = useTranslation();
 
   return (
-    <TabPages>
+    <TabPages tab='(home)'>
       <Stack screenOptions={tabStackOptions}>
         <Stack.Screen
           name='index'

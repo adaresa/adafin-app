@@ -177,8 +177,8 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
   const loaded = useSessionRestore(env);
 
   // Made anew each render, and read when called.
-  const latest = useRef({ discoverServers });
-  latest.current = { discoverServers };
+  const latest = useRef({ discoverServers, saveCurrentAccount });
+  latest.current = { discoverServers, saveCurrentAccount };
 
   const setServer = setServerMutation.mutateAsync;
   const removeServer = removeServerMutation.mutateAsync;
@@ -201,7 +201,8 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
       removeServer: () => removeServer(),
       login: (username, password, serverName, options) =>
         login({ username, password, serverName, options }),
-      saveCurrentAccount,
+      saveCurrentAccount: (options) =>
+        latest.current.saveCurrentAccount(options),
       logout: () => logout(),
       initiateQuickConnect,
       stopQuickConnectPolling,
@@ -219,7 +220,6 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
       setServer,
       removeServer,
       login,
-      saveCurrentAccount,
       logout,
       initiateQuickConnect,
       stopQuickConnectPolling,

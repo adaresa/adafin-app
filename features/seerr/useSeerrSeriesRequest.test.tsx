@@ -11,9 +11,9 @@ let mockSeerrApi: object | undefined = {};
 let mockSeerrUser: { permissions: number } | undefined;
 let mockOffline = false;
 let mockConnected = true;
-let mockSegments = ["(auth)", "(tabs)", "(libraries)"];
+let mockTab = "(libraries)";
 
-jest.mock("expo-router", () => ({ useSegments: () => mockSegments }));
+jest.mock("@/hooks/useTabGroup", () => ({ useTabGroup: () => mockTab }));
 jest.mock(
   "@/hooks/useAppRouter",
   () => jest.requireActual("@/test-utils/stubModules").appRouterModule,
@@ -57,7 +57,7 @@ beforeEach(() => {
   mockSeerrUser = { permissions: Permission.REQUEST };
   mockOffline = false;
   mockConnected = true;
-  mockSegments = ["(auth)", "(tabs)", "(libraries)"];
+  mockTab = "(libraries)";
 });
 
 describe("useSeerrSeriesRequest", () => {
@@ -70,7 +70,7 @@ describe("useSeerrSeriesRequest", () => {
     // A group without the route falls back to home's copy of it.
     ["(settings)", "(home)"],
   ])("opens the series' Seerr page through %s as %s", async (segment, tab) => {
-    mockSegments = ["(auth)", "(tabs)", segment];
+    mockTab = segment;
     const { result } = await renderRequest();
 
     result.current?.();

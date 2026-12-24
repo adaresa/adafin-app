@@ -1,5 +1,5 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import { useLocalSearchParams, useNavigation, useSegments } from "expo-router";
+import { useLocalSearchParams, useNavigation } from "expo-router";
 import { useAtom } from "jotai";
 import {
   useCallback,
@@ -17,6 +17,7 @@ import type { PersonResult } from "@/features/seerr/types";
 import { useSeerr } from "@/features/seerr/useSeerr";
 import useRouter from "@/hooks/useAppRouter";
 import { useServerVersion } from "@/hooks/useServerVersion";
+import { useTabGroup } from "@/hooks/useTabGroup";
 import { useTVItemActionModal } from "@/hooks/useTVItemActionModal";
 import { useTVOptionModal } from "@/hooks/useTVOptionModal";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
@@ -39,8 +40,7 @@ export function TVSearchScreen() {
   const router = useRouter();
   const { showItemActions } = useTVItemActionModal();
   const { showOptions } = useTVOptionModal();
-  const segments = useSegments();
-  const from = (segments as string[])[2] || "(search)";
+  const from = useTabGroup() ?? "(search)";
 
   const [user] = useAtom(userAtom);
 
