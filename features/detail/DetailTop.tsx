@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { StyleSheet, View } from "react-native";
+import { layout } from "@/design/space";
 
 export interface DetailTopProps {
   /** `DetailHero`: the artwork with the title. */
@@ -9,6 +11,7 @@ export interface DetailTopProps {
   actions: ReactNode;
   /** `DetailOverview`. */
   overview: ReactNode;
+  /** `Ratings`, without a margin of its own. */
   ratings?: ReactNode;
 }
 
@@ -26,7 +29,11 @@ export function DetailTop({
       {primary}
       {actions}
       {overview}
-      {ratings}
+      {ratings ? <View style={styles.ratings}>{ratings}</View> : null}
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  ratings: { paddingHorizontal: layout.screenMargin, paddingTop: 16 },
+});

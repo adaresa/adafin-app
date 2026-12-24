@@ -224,10 +224,8 @@ function VideoItemBody({
           actions={<DetailActions actions={actions} />}
           overview={<DetailOverview text={item.Overview} />}
           ratings={
-            <View style={styles.ratings}>
-              {/* An episode's meta line names its show instead of the age rating. */}
-              <Ratings item={item} hideOfficialRating={!isEpisode} />
-            </View>
+            // An episode's meta line names its show instead of the age rating.
+            <Ratings item={item} hideOfficialRating={!isEpisode} />
           }
         />
 
@@ -256,6 +254,5 @@ function VideoItemBody({
 }
 
 const styles = StyleSheet.create({
-  ratings: { paddingHorizontal: layout.screenMargin, paddingTop: 16 },
   credits: { paddingHorizontal: layout.screenMargin, paddingVertical: 16 },
 });

@@ -338,13 +338,7 @@ function ShowDetail({
           }
           actions={<DetailActions actions={actions} />}
           overview={<DetailOverview text={item.Overview} />}
-          ratings={
-            offline ? null : (
-              <View style={styles.ratings}>
-                <Ratings item={item} hideOfficialRating />
-              </View>
-            )
-          }
+          ratings={offline ? null : <Ratings item={item} hideOfficialRating />}
         />
 
         {seasons.length > 0 || state !== "ready" ? (
@@ -434,7 +428,6 @@ function ShowDetail({
 
 const styles = StyleSheet.create({
   loading: { flex: 1, alignItems: "center", justifyContent: "center" },
-  ratings: { paddingHorizontal: layout.screenMargin, paddingTop: 16 },
   unitsLoading: {
     minHeight: (sizes.unitThumbWidth / aspect.landscape) * 3,
     alignItems: "center",
