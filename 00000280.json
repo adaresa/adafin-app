@@ -1,0 +1,7 @@
+{
+  "name": "shell-dd4a2d20",
+  "kind": "shell",
+  "text": "adb root; sleep 3; adb wait-for-device; adb shell \"strings -n 8 /data/data/com.kvaus.adafin/files/mmkv/mmkv.default\" | grep -oE \"\\\"userData\\\":\\{[^}]*\\}|.{60}SubtitleStreamIndex[^,}]*|series[^,]{0,80}subtitle[^}]*\" | sort | uniq -c | tail -20; adb shell \"strings -n 8 /data/data/com.kvaus.adafin/files/mmkv/mmkv.default\" | grep -E \"\\\"level\\\"\" | tail -1 | cut -c1-3000",
+  "device": "",
+  "run": "51512154160"
+}
