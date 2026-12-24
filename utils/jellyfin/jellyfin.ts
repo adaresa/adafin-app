@@ -5,16 +5,6 @@ export const getAuthHeaders = (api: Api): Record<string, string> => ({
   Authorization: `MediaBrowser DeviceId="${api.deviceInfo.id}", Token="${api.accessToken}"`,
 });
 
-// `in` throws on a non-object, and a proxy's page in place of an item is a string.
-export function isBaseItemDto(item: any): item is BaseItemDto {
-  return (
-    typeof item === "object" &&
-    item !== null &&
-    "BackdropImageTags" in item &&
-    "ImageTags" in item
-  );
-}
-
 /** An object with its Id, not a captive portal's or proxy's 200 page. */
 export const isJellyfinItem = (value: unknown): value is BaseItemDto =>
   typeof value === "object" &&

@@ -2,7 +2,7 @@ import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { createStore, Provider as JotaiProvider } from "jotai";
-import { useVersionItem, useVersionItemState } from "./useVersionItem";
+import { useVersionItemState } from "./useVersionItem";
 
 let mockServerVersion = "12.0.0";
 let mockOffline = false;
@@ -47,7 +47,7 @@ const render = async (mediaSourceId: string) => {
     },
   });
   const { result } = await renderHook(
-    () => useVersionItem(primary, versions, mediaSourceId),
+    () => useVersionItemState(primary, versions, mediaSourceId).versionItem,
     {
       wrapper: ({ children }: { children: React.ReactNode }) => (
         <QueryClientProvider client={client}>

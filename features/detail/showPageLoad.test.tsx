@@ -34,10 +34,6 @@ const mockItem = jest.fn(() =>
   mockSlow({ ...show, Overview: "The full item" }),
 );
 
-// Only its atom is used here; the component needs the native player.
-jest.mock("@/features/detail/SeasonPicker", () => ({
-  seasonIndexAtom: jest.requireActual("jotai").atom({}),
-}));
 jest.mock("@/providers/DownloadProvider", () => ({
   useDownload: () => ({ refreshKey: 0, getDownloadedItems: () => [] }),
 }));

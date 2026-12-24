@@ -3,7 +3,7 @@ import {
   ItemSortBy,
   SortOrder,
 } from "@jellyfin/sdk/lib/generated-client/models";
-import { type AxiosResponse, isAxiosError, isCancel } from "axios";
+import { isAxiosError, isCancel } from "axios";
 import { JELLYFIN_ID_PATTERN } from "@/constants/Jellyfin";
 
 /** A user-facing outcome (wrong password, denied permission), not an app defect; log the cause first. */
@@ -76,27 +76,12 @@ const isHtmlDocument = (body: unknown): boolean =>
   typeof body === "string" &&
   HTML_DOCUMENT_START.test(body.slice(0, HTML_SNIFF_CHARS));
 
-// A gateway does not always label its page, and sometimes labels it wrong.
-const isHtmlPage = (response: AxiosResponse): boolean =>
-  HTML_CONTENT_TYPE.test(String(response.headers?.["content-type"] ?? "")) ||
-  isHtmlDocument(response.data);
-
 export const isPlainObject = (
   value: unknown,
 ): value is Record<string, unknown> =>
   typeof value === "object" &&
   value !== null &&
   Object.getPrototypeOf(value) === Object.prototype;
-
-/**
- * A 2xx page from a captive portal or a proxy's sign-in, thrown by call sites
- * that find the wrong body (utils/jellyfin/queryResult.ts). The app never asks for a page.
- */
-export const isGatewayPageError = (error: unknown): boolean => {
-  if (!isAxiosError(error) || !error.response) return false;
-  const { status } = error.response;
-  return status >= 200 && status < 300 && isHtmlPage(error.response);
-};
 
 export const isExpectedError = (error: unknown): boolean =>
   error !== null &&

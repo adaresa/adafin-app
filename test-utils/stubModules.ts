@@ -25,7 +25,6 @@ export const appRouterModule = {
 /** `@/utils/device` with a fixed device id and name. */
 export const deviceModule = {
   getOrSetDeviceId: () => "device-1",
-  getDeviceId: () => "device-1",
   getDeviceName: () => "Spec device",
 };
 

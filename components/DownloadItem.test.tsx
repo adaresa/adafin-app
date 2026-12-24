@@ -1112,6 +1112,38 @@ describe("DownloadItems drawn by the caller", () => {
     expect(last()).toMatchObject({ status: "downloading", progress: 0.4 });
   });
 
+  // A season was drawn as complete for as long as it was downloading.
+  test("is given a season in progress as the share of all its episodes", async () => {
+    const season: BaseItemDto[] = ["a", "b", "c", "d"].map((id) => ({
+      Id: id,
+      Type: "Episode",
+    }));
+    mockDownloadedItems = [{ item: season[0] }];
+    mockProcesses = [
+      { item: season[1], progress: 60 },
+      { item: season[2], progress: 0 },
+    ];
+    await renderDrawn(season);
+
+    expect(last()).toMatchObject({ status: "downloading", progress: 0.4 });
+  });
+
+  // The engine lists a finished episode for a moment after its file is saved.
+  test("counts a season's finished episode once while the engine still lists it", async () => {
+    const season: BaseItemDto[] = ["a", "b", "c"].map((id) => ({
+      Id: id,
+      Type: "Episode",
+    }));
+    mockDownloadedItems = [{ item: season[0] }];
+    mockProcesses = [
+      { item: season[0], progress: 100 },
+      { item: season[1], progress: 50 },
+    ];
+    await renderDrawn(season);
+
+    expect(last()).toMatchObject({ status: "downloading", progress: 0.5 });
+  });
+
   test("is given a finished download", async () => {
     mockDownloadedItems = [{ item: MOVIE }];
     await renderDrawn([MOVIE]);

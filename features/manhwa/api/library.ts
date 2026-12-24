@@ -26,14 +26,6 @@ export interface LibrarySeries {
   progressUnavailable: boolean;
 }
 
-/** `lastReadAt` is the read's own time: a late-synced read keeps its place. */
-export const continueReading = (series: LibrarySeries[]): LibrarySeries[] =>
-  series
-    .filter((entry) => entry.resume && entry.lastReadAt)
-    .sort(
-      (a, b) => Date.parse(b.lastReadAt ?? "") - Date.parse(a.lastReadAt ?? ""),
-    );
-
 export const filterByTitle = (
   series: LibrarySeries[],
   query: string,

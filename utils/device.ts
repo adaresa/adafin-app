@@ -13,12 +13,6 @@ export const getOrSetDeviceId = () => {
   return deviceId;
 };
 
-export const getDeviceId = () => {
-  const deviceId = storage.getString("deviceId");
-
-  return deviceId || null;
-};
-
 /**
  * On Android 12 and older expo-device reads only the Bluetooth name, so a
  * device without one is listed under its model.

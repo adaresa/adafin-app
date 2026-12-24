@@ -27,7 +27,7 @@ export type CardData = {
   aspectRatio?: number;
 };
 
-export type CardKind = "wide" | "portrait" | "rowWide";
+export type CardKind = "wide" | "portrait";
 
 /** Per-item extras a screen hangs on a card. Memoize them: a new identity re-renders every cell. */
 export type CardSlots = {
@@ -70,16 +70,6 @@ export const CARD_LAYOUTS: Record<
     // Its text sits under the artwork.
     frostFraction: 0,
     verticalPadding: CARD_VERTICAL_PADDING,
-  },
-  // Text sits beside the artwork on a list row, so no frost band.
-  rowWide: {
-    cardWidth: 128,
-    aspectRatio: 16 / 9,
-    cornerRadius: 8,
-    spacing: 12,
-    contentInset: 16,
-    frostFraction: 0,
-    verticalPadding: 0,
   },
 };
 

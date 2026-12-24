@@ -31,5 +31,3 @@ export const generateDownloadProfile = (
     }),
   };
 };
-
-export default generateDownloadProfile();

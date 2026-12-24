@@ -49,9 +49,6 @@ jest.mock("@/features/detail/video/useSeasonEpisodes", () => ({
     refetch: () => {},
   }),
 }));
-jest.mock("@/features/detail/SeasonPicker", () => ({
-  seasonIndexAtom: jest.requireActual("jotai").atom({}),
-}));
 jest.mock("@/features/seerr/useSeerrSeriesRequest", () => ({
   useSeerrSeriesRequest: () => mockRequestMore,
 }));

@@ -68,12 +68,6 @@ export const chapterMarkers = (
     .map((ms) => ({ positionMs: ms, percent: (ms / durationMs) * 100 }));
 };
 
-/** The single gate for all chapter UI: at least two markers within the duration. */
-export const hasChapterMarkers = (
-  chapters: ChapterInfo[] | null | undefined,
-  durationMs: number,
-): boolean => chapterMarkers(chapters, durationMs).length > 1;
-
 /** Index of the chapter containing `positionMs`, or -1 if before the first. */
 export const currentChapterIndex = (
   positionMs: number,
