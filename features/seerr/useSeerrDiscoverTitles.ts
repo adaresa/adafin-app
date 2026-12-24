@@ -57,6 +57,7 @@ export const useSeerrDiscoverTitles = (source: SeerrTitlesSource) => {
     isFetchingNextPage,
     isLoading,
     isError,
+    isFetchNextPageError,
     refetch,
     isRefetching,
   } = useInfiniteQuery({
@@ -101,6 +102,8 @@ export const useSeerrDiscoverTitles = (source: SeerrTitlesSource) => {
     isLoading,
     loadingMore: isFetchingNextPage,
     failed: isError && titles.length === 0,
+    /** The next page couldn't be fetched; `loadMore` asks for it again. */
+    moreFailed: isFetchNextPageError,
     refetch,
     refreshing: isRefetching && !isFetchingNextPage,
   };

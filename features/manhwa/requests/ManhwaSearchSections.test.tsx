@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { ManhwaAddSection, ManhwaGenreShelf } from "./ManhwaSearchSections";
+import { ManhwaAddSection } from "./ManhwaAddSection";
+import { ManhwaGenreShelf } from "./ManhwaSearchSections";
 
 jest.mock("react-native-reanimated", () => ({
   ...jest.requireActual("@/test-utils/reanimated").reanimatedModule,

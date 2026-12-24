@@ -14,11 +14,11 @@ import { TideIcon } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
 import { PRESS_SCALE_SMALL } from "@/design/motion";
 import { aspect, layout, radii } from "@/design/space";
-import { HomeRow } from "@/features/home/HomeRow";
 import type { LibrarySeries } from "@/features/manhwa/api/library";
 import { useSeerr } from "@/features/seerr/useSeerr";
 import type { CardModel } from "@/utils/media/cardModel";
 import { type SeerrTitle } from "./model";
+import { RequestShelf } from "./RequestShelf";
 import { RESULT_ROW_IMAGE_WIDTH, ResultSeparator } from "./ResultRow";
 import { seerrShelfCards } from "./resultRows";
 
@@ -104,10 +104,9 @@ export function DiscoverShelf({
     [titles, t, seerrApi, mixed],
   );
   return (
-    <HomeRow
+    <RequestShelf
       title={title}
       cards={cards}
-      shape='poster'
       first={first}
       onSeeAll={onSeeAll}
       onPress={(card) => {

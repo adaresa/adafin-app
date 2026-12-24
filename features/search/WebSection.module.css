@@ -1,0 +1,13 @@
+.showAll {
+  margin: 18px var(--page) 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: 500 14px var(--sans);
+  cursor: pointer;
+}
+.showAll:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

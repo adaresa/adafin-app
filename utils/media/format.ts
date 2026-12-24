@@ -1,4 +1,5 @@
 import type { TFunction } from "i18next";
+import { Platform } from "react-native";
 import type { MediaKind } from "./cardModel";
 
 const TICKS_PER_MINUTE = 600_000_000;
@@ -36,6 +37,12 @@ export const runtime = (t: TFunction, minutes: number): string => {
   if (rest === 0) return t("adafin.media.runtime_hours", { hours });
   return t("adafin.media.runtime_hours_minutes", { hours, minutes: rest });
 };
+
+/** A length under a title to request. The phone and TV say it in minutes alone. */
+export const requestRuntime = (t: TFunction, minutes: number): string =>
+  Platform.OS === "web"
+    ? runtime(t, minutes)
+    : t("adafin.search.runtime", { minutes });
 
 /** "S2 · E4", or "E4" without a season. */
 export const episodePosition = (

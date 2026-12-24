@@ -73,6 +73,7 @@ export function SeerrTitleGrid({
       refreshing={titles.refreshing}
       onRefresh={() => void titles.refetch()}
       loadingMore={titles.loadingMore}
+      moreFailed={titles.moreFailed}
       onEndReached={titles.loadMore}
     >
       {sheet}

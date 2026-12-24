@@ -88,6 +88,7 @@ export const useYourRequests = (enabled: boolean) => {
       ]),
     hasNextPage: seerrOffered && Boolean(seerr.hasNextPage),
     isFetchingNextPage: seerr.isFetchingNextPage,
+    nextPageFailed: seerr.isFetchNextPageError,
     fetchNextPage: () => seerr.fetchNextPage(),
   };
 };

@@ -1,3 +1,4 @@
+import type { Href } from "expo-router";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated from "react-native-reanimated";
@@ -26,6 +27,8 @@ export interface ResultRowProps {
   round?: boolean;
   trailing?: ReactNode;
   onPress?: () => void;
+  /** Where a press goes, so that a browser can open it in a new tab. */
+  href?: Href;
   onLongPress?: () => void;
   accessibilityLabel: string;
   accessibilityHint?: string;

@@ -9,7 +9,7 @@ import { t } from "i18next";
 import orderBy from "lodash/orderBy";
 import type React from "react";
 import { useCallback, useContext, useMemo, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import Animated, {
   measure,
   scrollTo,
@@ -425,7 +425,8 @@ const SeerrSeasons: React.FC<{
 };
 
 const styles = StyleSheet.create({
-  list: { gap: 8 },
+  // A browser's window is too wide for a name at one end and its button at the other.
+  list: { gap: 8, maxWidth: Platform.OS === "web" ? 1000 : undefined },
   toggle: { marginHorizontal: layout.screenMargin },
   header: {
     height: SEERR_SEASON_HEADER_HEIGHT,
