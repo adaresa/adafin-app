@@ -1,0 +1,7 @@
+{
+  "name": "steps-8f87c96b",
+  "kind": "steps",
+  "text": "- openLink: ${LOGIN}\n- extendedWaitUntil:\n    visible: \"Watch\"\n    timeout: 60000\n- waitForAnimationToEnd\n- takeScreenshot: home\n",
+  "device": "",
+  "run": "51535207150"
+}
