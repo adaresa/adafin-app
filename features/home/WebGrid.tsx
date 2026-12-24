@@ -54,15 +54,16 @@ export function WebGrid({
           />
         ))}
       </div>
-      <div ref={end} />
-      {failed ? (
-        <p className={css.failed} role='status'>
-          {t("adafin.watch.more_failed")}
-          <button type='button' onClick={onEnd}>
-            {t("home.retry")}
-          </button>
-        </p>
-      ) : null}
+      <div ref={end} className={onEnd ? css.end : ""}>
+        {failed ? (
+          <p className={css.failed} role='status'>
+            {t("adafin.watch.more_failed")}
+            <button type='button' onClick={onEnd}>
+              {t("home.retry")}
+            </button>
+          </p>
+        ) : null}
+      </div>
     </>
   );
 }

@@ -18,12 +18,17 @@
 .waiting {
   opacity: 0.45;
 }
+/* Room for the line below: added later, it would lie past the end of the page. */
+.end {
+  min-height: 88px;
+}
 .failed {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 14px;
-  margin: 28px var(--page) 0;
+  margin: 0;
+  padding: 28px var(--page) 0;
   color: var(--text2);
   font: 400 15px var(--sans);
 }

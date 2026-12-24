@@ -163,8 +163,10 @@ export function WatchGrid({ library, bottomInset }: WatchGridProps) {
           waiting={waiting}
           failed={items.isFetchNextPageError}
           onEnd={
-            hasNextPage && !isFetchingNextPage
-              ? () => void fetchNextPage()
+            hasNextPage
+              ? () => {
+                  if (!isFetchingNextPage) void fetchNextPage();
+                }
               : undefined
           }
         />
