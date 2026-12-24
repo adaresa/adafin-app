@@ -33,7 +33,7 @@
 }
 .header h2 span {
   margin-left: 10px;
-  color: var(--text3);
+  color: var(--text2);
   font: 400 15px var(--sans);
   letter-spacing: 0;
 }

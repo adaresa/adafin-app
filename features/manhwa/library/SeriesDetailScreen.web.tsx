@@ -6,6 +6,7 @@ import { TideIcon } from "@/design/components/TideIcon";
 import { DetailHero } from "@/features/detail/DetailHero";
 import { DetailOverview } from "@/features/detail/DetailOverview";
 import { DetailPrimary } from "@/features/detail/DetailPrimary";
+import { DetailTop } from "@/features/detail/DetailTop";
 import { manhwaMeta, releaseLine } from "@/features/detail/manhwa/presentation";
 import { useDetailHeader } from "@/features/detail/useDetailHeader";
 import type { Chapter } from "@/features/manhwa/api/chapters";
@@ -151,27 +152,34 @@ export const SeriesDetailScreen: React.FC = () => {
   const card = fromManhwaSeries(series, page.cardOptions);
   return (
     <main className={css.page}>
-      <DetailHero
-        poster={card.poster}
-        kind='manhwa'
-        eyebrow={card.mediaLabel}
-        title={series.title}
-        meta={manhwaMeta(t, series)}
-      />
-      <DetailPrimary
-        label={primary?.label}
-        icon='read'
-        onPress={
-          primary
-            ? () => page.open(primary.target.bookId, primary.target.page)
-            : undefined
+      <DetailTop
+        hero={
+          <DetailHero
+            poster={card.poster}
+            kind='manhwa'
+            eyebrow={card.mediaLabel}
+            title={series.title}
+            meta={manhwaMeta(t, series)}
+          />
         }
-        progressLine={progress?.line}
-        progressSide={primary?.side}
-        fraction={progress?.fraction}
-        release={releaseLine(t, series.newChapters)}
+        primary={
+          <DetailPrimary
+            label={primary?.label}
+            icon='read'
+            onPress={
+              primary
+                ? () => page.open(primary.target.bookId, primary.target.page)
+                : undefined
+            }
+            progressLine={progress?.line}
+            progressSide={primary?.side}
+            fraction={progress?.fraction}
+            release={releaseLine(t, series.newChapters)}
+          />
+        }
+        actions={null}
+        overview={<DetailOverview text={series.description} />}
       />
-      <DetailOverview text={series.description} />
       <Chapters page={page} />
     </main>
   );

@@ -45,12 +45,12 @@ import { readsFromServer } from "@/utils/network/connectivity";
 import { useDeviceOnline } from "@/utils/network/useDeviceOnline";
 import { perfStep } from "@/utils/perf/trace";
 import { type ChapterSource } from "./chapterEnd";
-import { leaveReader } from "./leaveReader";
 import { type ReaderPage } from "./pages";
 import { useChapterPages } from "./queries";
 import { ReaderChrome } from "./ReaderChrome";
 import { ReaderStrip } from "./ReaderStrip";
 import { useChapterRecovery } from "./useChapterRecovery";
+import { useLeaveReader } from "./useLeaveReader";
 import type { ChaptersSheetSource } from "./useReaderChapter";
 import { useScreenAwake } from "./useScreenAwake";
 
@@ -183,10 +183,7 @@ export const ReaderScreen: React.FC = () => {
     ? t("adafin.manhwa.chapter_number", { number: chapter.number })
     : t("adafin.manhwa.chapter");
 
-  const onBack = useCallback(
-    () => leaveReader(router, seriesId),
-    [router, seriesId],
-  );
+  const onBack = useLeaveReader(seriesId);
   const onOpenChapter = useCallback(
     (target: Chapter) => router.replace(manhwaReaderHref(seriesId, target.id)),
     [router, seriesId],
