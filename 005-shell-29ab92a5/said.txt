@@ -1,0 +1,10 @@
+worked, 5 s at 07:15:41 UTC
+12-24 07:14:21.613  3898  3898 E AndroidRuntime: PID: 3898
+12-24 07:14:21.613  3898  3898 E AndroidRuntime: java.lang.IllegalStateException: UiAutomationService android.accessibilityservice.IAccessibilityServiceClient$Stub$Proxy@8bc3df5already registered!
+12-24 07:14:21.613  3898  3898 E AndroidRuntime: 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3347)
+--
+12-24 07:15:02.800  3935  3935 E AndroidRuntime: FATAL EXCEPTION: main
+12-24 07:15:02.800  3935  3935 E AndroidRuntime: PID: 3935
+12-24 07:15:02.800  3935  3935 E AndroidRuntime: java.lang.IllegalStateException: UiAutomationService android.accessibilityservice.IAccessibilityServiceClient$Stub$Proxy@8bc3df5already registered!
+12-24 07:15:02.800  3935  3935 E AndroidRuntime: 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3347)
+
