@@ -6,7 +6,7 @@ import { SheetScrollView } from "@/components/common/SheetContent";
 import { MenuRow, MenuTitle } from "@/components/menu/MenuSheet";
 import { TideText } from "@/design/components/TideText";
 import { space } from "@/design/space";
-import { closedTvsAtom, plainName } from "@/features/tvLink/closedTvs";
+import { closedTvsAtom } from "@/features/tvLink/closedTvs";
 import { OpenTvSheet } from "@/features/tvLink/OpenTvSheet";
 import {
   CastState,
@@ -25,11 +25,17 @@ import {
   chosenDeviceIdAtom,
   playDevicesAtom,
 } from "./playDevices";
+import { type PlayTarget, playTargetsFrom } from "./playTargets";
 import { thisDeviceName } from "./thisDeviceName";
 import { useChooseDevice } from "./useChooseDevice";
 
 /** Where videos play from now on, for the global modal. One that plays here moves along. */
-export function PlayOnSheet() {
+export function PlayOnSheet({
+  onPick,
+}: {
+  /** For one video from a menu, which this phone plays anyway: gets what was picked, and closes the sheet. */
+  onPick?: (target: PlayTarget) => void;
+}) {
   const { t } = useTranslation();
   const { hideModal, showModal } = useGlobalModal();
   const devices = useAtomValue(playDevicesAtom);
@@ -40,15 +46,12 @@ export function PlayOnSheet() {
   const castDevice = useCastDevice();
   const castStatus = useCastMediaStatus();
   const choose = useChooseDevice();
-  // The app on a TV does more than its Chromecast: one line for both.
-  // A Chromecast can't take over what plays here.
-  const playsHere = readLocalPlayback() !== null;
-  const receivers = useCastDevices().filter(
-    ({ friendlyName, videoOut }) =>
-      videoOut &&
-      !playsHere &&
-      !devices.some(({ name, adafin }) => adafin && name === friendlyName) &&
-      !closedTvs.some(({ name }) => plainName(name) === friendlyName),
+  const receivers = useCastDevices();
+  const targets = playTargetsFrom(
+    devices,
+    closedTvs,
+    // A Chromecast can't take over what plays here.
+    !onPick && readLocalPlayback() ? [] : receivers,
   );
 
   const cast = async (deviceId: string) => {
@@ -65,42 +68,55 @@ export function PlayOnSheet() {
   return (
     <SheetScrollView>
       <MenuTitle>{t("play_on.title")}</MenuTitle>
-      <MenuRow
-        label={t("play_on.this_device", { device: thisDeviceName(t) })}
-        selected={!chosen && !casting}
-        onPress={() => {
-          setChosen(null);
-          // Play would still go to the Chromecast.
-          if (casting) void disconnectRemoteTarget();
-          hideModal();
-        }}
-      />
-      {devices.map((device) => (
+      {onPick ? null : (
         <MenuRow
-          key={device.sessionId}
-          label={device.name}
-          selected={device.sessionId === chosen?.sessionId}
-          onPress={() => choose(device)}
+          label={t("play_on.this_device", { device: thisDeviceName(t) })}
+          selected={!chosen && !casting}
+          onPress={() => {
+            setChosen(null);
+            // Play would still go to the Chromecast.
+            if (casting) void disconnectRemoteTarget();
+            hideModal();
+          }}
         />
-      ))}
-      {closedTvs.map((tv) => (
-        <MenuRow
-          key={tv.id}
-          label={tv.name}
-          details={[t("play_on.opens")]}
-          selected={false}
-          onPress={() => showModal(<OpenTvSheet tv={tv} />)}
-        />
-      ))}
-      {receivers.map(({ deviceId, friendlyName }) => (
-        <MenuRow
-          key={deviceId}
-          label={friendlyName}
-          details={["Chromecast"]}
-          selected={!chosen && castDevice?.deviceId === deviceId}
-          onPress={() => void cast(deviceId)}
-        />
-      ))}
+      )}
+      {targets.map((target) => {
+        if (target.kind === "open") {
+          const { device } = target;
+          return (
+            <MenuRow
+              key={device.sessionId}
+              label={device.name}
+              selected={device.sessionId === chosen?.sessionId}
+              onPress={() => (onPick ? onPick(target) : choose(device))}
+            />
+          );
+        }
+        if (target.kind === "closed") {
+          const { tv } = target;
+          return (
+            <MenuRow
+              key={tv.id}
+              label={tv.name}
+              details={[t("play_on.opens")]}
+              selected={false}
+              onPress={() =>
+                onPick ? onPick(target) : showModal(<OpenTvSheet tv={tv} />)
+              }
+            />
+          );
+        }
+        const { deviceId, friendlyName } = target.receiver;
+        return (
+          <MenuRow
+            key={deviceId}
+            label={friendlyName}
+            details={["Chromecast"]}
+            selected={!chosen && castDevice?.deviceId === deviceId}
+            onPress={() => (onPick ? onPick(target) : void cast(deviceId))}
+          />
+        );
+      })}
       {closedTvs.length || devices.some(({ adafin }) => adafin) ? null : (
         <TideText variant='secondary' color='text2' style={styles.note}>
           {t("home.sessions.no_other_devices")}

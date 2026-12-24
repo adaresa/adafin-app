@@ -140,6 +140,15 @@ describe("the list", () => {
     expect(store.get(chosenDeviceIdAtom)).toBeNull();
   });
 
+  test("hands a pick for one video over, without this phone in the list", async () => {
+    const onPick = jest.fn();
+    await show(<PlayOnSheet onPick={onPick} />);
+    expect(screen.queryByText("play_on.this_device")).toBeNull();
+    await fireEvent.press(screen.getByText("SHIELD"));
+    expect(onPick).toHaveBeenCalledWith({ kind: "open", device: shield });
+    expect(store.get(chosenDeviceIdAtom)).toBeNull();
+  });
+
   test("chooses a TV, and this phone again", async () => {
     await show(<PlayOnSheet />);
     await fireEvent.press(screen.getByText("SHIELD"));
