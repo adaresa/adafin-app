@@ -14,7 +14,11 @@ export function usePerson(personId: string) {
   const api = useAtomValue(apiAtom);
   const user = useAtomValue(userAtom);
 
-  const query = useQuery({
+  const {
+    data: person,
+    isLoading,
+    refetch,
+  } = useQuery({
     queryKey: ["item", personId],
     queryFn: async () =>
       await getUserItemData({
@@ -48,5 +52,5 @@ export function usePerson(personId: string) {
     [api, user?.Id, personId],
   );
 
-  return { ...query, person: query.data, fetchTitles };
+  return { person, isLoading, refetch, fetchTitles };
 }
