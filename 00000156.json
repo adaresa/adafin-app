@@ -1,0 +1,7 @@
+{
+  "name": "shell-5f5a036d",
+  "kind": "shell",
+  "text": "set +e\ncat /tmp/ftv-a.txt; bash /tmp/ftv.sh \"Bedroom\" b; sleep 4; cat /tmp/ftv-b.txt",
+  "device": "",
+  "run": "51486649566"
+}
