@@ -29,8 +29,6 @@ export const useHomeLifecycle = (
   useRefreshLibraryOnFocus();
 
   useEffect(() => {
-    // The intro speaks of the phone, its downloads among them.
-    if (Platform.OS === "web") return;
     if (storage.getBoolean("hasShownIntro") || pendingAccountSave) return;
     // The intro speaks of the phone, its downloads among them.
     if (Platform.OS === "web") return;
