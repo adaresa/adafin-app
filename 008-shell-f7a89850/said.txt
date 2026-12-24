@@ -1,0 +1,6 @@
+worked, 5 s at 01:56:38 UTC
+01:53:14 SHIELD: ready
+01:54:28 SHIELD: Play {"ItemIds":["1a4228368b957d68e48df298aa19d5b9","4e61a2ad56aca258ca059d9a8670c1b3","0e7b646728123f0732cf750b274251ef","da9c64cdb161f865dbc4ad4edf591282","621c7594731c4bbec9bffd8420a0b038","b41138f6bacab2e79db05a8e157a3965","7029d67d2600cdf4f419b231b9b76c96","0f60986661a093010bab24c83652639f","b74f883
+01:55:07 Bedroom: ready
+01:56:34 Living room Google TV Streamer: ready
+
