@@ -1,0 +1,13 @@
+worked, 291 s at 04:19:18 UTC
+tail: /Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/Containers/Data/Application/3B9C5484-3234-407C-AAF4-563296DFCD90/tmp/logs.txt: No such file or directory
+total 0
+drwxr-xr-x  3 runner  staff   96 Dec 24 04:13 .
+drwxr-xr-x@ 7 runner  staff  224 Dec 24 04:08 ..
+drwxr-xr-x  4 runner  staff  128 Dec 24 04:08 mmkv
+/dev/disk2s1s1   320Gi    12Gi    91Gi    12%    459k  954M    0%   /
+appId: com.kvaus.adafin
+---
+- tapOn: {point: "65%,94%"}
+- waitForAnimationToEnd
+- takeScreenshot: downloads
+
