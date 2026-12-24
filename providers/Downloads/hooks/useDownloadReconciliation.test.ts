@@ -166,4 +166,61 @@ describe("reconciling downloads a previous run left", () => {
     expect(setProcesses).toHaveBeenCalled();
     expect(mockDownloader.enqueueDownload).not.toHaveBeenCalled();
   });
+
+  // One version was cancelled and another started, and the app was killed before
+  // native had acted on either.
+  test("a transfer of another version of the item is not taken for this one", async () => {
+    Platform.OS = "ios";
+    mockDownloader.getActiveDownloads.mockResolvedValue([
+      {
+        taskId: 7,
+        url: "",
+        itemId: "E9",
+        state: "running",
+        destinationPath: "/documents/E9.source-1.mp4",
+      },
+    ]);
+    savePendingDownload(
+      record("E9", { videoFileName: "E9.source-2.mp4", taskId: undefined }),
+    );
+    await reconcile();
+    expect(getPendingDownload("E9")).toMatchObject({ taskId: 11 });
+  });
+
+  // iOS can move the app's container with an update.
+  test("a transfer is found again under an older name in an older container", async () => {
+    Platform.OS = "ios";
+    mockDownloader.getActiveDownloads.mockResolvedValue([
+      {
+        taskId: 8,
+        url: "",
+        itemId: "E10",
+        state: "running",
+        destinationPath: "/old-container/Documents/some_movie_1999.mp4",
+      },
+    ]);
+    savePendingDownload(
+      record("E10", { videoFileName: "some_movie_1999.mp4" }),
+    );
+    await reconcile();
+    expect(mockDownloader.enqueueDownload).not.toHaveBeenCalled();
+    expect(getPendingDownload("E10")).toMatchObject({ taskId: 8 });
+  });
+
+  test("a download started again while native answers keeps its own record", async () => {
+    Platform.OS = "ios";
+    const again = record("E11", {
+      status: "queued",
+      taskId: undefined,
+      enqueuedAt: "2026-12-08T10:05:00Z",
+      videoFileName: "E11.source-2.mp4",
+    });
+    mockDownloader.enqueueDownload.mockImplementation(async () => {
+      savePendingDownload(again);
+      return 12;
+    });
+    savePendingDownload(record("E11"));
+    await reconcile();
+    expect(getPendingDownload("E11")).toEqual(again);
+  });
 });

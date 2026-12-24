@@ -134,13 +134,18 @@ export function getDownloadedItemById(id: string): DownloadedItem | undefined {
   return itemIndex.get(id);
 }
 
-export function addDownloadedItem(item: DownloadedItem): void {
+/** Returns the download it took the place of, if there was one. */
+export function addDownloadedItem(
+  item: DownloadedItem,
+): DownloadedItem | undefined {
+  let replaced: DownloadedItem | undefined;
   const db = getDownloadsDatabase();
   const baseItem = item.item;
   // A download that finishes after an update still carries the paths it was started with.
   withCurrentDocumentPaths(item, Paths.document.uri);
 
   if (baseItem.Type === "Movie" && baseItem.Id) {
+    replaced = db.movies[baseItem.Id];
     db.movies[baseItem.Id] = item;
   } else if (
     baseItem.Type === "Episode" &&
@@ -169,15 +174,17 @@ export function addDownloadedItem(item: DownloadedItem): void {
       };
     }
 
-    const episodeNumber = baseItem.IndexNumber;
-    db.series[baseItem.SeriesId].seasons[seasonNumber].episodes[episodeNumber] =
-      item;
+    const { episodes } = db.series[baseItem.SeriesId].seasons[seasonNumber];
+    replaced = episodes[baseItem.IndexNumber];
+    episodes[baseItem.IndexNumber] = item;
   } else if (baseItem.Id) {
     if (!db.other) db.other = {};
+    replaced = db.other[baseItem.Id];
     db.other[baseItem.Id] = item;
   }
 
   saveDownloadsDatabase(db);
+  return replaced;
 }
 
 /** Returns the removed item, if there was one. */

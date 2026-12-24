@@ -30,7 +30,9 @@ providers/Downloads/
 ├── database.ts              # downloaded items in MMKV
 ├── downloadErrors.ts        # sorts native error strings: user environment or reportable
 ├── downloadRequest.ts       # whether a single-item download has no media source
+├── cancelledTransfers.ts    # native transfers cancelled in this run, whose events can still come
 ├── fileOperations.ts        # deleting files and measuring sizes
+├── finishDownload.ts        # records a finished download, removes the files of one it replaces
 ├── liveActivity.ts          # iOS Live Activity metadata and poster
 ├── notifications.ts         # completion notification
 ├── pendingDownloads.ts      # persisted in-flight records, finalized into the database

@@ -6,10 +6,11 @@ import { BackgroundDownloader } from "@/modules";
 import { getHeadersForUrl } from "@/utils/customHeaders";
 import { writeErrorLog } from "@/utils/log";
 import { deletePendingDownloadFiles } from "../fileOperations";
+import { finishDownload } from "../finishDownload";
 import {
-  finalizePendingDownload,
   getPendingDownload,
   getPendingDownloads,
+  isTransferOf,
   type PendingDownload,
   pendingDownloadFileUri,
   removePendingDownload,
@@ -53,7 +54,10 @@ function jobFromRecord(
   };
 }
 
-/** Re-enqueues a record with its headers. Returns whether it survived: a failure drops it. */
+/**
+ * Re-enqueues a record with its headers. Returns whether it survived: a failure drops it, and one
+ * replaced while native answered is left to its replacement.
+ */
 export async function reEnqueue(
   record: PendingDownload,
   headers?: Record<string, string>,
@@ -66,6 +70,7 @@ export async function reEnqueue(
       record.activityMetadata,
       headers,
     );
+    if (!isCurrent(record)) return false;
     if (taskId !== -1) {
       updatePendingDownload(record.itemId, { status: "downloading", taskId });
     } else if (record.status !== "queued") {
@@ -79,10 +84,20 @@ export async function reEnqueue(
   } catch (error) {
     // A dropped record loses the download silently, so report it.
     writeErrorLog("Re-enqueueing interrupted download failed", error);
+    if (!isCurrent(record)) return false;
     removePendingDownload(record.itemId);
     deletePendingDownloadFiles(record);
     return false;
   }
+}
+
+/**
+ * Whether `record` is still the one stored for its item. While the run waits on native, a download
+ * can finish or fail, and the item can be started again: the stored record then has another start
+ * time, even for the same version.
+ */
+function isCurrent(record: PendingDownload): boolean {
+  return getPendingDownload(record.itemId)?.enqueuedAt === record.enqueuedAt;
 }
 
 /**
@@ -160,16 +175,20 @@ export async function reconcilePendingDownloads({
   const active = queried ?? [];
   // Read after the wait: a completion may have finalized a record meanwhile.
   const pending = getPendingDownloads();
-  const nativeByItemId = new Map(
-    active
-      .filter((download) => download.itemId)
-      .map((download) => [download.itemId as string, download]),
-  );
 
   const restored: JobStatus[] = [];
 
   for (const record of pending) {
-    const nativeTask = nativeByItemId.get(record.itemId);
+    // Settled or replaced while an earlier step waited: its files may be another download's.
+    if (!isCurrent(record)) continue;
+
+    // Native lists what runs before what is queued: with both there for one file, the queued
+    // transfer is the newer start.
+    const nativeTask = active.findLast(
+      ({ itemId, destinationPath }) =>
+        itemId === record.itemId &&
+        (!destinationPath || isTransferOf(record, destinationPath)),
+    );
 
     if (nativeTask?.state === "queued") {
       // The headers a queued task was enqueued with are gone (they must not be written to
@@ -211,7 +230,7 @@ export async function reconcilePendingDownloads({
       console.log(
         `[RECONCILE] Completed while app was dead: ${record.item.Name}`,
       );
-      finalizePendingDownload(record, file.size ?? 0);
+      finishDownload(record, file.size ?? 0);
       onDataChange?.();
       continue;
     }

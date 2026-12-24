@@ -15,6 +15,7 @@ import type {
 import { BackgroundDownloader } from "@/modules";
 import { getHeadersForUrl } from "@/utils/customHeaders";
 import { writeErrorLog, writeToLog } from "@/utils/log";
+import { cancelTransfer, isCancelledTransfer } from "../cancelledTransfers";
 import {
   classifyDownloadError,
   downloadFailureReason,
@@ -23,13 +24,14 @@ import {
   deletePendingDownloadFiles,
   deleteUnclaimedVideo,
 } from "../fileOperations";
+import { finishDownload } from "../finishDownload";
 import {
   getNotificationContent,
   sendDownloadNotification,
 } from "../notifications";
 import {
-  finalizePendingDownload,
   getPendingDownload,
+  isTransferOf,
   removePendingDownload,
   updatePendingDownload,
 } from "../pendingDownloads";
@@ -83,7 +85,7 @@ export function useDownloadEventHandlers({
         if (!getPendingDownload(itemId)) {
           // The record is saved before native gets the download, so a start without one was
           // cancelled while native was starting it, when the cancel could only try the queue.
-          BackgroundDownloader.cancelDownload(event.taskId);
+          cancelTransfer(event.taskId);
           return;
         }
 
@@ -199,9 +201,13 @@ export function useDownloadEventHandlers({
         if (!itemId) return;
 
         const record = getPendingDownload(itemId);
-        // A record waiting on another task belongs to a restart of the item.
+        // A record waiting on another task or file belongs to a restart of the item. One still
+        // queued has no task id: only the cancel and the file tell then.
         const isStale =
-          record?.taskId !== undefined && record.taskId !== event.taskId;
+          !!record &&
+          (isCancelledTransfer(event.taskId) ||
+            (record.taskId !== undefined && record.taskId !== event.taskId) ||
+            !isTransferOf(record, event.filePath));
         if (!record || isStale) {
           // Finalized before this event (by reconciliation), or cancelled while it finished.
           // deleteUnclaimedVideo keeps a file a download still accounts for.
@@ -217,14 +223,10 @@ export function useDownloadEventHandlers({
             `[COMPLETE] Video download complete (${videoFileSize} bytes) for ${record.item.Name}`,
           );
 
-          // The live isTranscoding from progress events; finalize falls back to the media
-          // source after a relaunch.
+          // The live isTranscoding from progress events; finishDownload falls back to the
+          // media source after a relaunch.
           const process = processes.find((p) => p.id === itemId);
-          finalizePendingDownload(
-            record,
-            videoFileSize,
-            process?.isTranscoding,
-          );
+          finishDownload(record, videoFileSize, process?.isTranscoding);
 
           updateProcess(itemId, {
             status: "completed",
@@ -247,7 +249,7 @@ export function useDownloadEventHandlers({
           }, 2000);
         } catch (error) {
           // A finished download is discarded here, so always report it. `record` is the one
-          // read on entry: finalizePendingDownload may have cleared the store.
+          // read on entry: finishDownload may have cleared the store.
           writeErrorLog("Handling download completion failed", error);
           removePendingDownload(itemId);
           updateProcess(itemId, { status: "error" });
@@ -286,7 +288,9 @@ export function useDownloadEventHandlers({
             bytesDownloaded: 0,
           });
           if (
-            !(await reEnqueue(record, getHeadersForUrl(record.inputUrl, {})))
+            !(await reEnqueue(record, getHeadersForUrl(record.inputUrl, {}))) &&
+            // Not when the item was started again meanwhile: that card is the new download's.
+            !getPendingDownload(itemId)
           ) {
             updateProcess(itemId, { status: "error" });
           }
