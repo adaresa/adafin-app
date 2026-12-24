@@ -1,0 +1,6 @@
+worked, 12 s at 08:33:50 UTC
+12-24 08:33:46.204 I/ExoPlayerImpl( 3709): Release fd9a4b3 [AndroidXMedia3/1.11.1] [emu64xa, sdk_google_atv64_amati_x86_64, Google, 36] [media3.common, media3.ui, media3.exoplayer, media3.decoder, media3.datasource, medi
+12-24 08:33:46.226 W/ExoPlayerImplInternal( 3709): Ignoring messages sent after release.
+12-24 08:33:46.501 I/ReactNativeJS( 3709): [TVDiscovery] Sync payload prepared for android TV with 1 section(s): Continue & Next up:6
+12-24 08:33:46.647 I/ReactNativeJS( 3709): [TVDiscovery] Android sync result: true
+
