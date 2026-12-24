@@ -1,0 +1,7 @@
+{
+  "name": "shell-a6d53a00",
+  "kind": "shell",
+  "text": "sleep 3; for i in 1 2 3 4; do adb exec-out screencap -p > ~/walk/shots/cap$i.png; sleep 1; done; adb logcat -d -t 9000 | grep -E \"vo/|vo=|Subs |VO:|Using hardware\" | cut -c1-200 | tail -15",
+  "device": "",
+  "run": "51510674085"
+}
