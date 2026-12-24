@@ -9,6 +9,7 @@ import {
 import { createStore, Provider } from "jotai";
 import type { PropsWithChildren } from "react";
 import { toast } from "sonner-native";
+import { knownTvsAtom, networkTvsAtom } from "@/features/tvLink/closedTvs";
 import type { SegmentBuckets } from "@/utils/segments";
 import { RemoteBar } from "./RemoteBar";
 import { RemoteSheet } from "./RemoteSheet";
@@ -35,6 +36,10 @@ jest.mock("@/utils/atoms/settings", () => ({
   useSettings: () => ({
     settings: { rewindSkipTime: 10, forwardSkipTime: 30 },
   }),
+}));
+const mockConnectRemote = jest.fn();
+jest.mock("@/features/tvLink/connect", () => ({
+  connectRemote: (tv: unknown) => mockConnectRemote(tv),
 }));
 jest.mock("./RemotePoster", () => ({ RemotePoster: () => null }));
 let mockNeighbours = { previous: true, next: true };
@@ -67,6 +72,7 @@ jest.mock("@jellyfin/sdk/lib/utils/api/session-api", () => ({
 
 const session = (change: Partial<SessionInfoDto> = {}): RemoteSession => ({
   Client: "Adafin",
+  DeviceId: "shield",
   DeviceName: "Shield",
   SupportedCommands: ["SetAudioStreamIndex", "SetSubtitleStreamIndex"],
   PlayState: {
@@ -118,6 +124,7 @@ beforeEach(() => {
   for (const mock of [mockShow, mockHide]) mock.mockClear();
   for (const mock of [mockPlaystate, mockCommand])
     mock.mockReset().mockResolvedValue(undefined);
+  mockConnectRemote.mockReset();
 });
 afterEach(() => jest.useRealTimers());
 
@@ -282,6 +289,69 @@ describe("the remote", () => {
         duration: 2000,
       });
     expect(mockCommand.mock.calls.length).toBeLessThanOrEqual(2);
+  });
+
+  describe("on a TV this phone opened Adafin on", () => {
+    const remote = (over = {}) => ({
+      awake: true,
+      isOpen: () => true,
+      press: jest.fn(),
+      openLink: jest.fn(),
+      volume: () => null,
+      close: jest.fn(),
+      ...over,
+    });
+    beforeEach(() => {
+      store.set(knownTvsAtom, [
+        { userId: "me", deviceId: "shield", name: "SHIELD", networkId: "a" },
+      ]);
+      store.set(networkTvsAtom, [{ id: "a", name: "SHIELD" }]);
+    });
+
+    test("presses its own volume keys, whatever Adafin there can do", async () => {
+      const tv = remote();
+      mockConnectRemote.mockResolvedValue(tv);
+      const view = await show(<RemoteSheet />);
+      await press("remote.volume_up");
+      await press("remote.volume_down");
+      expect(tv.press.mock.calls).toEqual([[24], [25]]);
+      expect(mockConnectRemote).toHaveBeenCalledTimes(1);
+      expect(mockCommand).not.toHaveBeenCalled();
+      await view.unmount();
+      await wait(0);
+      expect(tv.close).toHaveBeenCalled();
+    });
+
+    test("connects anew once the TV hung up, one time for two presses", async () => {
+      const gone = remote({ isOpen: () => false });
+      const back = remote();
+      let answer = (_tv: unknown) => {};
+      mockConnectRemote.mockResolvedValueOnce(gone).mockReturnValue(
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+      );
+      await show(<RemoteSheet />);
+      await press("remote.volume_up");
+      await press("remote.volume_up");
+      answer(back);
+      await wait(0);
+      expect(back.press).toHaveBeenCalledTimes(2);
+      expect(mockConnectRemote).toHaveBeenCalledTimes(2);
+    });
+
+    test("asks Adafin there when the TV doesn't take the phone, without trying at each press", async () => {
+      mockConnectRemote.mockRejectedValue(new Error("unpaired"));
+      await show(
+        <RemoteSheet />,
+        session({ SupportedCommands: ["VolumeUp", "VolumeDown"] }),
+      );
+      await press("remote.volume_up");
+      await press("remote.volume_up");
+      await wait(0);
+      expect(mockCommand).toHaveBeenCalledTimes(2);
+      expect(mockConnectRemote).toHaveBeenCalledTimes(1);
+    });
   });
 
   test("has no volume where the TV can't change it", async () => {

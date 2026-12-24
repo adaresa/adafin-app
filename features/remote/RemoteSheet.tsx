@@ -30,6 +30,7 @@ import { useContinueHere } from "./useContinueHere";
 import { useNeighbours } from "./useNeighbours";
 import { type Remote, useRemote } from "./useRemote";
 import { useRemoteSkip } from "./useRemoteSkip";
+import { useStepVolume } from "./useStepVolume";
 
 const PLAY_SIZE = 70;
 const POSTER_HEIGHT = 84;
@@ -61,6 +62,7 @@ function Controls({ remote }: { remote: Remote }) {
   const item = session.NowPlayingItem;
   const tracks = useTracks(remote);
   const continueHere = useContinueHere(remote);
+  const stepVolume = useStepVolume(remote);
 
   if (page) {
     const rows = page === "audio" ? tracks.audio : tracks.subtitles;
@@ -116,7 +118,7 @@ function Controls({ remote }: { remote: Remote }) {
         </View>
       </View>
       <Transport remote={remote} />
-      {can.volume ? <Volume remote={remote} /> : null}
+      {stepVolume ? <Volume stepVolume={stepVolume} /> : null}
       {can.needsUpdate ? (
         <TideText variant='secondary' color='text2' style={styles.note}>
           {t("remote.needs_update", { device })}
@@ -281,9 +283,8 @@ function Transport({ remote }: { remote: Remote }) {
 const VOLUME_REPEAT_MS = 250;
 
 /** Two buttons and no slider: how loud the TV or receiver is, nobody tells. */
-function Volume({ remote }: { remote: Remote }) {
+function Volume({ stepVolume }: { stepVolume: Remote["stepVolume"] }) {
   const { t } = useTranslation();
-  const { stepVolume } = remote;
   const held = useRef<ReturnType<typeof setInterval>>(undefined);
   const letGo = () => clearInterval(held.current);
   useEffect(() => () => clearInterval(held.current), []);

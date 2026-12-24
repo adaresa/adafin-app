@@ -1,7 +1,9 @@
 import { createHash, generateKeyPairSync } from "node:crypto";
 import { readPublicKey } from "./keys";
 import {
+  KEY_VOLUME_UP,
   openLinkOnTv,
+  openRemote,
   type PublicKey,
   pairingSecret,
   startPairing,
@@ -174,6 +176,20 @@ describe("opening", () => {
     await jest.advanceTimersByTimeAsync(5000);
     await opened;
     expect(order(tv.heard)).toEqual(["key 26", "adafin://"]);
+  });
+
+  test("presses keys and hears how loud the TV is", async () => {
+    const tv = remoteTv(true);
+    const opening = openRemote(tv.socket);
+    tv.greet();
+    const remote = await opening;
+    expect(remote.volume()).toBeNull();
+    remote.press(KEY_VOLUME_UP);
+    expect(order(tv.heard)).toEqual(["key 24"]);
+    tv.say({ 50: { 6: 100, 7: 31 } });
+    expect(remote.volume()).toEqual({ level: 31, max: 100 });
+    tv.hangUp();
+    expect(remote.isOpen()).toBe(false);
   });
 
   test("one that hangs up without a word doesn't know the phone", async () => {

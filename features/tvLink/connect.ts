@@ -3,12 +3,14 @@ import { type NetworkTv, TV_REFUSED, TvLinkNative } from "@/modules/tv-link";
 import { fromBase64, readPublicKey, toBase64 } from "./keys";
 import {
   openLinkOnTv,
+  openRemote,
   PAIRING_PORT,
   type Pairing,
   type PublicKey,
   REMOTE_PORT,
   startPairing,
   TvLinkError,
+  type TvRemote,
   type TvSocket,
 } from "./protocol";
 
@@ -72,6 +74,10 @@ const sha256 = async (bytes: Uint8Array) =>
 /** Starts Adafin on a TV, waking it first. Fails as "unpaired" on one that doesn't know this phone. */
 export const openAdafinOnTv = async (tv: NetworkTv): Promise<void> =>
   openLinkOnTv(await connect(tv.id, REMOTE_PORT), "adafin://");
+
+/** Holds the TV's remote service open, for its keys. */
+export const connectRemote = async (tv: NetworkTv): Promise<TvRemote> =>
+  openRemote(await connect(tv.id, REMOTE_PORT));
 
 /** Has a TV show the code that lets this phone in. */
 export const pairWithTv = async (

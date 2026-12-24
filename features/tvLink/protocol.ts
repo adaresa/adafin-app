@@ -183,10 +183,13 @@ const PING_REQUEST = 8;
 const PING_RESPONSE = 9;
 const KEY = 10;
 const START = 40;
+const VOLUME = 50;
 const APP_LINK = 90;
 
 /** Pressed only on a TV that says it sleeps: it ignores the key made for waking. */
 const KEY_POWER = 26;
+export const KEY_VOLUME_UP = 24;
+export const KEY_VOLUME_DOWN = 25;
 const KEY_PRESS = 3;
 
 /** Ping, keys, power, volume and app links. */
@@ -198,15 +201,25 @@ const LINGER_MS = 1500;
 
 const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
-/** Wakes the TV and opens a link there, which starts the app it belongs to. */
-export const openLinkOnTv = async (
-  socket: TvSocket,
-  link: string,
-): Promise<void> => {
+/** An open connection to a TV that knows this phone. */
+export interface TvRemote {
+  /** Whether the TV was on when it answered. */
+  awake: boolean;
+  isOpen: () => boolean;
+  /** One short press of an Android key. */
+  press: (key: number) => void;
+  openLink: (link: string) => void;
+  /** How loud the TV says it is, once it says so. It has its own scale. */
+  volume: () => { level: number; max: number } | null;
+  close: () => void;
+}
+
+export const openRemote = async (socket: TvSocket): Promise<TvRemote> => {
   const started = answer<boolean>(socket.close);
   let features = FEATURES;
   let heard = false;
   let closed = false;
+  let volume: ReturnType<TvRemote["volume"]> = null;
   const say = (message: WireMessage) => socket.send(frame(message));
   socket.listen({
     onData: createFrameReader((fields) => {
@@ -228,7 +241,10 @@ export const openLinkOnTv = async (
         say({
           [PING_RESPONSE]: { 1: Number(nested(PING_REQUEST).get(1) ?? 0) },
         });
-      else if (fields.has(START)) started.resolve(nested(START).get(1) === 1);
+      else if (fields.has(VOLUME)) {
+        const told = nested(VOLUME);
+        volume = { level: Number(told.get(7) ?? 0), max: Number(told.get(6)) };
+      } else if (fields.has(START)) started.resolve(nested(START).get(1) === 1);
     }),
     onClose: () => {
       closed = true;
@@ -237,12 +253,28 @@ export const openLinkOnTv = async (
     },
   });
   const awake = await started.promise;
-  if (!awake) {
-    say({ [KEY]: { 1: KEY_POWER, 2: KEY_PRESS } });
+  return {
+    awake,
+    isOpen: () => !closed,
+    press: (key) => say({ [KEY]: { 1: key, 2: KEY_PRESS } }),
+    openLink: (link) => say({ [APP_LINK]: { 1: link } }),
+    volume: () => volume,
+    close: socket.close,
+  };
+};
+
+/** Wakes the TV and opens a link there, which starts the app it belongs to. */
+export const openLinkOnTv = async (
+  socket: TvSocket,
+  link: string,
+): Promise<void> => {
+  const remote = await openRemote(socket);
+  if (!remote.awake) {
+    remote.press(KEY_POWER);
     await pause(WAKE_MS);
   }
-  if (closed) throw new TvLinkError("unreachable");
-  say({ [APP_LINK]: { 1: link } });
+  if (!remote.isOpen()) throw new TvLinkError("unreachable");
+  remote.openLink(link);
   await pause(LINGER_MS);
-  socket.close();
+  remote.close();
 };
