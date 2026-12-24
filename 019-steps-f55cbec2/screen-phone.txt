@@ -1,0 +1,17 @@
+[0,0][402,874] "Adafin"
+[0,0][402,874] "Bottom sheet backdrop"
+[0,341][402,365] "Bottom sheet handle"
+[0,341][402,971] "Bottom Sheet"
+[0,365][402,971] "Bottom Sheet"
+[16,373][386,410] "Type the code from Living room TV"
+[20,410][382,428] "6 letters and numbers. You only do this once."
+[20,439][382,503] "Type the code from Living room TV" #tv-code
+[0,566][402,874] "" #inputView
+[0,566][402,874] "" #UIContinuousPathIntroductionView
+[41,764][361,810] "Speed up your typing by sliding your finger across the letters to compose a word."
+[89,819][313,840] "Continue"
+[163,818][239,840] "Continue"
+[57,22][91,42] "2:15 AM"
+[288,26][307,38] "No signal | Cellular"
+[315,26][332,38] "SSID, 3 of 3 Wi-Fi bars" #3 of 3 Wi-Fi bars
+[339,26][366,39] "Not charging | 100% battery power"
