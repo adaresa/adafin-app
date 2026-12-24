@@ -1,0 +1,23 @@
+worked, 20 s at 08:49:01 UTC
+174349-%lu valid IPv6 interfaces found
+174350-IPv6 inferface selected: %@
+174351-No valid wifi interfaces on the iphone simulator, fallback to loopback interfaces.
+174352-IPv6 loopback inferface selected: %@
+174353-IPv4 loopback inferface selected: %@
+174354-No valid network interfaces
+174355:https://api.ipify.org
+174356--[GCKNSSLServerSocket acceptConnection:]
+174357-googlemac/iPhone/Chromecast/SDK/NetLib/Classes/GCKNSSLServerSocket.m
+174358-accepted connection from %@
+174359--[GCKNSSLSocket sslPrivateInitWithBufferSize:]
+174360-googlemac/iPhone/Chromecast/SDK/NetLib/Classes/GCKNSSLSocket.m
+174361-creating plaintext buffers
+56967 /Users/runner/Library/Developer/CoreSimulator/Devices/8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F/data/Containers/Bundle/Application/F7D3CC9E-FC89-4A4E-BE99-B87A225310F2/Adafin.app/Adafin
+Retired
+       9     128    1737 /tmp/o.txt
+W1224 08:48:52.485852 1879502848 ReactInstance.cpp:312] ReactInstance: evaluateJavaScript() with JS bundle
+
+objc[69871]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Conten
+E1224 08:48:53.428748 1879502848 accessibilityPropsConversions.h:760] Unsupported Role value: search
+
+
