@@ -10,6 +10,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { DetailLoadFailed } from "@/features/detail/DetailLoadFailed";
+import { DetailSkeleton } from "@/features/detail/DetailSkeleton";
 import { DetailItemContent } from "@/features/detail/video/DetailItemContent";
 import { useItemQuery } from "@/hooks/useItemQuery";
 import { OfflineModeProvider } from "@/providers/OfflineModeProvider";
@@ -104,30 +105,7 @@ const Page: React.FC = () => {
             style={[animatedStyle]}
             className='absolute top-0 left-0 flex flex-col items-start h-screen w-screen z-50 bg-black'
           >
-            {TVDetailSkeleton ? (
-              <TVDetailSkeleton />
-            ) : (
-              <View style={{ paddingHorizontal: 16, width: "100%" }}>
-                <View
-                  style={{
-                    height: 450,
-                  }}
-                  className='bg-transparent rounded-lg mb-4 w-full'
-                />
-                <View className='h-6 bg-neutral-900 rounded mb-4 w-14' />
-                <View className='h-10 bg-neutral-900 rounded-lg mb-2 w-1/2' />
-                <View className='h-3 bg-neutral-900 rounded mb-3 w-8' />
-                <View className='flex flex-row space-x-1 mb-8'>
-                  <View className='h-6 bg-neutral-900 rounded mb-3 w-14' />
-                  <View className='h-6 bg-neutral-900 rounded mb-3 w-14' />
-                  <View className='h-6 bg-neutral-900 rounded mb-3 w-14' />
-                </View>
-                <View className='h-3 bg-neutral-900 rounded w-2/3 mb-1' />
-                <View className='h-10 bg-neutral-900 rounded-lg w-full mb-2' />
-                <View className='h-12 bg-neutral-900 rounded-lg w-full mb-2' />
-                <View className='h-24 bg-neutral-900 rounded-lg mb-1 w-full' />
-              </View>
-            )}
+            {TVDetailSkeleton ? <TVDetailSkeleton /> : <DetailSkeleton />}
           </Animated.View>
         )}
       </View>
