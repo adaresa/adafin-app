@@ -57,6 +57,6 @@ jobs:
       # Only the plan and build counts: the repository is public, so no costs or other usage.
       - name: 🧾 Builds left this cycle
         run: |
-          bunx eas-cli account:usage --json --non-interactive > usage.json
+          bunx eas-cli account:usage "$(jq -r .expo.owner app.json)" --json --non-interactive > usage.json
           jq -r '"Plan: \(.account.plan // "unknown"). Builds this cycle: \(.builds.plan.used // "?") of \(.builds.plan.limit // "?") included, \(.builds.overage.count // 0) beyond the plan."' usage.json \
             | tee -a "$GITHUB_STEP_SUMMARY"
