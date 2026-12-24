@@ -1,0 +1,7 @@
+{
+  "name": "shell-f91c6240",
+  "kind": "shell",
+  "text": "s=~/walk/shots; app=com.kvaus.adafin\nadb logcat -c\nadb shell am start -a android.intent.action.VIEW -d \"adafin://items/page?id=$NIGHT\" $app >/dev/null; sleep 10\nadb exec-out screencap -p > $s/a-page.png\nadb shell input keyevent 23; sleep 14\nadb exec-out screencap -p > $s/b-play.png\nadb shell input keyevent 23; sleep 3\nadb exec-out screencap -p > $s/c-controls.png\nadb logcat -d | grep -iE \"exoplayer|sidecar|subtitle|ReactNativeJS\" | cut -c1-260 | tail -60",
+  "device": "",
+  "run": "51545593611"
+}
