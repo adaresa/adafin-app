@@ -1,0 +1,17 @@
+worked, 20 s at 07:16:30 UTC
+  bash arg: -p
+  bash arg: com.kvaus.adafin
+  bash arg: -c
+  bash arg: android.intent.category.LEANBACK_LAUNCHER
+  bash arg: 1
+args: [-p, com.kvaus.adafin, -c, android.intent.category.LEANBACK_LAUNCHER, 1]
+ arg: "-p"
+ arg: "com.kvaus.adafin"
+ arg: "-c"
+ arg: "android.intent.category.LEANBACK_LAUNCHER"
+ arg: "1"
+data="com.kvaus.adafin"
+data="android.intent.category.LEANBACK_LAUNCHER"
+Events injected: 1
+## Network stats: elapsed time=13ms (0ms mobile, 0ms wifi, 13ms not connected)
+
