@@ -1,0 +1,9 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(
+      auto-fill,
+      minmax(clamp(132px, 11.4vw, 190px), 1fr)
+    );
+  gap: 26px 16px;
+  padding: 4px var(--page) 0;
+}

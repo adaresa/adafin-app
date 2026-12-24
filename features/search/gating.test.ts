@@ -40,6 +40,14 @@ describe("searchSections", () => {
     expect(sections.read).toBe(false);
   });
 
+  test("an account that can request nothing keeps its library and its requests", () => {
+    const sections = searchSections(offer({ seerr: true, libraryOnly: true }));
+    expect(sections.discover).toBe(false);
+    expect(sections.addTitles).toBe(false);
+    expect(sections.yourRequests).toBe(true);
+    expect(sections.watch).toBe(true);
+  });
+
   test("manhwa requests need manhwa itself", () => {
     expect(searchSections(offer({ manhwaRequests: true })).addManhwa).toBe(
       false,

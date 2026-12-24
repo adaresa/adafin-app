@@ -46,6 +46,8 @@ export interface TitleGridProps {
   /** Instead of "Nothing here yet". */
   empty?: Pick<EmptyStateProps, "title" | "action">;
   loadingMore?: boolean;
+  /** The next titles couldn't be fetched. A browser says so; a phone asks again on the next scroll. */
+  moreFailed?: boolean;
   onEndReached?: () => void;
   /** The page's request sheet. */
   children?: ReactNode;

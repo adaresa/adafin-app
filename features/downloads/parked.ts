@@ -5,6 +5,7 @@
  */
 import { BackgroundDownloader } from "@/modules";
 import { processesAtom } from "@/providers/DownloadProvider";
+import { cancelTransfer } from "@/providers/Downloads/cancelledTransfers";
 import { deletePendingDownloadFiles } from "@/providers/Downloads/fileOperations";
 import { clearSpeedData } from "@/providers/Downloads/hooks/useDownloadSpeedCalculator";
 import {
@@ -78,7 +79,7 @@ export const parkVideo = (
   removePendingDownload(itemId);
   const task = taskId ?? recordTask;
   if (task !== undefined && task !== -1) {
-    BackgroundDownloader.cancelDownload(task);
+    cancelTransfer(task);
   }
   // One still in native's queue has no task yet; cancelling by URL is harmless
   // for a started one.

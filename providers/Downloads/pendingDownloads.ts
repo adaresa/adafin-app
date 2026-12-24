@@ -23,6 +23,11 @@ export interface PendingDownload {
   status: "queued" | "downloading";
   enqueuedAt: string;
   taskId?: number;
+  /**
+   * Whether the response said how long it is, from its first progress event. Kept because a file
+   * that finished while JS was dead is judged after the relaunch.
+   */
+  hasContentLength?: boolean;
   inputUrl: string;
   /** Never an absolute path: the iOS container path changes between app updates. */
   videoFileName: string;
@@ -112,14 +117,27 @@ export function pendingDownloadFileUri(record: PendingDownload): string {
 }
 
 /**
+ * Whether a native transfer to `filePath` is the one `record` waits for: one version of an item
+ * can be cancelled and another started before native lets go of the first. Only the name counts,
+ * since an update can move the iOS container.
+ */
+export function isTransferOf(
+  record: PendingDownload,
+  filePath: string,
+): boolean {
+  return filePath.split("/").pop() === record.videoFileName;
+}
+
+/**
  * Moves a pending record into the downloads database. `isTranscoded` comes from live progress
- * events (no Content-Length); after a relaunch a TranscodingUrl is the fallback.
+ * events (no Content-Length); after a relaunch a TranscodingUrl is the fallback. Returns the
+ * download it replaced, whose files `finishDownload` removes.
  */
 export function finalizePendingDownload(
   record: PendingDownload,
   videoFileSize: number,
   isTranscoded?: boolean,
-): DownloadedItem {
+): DownloadedItem | undefined {
   const downloadedItem: DownloadedItem = {
     item: record.item,
     mediaSource: record.mediaSource,
@@ -139,8 +157,8 @@ export function finalizePendingDownload(
     },
   };
 
-  addDownloadedItem(downloadedItem);
+  const replaced = addDownloadedItem(downloadedItem);
   removePendingDownload(record.itemId);
 
-  return downloadedItem;
+  return replaced;
 }

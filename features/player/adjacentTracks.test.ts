@@ -130,6 +130,54 @@ describe("subtitles the app left off because the audio was understood", () => {
   });
 });
 
+describe("the next episode's download", () => {
+  const text = (Index: number, extra: object) => ({
+    Type: "Subtitle" as const,
+    Index,
+    Language: "eng",
+    IsTextSubtitleStream: true,
+    ...extra,
+  });
+  const next = (
+    streams: object[],
+    subtitleStreamIndex: number,
+    isTranscoded = false,
+  ) =>
+    adjacentTracks({
+      item: episode("ep2", "eng"),
+      settings: { ...defaultValues },
+      previous: { audioIndex: 1, subtitleIndex: 2 },
+      playing: source("ep1", "eng"),
+      offline: true,
+      nextDownload: {
+        mediaSource: {
+          Id: "ep2-download",
+          MediaStreams: [{ Type: "Audio", Index: 1 }, ...streams],
+        } as MediaSourceInfo,
+        userData: { audioStreamIndex: 1, subtitleStreamIndex, isTranscoded },
+      },
+    }).subtitleIndex;
+
+  test("keeps the subtitle burned into it, whatever was playing", () => {
+    expect(
+      next(
+        [
+          text(2, { DeliveryMethod: "External", DeliveryUrl: "file:///a.srt" }),
+          text(3, { DeliveryMethod: "Encode", IsTextSubtitleStream: false }),
+        ],
+        3,
+        true,
+      ),
+    ).toBe(3);
+  });
+
+  test("never starts with one that did not reach the phone", () => {
+    expect(
+      next([text(2, { DeliveryMethod: "External", DeliveryUrl: "/a.srt" })], 2),
+    ).toBe(-1);
+  });
+});
+
 describe("the native player's next episode", () => {
   const session = (over: Partial<NativeSession>) =>
     ({

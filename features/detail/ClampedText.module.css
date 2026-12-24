@@ -1,0 +1,24 @@
+.text {
+  margin: 0;
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+.cut {
+  display: -webkit-box;
+  overflow: hidden;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+}
+.more {
+  margin: 6px 0 0;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: 500 15px var(--sans);
+  cursor: pointer;
+}
+.more:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

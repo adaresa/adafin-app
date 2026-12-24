@@ -22,7 +22,26 @@ notice a new one.
 - `web/stubs/` stands in for packages that exist only as native code; they are
   swapped in `metro.config.js`. A stand-in answers "nothing here", so a feature
   built on one must be hidden on the web, not left to fail quietly.
+- Seerr can't be called from a page, so `features/seerr/relay.web.ts` goes
+  through the plugin, which also keeps Seerr's session (its `docs/api.md`).
 - Secrets are not kept after the page closes (`web/stubs/secureStore.js`).
+
+- Tailwind classes work as on a phone. For that NativeWind takes `className` from
+  every component of ours, so one that wants a CSS module's class takes it as
+  `classes`. Plain elements keep `className`.
+- An effect that returns `scrollTo(...)` or another promise crashes the page:
+  give it braces.
+
+## Shared pieces
+
+- **Menus**: `useActionSheet` draws one at the button or the pointer that asked
+  for it (`components/menu/ActionSheetHost.web.tsx`). For a menu of your own,
+  with groups, icons and choices that stay open: `components/menu/web/Menu.tsx`.
+- **Questions and messages**: `Alert.alert`, as on a phone.
+- **Pop-ups**: every bottom sheet opens as a dialog in the middle of the window
+  (`web/stubs/bottomSheet.tsx`). The bare frame is `components/menu/web/Dialog.tsx`.
+- **Margins**: `var(--page)` is `layout.screenMargin`: 56, or 24 when the window
+  is narrower than 900 when the page loads.
 
 ## What not to touch for the web
 

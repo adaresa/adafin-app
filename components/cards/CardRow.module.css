@@ -1,0 +1,21 @@
+.header {
+  display: flex;
+  align-items: flex-end;
+}
+.empty {
+  margin: 0;
+  padding: 0 var(--page);
+  color: var(--text2);
+  font: 400 15px var(--sans);
+}
+.cell {
+  position: relative;
+  flex: none;
+}
+.dimmed {
+  opacity: 0.5;
+}
+.end {
+  flex: none;
+  width: 1px;
+}

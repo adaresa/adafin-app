@@ -151,6 +151,7 @@ export const useDirectPlayerRemote = ({
       row: {
         kind: off ? "off" : "server",
         language: track?.Language ?? undefined,
+        forced: track?.IsForced === true,
       },
       settings,
     });

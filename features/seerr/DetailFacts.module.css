@@ -1,0 +1,16 @@
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 22px 28px;
+  margin: 4px 0 0;
+  padding: 0 var(--page);
+}
+.facts dt {
+  color: var(--text2);
+  font: 400 14px / 1.4 var(--sans);
+}
+.facts dd {
+  margin: 3px 0 0;
+  color: var(--text);
+  font: 400 15px / 1.4 var(--sans);
+}

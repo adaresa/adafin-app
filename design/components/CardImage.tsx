@@ -1,5 +1,12 @@
 import { type ReactNode, useEffect, useState } from "react";
-import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
+import {
+  Platform,
+  type StyleProp,
+  StyleSheet,
+  type TextStyle,
+  View,
+  type ViewStyle,
+} from "react-native";
 import { Image } from "@/components/common/ServerImage";
 import { admitImage, leaveImage } from "@/utils/media/admitImage";
 import type { CardImage as CardImageModel } from "@/utils/media/cardModel";
@@ -9,6 +16,9 @@ import { aspect as aspects, hairline, radii } from "../space";
 import { useReduceMotion } from "../useReduceMotion";
 import { TideText } from "./TideText";
 
+// In a browser the title stands where a poster has its own, and only where there is no picture:
+// while one loads it would jump.
+const WEB = Platform.OS === "web";
 const INSET_BLUR_RADIUS = 18;
 const INSET_DIM = "rgba(0, 0, 0, 0.22)";
 const INSET_MARGIN = 10;
@@ -64,7 +74,7 @@ export function CardImage({
   const reduceMotion = useReduceMotion();
   const { source, failed, setFailed } = useAdmittedSource(image);
   const transition = reduceMotion ? 0 : duration.base;
-  const showPlaceholder = !source || failed;
+  const showPlaceholder = failed || !(WEB ? image.uri : source);
 
   return (
     <View
@@ -77,8 +87,8 @@ export function CardImage({
       {showPlaceholder && placeholder ? (
         <View style={styles.placeholder}>
           <TideText
-            variant='caption'
-            color='text3'
+            variant={WEB ? "barTitle" : "caption"}
+            color={WEB ? "text2" : "text3"}
             numberOfLines={3}
             style={styles.placeholderText}
           >
@@ -145,11 +155,17 @@ const styles = StyleSheet.create({
   },
   placeholder: {
     ...StyleSheet.absoluteFill,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 8,
+    alignItems: WEB ? "flex-start" : "center",
+    justifyContent: WEB ? "flex-end" : "center",
+    padding: WEB ? 12 : 8,
   },
-  placeholderText: { textAlign: "center" },
+  placeholderText: WEB
+    ? ({
+        // Smaller on a narrow window's cards. React Native's types know no CSS lengths.
+        fontSize: "clamp(13px, 1.2vw, 17px)",
+        lineHeight: "1.2em",
+      } as unknown as TextStyle)
+    : { textAlign: "center" },
   inset: {
     position: "absolute",
     left: INSET_MARGIN,

@@ -1,6 +1,5 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
-import { FlashList } from "@shopify/flash-list";
 import { useQuery } from "@tanstack/react-query";
 import {
   useFocusEffect,
@@ -13,8 +12,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BackHandler, Platform, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { CardGrid } from "@/components/cards/CardGrid";
 import { posterGridColumns } from "@/components/cards/posterGridColumns";
-import { useCardGrid } from "@/components/cards/useCardGrid";
 import { HeaderButton } from "@/components/common/HeaderButton";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
@@ -31,8 +30,8 @@ import { useServerVersion } from "@/hooks/useServerVersion";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { sortOptionsFor, useFilterOptions } from "@/utils/atoms/filters";
 import { AlphabetRail } from "./AlphabetRail";
+import { LIST_HEADER_GAP } from "./FilterChipBar";
 import { LibraryFilterBar } from "./LibraryFilterBar";
-import { LIST_HEADER_GAP } from "./LibraryFilterChips";
 import { LibraryPlayButton } from "./LibraryPlayButton";
 import { LibraryTabs } from "./LibraryTabs";
 import { useTVFilterValues } from "./library/filterValues";
@@ -203,6 +202,7 @@ export const LibraryPage = () => {
     jumpTo,
     libraryFilter,
     isFetching,
+    pageFailed,
     fetchNextPage,
     hasNextPage,
     isLoading,
@@ -230,13 +230,6 @@ export const LibraryPage = () => {
     },
     [router],
   );
-
-  const grid = useCardGrid({
-    items: flatData,
-    columns: nrOfCols,
-    enableActionSheet: true,
-    onPressItem: activeTab === "playlists" ? openPlaylistAsGrid : undefined,
-  });
 
   const generalFilters = useFilterOptions(filterBy);
   const languageFilterEntries = useLanguageFilterEntries({
@@ -373,13 +366,10 @@ export const LibraryPage = () => {
     isStarting,
   ]);
 
-  // With tabs, and on TV, the header stays mounted while the list loads: remounting it
-  // would drop the focus of the button just pressed.
-  if (
-    isLibraryLoading ||
-    !ownFilters ||
-    (isLoading && !hasTabs && !Platform.isTV)
-  )
+  // With tabs, on TV and in a browser, the header stays mounted while the list loads:
+  // remounting it would drop the focus of the button just pressed.
+  const keepsHeader = hasTabs || Platform.isTV || Platform.OS === "web";
+  if (isLibraryLoading || !ownFilters || (isLoading && !keepsHeader))
     return (
       <View className='w-full h-full flex items-center justify-center'>
         <Loader />
@@ -416,8 +406,12 @@ export const LibraryPage = () => {
 
   return (
     <>
-      <FlashList
-        key={`${orientation}|${filterSignature}|${jump?.serial ?? 0}`}
+      <CardGrid
+        items={flatData}
+        columns={nrOfCols}
+        enableActionSheet
+        onPressItem={activeTab === "playlists" ? openPlaylistAsGrid : undefined}
+        listKey={`${orientation}|${filterSignature}|${jump?.serial ?? 0}`}
         style={{ opacity: isJumpLanding ? OUTGOING_LIST_OPACITY : 1 }}
         ListEmptyComponent={
           <View className='flex flex-col items-center justify-center h-full'>
@@ -430,12 +424,8 @@ export const LibraryPage = () => {
             )}
           </View>
         }
-        contentInsetAdjustmentBehavior='automatic'
-        data={grid.data}
-        renderItem={grid.renderItem}
         extraData={[orientation, nrOfCols]}
-        keyExtractor={grid.keyExtractor}
-        numColumns={nrOfCols}
+        pageFailed={pageFailed}
         onEndReached={() => {
           if (hasNextPage) {
             fetchNextPage();
@@ -467,7 +457,6 @@ export const LibraryPage = () => {
           paddingLeft: insets.left,
           paddingRight: insets.right,
         }}
-        ItemSeparatorComponent={() => <View style={{ height: grid.rowGap }} />}
       />
       {canJumpToLetter && (
         <AlphabetRail
@@ -483,7 +472,6 @@ export const LibraryPage = () => {
           clearTop={listHeaderHeight}
         />
       )}
-      {grid.actionSheet}
     </>
   );
 };

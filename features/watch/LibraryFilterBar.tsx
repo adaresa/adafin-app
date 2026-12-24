@@ -1,6 +1,7 @@
 import type { Api } from "@jellyfin/sdk";
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import type { TFunction } from "i18next";
+import { Platform } from "react-native";
 import { FilterButton } from "@/components/filters/FilterButton";
 import { OfficialRatingsFilterButton } from "@/components/filters/OfficialRatingsFilterButton";
 import { ResetFiltersButton } from "@/components/filters/ResetFiltersButton";
@@ -12,11 +13,8 @@ import type {
   useFilterOptions,
 } from "@/utils/atoms/filters";
 import { getLanguageFilterLabel } from "@/utils/jellyfin/languageFilters";
-import {
-  FilterChipBar,
-  parentFilterChips,
-  sortChip,
-} from "./LibraryFilterChips";
+import { FilterChipBar } from "./FilterChipBar";
+import { parentFilterChips, sortChip } from "./LibraryFilterChips";
 import type { LanguageFilterEntry } from "./library/useLanguageFilterEntries";
 
 interface Props {
@@ -44,6 +42,10 @@ interface Props {
   filterBy: FilterByOption[];
   setFilter: (filterBy: FilterByOption[]) => void;
 }
+
+// In a browser, where the choices stand side by side, a list of collections has only its sort.
+const sortOnly = (collectionType: Props["collectionType"]) =>
+  Platform.OS === "web" && collectionType === "boxsets";
 
 export const LibraryFilterBar = ({
   libraryId,
@@ -147,6 +149,6 @@ export const LibraryFilterBar = ({
             />
           ),
         })),
-    ]}
+    ].filter(({ key }) => !sortOnly(collectionType) || key === "sort")}
   />
 );

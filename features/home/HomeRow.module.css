@@ -1,56 +1,18 @@
-.row {
-  margin-top: 30px;
-}
-.header {
-  padding: 0 var(--page);
-}
-.header h2 {
-  margin: 0;
-  font: 600 24px / 1.3 var(--serif);
-  letter-spacing: -0.01em;
-}
-.count {
-  margin-left: 10px;
-  color: var(--text3);
-  font: 400 15px var(--sans);
-  letter-spacing: 0;
-}
-.all {
-  display: inline-flex;
-  align-items: baseline;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  letter-spacing: inherit;
-  cursor: pointer;
-}
-.see {
-  display: inline-flex;
-  align-items: center;
-  align-self: center;
-  gap: 2px;
-  margin-left: 14px;
-  color: var(--accent-text);
-  font: 500 14px var(--sans);
-  letter-spacing: 0;
-}
-.all:hover .see {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.loading {
-  display: flex;
-  gap: 16px;
-  padding: 14px var(--page) 10px;
-  overflow: hidden;
+/* A row's place while it loads: a heading's and its cards' heights, so nothing moves when they come. */
+.placeholder {
+  padding-top: 36px;
 }
 .heading {
   display: block;
   width: 150px;
   height: 20px;
-  margin: 6px 0 5px;
+  margin: 0 var(--page) 19px;
   border-radius: 5px;
   background: var(--surface);
+}
+.loading {
+  display: flex;
+  gap: 16px;
+  padding: 0 var(--page) 10px;
+  overflow: hidden;
 }

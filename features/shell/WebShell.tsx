@@ -11,16 +11,18 @@ import "@/web/theme";
 import { tide } from "@/design/colors";
 import { AdafinMark } from "@/design/components/AdafinMark";
 import { TideIcon } from "@/design/components/TideIcon";
-import { AccountAvatar } from "./AccountButton";
-import {
-  ACCOUNT_HREF,
-  HOME_HREF,
-  READ_HREF,
-  SEARCH_HREF,
-  WATCH_HREF,
-} from "./routes";
+import { AccountMenuButton } from "./AccountMenuButton";
+import { HOME_HREF, READ_HREF, SEARCH_HREF, WATCH_HREF } from "./routes";
 import { WebLink } from "./WebLink";
 import css from "./WebShell.module.css";
+
+const TAB_GROUPS = new Set(["(home)", "(libraries)", "(manhwa)", "(search)"]);
+const PAGE_TABS = [
+  ["/collections/", "(libraries)"],
+  ["/items/page", "(libraries)"],
+  ["/series/", "(libraries)"],
+  ["/manhwa/series/", "(manhwa)"],
+];
 
 /** How far a page scrolls before the bar gets a background. */
 const SOLID_FROM = 24;
@@ -67,6 +69,10 @@ export function WebShell({
     return () => cancelAnimationFrame(frame);
   }, [pathname]);
 
+  // Opened from a link, these pages are in the first tab that has them, not the one they belong to.
+  const inFront =
+    PAGE_TABS.find(([start]) => pathname.startsWith(start))?.[1] ??
+    segments.find((segment) => TAB_GROUPS.has(segment));
   const tabs = [
     {
       group: "(home)",
@@ -114,7 +120,7 @@ export function WebShell({
         </WebLink>
         <div className={css.tabs}>
           {tabs.map(({ group, page, href, label }) => {
-            const current = segments.includes(group);
+            const current = group === inFront;
             return (
               <WebLink
                 key={group}
@@ -131,21 +137,14 @@ export function WebShell({
         <div className={css.end}>
           <WebLink
             href={SEARCH_HREF}
-            classes={`${css.icon} ${segments.includes("(search)") ? css.iconOn : ""}`}
+            classes={`${css.icon} ${inFront === "(search)" ? css.iconOn : ""}`}
             aria-label={t("tabs.search")}
-            aria-current={segments.includes("(search)") ? "page" : undefined}
+            aria-current={inFront === "(search)" ? "page" : undefined}
             onPress={() => go(SEARCH_HREF, "/search")}
           >
             <TideIcon name='search' size={22} color={tide.text} />
           </WebLink>
-          <button
-            type='button'
-            className={css.icon}
-            aria-label={t("adafin.shell.account")}
-            onClick={() => router.push(ACCOUNT_HREF)}
-          >
-            <AccountAvatar size={32} />
-          </button>
+          <AccountMenuButton />
         </div>
       </nav>
       {children}

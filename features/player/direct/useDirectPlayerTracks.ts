@@ -18,6 +18,7 @@ import { subtitleSizeLimitAtom } from "@/features/player/controls/hooks/useRaise
 import {
   isLocalSubtitleIndex,
   localSubtitleIndex,
+  localSubtitlePosition,
   toServerSubtitleIndex,
 } from "@/features/player/subtitleIndex";
 import {
@@ -42,6 +43,12 @@ import {
   getEffectiveSubtitleScale,
 } from "@/utils/subtitles";
 import type { DirectStream } from "./useDirectPlayerMedia";
+
+/** The saved subtitles in the menu's order: the cache may have been cleared. */
+const savedSubtitlePaths = (itemId: string): string[] =>
+  getSubtitlesForItem(itemId)
+    .map((sub) => sub.filePath)
+    .filter((path) => new File(path).exists);
 
 /** A pick the stream cannot make re-opens the route with a new negotiation. */
 export const useDirectPlayerTracks = ({
@@ -300,8 +307,7 @@ export const useDirectPlayerTracks = ({
   const addSubtitleFile = useCallback(
     async (path: string) => {
       // Set before the add: the onTracksReady re-apply resolves it to notFound and leaves it.
-      const locals = itemId ? getSubtitlesForItem(itemId) : [];
-      const pos = locals.findIndex((s) => s.filePath === path);
+      const pos = itemId ? savedSubtitlePaths(itemId).indexOf(path) : -1;
       setCurrentSubtitleIndex(localSubtitleIndex(Math.max(pos, 0)));
       await videoRef.current?.addSubtitleFile?.(path, true);
     },
@@ -373,10 +379,16 @@ export const useDirectPlayerTracks = ({
     if (!Platform.isTV || !isVideoLoaded || !videoRef.current || !itemId)
       return;
     const preloadLocalSubtitles = async () => {
-      for (const sub of getSubtitlesForItem(itemId)) {
-        if (!new File(sub.filePath).exists) continue;
-        await videoRef.current?.addSubtitleFile?.(sub.filePath, false);
+      const paths = savedSubtitlePaths(itemId);
+      // The one picked before playing goes last: mpv shows the last file added, asked to or not.
+      const picked = isLocalSubtitleIndex(currentSubtitleIndex)
+        ? paths[localSubtitlePosition(currentSubtitleIndex)]
+        : undefined;
+      for (const path of paths) {
+        if (path !== picked)
+          await videoRef.current?.addSubtitleFile?.(path, false);
       }
+      if (picked) await videoRef.current?.addSubtitleFile?.(picked, true);
     };
     preloadLocalSubtitles();
   }, [isVideoLoaded, itemId]);

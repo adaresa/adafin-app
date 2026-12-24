@@ -1,0 +1,35 @@
+.track {
+  flex: none;
+  box-sizing: border-box;
+  width: 44px;
+  height: 26px;
+  padding: 3px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--switch-off);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.track[aria-checked="true"] {
+  background: var(--accent);
+}
+.track:disabled {
+  cursor: default;
+}
+.thumb {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--text);
+  transition: transform 0.15s;
+}
+.track[aria-checked="true"] .thumb {
+  transform: translateX(18px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .track,
+  .thumb {
+    transition: none;
+  }
+}

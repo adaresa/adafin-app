@@ -1,5 +1,6 @@
 /** One shape every card renders from, whatever source an adapter built it from. */
 import type { Href } from "expo-router";
+import type { RequestState } from "@/features/search/requestStatus";
 
 export type CardKind =
   | "movie"
@@ -46,6 +47,15 @@ export interface CardBadges {
   finished: boolean;
 }
 
+/** A title that can be requested: where that stands, for a card that shows it on the poster. */
+export interface CardRequest {
+  state: RequestState;
+  /** The state in words; absent when nobody has asked for it. */
+  label?: string;
+  /** What stands under the name instead of the state. */
+  detail?: string;
+}
+
 export interface CardModel {
   /** Unique within one list. */
   id: string;
@@ -60,6 +70,7 @@ export interface CardModel {
   wide: CardImage;
   progress?: CardProgress;
   badges: CardBadges;
+  request?: CardRequest;
   /** Absent for a card that only shows. */
   route?: Href;
   accessibilityLabel: string;

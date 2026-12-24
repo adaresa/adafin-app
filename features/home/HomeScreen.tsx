@@ -1,4 +1,3 @@
-import { LinearGradient } from "expo-linear-gradient";
 import { useIsFocused } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -11,17 +10,14 @@ import {
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PERF_TRACE_ENABLED } from "@/constants/PerfTrace";
-import { tide, withAlpha } from "@/design/colors";
+import { tide } from "@/design/colors";
 import { EmptyState, FeedEnd } from "@/design/components/EmptyState";
 import {
   Entrance,
   EntranceScreen,
   useFirstLoad,
 } from "@/design/components/Entrance";
-import {
-  FEATURED_HERO_HEIGHT,
-  FEATURED_HERO_TEXT_REACH,
-} from "@/design/components/FeaturedHero";
+import { FEATURED_HERO_TEXT_REACH } from "@/design/components/FeaturedHero";
 import { usePlayElsewhere } from "@/features/remote/usePlayElsewhere";
 import { SEARCH_REQUESTS_HREF } from "@/features/search/routes";
 import { useComingUp } from "@/features/search/useComingUp";
@@ -46,7 +42,7 @@ import {
   recentCard,
 } from "./cards";
 import { type HomeEntry, layOutFeed } from "./feed";
-import { HomeHeader, HomeHero } from "./HomeHero";
+import { HomeHeader, HomeHero, HomeHeroSkeleton } from "./HomeHero";
 import { HomeRow, HomeRowSkeleton } from "./HomeRow";
 import { OfflineHome } from "./OfflineHome";
 import { useContinueMenu } from "./useContinueMenu";
@@ -203,7 +199,7 @@ export function HomeScreen() {
           }
         >
           {home.loading ? (
-            <HeroSkeleton />
+            <HomeHeroSkeleton />
           ) : hero.length > 0 ? (
             <HomeHero
               scrollY={scrollY}
@@ -298,46 +294,7 @@ export function HomeScreen() {
   );
 }
 
-function HeroSkeleton() {
-  const insets = useSafeAreaInsets();
-  return (
-    <View
-      style={{ height: FEATURED_HERO_HEIGHT + insets.top }}
-      accessibilityElementsHidden
-      importantForAccessibility='no-hide-descendants'
-    >
-      <LinearGradient
-        colors={[tide.surface, withAlpha(tide.bg, 0.6), tide.bg]}
-        locations={[0, 0.6, 1]}
-        style={StyleSheet.absoluteFill}
-      />
-      <HomeHeader />
-      <View style={styles.heroLines}>
-        <View style={[styles.line, { width: 90 }]} />
-        <View style={[styles.line, styles.title]} />
-        <View style={[styles.line, { width: 180 }]} />
-        <View style={styles.button} />
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: tide.bg },
   grow: { flexGrow: 1 },
-  heroLines: {
-    position: "absolute",
-    left: 20,
-    right: 20,
-    bottom: 22,
-    gap: 12,
-  },
-  line: { height: 12, borderRadius: 4, backgroundColor: tide.surface2 },
-  title: { height: 34, width: "70%" },
-  button: {
-    marginTop: 10,
-    height: 50,
-    borderRadius: 25,
-    backgroundColor: tide.surface2,
-  },
 });

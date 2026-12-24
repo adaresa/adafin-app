@@ -87,6 +87,7 @@ const build = (settings: Record<string, unknown>) =>
     t,
     strings,
     originalLabel: "Original",
+    burnedInLabel: (subtitle: string) => subtitle,
     qualityLabel: (bitrate: { key: string }) => bitrate.key,
   });
 
@@ -127,6 +128,7 @@ describe("contentFrameRate follows the setting", () => {
       t,
       strings,
       originalLabel: "Original",
+      burnedInLabel: (subtitle: string) => subtitle,
       qualityLabel: (bitrate: { key: string }) => bitrate.key,
     });
     expect(result?.config.stream.contentFrameRate).toBeUndefined();

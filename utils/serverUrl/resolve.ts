@@ -1,3 +1,4 @@
+import { hasHeaders } from "@/utils/customHeaders/optionalHeaders";
 import { getServerUrlCandidates } from "./candidates";
 import type { ServerProbe, ServerProbeOutcome } from "./types";
 
@@ -17,7 +18,7 @@ export interface ResolveOptions {
   /** Per candidate, in ms. */
   timeoutMs?: number;
   signal?: AbortSignal;
-  /** Custom proxy auth headers. */
+  /** Custom proxy auth headers: secrets, so any keeps http untried unless https gives no answer. */
   headers?: Record<string, string>;
 }
 
@@ -40,18 +41,28 @@ export async function resolveServerUrl(
   const candidates = getServerUrlCandidates(input);
   if (candidates.length === 0) return { ok: false, reason: "invalid" };
 
+  const launch = (url: string) =>
+    runProbe(url, probe, timeoutMs, signal, headers);
+  const guarded = hasHeaders(headers);
+
   // Probes run in parallel but are awaited in preference order, so a
-  // blackholed http fallback never delays a working https.
-  const probes = candidates.map((url) =>
-    runProbe(url, probe, timeoutMs, signal, headers),
-  );
+  // blackholed http fallback never delays a working https. With headers each
+  // waits its turn: launched together, http would send them in clear text.
+  const probes = guarded ? [] : candidates.map(launch);
   const outcomes: ServerProbeOutcome[] = [];
-  for (let i = 0; i < probes.length; i++) {
-    const outcome = await probes[i];
+  for (let i = 0; i < candidates.length; i++) {
+    const outcome = await (guarded ? launch(candidates[i]) : probes[i]);
     // A cancelled resolution never reports success.
     if (signal?.aborted) return { ok: false, reason: "cancelled" };
     if (outcome.status === "ok") {
       return { ok: true, url: candidates[i], meta: outcome.meta };
+    }
+    // Something answered: the headers stay off http. A refusal can come from
+    // the headers themselves, so it is not told as a server out of reach.
+    if (guarded && (outcome.status === "wrong-service" || outcome.answered)) {
+      const failed =
+        outcome.status === "unreachable" && outcome.answered === "failed";
+      return { ok: false, reason: failed ? "unreachable" : "wrong-service" };
     }
     outcomes.push(outcome);
   }
@@ -86,6 +97,8 @@ async function runProbe(
     return { status: "unreachable" };
   } finally {
     clearTimeout(timer);
+    // The outcome is known: close an answer the probe did not read to the end.
+    abort();
     parentSignal?.removeEventListener("abort", abort);
   }
 }

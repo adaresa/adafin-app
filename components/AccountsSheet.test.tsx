@@ -11,6 +11,11 @@ jest.mock("react-native-gesture-handler/ReanimatedSwipeable", () => ({
   default: ({ children }: { children: React.ReactNode }) => children,
 }));
 
+const mockRemoveSavedCredential = jest.fn(async () => {});
+jest.mock("@/providers/JellyfinProvider", () => ({
+  useJellyfin: () => ({ removeSavedCredential: mockRemoveSavedCredential }),
+}));
+
 const server: SavedServer = {
   address: "https://media.example.com",
   name: "Media",

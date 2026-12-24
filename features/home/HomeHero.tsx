@@ -1,5 +1,6 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { useQueryClient } from "@tanstack/react-query";
+import { LinearGradient } from "expo-linear-gradient";
 import {
   memo,
   type ReactNode,
@@ -26,6 +27,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MANHWA_DOWNLOAD_NEXT_COUNT } from "@/constants/Manhwa";
+import { tide, withAlpha } from "@/design/colors";
 import {
   FEATURED_HERO_HEIGHT,
   FeaturedHero,
@@ -483,7 +485,47 @@ export const HomeHero = memo(function HomeHero({
   );
 });
 
+/** The hero's place while Home loads, with the header over it. */
+export function HomeHeroSkeleton() {
+  const insets = useSafeAreaInsets();
+  return (
+    <View
+      style={{ height: FEATURED_HERO_HEIGHT + insets.top }}
+      accessibilityElementsHidden
+      importantForAccessibility='no-hide-descendants'
+    >
+      <LinearGradient
+        colors={[tide.surface, withAlpha(tide.bg, 0.6), tide.bg]}
+        locations={[0, 0.6, 1]}
+        style={StyleSheet.absoluteFill}
+      />
+      <HomeHeader />
+      <View style={styles.heroLines}>
+        <View style={[styles.line, { width: 90 }]} />
+        <View style={[styles.line, styles.title]} />
+        <View style={[styles.line, { width: 180 }]} />
+        <View style={styles.button} />
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   hero: { flex: 0 },
   header: { position: "absolute", top: 0, left: 0, right: 0 },
+  heroLines: {
+    position: "absolute",
+    left: 20,
+    right: 20,
+    bottom: 22,
+    gap: 12,
+  },
+  line: { height: 12, borderRadius: 4, backgroundColor: tide.surface2 },
+  title: { height: 34, width: "70%" },
+  button: {
+    marginTop: 10,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: tide.surface2,
+  },
 });

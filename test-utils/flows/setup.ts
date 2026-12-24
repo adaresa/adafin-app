@@ -59,6 +59,12 @@ jest.mock(
   "react-native-awesome-slider",
   () => jest.requireActual("@/test-utils/playerControlsNative").sliderModule,
 );
+// The gestures over the video and the scrubber, which only native recognizes.
+jest.mock("react-native-gesture-handler", () => ({
+  ...jest.requireActual("react-native-gesture-handler"),
+  GestureDetector: jest.requireActual("@/test-utils/gestureHandler")
+    .gestureHandlerModule.GestureDetector,
+}));
 // expo-image's disk cache, filled over the test's network (`images.ts`).
 jest.mock("expo-image", () => {
   const actual = jest.requireActual("expo-image");

@@ -10,6 +10,7 @@ module.exports = {
   // The native e2e backend clones and builds Seerr there, its own tests included.
   modulePathIgnorePatterns: ["/e2e/suites/syncplay/\\.tools/"],
   moduleNameMapper: {
+    "\\.module\\.css$": "<rootDir>/test-utils/cssModule.ts",
     "^tsx/cjs$": "<rootDir>/test-utils/tsxRequireHook.ts",
     "^expo-file-system$": "<rootDir>/test-utils/fileSystemModule.ts",
     "^expo-linear-gradient$": "<rootDir>/test-utils/linearGradientModule.ts",

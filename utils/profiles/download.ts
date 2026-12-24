@@ -16,7 +16,9 @@ export const generateDownloadProfile = (
     ...baseProfile,
     Name: "1. MPV Download",
     // No bitrate cap: "Max" means the source, lower picks go as maxStreamingBitrate.
-    SubtitleProfiles: getSubtitleProfiles({ target: "download" }),
+    // The offline player is the same mpv: the server keeps every subtitle in an original file. An
+    // mp4 transcode cannot hold them, so there text comes as files and a picked image is burned in.
+    SubtitleProfiles: getSubtitleProfiles({ target: "mpv" }),
     TranscodingProfiles: baseProfile.TranscodingProfiles.map((profile) => {
       if (profile.Type === "Video") {
         return {

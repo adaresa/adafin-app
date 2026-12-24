@@ -1,7 +1,12 @@
 export type ServerProbeOutcome =
   | { status: "ok"; meta?: Record<string, unknown> }
   | { status: "wrong-service" }
-  | { status: "unreachable" };
+  /**
+   * `answered`: the server replied, to refuse the request (a 403) or because
+   * it is failing (a 502, or a body that never ends). Left out, nothing is
+   * known to have answered.
+   */
+  | { status: "unreachable"; answered?: "refused" | "failed" };
 
 /**
  * Must resolve, never reject. Without the proxy auth `headers` a server behind

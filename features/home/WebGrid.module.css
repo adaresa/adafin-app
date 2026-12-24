@@ -1,0 +1,47 @@
+/* As many columns as fit; a cell is never wider than the poster asked for. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(
+      auto-fill,
+      minmax(max(132px, min(11.4vw, 184px)), 1fr)
+    );
+  gap: 28px 16px;
+  padding: 26px var(--page) 0;
+  transition: opacity 0.15s;
+}
+@media (max-width: 480px) {
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 22px 12px;
+  }
+}
+.waiting {
+  opacity: 0.45;
+}
+/* Room for the line below: added later, it would lie past the end of the page. */
+.end {
+  min-height: 88px;
+}
+.failed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 0;
+  padding: 28px var(--page) 0;
+  color: var(--text2);
+  font: 400 15px var(--sans);
+}
+.failed button {
+  height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text);
+  font: 500 14px var(--sans);
+  cursor: pointer;
+}
+.failed button:hover {
+  background: var(--surface3);
+}

@@ -14,7 +14,12 @@ import { useDownload } from "@/providers/DownloadProvider";
 import { DownloadedItem } from "@/providers/Downloads/types";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { shuffleQueueAtom } from "@/utils/atoms/shuffleQueue";
-import { markOfflineProgress } from "@/utils/offlineProgressQueue";
+import { markExpectedError } from "@/utils/errors";
+import { writeErrorLog } from "@/utils/log";
+import {
+  isQueuedSave,
+  markOfflineProgress,
+} from "@/utils/offlineProgressQueue";
 import { useNetworkStatus } from "./useNetworkStatus";
 
 interface PlaybackManagerProps {
@@ -68,6 +73,26 @@ const getOfflineAdjacentItems = (
  */
 const ownSavedStamps = new Map<string, string>();
 
+/** The downloads whose refused save is in the log: progress is saved every few seconds. */
+const loggedSaveFailures = new Set<string>();
+
+/**
+ * Runs a write that storage refuses, by throwing, on a full disk. Playback reports from effects,
+ * where the error would replace the player. Returns whether the write went through.
+ */
+const tryToSave = (itemId: string, write: () => void): boolean => {
+  try {
+    write();
+    return true;
+  } catch (error) {
+    if (!loggedSaveFailures.has(itemId)) {
+      loggedSaveFailures.add(itemId);
+      writeErrorLog("Could not save the playback state of a download", error);
+    }
+    return false;
+  }
+};
+
 export const usePlaybackManager = ({
   item,
   isOffline = false,
@@ -80,6 +105,30 @@ export const usePlaybackManager = ({
   const queryClient = useQueryClient();
   const { getDownloadedItemById, updateDownloadedItem, getDownloadedItems } =
     useDownload();
+
+  const saveDownload = (itemId: string, download: DownloadedItem) =>
+    tryToSave(itemId, () => updateDownloadedItem(itemId, download));
+
+  const queueForSync = (userId: string, itemId: string, lastPlayed: string) =>
+    tryToSave(itemId, () => markOfflineProgress(userId, itemId, lastPlayed));
+
+  /** The download can be saved again, or deleted, while a request is out. */
+  const isStillSaved = (itemId: string, stamp: string) =>
+    isQueuedSave(
+      getDownloadedItemById(itemId)?.item.UserData?.LastPlayedDate,
+      stamp,
+    );
+
+  const refetchDownload = (itemId: string) => {
+    queryClient.invalidateQueries({ queryKey: ["item", itemId] });
+    queryClient.invalidateQueries({ queryKey: ["episodes"] });
+  };
+
+  /** Puts back the record a mark was written over, on the open pages too. */
+  const takeBackMark = (itemId: string, before: DownloadedItem) => {
+    saveDownload(itemId, before);
+    refetchDownload(itemId);
+  };
 
   const neighboursQuery = (offline: boolean) => ({
     queryKey: ["adjacentItems", item?.Id, item?.SeriesId, offline],
@@ -196,7 +245,10 @@ export const usePlaybackManager = ({
     item,
   ]);
 
-  /** Synchronous, so a caller that queues its server reports saves at once. */
+  /**
+   * Synchronous, so a caller that queues its server reports saves at once. Never throws: a
+   * position a full disk refuses is lost, and the next one is tried again.
+   */
   const saveLocalPlaybackProgress = (
     playbackProgressInfo: PlaybackProgressInfo,
   ) => {
@@ -223,7 +275,7 @@ export const usePlaybackManager = ({
       if (localItem.item.UserData?.Played && !meetsMinimumPercentage) return;
       const lastPlayed = new Date().toISOString();
 
-      updateDownloadedItem(itemId, {
+      const isSaved = saveDownload(itemId, {
         ...localItem,
         item: {
           ...localItem.item,
@@ -244,13 +296,13 @@ export const usePlaybackManager = ({
           },
         },
       });
+      if (!isSaved) return;
       if (user?.Id) ownSavedStamps.set(`${user.Id}:${itemId}`, lastPlayed);
       // Queued for useOfflineProgressSync.
       if (user?.Id && (!isOnline || serverConnected !== true)) {
-        markOfflineProgress(user.Id, itemId, lastPlayed);
+        queueForSync(user.Id, itemId, lastPlayed);
       }
-      queryClient.invalidateQueries({ queryKey: ["item", itemId] });
-      queryClient.invalidateQueries({ queryKey: ["episodes"] });
+      refetchDownload(itemId);
     }
   };
 
@@ -267,14 +319,15 @@ export const usePlaybackManager = ({
         );
       } catch (error) {
         console.error("Failed to report playback progress", error);
-        // Queued with the stamp this user's own save wrote, if it wrote one.
+        // Queued with the stamp this user's own save wrote, while the download still carries it:
+        // a mark made since has its own stamp in the queue.
         const itemId = playbackProgressInfo.ItemId;
         const stamp =
           user?.Id && itemId
             ? ownSavedStamps.get(`${user.Id}:${itemId}`)
             : undefined;
-        if (user?.Id && itemId && stamp && getDownloadedItemById(itemId)) {
-          markOfflineProgress(user.Id, itemId, stamp);
+        if (user?.Id && itemId && stamp && isStillSaved(itemId, stamp)) {
+          queueForSync(user.Id, itemId, stamp);
         }
       }
     }
@@ -290,9 +343,12 @@ export const usePlaybackManager = ({
   const setItemPlayed = async (itemId: string, played: boolean) => {
     const localItem = getDownloadedItemById(itemId);
     const lastPlayed = new Date().toISOString();
+    let isSaved = false;
+    /** Unset until the queue is asked. */
+    let isQueued: boolean | undefined;
 
     if (localItem) {
-      updateDownloadedItem(itemId, {
+      isSaved = saveDownload(itemId, {
         ...localItem,
         item: {
           ...localItem.item,
@@ -307,11 +363,10 @@ export const usePlaybackManager = ({
         },
       });
       // Queued for useOfflineProgressSync.
-      if (user?.Id && (!isOnline || serverConnected !== true)) {
-        markOfflineProgress(user.Id, itemId, lastPlayed);
+      if (isSaved && user?.Id && (!isOnline || serverConnected !== true)) {
+        isQueued = queueForSync(user.Id, itemId, lastPlayed);
       }
-      queryClient.invalidateQueries({ queryKey: ["item", itemId] });
-      queryClient.invalidateQueries({ queryKey: ["episodes"] });
+      refetchDownload(itemId);
     }
 
     if (isOnline && api && user) {
@@ -321,14 +376,30 @@ export const usePlaybackManager = ({
           ? userDataApi.markPlayedItem({ itemId, userId: user.Id })
           : userDataApi.markUnplayedItem({ itemId, userId: user.Id }));
       } catch (error) {
-        if (localItem && user.Id)
-          markOfflineProgress(user.Id, itemId, lastPlayed);
+        // Queued for the offline sync, or taken back when nothing would ever send it. A newer
+        // save is left alone.
+        if (
+          localItem &&
+          isSaved &&
+          user.Id &&
+          !isQueued &&
+          isStillSaved(itemId, lastPlayed)
+        ) {
+          isQueued = queueForSync(user.Id, itemId, lastPlayed);
+          if (!isQueued) takeBackMark(itemId, localItem);
+        }
         console.error(
           `Failed to mark item as ${played ? "played" : "unplayed"} on server`,
           error,
         );
         throw error;
       }
+    } else if (localItem && (!isSaved || isQueued === false)) {
+      // Not on the device, or on it alone with no sync to ever send it: the caller undoes it.
+      if (isSaved) takeBackMark(itemId, localItem);
+      throw markExpectedError(
+        new Error("Could not save the mark on the download"),
+      );
     }
   };
 

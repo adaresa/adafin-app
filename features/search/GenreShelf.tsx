@@ -9,8 +9,6 @@ import { SectionHeader } from "@/design/components/SectionHeader";
 import { TideText } from "@/design/components/TideText";
 import { hairline, layout, radii } from "@/design/space";
 import { FIXED_SHAPE_MAX_FONT_SCALE } from "@/design/type";
-import { COMPANY_LOGO_IMAGE_FILTER } from "@/features/seerr/data";
-import type { SeerrApi } from "@/features/seerr/useSeerr";
 import type { CardImage } from "@/utils/media/cardModel";
 
 const GAP = layout.landscapeGap;
@@ -33,18 +31,6 @@ export interface GenreTileModel {
   /** A studio's or network's logo, whole; its name shows only without one. */
   logo?: boolean;
 }
-
-/** Studios or networks as tiles, their logos in white as Seerr draws them. */
-export const companyTiles = (
-  companies: { id: number; name: string; image: string }[],
-  api: Pick<SeerrApi, "imageProxy"> | undefined,
-): GenreTileModel[] =>
-  companies.map(({ id, name, image }) => ({
-    key: String(id),
-    name,
-    image: { uri: api?.imageProxy(image, COMPANY_LOGO_IMAGE_FILTER) },
-    logo: true,
-  }));
 
 export interface GenreShelfProps {
   title: string;

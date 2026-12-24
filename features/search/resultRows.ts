@@ -120,11 +120,13 @@ export const seerrShelfCards = (
   const cards = titles.map((entry) => {
     byKey.set(seerrKey(entry), entry);
     const state = titleRequestState(entry.mediaInfo);
-    return fromSeerr(entry, {
+    const label =
+      state === "none" ? undefined : t(`adafin.search.status.${state}`);
+    const card = fromSeerr(entry, {
       t,
       api,
       subtitle:
-        state === "none"
+        label === undefined
           ? [
               dated && seerrYear(entry),
               mixed &&
@@ -136,8 +138,12 @@ export const seerrShelfCards = (
             ]
               .filter(Boolean)
               .join(" · ") || undefined
-          : t(`adafin.search.status.${state}`),
+          : label,
     });
+    const detail = mixed
+      ? fromSeerr(entry, { t, api }).subtitle
+      : [seerrYear(entry), ratingOf(entry)].filter(Boolean).join(" · ");
+    return { ...card, request: { state, label, detail } };
   });
   return { cards, byKey };
 };

@@ -14,14 +14,14 @@ import { useItemCardBehavior } from "./useItemCardBehavior";
 /** As in Watch's grid: a row's text must not read as the next row's. */
 const POSTER_ROW_GAP = 18;
 
-type Options = {
+export interface CardGridOptions {
   items: BaseItemDto[];
   columns: number;
   kind?: CardKind;
   onPressItem?: (item: BaseItemDto) => void;
   onLongPressItem?: (item: BaseItemDto) => void;
   enableActionSheet?: boolean;
-};
+}
 
 /** `CardRow`'s cards as grid cells; the screen keeps its own list, header and paging. */
 export function useCardGrid({
@@ -31,7 +31,7 @@ export function useCardGrid({
   onPressItem,
   onLongPressItem,
   enableActionSheet,
-}: Options) {
+}: CardGridOptions) {
   const { width: windowWidth, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 

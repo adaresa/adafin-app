@@ -166,12 +166,13 @@ jobs:
           NODE_ENV: production
         run: |
           mkdir -p "$RUNNER_TEMP/built"
+          # Signed for nobody, but signed: without its entitlements iOS refuses the app every download.
           bun x expo prebuild --platform ios --no-install
           (cd ios && pod install)
           workspace=$(ls -d ios/*.xcworkspace | head -1)
           xcodebuild -workspace "$workspace" -scheme "$(basename "$workspace" .xcworkspace)" -configuration Release \
             -sdk iphonesimulator -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
-            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO build > xcodebuild.log 2>&1 \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= COMPILER_INDEX_STORE_ENABLE=NO build > xcodebuild.log 2>&1 \
             || { grep -E "error:|fatal" xcodebuild.log | sort -u | head -60; tail -60 xcodebuild.log; exit 1; }
           cd build/Build/Products/Release-iphonesimulator && tar czf "$RUNNER_TEMP/built/app.tgz" ./Adafin.app
       - name: Name it by its native code

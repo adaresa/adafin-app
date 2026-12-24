@@ -3,6 +3,21 @@ export const DOWNLOAD_BITS_PER_BYTE = 8;
 // Room for the container and metadata in transcoded estimates.
 export const DOWNLOAD_SIZE_OVERHEAD = 1.1;
 
+// A direct download below this share of its source's Size was cut. Not 1: Size is what the last
+// library scan saw, and a smaller file may have replaced the source since.
+export const DOWNLOAD_MIN_COMPLETION_FRACTION = 0.5;
+// A transcode that ends between two fragments was cut when it lacks more than both of these. A
+// runtime is that of the source's longest track, which can outlast the picture and the one audio
+// track kept. Generous: a late cut that passes costs a new download, a whole file taken for a cut
+// one is deleted at every attempt.
+export const DOWNLOAD_MISSING_MEDIA_SECONDS = 5;
+export const DOWNLOAD_MISSING_MEDIA_FRACTION = 0.5;
+// Boxes looked at before a file is left unchecked, so the check cannot hold the JS thread.
+export const DOWNLOAD_MEDIA_MAX_BOXES = 40_000;
+// Headers are kilobytes; a damaged file can claim gigabytes, and running out of memory would kill
+// the app at every launch.
+export const DOWNLOAD_MEDIA_MAX_BOX_BYTES = 16 * 1024 * 1024;
+
 // Writer and cleanup both use the builders in providers/Downloads/utils.ts, so a
 // rename cannot leave the cleanup looking for the old name.
 export const DOWNLOAD_SUBTITLE_INFIX = "_subtitle_";

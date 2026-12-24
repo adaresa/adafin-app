@@ -25,43 +25,37 @@ export function isPlainFileName(name: string | undefined): name is string {
   return !!name && name !== "." && name !== ".." && !/[/\\]/.test(name);
 }
 
-/** Always a plain file name with no dot, whatever the server sent. */
-export function generateFilename(item: BaseItemDto): string {
-  if (item.Type === "Episode") {
-    const season = String(item.ParentIndexNumber || 0).padStart(2, "0");
-    const episode = String(item.IndexNumber || 0).padStart(2, "0");
-    const seriesName = String(item.SeriesName || "Unknown")
-      .replace(/[^a-z0-9]/gi, "_")
-      .toLowerCase();
-    return safeNamePart(`${seriesName}_s${season}e${episode}`);
-  }
-
-  if (item.Type === "Movie") {
-    const movieName = String(item.Name || "Unknown")
-      .replace(/[^a-z0-9]/gi, "_")
-      .toLowerCase();
-    const year = item.ProductionYear || "";
-    return safeNamePart(`${movieName}_${year}`);
-  }
-
-  return safeNamePart(item.Id);
+/**
+ * Name, in Documents, of a new download's video. Unique: older versions named it after the title,
+ * which films of one title and year share, as do shows whose titles have no Latin letters.
+ */
+export function mediaFileName(
+  itemId: string,
+  mediaSourceId: string,
+  extension: string,
+): string {
+  return [itemId, mediaSourceId, extension].map(safeNamePart).join(".");
 }
+
+/** From the stored video name, so an older download's files are found under the names they have. */
+const videoFileStem = (videoFileName: string): string =>
+  videoFileName.replace(/\.[^.]*$/, "");
 
 /** Name, in Documents, of the local copy of an external subtitle stream. */
 export function subtitleFileName(
-  item: BaseItemDto,
+  videoFileName: string,
   stream: MediaStream,
 ): string {
   const extension = safeNamePart(stream.Codec || "srt");
-  return `${generateFilename(item)}${DOWNLOAD_SUBTITLE_INFIX}${safeNamePart(stream.Index)}.${extension}`;
+  return `${videoFileStem(videoFileName)}${DOWNLOAD_SUBTITLE_INFIX}${safeNamePart(stream.Index)}.${extension}`;
 }
 
-/** Name, in Documents, of the folder holding an item's trickplay sheets. */
-export function trickplayDirName(item: BaseItemDto): string {
-  return `${generateFilename(item)}${DOWNLOAD_TRICKPLAY_DIR_SUFFIX}`;
+/** Name, in Documents, of the folder holding a download's trickplay sheets. */
+export function trickplayDirName(videoFileName: string): string {
+  return `${videoFileStem(videoFileName)}${DOWNLOAD_TRICKPLAY_DIR_SUFFIX}`;
 }
 
-/** Built from the item id for every item type, unlike the names above. */
+/** Name, in the Live Activity directory, of the poster staged for an item's download. */
 export function liveActivityPosterFileName(item: BaseItemDto): string {
   return `${safeNamePart(item.Id)}.jpg`;
 }

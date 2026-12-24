@@ -16,10 +16,11 @@ import { TideIcon, type TideIconName } from "@/design/components/TideIcon";
 import { TideText } from "@/design/components/TideText";
 import { useSavedAccountPrompts } from "@/features/sign-in/useSavedAccountPrompts";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
+import { useJellyfin } from "@/providers/JellyfinProvider";
+import { writeErrorLog } from "@/utils/log";
 import {
   getPreviousServers,
   getServerCustomHeaders,
-  removeServerFromList,
   type SavedServer,
   updateServerCustomHeaders,
 } from "@/utils/secureCredentials";
@@ -59,6 +60,7 @@ export const PreviousServersList: React.FC<PreviousServersListProps> = ({
 
   const { t } = useTranslation();
   const { showModal, hideModal } = useGlobalModal();
+  const { removeSavedServer } = useJellyfin();
 
   const refreshServers = () => {
     const servers = getPreviousServers();
@@ -88,11 +90,23 @@ export const PreviousServersList: React.FC<PreviousServersListProps> = ({
 
   const handleRemoveServer = useCallback(
     async (serverUrl: string) => {
-      await removeServerFromList(serverUrl);
+      await removeSavedServer(serverUrl);
       refreshServers();
     },
-    [setPreviousServers],
+    [removeSavedServer, setPreviousServers],
   );
+
+  // One by one, or their sign-ins would stay in the keychain and on the servers.
+  const handleRemoveAll = async () => {
+    for (const { address } of previousServers) {
+      try {
+        await removeSavedServer(address);
+      } catch (error) {
+        writeErrorLog("Removing a saved server failed", error);
+      }
+    }
+    refreshServers();
+  };
 
   // The only way to a saved server's proxy headers: Settings → Network needs the connection that fails.
   const handleEditHeaders = useCallback(
@@ -189,9 +203,7 @@ export const PreviousServersList: React.FC<PreviousServersListProps> = ({
           />
         ))}
         <ListItem
-          onPress={() => {
-            setPreviousServers("[]");
-          }}
+          onPress={handleRemoveAll}
           title={t("server.clear_button")}
           textColor='red'
         />

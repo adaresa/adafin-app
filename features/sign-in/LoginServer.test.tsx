@@ -5,6 +5,7 @@ import { clearMmkv } from "@/test-utils/mmkv";
 import { stubReactNative } from "@/test-utils/reactNative";
 import {
   checkJellyfinServer,
+  HttpNotTriedError,
   ServerTooOldError,
 } from "@/utils/jellyfin/checkServer";
 import { storage } from "@/utils/mmkv";
@@ -54,6 +55,7 @@ jest.mock("@/providers/GlobalModalProvider", () => ({
 }));
 jest.mock("@/utils/jellyfin/checkServer", () => ({
   checkJellyfinServer: jest.fn(),
+  HttpNotTriedError: class extends Error {},
   ServerTooOldError: class extends Error {},
 }));
 
@@ -98,6 +100,16 @@ test("asks a new phone for the address, with nobody to pick", async () => {
   expect(screen.getByTestId(ADDRESS)).toBeTruthy();
   expect(screen.queryByText(WHO)).toBeNull();
   expect(screen.queryByTestId("sign-in-back")).toBeNull();
+});
+
+test("says how to use http when it was left out to protect the headers", async () => {
+  checkServer.mockRejectedValueOnce(new HttpNotTriedError());
+  await render(<Login />);
+
+  await connectTo("media.example.com");
+
+  expect(screen.getByText("login.https_answered_http_not_tried")).toBeTruthy();
+  expect(mockJellyfin.setServer).not.toHaveBeenCalled();
 });
 
 test("signs a saved person in with one tap", async () => {

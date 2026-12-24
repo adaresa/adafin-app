@@ -1,5 +1,6 @@
 import { useAtomValue } from "jotai";
 import { useEffect, useRef } from "react";
+import { seerrLapsesAtom } from "@/features/seerr/SeerrApi";
 import { SeerrApi, useSeerr } from "@/features/seerr/useSeerr";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { useSettings } from "@/utils/atoms/settings";
@@ -15,6 +16,9 @@ import {
 } from "@/utils/seerrSignInAtLogin";
 import { store } from "@/utils/store";
 
+/** A session that ends sooner than this would end again: no second sign-in. */
+const LASTING_SESSION_MS = 60_000;
+
 // Signs in to Seerr on launch, only when the server URL is admin-chosen (the
 // plugin or the server's capabilities); a URL the user typed is left alone.
 export const SeerrAutoLogin: React.FC = () => {
@@ -25,6 +29,10 @@ export const SeerrAutoLogin: React.FC = () => {
 
   // One attempt per app run, so a failure never becomes a retry loop.
   const attempted = useRef(false);
+  // But a browser's session can end while its tab stays open (`seerrLapsesAtom`).
+  const attemptedAt = useRef(0);
+  const lapses = useAtomValue(seerrLapsesAtom);
+  const seenLapses = useRef(lapses);
 
   const capabilityUrl = useAtomValue(capabilitySeerrUrlAtom);
   const pluginUrl = pluginSettings?.seerrServerUrl?.value ?? capabilityUrl;
@@ -37,6 +45,11 @@ export const SeerrAutoLogin: React.FC = () => {
   const signingIn = useAtomValue(seerrSignInsAtLoginAtom);
 
   useEffect(() => {
+    if (seenLapses.current !== lapses) {
+      seenLapses.current = lapses;
+      if (Date.now() - attemptedAt.current > LASTING_SESSION_MS)
+        attempted.current = false;
+    }
     if (attempted.current) return;
     if (!enabled || apiKey || !pluginUrl || !serverUrl || !username || !userId)
       return;
@@ -51,6 +64,7 @@ export const SeerrAutoLogin: React.FC = () => {
     if (!jellyfinUrl) return;
 
     attempted.current = true;
+    attemptedAt.current = Date.now();
 
     (async () => {
       try {
@@ -113,6 +127,7 @@ export const SeerrAutoLogin: React.FC = () => {
     seerrUser,
     setSeerrUser,
     signingIn,
+    lapses,
   ]);
 
   return null;

@@ -105,6 +105,7 @@ describe("cacheConfig is mpv-only wire data", () => {
       t,
       strings,
       originalLabel: "Original",
+      burnedInLabel: (subtitle: string) => subtitle,
       qualityLabel: (bitrate: { key: string }) => bitrate.key,
     });
 
@@ -127,6 +128,7 @@ describe("cacheConfig is mpv-only wire data", () => {
       t,
       strings,
       originalLabel: "Original",
+      burnedInLabel: (subtitle: string) => subtitle,
       qualityLabel: (bitrate: { key: string }) => bitrate.key,
     });
 
@@ -156,6 +158,7 @@ describe("the video output driver", () => {
       t,
       strings,
       originalLabel: "Original",
+      burnedInLabel: (subtitle: string) => subtitle,
       qualityLabel: (bitrate: { key: string }) => bitrate.key,
     });
 
@@ -179,6 +182,7 @@ describe("the video output driver", () => {
       t,
       strings,
       originalLabel: "Original",
+      burnedInLabel: (subtitle: string) => subtitle,
       qualityLabel: (bitrate: { key: string }) => bitrate.key,
     });
 
@@ -211,6 +215,7 @@ describe("the sidecar subtitle link pass", () => {
       t,
       strings,
       originalLabel: "Original",
+      burnedInLabel: (subtitle: string) => subtitle,
       qualityLabel: (bitrate: { key: string }) => bitrate.key,
     });
 
@@ -245,6 +250,7 @@ describe("the sidecar subtitle link pass", () => {
       t,
       strings,
       originalLabel: "Original",
+      burnedInLabel: (subtitle: string) => subtitle,
       qualityLabel: (bitrate: { key: string }) => bitrate.key,
     });
 
@@ -267,6 +273,7 @@ describe("the sidecar subtitle link pass", () => {
       t,
       strings,
       originalLabel: "Original",
+      burnedInLabel: (subtitle: string) => subtitle,
       qualityLabel: (bitrate: { key: string }) => bitrate.key,
     });
 

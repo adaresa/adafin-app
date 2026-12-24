@@ -39,7 +39,7 @@ import {
 import { useSeerr } from "@/features/seerr/useSeerr";
 import { useSeerrRequestOffer } from "@/features/seerr/useSeerrRequestOffer";
 import { useSeerrSeasonRequest } from "@/features/seerr/useSeerrSeasonRequest";
-import { mediaLabel } from "@/utils/media/format";
+import { mediaLabel, requestRuntime } from "@/utils/media/format";
 import { SEERR_POSTER_SIZE } from "@/utils/media/fromSeerr";
 import { CancelRequest } from "./CancelRequest";
 import { RequestSheetHeader } from "./RequestSheetHeader";
@@ -467,7 +467,7 @@ const metaLine = (
     if (count) parts.push(t("adafin.search.season_count", { count }));
   } else {
     const minutes = (details as MovieDetails | undefined)?.runtime;
-    if (minutes) parts.push(t("adafin.search.runtime", { minutes }));
+    if (minutes) parts.push(requestRuntime(t, minutes));
   }
   const genres = (details?.genres ?? [])
     .slice(0, 2)

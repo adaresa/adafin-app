@@ -7,6 +7,8 @@ export interface SearchOffer {
   manhwa: boolean;
   manhwaRequests: boolean;
   online: boolean;
+  /** No films or shows from outside the library. */
+  libraryOnly?: boolean;
 }
 
 export interface SearchSections {
@@ -31,8 +33,8 @@ export const searchSections = (offer: SearchOffer): SearchSections => {
     scopes: online
       ? ["all", "movies", "shows", ...(read ? (["manhwa"] as const) : [])]
       : [],
-    discover: online && offer.seerr,
-    addTitles: online && offer.seerr,
+    discover: online && offer.seerr && !offer.libraryOnly,
+    addTitles: online && offer.seerr && !offer.libraryOnly,
     addManhwa: online && offer.manhwa && offer.manhwaRequests,
     yourRequests: online && (offer.seerr || offer.manhwaRequests),
     downloadsOnly: !online,

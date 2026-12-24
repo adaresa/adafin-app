@@ -1,0 +1,4 @@
+/* The grid under it has less room of its own than the library's. */
+.identity h2 {
+  margin-bottom: 12px;
+}

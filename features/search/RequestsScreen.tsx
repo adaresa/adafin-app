@@ -16,9 +16,9 @@ import { ManhwaRequestRow } from "@/features/manhwa/requests/ManhwaRequestRow";
 import { useManhwaRequestSheet } from "@/features/manhwa/requests/ManhwaRequestSheet";
 import useRouter from "@/hooks/useAppRouter";
 import { PullRefreshControl } from "@/modules/pull-refresh";
-import type { RequestKinds } from "./myRequests";
 import { RequestRow } from "./RequestRow";
 import { RESULT_ROW_IMAGE_WIDTH, ResultSeparator } from "./ResultRow";
+import { REQUESTS_CAPTION, REQUESTS_EMPTY_MESSAGE } from "./requestsText";
 import { searchManhwaSeriesHref } from "./routes";
 import { useRequestSheet } from "./useRequestSheet";
 import { useYourRequests } from "./useYourRequests";
@@ -27,18 +27,6 @@ import { useYourRequests } from "./useYourRequests";
 const BOTTOM_CLEARANCE = Platform.OS === "ios" ? 96 : 24;
 
 const SKELETON_ROWS = 6;
-
-// The caption and empty text name what the list holds.
-const CAPTION: Record<RequestKinds, string> = {
-  seerr: "adafin.search.requests_caption",
-  manhwa: "adafin.search.requests_caption_manhwa",
-  both: "adafin.search.requests_caption",
-};
-const EMPTY_MESSAGE: Record<RequestKinds, string> = {
-  seerr: "adafin.search.requests_empty_message",
-  manhwa: "adafin.search.requests_empty_message_manhwa",
-  both: "adafin.search.requests_empty_message_all",
-};
 
 export function RequestsScreen() {
   const { t } = useTranslation();
@@ -116,7 +104,7 @@ export function RequestsScreen() {
                 color='text2'
                 style={styles.caption}
               >
-                {t(CAPTION[kinds])}
+                {t(REQUESTS_CAPTION[kinds])}
               </TideText>
             ) : null}
             {rows.length > 0 && requests.seerrFailed ? (
@@ -156,7 +144,7 @@ export function RequestsScreen() {
             <View style={styles.empty}>
               <EmptyState
                 title={t("adafin.search.requests_empty_title")}
-                message={t(EMPTY_MESSAGE[kinds])}
+                message={t(REQUESTS_EMPTY_MESSAGE[kinds])}
                 action={{
                   label: t("adafin.search.find_something"),
                   onPress: () => router.back(),

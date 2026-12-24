@@ -19,7 +19,10 @@ import { cachedPlayItem } from "@/features/player/cachedPlayItem";
 import { resolveTrackIndexes } from "@/features/player/resolveTrackIndexes";
 import { routeTrackSelection } from "@/features/player/routeTrackIndexes";
 import { resolveStartTicks } from "@/features/player/sessionPosition";
-import { SUBTITLES_OFF } from "@/features/player/subtitleIndex";
+import {
+  SUBTITLES_OFF,
+  toServerSubtitleIndex,
+} from "@/features/player/subtitleIndex";
 import useRouter from "@/hooks/useAppRouter";
 import { useDownload } from "@/providers/DownloadProvider";
 import type { DownloadedItem } from "@/providers/Downloads/types";
@@ -35,7 +38,10 @@ import { autoBitrateOptions } from "@/utils/jellyfin/autoBitrateOptions";
 import { resolveMaxStreamingBitrate } from "@/utils/jellyfin/maxStreamingBitrate";
 import { closeLiveStream } from "@/utils/jellyfin/media/closeLiveStream";
 import { getStreamUrl } from "@/utils/jellyfin/media/getStreamUrl";
-import { isPlayableItem } from "@/utils/jellyfin/media/isPlayableItem";
+import {
+  isPlayableItem,
+  unplayableReasonKey,
+} from "@/utils/jellyfin/media/isPlayableItem";
 import { writeErrorLog } from "@/utils/log";
 import { generateDeviceProfile } from "@/utils/profiles/native";
 
@@ -274,11 +280,15 @@ export const useDirectPlayerMedia = ({
             audioStreamIndex: wishes?.audioIndex ?? audioIndex,
             maxStreamingBitrate,
             mediaSourceId,
-            subtitleStreamIndex: wishes?.subtitleIndex ?? subtitleIndex,
+            // A subtitle saved on the device is no server stream: the player adds its file.
+            subtitleStreamIndex: toServerSubtitleIndex(
+              wishes?.subtitleIndex ?? subtitleIndex,
+            ),
             deviceProfile: generateDeviceProfile({
               player: getActivePlayerType(settings),
               audioMode: settings.audioTranscodeMode,
             }),
+            player: getActivePlayerType(settings),
           });
           if (abandoned()) {
             // Nothing else closes it. After a Stop the loader stays up, or the player mounts again.
@@ -304,7 +314,7 @@ export const useDirectPlayerMedia = ({
         if (isExpectedError(error)) {
           tellFailure(
             item && !isPlayableItem(item)
-              ? "player.unsupported_item_type"
+              ? unplayableReasonKey(item)
               : "player.error_no_stream",
           );
         }

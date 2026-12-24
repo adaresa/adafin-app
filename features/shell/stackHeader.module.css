@@ -1,0 +1,19 @@
+.header {
+  flex: none;
+  padding-top: var(--nav);
+}
+.line {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 46px;
+  padding: 24px var(--page) 0;
+}
+.line h1 {
+  margin: 0;
+  font: 600 38px / 1.2 var(--serif);
+  letter-spacing: -0.012em;
+}
+.actions {
+  margin-left: auto;
+}

@@ -1,0 +1,17 @@
+.portrait {
+  container-type: inline-size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--surface2);
+  box-shadow: inset 0 0 0 1px var(--image-edge);
+  color: var(--text2);
+  font: 600 34px var(--serif);
+}
+.portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 20%;
+}

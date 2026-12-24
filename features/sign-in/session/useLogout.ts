@@ -9,15 +9,18 @@ import { writeErrorLog, writeInfoLog } from "@/utils/log";
 import { notificationPaths } from "@/utils/notificationPaths";
 import { inRegistrationOrder, statusOf } from "@/utils/pushRegistration";
 import type { SessionEnv } from "./types";
+import type { AccountChanges } from "./useAccountChanges";
 
 /** Sign-out: the push row and the server's session end in the background, the local state at once. */
 export function useLogout(
   { jellyfin, api, user }: SessionEnv,
   deviceId: string | undefined,
   clearSessionState: () => Promise<void>,
+  signedOut: AccountChanges["signedOut"],
 ) {
   return useMutation({
     mutationFn: async () => {
+      signedOut(api?.accessToken);
       // Behind a registration still on its way, which would bring the row back.
       if (api) {
         const pushRowDeleted = inRegistrationOrder(() =>

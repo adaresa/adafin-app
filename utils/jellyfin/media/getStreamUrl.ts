@@ -4,13 +4,14 @@ import type {
   DeviceProfile,
   MediaSourceInfo,
   PlaybackInfoDto,
+  SubtitleDeliveryMethod,
 } from "@jellyfin/sdk/lib/generated-client/models";
 import { BaseItemKind } from "@jellyfin/sdk/lib/generated-client/models/base-item-kind";
 import { getLibraryApi, getMediaInfoApi } from "@jellyfin/sdk/lib/utils/api";
 import { redactCredentials } from "@/utils/redactCredentials";
 import { markExpectedError } from "../../errors";
 import { generateDownloadProfile } from "../../profiles/download";
-import type { AudioTranscodeModeType } from "../../profiles/native";
+import type { AudioTranscodeModeType, PlayerType } from "../../profiles/native";
 import { isLiveTvItem } from "./isLiveTvItem";
 import { isPlayableItem } from "./isPlayableItem";
 
@@ -103,6 +104,38 @@ const getPlaybackUrl = (
   return directPlayUrl;
 };
 
+/**
+ * The source as its original file holds it. When the server planned a transcode it cannot offer
+ * (an account that may not transcode), the answer has neither direct play nor a TranscodingUrl:
+ * the original file plays, yet its subtitles are labelled for the planned transcode. mpv reads
+ * every format from the container, so those inside the file are Embed. ExoPlayer reads only
+ * some, which its own profile already says.
+ */
+const asOriginalFile = (
+  mediaSource: MediaSourceInfo,
+  player: PlayerType,
+): MediaSourceInfo => {
+  if (
+    mediaSource.TranscodingUrl ||
+    mediaSource.SupportsDirectPlay !== false ||
+    player !== "mpv"
+  ) {
+    return mediaSource;
+  }
+  return {
+    ...mediaSource,
+    MediaStreams: mediaSource.MediaStreams?.map((stream) =>
+      stream.Type === "Subtitle" && !stream.IsExternal
+        ? {
+            ...stream,
+            DeliveryMethod: "Embed" as SubtitleDeliveryMethod,
+            DeliveryUrl: undefined,
+          }
+        : stream,
+    ),
+  };
+};
+
 const getDownloadUrl = (
   api: Api,
   mediaSource: MediaSourceInfo,
@@ -112,7 +145,8 @@ const getDownloadUrl = (
     return {
       url: getLibraryApi(api).getDownloadUrl({ itemId: mediaSource.Id! }),
       sessionId: sessionId || null,
-      mediaSource,
+      // Downloads play in mpv.
+      mediaSource: asOriginalFile(mediaSource, "mpv"),
     };
   }
 
@@ -132,6 +166,7 @@ export const getStreamUrl = async ({
   maxStreamingBitrate,
   playSessionId,
   deviceProfile,
+  player,
   audioStreamIndex = 0,
   subtitleStreamIndex = undefined,
   mediaSourceId,
@@ -145,6 +180,8 @@ export const getStreamUrl = async ({
   maxStreamingBitrate?: number;
   playSessionId?: string | null;
   deviceProfile: DeviceProfile;
+  /** The engine the profile was made for. */
+  player: PlayerType;
   audioStreamIndex?: number;
   subtitleStreamIndex?: number;
   height?: number;
@@ -209,6 +246,7 @@ export const getStreamUrl = async ({
         ),
       );
     }
+    mediaSource = asOriginalFile(mediaSource, player);
     const url = getPlaybackUrl(api, item.ChannelId!, mediaSource, {
       subtitleStreamIndex,
       audioStreamIndex,
@@ -266,6 +304,8 @@ export const getStreamUrl = async ({
       ),
     );
   }
+
+  mediaSource = asOriginalFile(mediaSource, player);
 
   const url = getPlaybackUrl(api, item.Id!, mediaSource, {
     subtitleStreamIndex,

@@ -1,0 +1,150 @@
+name: 🌊 Flow tests
+
+# The app's main flows against a real test server (e2e/flows/README.md): every night on main, and on
+# a pull request that changes what they run.
+#
+# GitHub sends an email for every run that fails. So no run here fails (continue-on-error): a pull
+# request shows the job in red, and a broken night is one issue, opened once and kept up to date
+# without a sound until the flows pass again.
+
+on:
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/flow-tests.yml"
+      - "e2e/flows/**"
+      - "test-utils/**"
+      - "jest*.config.js"
+      - "package.json"
+      - "bun.lock"
+      - "app/**"
+      - "components/**"
+      - "constants/**"
+      - "features/**"
+      - "hooks/**"
+      - "packages/**"
+      - "providers/**"
+      - "services/**"
+      - "utils/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  flows:
+    name: 🌊 Flow tests
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    continue-on-error: true
+    outputs:
+      # Only a run that got to its end and passed says so.
+      passed: ${{ steps.result.outputs.passed }}
+      said: ${{ steps.result.outputs.said }}
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          show-progress: false
+          persist-credentials: false
+
+      - name: 📥 Checkout the plugin
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: adaresa/jellyfin-plugin-adafin
+          path: .plugin
+          show-progress: false
+          persist-credentials: false
+
+      - name: 🍞 Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          # renovate: datasource=npm depName=bun
+          bun-version: "1.4.4"
+
+      - name: 💾 Cache Bun dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-${{ runner.arch }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-bun-
+
+      - name: 📦 Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: 🖥️ Start and fill the server
+        run: |
+          # Out of the checkout, where Jest would find the plugin's files.
+          mv .plugin "$RUNNER_TEMP/plugin"
+          bash e2e/walk/machine.sh fetch_ffmpeg
+          export PATH="$HOME/walk/ffmpeg:$PATH" ADAFIN_PLUGIN_REPO="$RUNNER_TEMP/plugin"
+          bun run e2e:flows:up
+
+      - name: 🌊 Run the flows
+        run: bun run test:flows --json --outputFile="$RUNNER_TEMP/flows.json"
+
+      - name: 🧾 What came of it
+        id: result
+        if: always()
+        run: |
+          file="$RUNNER_TEMP/flows.json"
+          {
+            echo "said<<END_OF_FLOWS"
+            if [ -s "$file" ]; then
+              jq -r '"\(.numPassedTests) of \(.numTotalTests) flow tests passed.",
+                (.testResults[] | select(.status == "failed") | (.name | sub(".*/adafin-app/"; "")) as $file
+                  | if any(.assertionResults[]; .status == "failed")
+                    then .assertionResults[] | select(.status == "failed") | "- \($file): \(.fullName)"
+                    else "- \($file) did not start" end)' "$file" | head -c 6000
+            else
+              echo "The flows did not run: the test server or a step before it failed."
+            fi
+            echo
+            echo "END_OF_FLOWS"
+          } | tee -a "$GITHUB_OUTPUT" | grep -v END_OF_FLOWS >> "$GITHUB_STEP_SUMMARY"
+          jq -e '.success and .numPassedTests > 0' "$file" > /dev/null && echo "passed=true" >> "$GITHUB_OUTPUT"
+
+      - name: 🩺 What the server said
+        if: failure()
+        run: docker compose -p adafin-flows -f e2e/flows/compose.yml logs --tail 80
+
+  # Apart from the job above, so what that installs and runs never has these rights.
+  tell:
+    name: 📣 Say how the night went
+    needs: flows
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PASSED: ${{ needs.flows.outputs.passed }}
+      SAID: ${{ needs.flows.outputs.said }}
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: 📌 In the one issue
+        env:
+          TITLE: The flow tests fail on main
+        run: |
+          open=$(gh api "repos/$GH_REPO/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100" \
+            --jq "[.[] | select(.title == \"$TITLE\")][0].number // empty")
+          if [ "$PASSED" = true ]; then
+            [ -z "$open" ] || gh api -X PATCH "repos/$GH_REPO/issues/$open" --silent -f state=closed
+            exit 0
+          fi
+          body=$(printf '%s\n\n[The latest run](%s), %s. This text is replaced every night, and the issue closes when the flows pass again.\nHow to run them: `e2e/flows/README.md`.\n' \
+            "${SAID:-The flows did not run to their end.}" "$RUN" "$(date -u +%F)")
+          if [ -n "$open" ]; then
+            gh api -X PATCH "repos/$GH_REPO/issues/$open" --silent -f body="$body"
+          else
+            gh api "repos/$GH_REPO/issues" --silent -f title="$TITLE" -f body="$body"
+          fi
