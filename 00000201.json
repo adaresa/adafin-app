@@ -1,0 +1,7 @@
+{
+  "name": "shell-910638e5",
+  "kind": "shell",
+  "text": "C=$(xcrun simctl get_app_container booted com.kvaus.adafin data); find $C -name \"logs*\" | head; tail -c 3500 $C/tmp/logs.txt; ls -la $C/Documents | head -20; df -h / | tail -1; tail -n 40 $(ls -t $(find / -name \"log_*.log\" -path \"*jellyfin*\" 2>/dev/null) 2>/dev/null | head -1) | cut -c1-300",
+  "device": "",
+  "run": "51507271742"
+}
