@@ -1,0 +1,7 @@
+{
+  "name": "steps-0593edea",
+  "kind": "steps",
+  "text": "- openLink: \"adafin://items/page?id=${NIGHT}\"\n- extendedWaitUntil:\n    visible: \"(?s)(Resume|Play).*\"\n    timeout: 30000\n- waitForAnimationToEnd\n- takeScreenshot: page\n- tapOn: \"(?s)(Resume|Play).*\"\n- waitForAnimationToEnd\n- waitForAnimationToEnd\n- runFlow: steps/pause-player.yaml\n- takeScreenshot: paused\n",
+  "device": "",
+  "run": "51548151428"
+}
