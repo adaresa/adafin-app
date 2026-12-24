@@ -107,7 +107,14 @@ export function getDownloadsDatabase(): DownloadsDatabase {
 }
 
 function saveDownloadsDatabase(db: DownloadsDatabase): void {
-  storage.set(DOWNLOADS_DATABASE_KEY, JSON.stringify(db));
+  try {
+    storage.set(DOWNLOADS_DATABASE_KEY, JSON.stringify(db));
+  } catch (error) {
+    // The writers already changed the cached copy: read it from storage again, or the next save
+    // would write what this one could not.
+    cachedDb = null;
+    throw error;
+  }
   cachedDb = db;
   cachedItems = null;
   itemIndex = null;

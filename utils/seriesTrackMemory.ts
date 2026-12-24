@@ -1,6 +1,6 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
 import type { TrackMenuRow } from "@/features/player/trackMenu";
-import { writeInfoLog } from "@/utils/log";
+import { writeErrorLog, writeInfoLog } from "@/utils/log";
 import { storage } from "@/utils/mmkv";
 
 /** By language, not stream index: indexes differ between episode files. */
@@ -13,6 +13,9 @@ export interface SeriesTrackMemory {
 
 const STORAGE_KEY = "seriesTrackMemory.v1";
 const MAX_SERIES = 100;
+
+/** One log line per launch is enough. */
+let saveFailureLogged = false;
 
 type MemoryMap = Record<string, SeriesTrackMemory>;
 
@@ -82,6 +85,7 @@ export function rememberSeriesTrackFromRow(options: {
   );
 }
 
+/** Never throws: the pickers call it before they change the track, and a full disk refuses it. */
 export function rememberSeriesTrack(
   seriesId: string,
   patch: { audioLang?: string; subtitleLang?: string },
@@ -97,5 +101,11 @@ export function rememberSeriesTrack(
       delete all[id];
     }
   }
-  storage.set(STORAGE_KEY, JSON.stringify(all));
+  try {
+    storage.set(STORAGE_KEY, JSON.stringify(all));
+  } catch (error) {
+    if (saveFailureLogged) return;
+    saveFailureLogged = true;
+    writeErrorLog("Could not remember a track pick", error);
+  }
 }

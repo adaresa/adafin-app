@@ -1,5 +1,9 @@
+import type { TFunction } from "i18next";
 import { Platform } from "react-native";
+import { toast } from "sonner-native";
+import { DOCUMENTS, fakeFiles } from "@/test-utils/fileSystem";
 import { clearMmkv } from "@/test-utils/mmkv";
+import { transcodedMp4 } from "@/test-utils/mp4";
 
 const mockDownloader = {
   getActiveDownloads: jest.fn(),
@@ -13,6 +17,7 @@ jest.mock("@/modules", () => ({
   },
 }));
 
+import { clearAllDownloadedItems, getDownloadedItemById } from "../database";
 import {
   getPendingDownload,
   type PendingDownload,
@@ -39,7 +44,11 @@ const record = (
 
 const reconcile = async () => {
   const setProcesses = jest.fn();
-  await reconcilePendingDownloads({ setProcesses, settleWaitMs: 0 });
+  await reconcilePendingDownloads({
+    setProcesses,
+    t: ((key: string) => key) as TFunction,
+    settleWaitMs: 0,
+  });
   return setProcesses;
 };
 
@@ -222,5 +231,64 @@ describe("reconciling downloads a previous run left", () => {
     savePendingDownload(record("E11"));
     await reconcile();
     expect(getPendingDownload("E11")).toEqual(again);
+  });
+
+  describe("a file that finished while the app was gone", () => {
+    const HOUR_TICKS = 36_000_000_000;
+    beforeEach(() => {
+      clearAllDownloadedItems();
+      fakeFiles.clear();
+    });
+
+    const finished = (
+      name: string,
+      { size, content }: { size?: number; content?: Uint8Array },
+    ) => {
+      const uri = `${DOCUMENTS}/${name}`;
+      fakeFiles.add(uri);
+      if (size) fakeFiles.setSize(uri, size);
+      if (content) fakeFiles.setContent(uri, content);
+      return uri;
+    };
+    const transcode = (itemId: string) =>
+      record(itemId, {
+        item: { Id: itemId, Type: "Movie", RunTimeTicks: HOUR_TICKS },
+        mediaSource: { TranscodingUrl: "/videos/x/stream.mp4" },
+      });
+
+    test("is kept when whole", async () => {
+      const uri = finished("whole.mp4", {
+        content: transcodedMp4({ mediaSeconds: 3600 }),
+      });
+      savePendingDownload(transcode("whole"));
+      await reconcile();
+      expect(getDownloadedItemById("whole")).toBeDefined();
+      expect(fakeFiles.remaining()).toEqual([uri]);
+      expect(toast.error).not.toHaveBeenCalled();
+    });
+
+    test("is dropped, and the user told, when a conversion stopped early", async () => {
+      finished("cut.mp4", { content: transcodedMp4({ mediaSeconds: 3 }) });
+      savePendingDownload(transcode("cut"));
+      await reconcile();
+      expect(getDownloadedItemById("cut")).toBeUndefined();
+      expect(getPendingDownload("cut")).toBeUndefined();
+      expect(fakeFiles.remaining()).toEqual([]);
+      expect(toast.error).toHaveBeenCalledTimes(1);
+      expect(mockDownloader.enqueueDownload).not.toHaveBeenCalled();
+    });
+
+    test("is dropped when an original without a length is far too small", async () => {
+      finished("small.mp4", { size: 2048 });
+      savePendingDownload(
+        record("small", {
+          mediaSource: { Size: 100_000_000 },
+          hasContentLength: false,
+        }),
+      );
+      await reconcile();
+      expect(getDownloadedItemById("small")).toBeUndefined();
+      expect(fakeFiles.remaining()).toEqual([]);
+    });
   });
 });

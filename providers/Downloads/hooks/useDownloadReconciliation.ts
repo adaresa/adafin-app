@@ -1,10 +1,15 @@
 import { File, Paths } from "expo-file-system";
+import type { TFunction } from "i18next";
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
 import type { ActiveDownload } from "@/modules";
 import { BackgroundDownloader } from "@/modules";
 import { getHeadersForUrl } from "@/utils/customHeaders";
-import { writeErrorLog } from "@/utils/log";
+import { isDownloadIncomplete } from "@/utils/downloadedMedia";
+import { writeErrorLog, writeToLog } from "@/utils/log";
+import { cutShortReason } from "../downloadErrors";
+import { notifyDownloadFailure } from "../failureNotice";
 import { deletePendingDownloadFiles } from "../fileOperations";
 import { finishDownload } from "../finishDownload";
 import {
@@ -104,18 +109,20 @@ function isCurrent(record: PendingDownload): boolean {
  * Settles pending records left by a previous JS runtime: native keeps transferring after the app
  * dies but cannot write the downloads database. Per record: a running or natively queued task
  * gets its UI process back (iOS persists its queue, but not the proxy headers, so a task needing
- * them is re-queued with them); an existing video file is finalized; one native lost
+ * them is re-queued with them); an existing video file is finalized, or dropped with a notice when it is cut short; one native lost
  * (the process died, or a force quit cancelled it) is queued again.
  */
 export function useDownloadReconciliation({
   setProcesses,
   onDataChange,
 }: UseDownloadReconciliationProps) {
+  const { t } = useTranslation();
+
   useEffect(() => {
     if (Platform.isTV || hasReconciled) return;
     hasReconciled = true;
-    void reconcilePendingDownloads({ setProcesses, onDataChange });
-  }, [setProcesses, onDataChange]);
+    void reconcilePendingDownloads({ setProcesses, onDataChange, t });
+  }, [setProcesses, onDataChange, t]);
 }
 
 /**
@@ -140,8 +147,12 @@ const queryNative = async (): Promise<ActiveDownload[] | undefined> => {
 export async function reconcilePendingDownloads({
   setProcesses,
   onDataChange,
+  t,
   settleWaitMs = SETTLE_WAIT_MS,
-}: UseDownloadReconciliationProps & { settleWaitMs?: number }): Promise<void> {
+}: UseDownloadReconciliationProps & {
+  t: TFunction;
+  settleWaitMs?: number;
+}): Promise<void> {
   if (getPendingDownloads().length === 0) return;
 
   let queried = await queryNative();
@@ -227,6 +238,21 @@ export async function reconcilePendingDownloads({
       ? new File(Paths.document, record.videoFileName)
       : undefined;
     if (file?.exists && (file.size ?? 0) > 0) {
+      if (isDownloadIncomplete(file, record)) {
+        writeToLog("WARN", "Downloaded file is cut short", {
+          bytes: file.size,
+        });
+        removePendingDownload(record.itemId);
+        deletePendingDownloadFiles(record);
+        // Nothing else tells the user: the record is gone, and so is its card.
+        await notifyDownloadFailure(
+          record.itemId,
+          record.item,
+          cutShortReason(!!record.mediaSource.TranscodingUrl),
+          t,
+        );
+        continue;
+      }
       console.log(
         `[RECONCILE] Completed while app was dead: ${record.item.Name}`,
       );

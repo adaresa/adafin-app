@@ -23,6 +23,11 @@ export interface PendingDownload {
   status: "queued" | "downloading";
   enqueuedAt: string;
   taskId?: number;
+  /**
+   * Whether the response said how long it is, from its first progress event. Kept because a file
+   * that finished while JS was dead is judged after the relaunch.
+   */
+  hasContentLength?: boolean;
   inputUrl: string;
   /** Never an absolute path: the iOS container path changes between app updates. */
   videoFileName: string;
