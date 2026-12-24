@@ -1,0 +1,7 @@
+{
+  "name": "shell-1a1970ad",
+  "kind": "shell",
+  "text": "set +e\nW=$(find ~ -name faketv.mjs -not -path '*/node_modules/*' 2>/dev/null | head -1); D=$(dirname $W)\ncat > /tmp/ftv.sh <<X\nsed -e 's/^const device = .*/const device = \"'\"\\$1\"'\";/' -e 's/DeviceId=\"walk-[^,]*\"/DeviceId=\"walk-'\\$2'\"/' $W > $D/ftv-\\$2.mjs\nnohup node $D/ftv-\\$2.mjs http://127.0.0.1:8096 \"\\$WALK_USER\" \"\\$PASSWORD\" > /tmp/ftv-\\$2.txt 2>&1 & echo \\$! > /tmp/ftv-\\$2.pid\nX\nbash /tmp/ftv.sh \"SHIELD\" a; sleep 4; cat /tmp/ftv-a.txt; grep -n \"DeviceId=\\|^const device\" $D/ftv-a.mjs | cut -c1-140",
+  "device": "",
+  "run": "51486385227"
+}
