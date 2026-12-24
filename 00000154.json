@@ -1,0 +1,7 @@
+{
+  "name": "steps-fc3ef8c3",
+  "kind": "steps",
+  "text": "- extendedWaitUntil:\n    visible: \"Continue\"\n    timeout: 20000\n- takeScreenshot: home\n",
+  "device": "",
+  "run": "51486449508"
+}
