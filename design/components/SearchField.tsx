@@ -97,6 +97,8 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
+    // A browser's own field is wider than a narrow box and would run out of it.
+    minWidth: 0,
     color: tide.text,
     fontSize: 16,
     paddingVertical: 8,

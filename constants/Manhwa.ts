@@ -73,6 +73,9 @@ export const MANHWA_KNOWN_PLACES_LIMIT = 300;
 export const MANHWA_STRIP_PLACES_STORAGE_KEY = "adafin.manhwa.strip-places.v1";
 export const MANHWA_STRIP_PLACES_LIMIT = 60;
 
+/** How wide the browser's reader draws its pages, on this device only. */
+export const READER_WIDTH_STORAGE_KEY = "adafin.manhwa.reader-width.v1";
+
 /** Fetched to date new chapters, as the bridge sends no arrival time. */
 export const READ_NEW_CHAPTERS_DATED = 12;
 export const READ_NEW_CHAPTERS_STALE_MS = 5 * 60_000;

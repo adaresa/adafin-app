@@ -1,10 +1,9 @@
-import { FlashList } from "@shopify/flash-list";
 import { useNavigation } from "expo-router";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useCardGrid } from "@/components/cards/useCardGrid";
+import { CardGrid } from "@/components/cards/CardGrid";
 import { Text } from "@/components/common/Text";
 import { Loader } from "@/components/Loader";
 import { useStudioItems } from "@/hooks/useStudioItems";
@@ -21,12 +20,6 @@ export const StudioPage: React.FC<{ studioId: string }> = ({ studioId }) => {
     navigation.setOptions({ title: studio?.Name ?? "" });
   }, [navigation, studio?.Name]);
 
-  const grid = useCardGrid({
-    items,
-    columns: COLUMNS,
-    enableActionSheet: true,
-  });
-
   if (isLoading) {
     return (
       <View className='w-full h-full flex items-center justify-center'>
@@ -36,32 +29,26 @@ export const StudioPage: React.FC<{ studioId: string }> = ({ studioId }) => {
   }
 
   return (
-    <>
-      <FlashList
-        ListEmptyComponent={
-          <View className='flex flex-col items-center justify-center h-full'>
-            <Text className='font-bold text-xl text-neutral-500'>
-              {t("search.no_results")}
-            </Text>
-          </View>
-        }
-        contentInsetAdjustmentBehavior='automatic'
-        data={grid.data}
-        renderItem={grid.renderItem}
-        keyExtractor={grid.keyExtractor}
-        numColumns={COLUMNS}
-        onEndReached={loadMore}
-        onEndReachedThreshold={0.5}
-        // The grid sizes its cards for the width between the side insets.
-        contentContainerStyle={{
-          paddingTop: 16,
-          paddingBottom: 24,
-          paddingLeft: insets.left,
-          paddingRight: insets.right,
-        }}
-        ItemSeparatorComponent={() => <View style={{ height: grid.rowGap }} />}
-      />
-      {grid.actionSheet}
-    </>
+    <CardGrid
+      items={items}
+      columns={COLUMNS}
+      enableActionSheet
+      ListEmptyComponent={
+        <View className='flex flex-col items-center justify-center h-full'>
+          <Text className='font-bold text-xl text-neutral-500'>
+            {t("search.no_results")}
+          </Text>
+        </View>
+      }
+      onEndReached={loadMore}
+      onEndReachedThreshold={0.5}
+      // The grid sizes its cards for the width between the side insets.
+      contentContainerStyle={{
+        paddingTop: 16,
+        paddingBottom: 24,
+        paddingLeft: insets.left,
+        paddingRight: insets.right,
+      }}
+    />
   );
 };

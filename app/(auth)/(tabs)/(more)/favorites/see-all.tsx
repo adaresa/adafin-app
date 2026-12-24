@@ -4,7 +4,6 @@ import type {
   BaseItemKind,
 } from "@jellyfin/sdk/lib/generated-client";
 import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
-import { FlashList } from "@shopify/flash-list";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { t } from "i18next";
@@ -12,7 +11,7 @@ import { useAtom } from "jotai";
 import { useCallback, useMemo } from "react";
 import { Platform, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useCardGrid } from "@/components/cards/useCardGrid";
+import { CardGrid } from "@/components/cards/CardGrid";
 import { Loader } from "@/components/Loader";
 import { EmptyState } from "@/design/components/EmptyState";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
@@ -112,12 +111,6 @@ export default function FavoritesSeeAllScreen() {
     return 6;
   }, [windowWidth]);
 
-  const grid = useCardGrid({
-    items: flatData,
-    columns: nrOfCols,
-    enableActionSheet: true,
-  });
-
   const handleEndReached = useCallback(() => {
     if (hasNextPage) {
       fetchNextPage();
@@ -145,22 +138,17 @@ export default function FavoritesSeeAllScreen() {
           <Loader />
         </View>
       ) : (
-        <FlashList
-          data={grid.data}
-          renderItem={grid.renderItem}
-          keyExtractor={grid.keyExtractor}
-          numColumns={nrOfCols}
+        <CardGrid
+          items={flatData}
+          columns={nrOfCols}
+          enableActionSheet
           onEndReached={handleEndReached}
           onEndReachedThreshold={0.8}
-          contentInsetAdjustmentBehavior='automatic'
           contentContainerStyle={{
             paddingBottom: 24,
             paddingLeft: insets.left,
             paddingRight: insets.right,
           }}
-          ItemSeparatorComponent={() => (
-            <View style={{ height: grid.rowGap }} />
-          )}
           ListEmptyComponent={
             <EmptyState
               title={t("favorites.noDataTitle")}
@@ -176,7 +164,6 @@ export default function FavoritesSeeAllScreen() {
           }
         />
       )}
-      {grid.actionSheet}
     </>
   );
 }

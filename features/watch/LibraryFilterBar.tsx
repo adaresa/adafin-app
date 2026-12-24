@@ -12,11 +12,8 @@ import type {
   useFilterOptions,
 } from "@/utils/atoms/filters";
 import { getLanguageFilterLabel } from "@/utils/jellyfin/languageFilters";
-import {
-  FilterChipBar,
-  parentFilterChips,
-  sortChip,
-} from "./LibraryFilterChips";
+import { FilterChipBar } from "./FilterChipBar";
+import { parentFilterChips, sortChip } from "./LibraryFilterChips";
 import type { LanguageFilterEntry } from "./library/useLanguageFilterEntries";
 
 interface Props {
