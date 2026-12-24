@@ -19,6 +19,8 @@ import css from "./WebShell.module.css";
 const TAB_GROUPS = new Set(["(home)", "(libraries)", "(manhwa)", "(search)"]);
 const PAGE_TABS = [
   ["/collections/", "(libraries)"],
+  ["/items/page", "(libraries)"],
+  ["/series/", "(libraries)"],
   ["/manhwa/series/", "(manhwa)"],
 ];
 
