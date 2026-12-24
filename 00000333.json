@@ -1,0 +1,7 @@
+{
+  "name": "steps-8c9b33c6",
+  "kind": "steps",
+  "text": "- tapOn: \"Header name\"\n- inputText: \"X-Walk\"\n- tapOn: \"Header value\"\n- inputText: \"1\"\n- hideKeyboard\n- waitForAnimationToEnd\n- takeScreenshot: filled\n- tapOn: \"Done\"\n- waitForAnimationToEnd\n- tapOn:\n    id: \"login-server-url\"\n- inputText: \"example.com\"\n- tapOn:\n    id: \"login-connect\"\n- extendedWaitUntil:\n    visible: \"That address answered.*\"\n    timeout: 40000\n    optional: true\n- takeScreenshot: message\n",
+  "device": "",
+  "run": "51533436394"
+}
