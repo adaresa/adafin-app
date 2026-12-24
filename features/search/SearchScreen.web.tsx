@@ -56,7 +56,11 @@ export function SearchScreen() {
   const router = useRouter();
   const focused = useIsFocused();
   const { q } = useLocalSearchParams<{ q?: string }>();
-  const page = useSearchPage({ q, imageWidth: IMAGE_WIDTH });
+  const page = useSearchPage({
+    q,
+    imageWidth: IMAGE_WIDTH,
+    hideUnrequestable: true,
+  });
   const { query, recent, setText, sections } = page;
   usePageTitle(query || t("tabs.search"));
 

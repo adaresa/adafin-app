@@ -18,6 +18,7 @@ import {
   manhwaTabVisibleAtom,
 } from "@/features/manhwa/session/state";
 import { networks, studios } from "@/features/seerr/data";
+import { canRequestAnything } from "@/features/seerr/requests";
 import { MediaType } from "@/features/seerr/types";
 import { useSeerr } from "@/features/seerr/useSeerr";
 import useRouter from "@/hooks/useAppRouter";
@@ -69,11 +70,14 @@ const GENRE_SHELF_TITLE: Record<GenreMedia, string> = {
 export function useSearchPage({
   q,
   imageWidth,
+  hideUnrequestable = false,
 }: {
   /** A search handed in with the address. */
   q?: string;
   /** How wide a result's picture is asked for. */
   imageWidth: number;
+  /** Leave out what isn't in the library for an account that can request nothing. */
+  hideUnrequestable?: boolean;
 }) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -85,7 +89,7 @@ export function useSearchPage({
   // Resolved as the request queries resolve it: the server's flag, this build
   // and the server's own origin.
   const manhwaRequests = useManhwaRequests();
-  const { seerrApi } = useSeerr();
+  const { seerrApi, seerrUser } = useSeerr();
   const { isConnected, serverConnected } = useNetworkStatus();
   const online = isConnected && serverConnected !== false;
 
@@ -94,6 +98,8 @@ export function useSearchPage({
     manhwa: manhwaVisible,
     manhwaRequests: Boolean(manhwaRequests.base),
     online,
+    libraryOnly:
+      hideUnrequestable && !canRequestAnything(seerrUser?.permissions ?? 0),
   });
 
   const [text, setText] = useState(q ?? "");
