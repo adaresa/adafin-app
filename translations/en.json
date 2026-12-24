@@ -1765,7 +1765,10 @@
       "caught_up_message": "This is the newest chapter. New ones appear in Read as your server gets them.",
       "end_of_downloads_title": "That's your last downloaded chapter",
       "end_of_downloads_message": "Connect to the internet to read on.",
-      "reading_page": "Reading · page {{page}} of {{count}}"
+      "reading_page": "Reading · page {{page}} of {{count}}",
+      "wider": "Wider page",
+      "narrower": "Narrower page",
+      "with_key": "{{label}} ({{key}})"
     },
     "downloads": {
       "download_chapter": "Download chapter",

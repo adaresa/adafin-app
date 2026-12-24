@@ -2,55 +2,170 @@
   position: fixed;
   inset: 0;
   background: var(--reader);
-  overflow: hidden;
+  color: var(--text);
+  /* Not `hidden`: that box still scrolls when something in it takes the focus. */
+  overflow: clip;
+  user-select: none;
 }
 .asleep {
   cursor: none;
+}
+.picture,
+.words,
+.hit {
+  position: absolute;
+  inset: 0;
 }
 .video {
   width: 100%;
   height: 100%;
   object-fit: contain;
 }
-.caption {
-  position: absolute;
-  inset: auto 8% 6%;
-  margin: 0;
-  text-align: center;
+.words {
+  z-index: 1;
   pointer-events: none;
-  transition: transform 0.2s;
 }
-.raised {
-  transform: translateY(-92px);
+.hit {
+  z-index: 2;
 }
-.caption span {
-  color: var(--text);
-  font: 500 clamp(20px, 2.5vw, 44px) / 1.3 var(--sans);
-  white-space: pre-line;
-  text-shadow:
-    0 0 4px rgb(0 0 0 / 0.95),
-    0 2px 6px rgb(0 0 0 / 0.9);
+.hit ~ * {
+  z-index: 3;
 }
-.spinner {
+/* Under the subtitles, which stay as bright as they were. */
+.shade {
   position: absolute;
   inset: 0;
-  margin: auto;
-  width: 54px;
-  height: 54px;
-  border: 4px solid var(--track);
-  border-top-color: var(--accent);
-  border-radius: 50%;
-  animation: turn 0.9s linear infinite;
+  background:
+    linear-gradient(rgb(0 0 0 / 0.72), rgb(0 0 0 / 0) 150px),
+    linear-gradient(
+      to top,
+      rgb(0 0 0 / 0.82),
+      rgb(0 0 0 / 0.6) 110px,
+      rgb(0 0 0 / 0) 230px
+    );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s;
+}
+.raised .shade {
+  opacity: 1;
+}
+/* libass puts its canvas in beside the video. */
+.player :global(.libassjs-canvas-parent) {
+  z-index: 1;
+}
+/* Lines move out of the controls' way; Subtitles.module.css reads the two distances. */
+.raised .words {
+  --lift: -96px;
+  --drop: 64px;
+}
+.player :global(.libassjs-canvas-parent) {
+  transition: transform 0.22s;
+}
+.raised :global(.libassjs-canvas-parent) {
+  transform: translateY(-96px);
+}
+/* The phone's own panel fades itself in, which it never finishes in a browser. */
+.info {
   pointer-events: none;
 }
-@keyframes turn {
+.info > div {
+  /* biome-ignore lint/complexity/noImportantStyles: the panel sets it on itself */
+  opacity: 1 !important;
+}
+.start {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 104px;
+  height: 104px;
+  margin: auto;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  cursor: pointer;
+}
+.flash {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 96px;
+  height: 96px;
+  margin: auto;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.55);
+  font: 600 18px var(--sans);
+  pointer-events: none;
+  opacity: 0;
+  animation: flash 0.55s ease-out;
+}
+.left {
+  left: -44%;
+  flex-direction: row;
+}
+.right {
+  right: -44%;
+  flex-direction: row-reverse;
+}
+@keyframes flash {
+  from {
+    opacity: 1;
+    transform: scale(0.85);
+  }
+  60% {
+    opacity: 1;
+  }
   to {
-    transform: rotate(1turn);
+    opacity: 0;
+    transform: scale(1.1);
   }
 }
-.error {
+.skipped {
   position: absolute;
-  inset: 45% 10% auto;
-  text-align: center;
-  font: 500 18px var(--sans);
+  top: 28px;
+  left: 50%;
+  margin: 0;
+  padding: 10px 18px;
+  border-radius: 20px;
+  background: rgb(0 0 0 / 0.7);
+  font: 500 15px var(--sans);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.corner {
+  position: absolute;
+  right: 32px;
+  bottom: 40px;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  transition: transform 0.22s;
+}
+.raised .corner {
+  transform: translateY(-96px);
+}
+@media (max-width: 720px) {
+  .corner {
+    right: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .corner,
+  .player :global(.libassjs-canvas-parent) {
+    transition: none;
+  }
+  .flash {
+    animation-name: fade;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 1;
+  }
 }

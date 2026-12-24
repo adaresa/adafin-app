@@ -61,6 +61,8 @@ const EXPO_VIEW_LOOKUP =
   /expo-modules-core\/.*\/NativeViewManagerAdapter\.[jt]sx?$/;
 const NATIVE_VIEWS =
   /modules\/(mpv-player|exoplayer-player|hero-carousel|tv-search)\/.*(View|CastButton)(\.tsx)?$/;
+const PLATFORM_METHODS =
+  /react-native-web\/dist\/modules\/setPlatformMethods\/index\.js$/;
 const resolveRequest = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, name, platform) => {
   const resolve = resolveRequest ?? context.resolveRequest;
@@ -78,6 +80,8 @@ config.resolver.resolveRequest = (context, name, platform) => {
     return { type: "sourceFile", filePath: web("requireNativeModule.js") };
   if (EXPO_VIEW_LOOKUP.test(found.filePath))
     return { type: "sourceFile", filePath: web("requireNativeView.js") };
+  if (PLATFORM_METHODS.test(found.filePath))
+    return { type: "sourceFile", filePath: web("setPlatformMethods.js") };
   if (NATIVE_VIEWS.test(found.filePath))
     return { type: "sourceFile", filePath: web("view.tsx") };
   return found;

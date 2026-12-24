@@ -1,0 +1,74 @@
+.button {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    transform 0.15s;
+}
+.button:active {
+  transform: scale(0.92);
+}
+.button[aria-expanded="true"] {
+  background: var(--track);
+}
+/* Over the timeline, not on it: that is where people drag. */
+.tip {
+  position: absolute;
+  bottom: calc(100% + 38px);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 11px;
+  border-radius: 8px;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  color: var(--text);
+  font: 500 13px var(--sans);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(-50%);
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+.tip kbd {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--surface3);
+  color: var(--text-body);
+  font: 500 11px var(--sans);
+  text-transform: uppercase;
+}
+/* At the edges of the page, where a centred label would run out of it. */
+.button:first-child .tip {
+  left: 0;
+  transform: none;
+}
+.button:last-child .tip {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+@media (hover: hover) {
+  .button:hover {
+    background: var(--track);
+  }
+  .button:hover .tip {
+    opacity: 1;
+    transition-delay: 0.35s;
+  }
+}
+.button:focus-visible .tip {
+  opacity: 1;
+}

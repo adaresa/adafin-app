@@ -1,0 +1,92 @@
+.panel {
+  position: absolute;
+  z-index: 3;
+  inset: 0 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+  background: var(--sheet);
+  border-left: 1px solid var(--line);
+  animation: arrive 0.2s ease-out;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    animation: none;
+  }
+}
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 64px;
+  flex: none;
+  padding: 0 12px 0 24px;
+  border-bottom: 1px solid var(--line);
+}
+.header > div {
+  min-width: 0;
+}
+.header p {
+  margin: 2px 0 0;
+  overflow: hidden;
+  color: var(--text2);
+  font: 400 13px var(--sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.header h2 {
+  margin: 0;
+  font: 600 18px var(--serif);
+}
+.list {
+  flex: 1;
+  padding: 10px 12px 20px;
+  overflow-y: auto;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--text);
+  font: 500 15px var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.row:hover {
+  background: var(--surface2);
+}
+.row[aria-current] {
+  background: var(--surface3);
+}
+.row:focus-visible {
+  outline-offset: -2px;
+}
+.read {
+  color: var(--text2);
+}
+.state,
+.here,
+.fresh {
+  font: 400 13px var(--sans);
+}
+.state {
+  color: var(--text2);
+}
+.here,
+.fresh {
+  color: var(--accent-text);
+}
