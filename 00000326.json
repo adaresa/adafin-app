@@ -1,0 +1,7 @@
+{
+  "name": "steps-e6485eca",
+  "kind": "steps",
+  "text": "- openLink: \"adafin://items/page?id=097cc4f6be625552658bccd079c4c065\"\n- extendedWaitUntil:\n    visible: \"Play|Resume\"\n    timeout: 20000\n- waitForAnimationToEnd\n- tapOn: \"Play|Resume\"\n- waitForAnimationToEnd\n- tapOn: \"Play downloaded file\"\n- runFlow: steps/pause-player.yaml\n- takeScreenshot: converted\n- runFlow: steps/close-player.yaml\n- openLink: \"adafin://account\"\n- waitForAnimationToEnd\n- takeScreenshot: account\n",
+  "device": "",
+  "run": "51518973213"
+}
