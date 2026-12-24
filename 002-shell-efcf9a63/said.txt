@@ -1,0 +1,15 @@
+worked, 117 s at 01:28:53 UTC
+OK
+6467
+code 6A89A9
+paired
+   streamVolume:3
+   Current: 2 (speaker): 3, 40000000 (default): 3
+tv cert dnQualifier=sdk_google_atv_amati_x86/generic_x86_arm/AOSP TV on x86 CN=atvremote/3C:5A:B4:01:02:03
+awake true volume { level: 3, max: 15 }
+key 24 { level: 4, max: 15 }
+key 24 { level: 5, max: 15 }
+key 25 { level: 4, max: 15 }
+   streamVolume:4
+   Current: 2 (speaker): 4, 40000000 (default): 3
+
