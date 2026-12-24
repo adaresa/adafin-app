@@ -1,0 +1,2 @@
+FAILED, 7 s at 04:12:25 UTC
+Invalid point value "50%,85.8%": expected two whole-number coordinates like "x,y" or "x%,y%". If they come from variables, make sure the variables resolve to numbers.
