@@ -1,0 +1,7 @@
+{
+  "name": "steps-24c64f2a",
+  "kind": "steps",
+  "text": "- launchApp:\n    stopApp: true\n- extendedWaitUntil:\n    visible: \"The Beverly Hillbillies, Show.*\"\n    timeout: 30000\n- waitForAnimationToEnd:\n    timeout: 4000\n- longPressOn: \"The Beverly Hillbillies, Show.*\"\n- extendedWaitUntil:\n    visible: \"Play on another device\"\n    timeout: 6000\n- waitForAnimationToEnd:\n    timeout: 1500\n- takeScreenshot: menu-several\n- tapOn: \"Play on another device\"\n- extendedWaitUntil:\n    visible: \"Bedroom\"\n    timeout: 6000\n- waitForAnimationToEnd:\n    timeout: 1500\n- takeScreenshot: list\n- tapOn: \"Bedroom\"\n- extendedWaitUntil:\n    visible: \"(?s).*(Playing|Starting) on Bedroom.*\"\n    timeout: 9000\n- takeScreenshot: pressed-bedroom\n- swipe:\n    start: 50%,65%\n    end: 50%,45%\n    duration: 600\n- longPressOn: \"The Beverly Hillbillies, Show.*\"\n- extendedWaitUntil:\n    visible: \"Play on Bedroom\"\n    timeout: 6000\n- takeScreenshot: menu-chosen\n",
+  "device": "",
+  "run": "51488536600"
+}
