@@ -1,0 +1,7 @@
+{
+  "name": "shell-2503d9fb",
+  "kind": "shell",
+  "text": "grep -c \"Audio output ready\" /tmp/o.txt; grep -anE \"Audio output|didChangePause|audio session|PiP|sampl|Now ?Playing\" /tmp/o.txt | cut -c1-170 | tail -60; pgrep -fl Adafin.app/Adafin; ls -t ~/Library/Logs/DiagnosticReports | head -4",
+  "device": "",
+  "run": "51549507644"
+}
