@@ -11,17 +11,19 @@ import {
   connectToCastDevice,
   currentCastSession,
   disconnectRemoteTarget,
+  onRemoteTargetChanged,
   useCastDevice,
 } from "@/modules/mpv-player/src/cast";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
 import { useSyncPlay } from "@/providers/SyncPlayProvider";
+import { dropCastWait, holdCastWait } from "./castWait";
 import { PlayOnSheet } from "./PlayOnSheet";
 import {
-  chosenDeviceAtom,
   chosenDeviceIdAtom,
   type PlayDevice,
   playDevicesAtom,
   START_MS,
+  startingAtom,
 } from "./playDevices";
 import {
   obviousTarget,
@@ -47,63 +49,82 @@ export const usePlayElsewhere = (
   const latestPlay = useRef(play);
   latestPlay.current = play;
 
-  /** Waits for a Chromecast to connect: only then can `play` cast to it. */
-  const waiting = useRef<{
-    item: BaseItemDto;
-    receiverId: string;
-    timer: ReturnType<typeof setTimeout>;
-  } | null>(null);
-  const stopWaiting = useCallback(() => {
-    clearTimeout(waiting.current?.timer);
-    waiting.current = null;
-  }, []);
+  /** Waits for its Chromecast to connect: only then can `play` cast it. */
+  const waiting = useRef<{ item: BaseItemDto; receiverId: string } | null>(
+    null,
+  );
   const connectedId = useCastDevice()?.deviceId;
   useEffect(() => {
     const next = waiting.current;
     if (!next || next.receiverId !== connectedId) return;
-    stopWaiting();
+    dropCastWait();
     latestPlay.current(next.item);
-  }, [connectedId, stopWaiting]);
-  useEffect(() => stopWaiting, [stopWaiting]);
+  }, [connectedId]);
+  useEffect(
+    () => () => {
+      if (waiting.current) dropCastWait();
+    },
+    [],
+  );
 
   const playOnDevice = useCallback(
     (item: BaseItemDto, device: PlayDevice) => {
-      stopWaiting();
-      store.set(chosenDeviceIdAtom, device.deviceId);
       // Gone since the menu opened: Play would start here instead.
-      if (!store.get(chosenDeviceAtom)) {
-        store.set(chosenDeviceIdAtom, null);
+      if (
+        !store
+          .get(playDevicesAtom)
+          .some(({ deviceId }) => deviceId === device.deviceId)
+      ) {
         toast.error(t("play_on.not_started", { device: device.name }));
         return;
       }
+      dropCastWait();
+      store.set(chosenDeviceIdAtom, device.deviceId);
       if (currentCastSession()) void disconnectRemoteTarget();
       latestPlay.current(item);
     },
-    [store, stopWaiting, t],
+    [store, t],
   );
 
   const cast = useCallback(
     async (item: BaseItemDto, { deviceId, friendlyName }: CastDevice) => {
-      stopWaiting();
+      dropCastWait();
       store.set(chosenDeviceIdAtom, null);
       if (currentCastSession()?.device?.deviceId === deviceId) {
         latestPlay.current(item);
         return;
       }
+      const mine = { item, receiverId: deviceId };
       const failed = () => {
-        stopWaiting();
+        if (waiting.current !== mine) return;
+        dropCastWait();
         toast.error(t("play_on.not_started", { device: friendlyName }));
       };
-      waiting.current = {
+      const timer = setTimeout(failed, START_MS);
+      const chosen = store.sub(chosenDeviceIdAtom, dropCastWait);
+      const refused = onRemoteTargetChanged((target) => {
+        // While it connects, an error is still that of the time before.
+        if (target.state === "connecting" || !target.error) return;
+        if (target.failedTarget?.id === deviceId) failed();
+      });
+      const starting = {
         item,
-        receiverId: deviceId,
-        timer: setTimeout(failed, START_MS),
+        deviceName: friendlyName,
+        positionTicks: item.UserData?.PlaybackPositionTicks ?? 0,
+        at: Date.now(),
       };
-      const mine = waiting.current;
-      const found = await connectToCastDevice(deviceId).catch(() => false);
-      if (!found && waiting.current === mine) failed();
+      holdCastWait(() => {
+        waiting.current = null;
+        clearTimeout(timer);
+        chosen();
+        refused.remove();
+        if (store.get(startingAtom) === starting) store.set(startingAtom, null);
+      });
+      waiting.current = mine;
+      store.set(startingAtom, starting);
+      if (!(await connectToCastDevice(deviceId).catch(() => false))) failed();
     },
-    [store, stopWaiting, t],
+    [store, t],
   );
 
   return useCallback(

@@ -8,6 +8,7 @@ import {
   type PlayRequest,
   toDirectPlayerQuery,
 } from "@/features/player/playRequest";
+import { dropCastWait } from "@/features/remote/castWait";
 import { chosenDeviceAtom } from "@/features/remote/playDevices";
 import { useSendToDevice } from "@/features/remote/useSendToDevice";
 import useRouter from "@/hooks/useAppRouter";
@@ -69,6 +70,7 @@ export const usePlayMedia = () => {
         return;
       }
 
+      dropCastWait();
       const isLive = isLiveTvItem(options?.item);
 
       if (syncPlay.enabled) {
@@ -105,7 +107,12 @@ export const usePlayMedia = () => {
         const sent = await sendToDevice(device, {
           itemId: req.itemId,
           item: options?.item ?? undefined,
-          positionTicks: req.playbackPositionTicks,
+          // Adafin there looks up where the viewer was; another app starts over.
+          positionTicks:
+            req.playbackPositionTicks ??
+            (device.adafin
+              ? undefined
+              : options?.item?.UserData?.PlaybackPositionTicks),
           mediaSourceId: req.mediaSourceId,
           audioIndex: req.picked?.audio ? req.audioIndex : undefined,
           subtitleIndex: req.picked?.subtitle ? req.subtitleIndex : undefined,

@@ -8,6 +8,7 @@ import {
   useCastState,
 } from "@/modules/mpv-player/src/cast";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
+import { dropCastWait } from "./castWait";
 import { readLocalPlayback } from "./localPlayback";
 import { chosenDeviceIdAtom, type PlayDevice } from "./playDevices";
 import { useMoveToDevice } from "./useSendToDevice";
@@ -21,6 +22,7 @@ export const useChooseDevice = () => {
   const move = useMoveToDevice();
   return useCallback(
     (device: PlayDevice) => {
+      dropCastWait();
       hideModal();
       setChosen(device.deviceId);
       if (casting) void disconnectRemoteTarget();

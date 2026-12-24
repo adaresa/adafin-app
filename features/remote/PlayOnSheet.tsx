@@ -19,6 +19,7 @@ import {
   useCastState,
 } from "@/modules/mpv-player/src/cast";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
+import { dropCastWait } from "./castWait";
 import { readLocalPlayback } from "./localPlayback";
 import {
   chosenDeviceAtom,
@@ -55,6 +56,7 @@ export function PlayOnSheet({
   );
 
   const cast = async (deviceId: string) => {
+    dropCastWait();
     hideModal();
     setChosen(null);
     if (casting && castDevice?.deviceId === deviceId) {
@@ -73,6 +75,7 @@ export function PlayOnSheet({
           label={t("play_on.this_device", { device: thisDeviceName(t) })}
           selected={!chosen && !casting}
           onPress={() => {
+            dropCastWait();
             setChosen(null);
             // Play would still go to the Chromecast.
             if (casting) void disconnectRemoteTarget();
