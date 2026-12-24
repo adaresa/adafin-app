@@ -1,0 +1,7 @@
+{
+  "name": "steps-b0c1cd66",
+  "kind": "steps",
+  "text": "- tapOn: \"French\"\n- waitForAnimationToEnd\n",
+  "device": "",
+  "run": "51509792394"
+}
