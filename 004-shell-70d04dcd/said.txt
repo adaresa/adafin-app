@@ -1,0 +1,8 @@
+worked, 127 s at 04:22:46 UTC
+pid 6262
+ 6262 com.kvaus.adafin
+round 1 before 316 2265 after 798 5013
+round 2 before 798 5015 after 1218 7288
+round 3 before 1218 7292 after 1681 9649
+idle25 1681 9654 -> 1692 10560
+
