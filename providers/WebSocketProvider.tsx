@@ -74,7 +74,6 @@ interface WebSocketProviderProps {
 type WebSocketMessageHandler = (data: any, message: WebSocketMessage) => void;
 
 interface WebSocketContextType {
-  ws: WebSocket | null;
   isConnected: boolean;
   /** Calls the handler for every matching message. Returns the unsubscribe. */
   subscribe: (
@@ -251,11 +250,13 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
       getJellyfinHeaders(api.basePath),
       acceptLanguage,
     );
-    const newWebSocket = hasHeaders(headers)
-      ? new (WebSocket as unknown as RNWebSocketConstructor)(url, undefined, {
-          headers,
-        })
-      : new WebSocket(url);
+    // A browser takes no headers, and sends its own language.
+    const newWebSocket =
+      Platform.OS !== "web" && hasHeaders(headers)
+        ? new (WebSocket as unknown as RNWebSocketConstructor)(url, undefined, {
+            headers,
+          })
+        : new WebSocket(url);
     socketLifecycle.setSocket(newWebSocket);
     let keepAliveInterval: ReturnType<typeof setInterval> | null = null;
 
@@ -479,16 +480,17 @@ export const WebSocketProvider = ({ children }: WebSocketProviderProps) => {
     },
     [ws, isConnected],
   );
+  const value = useMemo(
+    () => ({
+      isConnected,
+      subscribe,
+      sendMessage,
+      retainInBackground: socketLifecycle.retainInBackground,
+    }),
+    [isConnected, subscribe, sendMessage, socketLifecycle],
+  );
   return (
-    <WebSocketContext.Provider
-      value={{
-        ws,
-        isConnected,
-        subscribe,
-        sendMessage,
-        retainInBackground: socketLifecycle.retainInBackground,
-      }}
-    >
+    <WebSocketContext.Provider value={value}>
       {children}
     </WebSocketContext.Provider>
   );

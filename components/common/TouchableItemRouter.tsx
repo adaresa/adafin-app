@@ -1,5 +1,4 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
-import { useSegments } from "expo-router";
 import { type PropsWithChildren, useCallback } from "react";
 import {
   Platform,
@@ -8,6 +7,7 @@ import {
 } from "react-native";
 import useRouter from "@/hooks/useAppRouter";
 import { useItemActionSheet } from "@/hooks/useItemActionSheet";
+import { useTabGroup } from "@/hooks/useTabGroup";
 
 interface Props extends TouchableOpacityProps {
   item: BaseItemDto;
@@ -166,11 +166,10 @@ export const TouchableItemRouter: React.FC<PropsWithChildren<Props>> = ({
   children,
   ...props
 }) => {
-  const segments = useSegments();
   const router = useRouter();
   const showActionSheet = useItemActionSheet(item);
 
-  const from = (segments as string[])[2] || "(home)";
+  const from = useTabGroup() ?? "(home)";
 
   const handlePress = useCallback(() => {
     // Music libraries go by the explicit string route, or a nested navigator drops [libraryId].
@@ -183,24 +182,13 @@ export const TouchableItemRouter: React.FC<PropsWithChildren<Props>> = ({
     router.push(navigation as any);
   }, [from, item, router]);
 
-  if (
-    from === "(home)" ||
-    from === "(search)" ||
-    from === "(libraries)" ||
-    from === "(more)" ||
-    from === "(saved)" ||
-    from === "(tv-favorites)" ||
-    from === "(tv-watchlists)"
-  )
-    return (
-      <TouchableOpacity
-        onLongPress={showActionSheet}
-        onPress={handlePress}
-        {...props}
-      >
-        {children}
-      </TouchableOpacity>
-    );
-
-  return null;
+  return (
+    <TouchableOpacity
+      onLongPress={showActionSheet}
+      onPress={handlePress}
+      {...props}
+    >
+      {children}
+    </TouchableOpacity>
+  );
 };

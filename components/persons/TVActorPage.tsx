@@ -5,7 +5,6 @@ import type {
 } from "@jellyfin/sdk/lib/generated-client/models";
 import { getLibraryApi } from "@jellyfin/sdk/lib/utils/api";
 import { useQuery } from "@tanstack/react-query";
-import { useSegments } from "expo-router";
 import { useAtomValue } from "jotai";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -22,6 +21,7 @@ import { TV_SNAP_ROW, TV_SNAP_TOP } from "@/constants/TVScroll";
 import { useScaledTVSizes } from "@/constants/TVSizes";
 import { tide } from "@/design/colors";
 import useRouter from "@/hooks/useAppRouter";
+import { useTabGroup } from "@/hooks/useTabGroup";
 import { useTVItemActionModal } from "@/hooks/useTVItemActionModal";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { getItemImageUrl } from "@/utils/jellyfin/image/getItemImageUrl";
@@ -55,7 +55,7 @@ export const TVActorPage: React.FC<{ personId: string }> = ({ personId }) => {
   const { t } = useTranslation();
   const router = useRouter();
   const { showItemActions } = useTVItemActionModal();
-  const from = (useSegments() as string[])[2] || "(home)";
+  const from = useTabGroup() ?? "(home)";
   const { padding } = useScaledTVSizes();
   const api = useAtomValue(apiAtom);
   const userId = useAtomValue(userAtom)?.Id;

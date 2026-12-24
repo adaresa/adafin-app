@@ -107,7 +107,6 @@
     "no_items": "No items",
     "no_internet_message": "No worries, you can still watch\ndownloaded content.",
     "checking_server_connection_message": "Checking connection to server",
-    "go_to_downloads": "Go to Downloads",
     "retry": "Retry",
     "server_unreachable": "Server unreachable",
     "server_unreachable_message": "Could not reach the server.\nPlease check your network connection.",
@@ -116,16 +115,8 @@
     "continue_watching": "Continue watching",
     "next_up": "Next up",
     "continue_and_next_up": "Continue & Next up",
-    "recently_added": "Recently added",
     "recently_added_in": "Recently added in {{libraryName}}",
     "suggested_movies": "Suggested movies",
-    "hero": {
-      "filter": "Filter",
-      "groups": "Groups",
-      "media": "Media",
-      "tv_shows": "TV shows",
-      "disable": "Disable hero"
-    },
     "intro": {
       "welcome": "Welcome to Adafin",
       "watch": "Watch your movies and shows",
@@ -915,6 +906,7 @@
     "subtitles_off": "Off",
     "episodes": "Episodes",
     "more": "More",
+    "full_screen": "Full screen",
     "mute": "Mute",
     "start_over": "Start over",
     "toggle_on": "On",

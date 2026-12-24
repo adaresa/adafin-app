@@ -7,6 +7,7 @@ import {
   useTabStackScreenOptions,
   watchlistSheetScreenOptions,
 } from "@/components/stacks/NestedTabPageStack";
+import { tabRoot } from "@/features/shell/routes";
 import { TabPages } from "@/features/shell/TabPages";
 import { tabRootHeaderOptions } from "@/features/shell/TabRootHeader";
 import { useSettings } from "@/utils/atoms/settings";
@@ -16,7 +17,9 @@ import { useSettings } from "@/utils/atoms/settings";
 // button and the tab pinned there; the anchor seeds the library list under it.
 // Not on TV: its "See All" collapses the stack to [detail] and handles Back
 // itself (features/watch/LibraryPage.tsx).
-export const unstable_settings = Platform.isTV ? {} : { anchor: "index" };
+export const unstable_settings = Platform.isTV
+  ? {}
+  : { anchor: tabRoot("watch") };
 
 export default function IndexLayout() {
   const tabStackOptions = useTabStackScreenOptions();
@@ -26,10 +29,10 @@ export default function IndexLayout() {
   if (!settings?.libraryOptions) return null;
 
   return (
-    <TabPages>
+    <TabPages tab='(libraries)'>
       <Stack screenOptions={tabStackOptions}>
         <Stack.Screen
-          name='index'
+          name={tabRoot("watch")}
           options={{
             // The Watch tab draws its own top (`TabRootHeader`); the title stays for the back button.
             ...tabRootHeaderOptions,

@@ -239,7 +239,10 @@ export const Controls: FC<Props> = ({
   const interactionRef = useRef<() => void>(() => {});
 
   const { trickPlayUrl, calculateTrickplayUrl, trickplayInfo, maxMs, max } =
-    usePlayingRuntime(item, mediaSource);
+    usePlayingRuntime(item, mediaSource, {
+      progress,
+      playing: isPlaying && !isBuffering,
+    });
   usePlayerTimeline({ item, progress, max, maxMs, playbackPosition });
   const { currentTime, remainingTime } = useVideoTime({
     progress,
