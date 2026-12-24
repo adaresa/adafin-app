@@ -54,12 +54,14 @@
 .player :global(.libassjs-canvas-parent) {
   z-index: 1;
 }
-/* Lines at the foot of the picture move up out of the controls' way. */
-.words,
+/* Lines move out of the controls' way; Subtitles.module.css reads the two distances. */
+.raised .words {
+  --lift: -96px;
+  --drop: 64px;
+}
 .player :global(.libassjs-canvas-parent) {
   transition: transform 0.22s;
 }
-.raised .words,
 .raised :global(.libassjs-canvas-parent) {
   transform: translateY(-96px);
 }
@@ -154,7 +156,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .words,
   .corner,
   .player :global(.libassjs-canvas-parent) {
     transition: none;

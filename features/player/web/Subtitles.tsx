@@ -51,7 +51,15 @@ const useFrameHeight = (video: VideoRef) => {
 };
 
 /** Plain subtitles, in the look chosen in Settings. */
-function TextSubtitles({ video, url }: { video: VideoRef; url: string }) {
+function TextSubtitles({
+  video,
+  url,
+  atTop,
+}: {
+  video: VideoRef;
+  url: string;
+  atTop: boolean;
+}) {
   const { settings } = useSettings();
   const height = useFrameHeight(video);
   const cues = useRef<Cue[]>([]);
@@ -79,7 +87,7 @@ function TextSubtitles({ video, url }: { video: VideoRef; url: string }) {
 
   const lines = (top: boolean) =>
     shown
-      .filter((cue) => cue.top === top)
+      .filter((cue) => (cue.top || atTop) === top)
       .map((cue) => (
         <p key={`${cue.start}-${cue.parts[0].text}`}>
           <span style={captionStyle(settings, height)}>
@@ -91,7 +99,9 @@ function TextSubtitles({ video, url }: { video: VideoRef; url: string }) {
       ));
   return (
     <>
-      <div className={css.top}>{lines(true)}</div>
+      <div className={`${css.top} ${atTop ? css.beside : ""}`}>
+        {lines(true)}
+      </div>
       <div className={css.bottom}>{lines(false)}</div>
     </>
   );
@@ -166,12 +176,15 @@ export function Subtitles({
   itemId,
   stream,
   track,
+  atTop,
 }: {
   video: VideoRef;
   api: Api | null;
   itemId: string;
   stream: DirectStream | null;
   track: MediaStream | undefined;
+  /** Lifts plain subtitles clear of the open list, so a choice is seen as it is made. */
+  atTop: boolean;
 }) {
   const kind = subtitleKind(track);
   const source = stream?.mediaSource;
@@ -183,7 +196,14 @@ export function Subtitles({
   const file = (format: string) =>
     `${base}/Subtitles/${track.Index}/0/Stream.${format}?${key}`;
   if (kind === "text") {
-    return <TextSubtitles key={track.Index} video={video} url={file("js")} />;
+    return (
+      <TextSubtitles
+        key={track.Index}
+        video={video}
+        url={file("js")}
+        atTop={atTop}
+      />
+    );
   }
   if (kind === "pictures") {
     // A new canvas each time: its drawing is handed to a worker for good.

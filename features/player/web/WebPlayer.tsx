@@ -596,6 +596,7 @@ export function WebPlayer() {
             itemId={route.itemId}
             stream={stream}
             track={track(subtitleIndex)}
+            atTop={menu === "tracks"}
           />
         </div>
       )}
