@@ -1,0 +1,72 @@
+worked, 0 s at 04:35:49 UTC
+12-24 04:31:58.631  5958  6279 I MPVLayerRenderer: setting sid to 2
+12-24 04:31:58.641  5958  6278 V mpv     : [mkv:v] deselect track 3
+12-24 04:31:58.642  5958  6278 V mpv     : [mkv:v] select track 4
+12-24 04:31:58.644  5958  6278 V mpv     : [mkv:v] refresh track 4 (sub)
+12-24 04:31:58.644  5958  6278 V mpv     : [mkv:v] refresh seek to 2389.340000
+12-24 04:31:58.644  5958  6278 V mpv     : [sub/ass:v] Using subtitle decoder srt
+12-24 04:31:58.644  5958  6278 V mpv     : [sub/ass:v] libass API version: 0x1704000
+12-24 04:31:58.644  5958  6278 V mpv     : [sub/ass:v] libass source: commit: 0.17.4-0-gbbb3c7f1570a4a021e52683f3fbdf74fe492ae84
+12-24 04:31:58.644  5958  6278 V mpv     : [sub/ass:v] Shaper: FriBidi 1.0.16 (SIMPLE) HarfBuzz-ng 14.1.0 (COMPLEX)
+12-24 04:31:58.644  5958  6278 V mpv     : [sub/ass:v] Setting up fonts...
+12-24 04:31:58.644  5958  6278 V mpv     : [sub/ass:v] Loading font file '/storage/emulated/0/Android/data/com.kvaus.adafin/files/mpv/fonts/OpenDyslexic-Regular.otf'
+12-24 04:31:58.644  5958  6278 V mpv     : [sub/ass:v] Loading font file '/storage/emulated/0/Android/data/com.kvaus.adafin/files/mpv/fonts/OpenDyslexic-Bold.otf'
+12-24 04:31:58.644  5958  6278 V mpv     : [sub/ass:v] Loading font file '/storage/emulated/0/Android/data/com.kvaus.adafin/files/mpv/fonts/OpenDyslexic-Italic.otf'
+12-24 04:31:58.644  5958  6278 V mpv     : [sub/ass:v] Loading font file '/storage/emulated/0/Android/data/com.kvaus.adafin/files/mpv/fonts/OpenDyslexic-BoldItalic.otf'
+12-24 04:31:58.648  5958  6278 V mpv     : [sub/ass:info] No usable fontconfig configuration file found, using fallback.
+12-24 04:31:58.649  5958  6278 V mpv     : [sub/ass:v] Using font provider fontconfig
+12-24 04:31:58.650  5958  6278 V mpv     : [sub/ass:v] Done.
+12-24 04:31:58.655  5958  6278 V mpv     : [mkv:v] execute seek (to 2389.340000 flags 32)
+12-24 04:31:58.659  5958  6278 V mpv     : [file:v] stream level seek from 59746509 to 59257629
+12-24 04:31:58.659  5958  6278 V mpv     : [mkv:v] seek done
+12-24 04:31:58.660  5958  6278 V mpv     : [cplayer:info] Track switched:
+12-24 04:31:58.660  5958  6278 V mpv     : [cplayer:info]  ● Video  --vid=1               (h264 [High] 640x360 10 fps)
+12-24 04:31:58.660  5958  6278 V mpv     : [cplayer:info]  ● Audio  --aid=1  --alang=eng  (aac [LC] 1ch 22050 Hz) [default]
+12-24 04:31:58.661  5958  6278 V mpv     : [cplayer:info]  ○ Audio  --aid=2  --alang=jpn  (aac 1ch 22050 Hz)
+12-24 04:31:58.661  5958  6278 V mpv     : [cplayer:info]  ○ Subs   --sid=1  --slang=eng  (subrip [Advanced Sub Station Alpha]) [default]
+12-24 04:31:58.661  5958  6278 V mpv     : [cplayer:info]  ● Subs   --sid=2  --slang=fre  (subrip [Advanced Sub Station Alpha])
+12-24 04:31:58.661  5958  6278 V mpv     : [cplayer:info]  ○ Subs   --sid=3  --slang=est  (subrip)
+12-24 04:31:58.661  5958  6278 V mpv     : [cplayer:v] Set property: sid=2 -> 1
+12-24 04:31:58.661  5958  6278 V mpv     : [cplayer:v] Set property: sub-ass-style-overrides="" -> 1
+12-24 04:31:58.662  5958  6278 V mpv     : [cplayer:v] Set property: sub-margin-y=35 -> 1
+12-24 04:31:58.662  5958  6278 V mpv     : [cplayer:v] Set property: sub-align-x="center" -> 1
+12-24 04:31:58.662  5958  6278 V mpv     : [cplayer:v] Set property: sub-align-y="bottom" -> 1
+12-24 04:31:58.662  5958  6278 V mpv     : [cplayer:v] Set property: sub-color="#FFFFFF" -> 1
+12-24 04:31:58.662  5958  6278 V mpv     : [cplayer:v] Set property: sub-font="sans-serif" -> 1
+12-24 04:31:58.662  5958  6278 V mpv     : [cplayer:v] Set property: sub-border-style="outline-and-shadow" -> 1
+12-24 04:31:58.662  5958  6278 V mpv     : [cplayer:v] Set property: sub-shadow-offset="1" -> 1
+12-24 04:31:58.662  5958  6278 V mpv     : [cplayer:v] Set property: sub-outline-size="3" -> 1
+12-24 04:31:58.662  5958  6278 V mpv     : [cplayer:v] Set property: sub-border-size="3" -> 1
+12-24 04:31:58.662  5958  6278 V mpv     : [cplayer:v] Set property: sub-ass-override="scale" -> 1
+12-24 04:31:58.669  5958  6278 V mpv     : [sub/ass:v] fontselect: (sans-serif, 400, 0) -> /system/fonts/Roboto-Regular.ttf, 0, Roboto-Regular
+12-24 04:32:19.415  5958  6278 V mpv     : [cplayer:v] Set property: sub-pos=82 -> 1
+12-24 04:32:20.389  5958  6305 I HWUI    : Davey! duration=778ms; Flags=0, FrameTimelineVsyncId=376513, IntendedVsync=1357376788672, Vsync=1357893455318, InputEventId=0, HandleInputStart=1357893938133, AnimationStart=1357893938604, PerformTraversalsStart=13578
+12-24 04:32:20.480  5958  6278 V mpv     : [cplayer:v] Set property: pause=false -> 1
+12-24 04:32:20.480  5958  6299 D AudioTrack: getTimestamp_l(17): device stall time corrected using current time 1358368374944
+12-24 04:32:20.483  5958  6278 V mpv     : [cplayer:warn] Audio device underrun detected.
+12-24 04:32:20.483  5958  6278 V mpv     : [cplayer:v] restarting audio after underrun
+12-24 04:32:20.547  1220  1220 I bluetooth: system/btif/avrcp/avrcp_service.cc:536 SendMediaUpdate: track_changed=false :  play_state=true :  queue=false
+12-24 04:32:20.551  1220  1220 W MediaControlGattService: Feature TRACK_POSITION(BIT 7) support: true
+12-24 04:32:20.551  1220  1220 W MediaControlGattService: Feature TRACK_POSITION_NOTIFY support: true
+12-24 04:32:21.561  5958  6180 I HWUI    : Davey! duration=729ms; Flags=0, FrameTimelineVsyncId=376685, IntendedVsync=1358360121966, Vsync=1358360121966, InputEventId=0, HandleInputStart=1358363904048, AnimationStart=1358363904299, PerformTraversalsStart=13583
+12-24 04:32:21.563  5958  6180 I HWUI    : Davey! duration=810ms; Flags=0, FrameTimelineVsyncId=376714, IntendedVsync=1358460121962, Vsync=1358460121962, InputEventId=0, HandleInputStart=1358462518247, AnimationStart=1358462519029, PerformTraversalsStart=13584
+12-24 04:32:22.622  5958  6015 I HWUI    : Davey! duration=1392ms; Flags=0, FrameTimelineVsyncId=376751, IntendedVsync=1358660121954, Vsync=1359443455256, InputEventId=0, HandleInputStart=1359454439007, AnimationStart=1359454439438, PerformTraversalsStart=1359
+12-24 04:32:22.961  5958  6015 I HWUI    : Davey! duration=789ms; Flags=0, FrameTimelineVsyncId=376780, IntendedVsync=1359460121922, Vsync=1359776788576, InputEventId=0, HandleInputStart=1359790381965, AnimationStart=1359790382355, PerformTraversalsStart=13598
+12-24 04:32:23.384  5958  6015 I HWUI    : Davey! duration=820ms; Flags=0, FrameTimelineVsyncId=376811, IntendedVsync=1359793455242, Vsync=1360276788556, InputEventId=0, HandleInputStart=1360285691154, AnimationStart=1360285691976, PerformTraversalsStart=13602
+12-24 04:32:23.716  5958  6015 I HWUI    : Davey! duration=1098ms; Flags=0, FrameTimelineVsyncId=376827, IntendedVsync=1360293455222, Vsync=1360626788542, InputEventId=0, HandleInputStart=1360637905562, AnimationStart=1360637905942, PerformTraversalsStart=1360
+12-24 04:32:24.224  5958  6015 I HWUI    : Davey! duration=924ms; Flags=0, FrameTimelineVsyncId=376857, IntendedVsync=1360860121866, Vsync=1361393455178, InputEventId=0, HandleInputStart=1361399394445, AnimationStart=1361399395067, PerformTraversalsStart=13614
+12-24 04:32:24.917  5958  6180 I HWUI    : Davey! duration=962ms; Flags=0, FrameTimelineVsyncId=376873, IntendedVsync=1361410121844, Vsync=1361726788498, InputEventId=0, HandleInputStart=1361732670535, AnimationStart=1361732671036, PerformTraversalsStart=13617
+12-24 04:32:25.857  5958  6180 I HWUI    : Davey! duration=1340ms; Flags=0, FrameTimelineVsyncId=376904, IntendedVsync=1361976788488, Vsync=1362510121800, InputEventId=0, HandleInputStart=1362519714645, AnimationStart=1362519715177, PerformTraversalsStart=1362
+12-24 04:32:25.962  5958  6278 V mpv     : [cplayer:v] Set property: sub-pos=100 -> 1
+12-24 04:32:26.385  5958  6180 I HWUI    : Davey! duration=1115ms; Flags=0, FrameTimelineVsyncId=376921, IntendedVsync=1362526788466, Vsync=1362810121788, InputEventId=0, HandleInputStart=1362818633286, AnimationStart=1362818633687, PerformTraversalsStart=1362
+12-24 04:32:26.661  5958  6180 I HWUI    : Davey! duration=731ms; Flags=0, FrameTimelineVsyncId=376936, IntendedVsync=1362826788454, Vsync=1363110121776, InputEventId=0, HandleInputStart=1363117195544, AnimationStart=1363117196054, PerformTraversalsStart=13631
+12-24 04:32:26.694  5958  6180 I HWUI    : Davey! duration=1049ms; Flags=0, FrameTimelineVsyncId=376952, IntendedVsync=1363126788442, Vsync=1363826788414, InputEventId=0, HandleInputStart=1363857345103, AnimationStart=1363857345644, PerformTraversalsStart=1363
+12-24 04:33:09.499   527   641 D AF::Track: interceptBuffer: took 2799us to intercept 0 tracks
+12-24 04:34:01.319  1081  2988 I HWUI    : Davey! duration=916ms; Flags=0, FrameTimelineVsyncId=416158, IntendedVsync=1457926784650, Vsync=1457926784650, InputEventId=0, HandleInputStart=1457927531406, AnimationStart=1457927531666, PerformTraversalsStart=14579
+12-24 04:34:08.992   527   641 D AF::Track: interceptBuffer: took 1745us to intercept 0 tracks
+12-24 04:34:20.877  1081  1763 I HWUI    : Davey! duration=883ms; Flags=0, FrameTimelineVsyncId=424573, IntendedVsync=1477876783852, Vsync=1477876783852, InputEventId=0, HandleInputStart=1477879527604, AnimationStart=1477879527764, PerformTraversalsStart=14778
+12-24 04:35:03.109  5958  6278 V mpv     : [cplayer:v] Set property: sub-pos=82 -> 1
+12-24 04:35:07.631  5958  6278 V mpv     : [cplayer:v] Set property: sub-pos=100 -> 1
+12-24 04:35:08.640  5958  6180 I HWUI    : Davey! duration=991ms; Flags=0, FrameTimelineVsyncId=443773, IntendedVsync=1525460115282, Vsync=1525510115280, InputEventId=0, HandleInputStart=1525518867952, AnimationStart=1525518868604, PerformTraversalsStart=15255
+12-24 04:35:09.922  5958  6180 I HWUI    : Davey! duration=947ms; Flags=0, FrameTimelineVsyncId=443854, IntendedVsync=1526643448568, Vsync=1526643448568, InputEventId=0, HandleInputStart=1526646416914, AnimationStart=1526646417947, PerformTraversalsStart=15266
+
