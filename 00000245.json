@@ -1,0 +1,7 @@
+{
+  "name": "steps-bbea12d6",
+  "kind": "steps",
+  "text": "appId: com.kvaus.adafin\n---\n- extendedWaitUntil:\n    visible: \"Cast button.*\"\n    timeout: 20000\n- tapOn: \"Cast button.*\"\n- waitForAnimationToEnd\n- takeScreenshot: castlist\n",
+  "device": "",
+  "run": "51509747123"
+}
