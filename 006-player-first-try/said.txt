@@ -1,0 +1,2 @@
+FAILED at 07:08:38 UTC
+Assertion is false: "Watch" is visible
