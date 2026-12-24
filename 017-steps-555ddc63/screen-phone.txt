@@ -1,0 +1,12 @@
+[0,0][402,874] "Adafin"
+[18,276][384,626] "The Beverly Hillbillies"
+[48,297][354,318] "The Beverly Hillbillies"
+[34,338][368,386] "Play on Living room Google TV Streamer"
+[34,394][368,442] "Go to show"
+[34,450][368,498] "Mark S2 E8 as watched"
+[34,506][368,554] "Remove from Continue"
+[34,562][368,610] "Cancel"
+[57,22][91,42] "2:13 AM"
+[288,26][307,38] "No signal | Cellular"
+[315,26][332,38] "SSID, 3 of 3 Wi-Fi bars" #3 of 3 Wi-Fi bars
+[339,26][366,39] "Not charging | 100% battery power"
