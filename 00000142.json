@@ -1,0 +1,7 @@
+{
+  "name": "shell-0a13331d",
+  "kind": "shell",
+  "text": "set +e\npkill -f watch.sh; nohup bash /tmp/standin/watch.sh > /dev/null 2>&1 &\nxcrun simctl terminate booted com.kvaus.adafin; sleep 1; xcrun simctl launch booted com.kvaus.adafin; sleep 10",
+  "device": "",
+  "run": "51469159944"
+}
