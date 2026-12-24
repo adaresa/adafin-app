@@ -1,0 +1,7 @@
+{
+  "name": "shell-99b4ec37",
+  "kind": "shell",
+  "text": "adb shell svc wifi disable; adb shell svc data disable; adb shell run-as com.kvaus.adafin find files -name \"*.mp4*\" -exec ls -l {} \\; ; sleep 2; adb shell dumpsys connectivity | grep -i \"active default\" ",
+  "device": "",
+  "run": "51509331393"
+}
