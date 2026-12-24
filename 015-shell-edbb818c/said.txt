@@ -1,0 +1,12 @@
+worked, 0 s at 00:00:49 UTC
+
+23:59:31 up as Living room TV
+00:00:03 6466 tls ECONNRESET
+00:00:03 6466 connected Adafin
+00:00:03 doesn't know this phone
+00:00:03 6466 closed
+00:00:03 6466 tls ECONNRESET
+00:00:03 6467 connected Adafin
+00:00:03 asks to pair: iPhone
+00:00:03 code 177725
+
