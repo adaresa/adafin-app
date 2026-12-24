@@ -6,6 +6,7 @@ import {
   seerrSignInsAtLoginAtom,
 } from "@/utils/seerrSignInAtLogin";
 import { store } from "@/utils/store";
+import { seerrLapsesAtom } from "./SeerrApi";
 import { SeerrAutoLogin } from "./SeerrAutoLogin";
 
 const mockSignInWithQuickConnect = jest.fn();
@@ -28,6 +29,10 @@ jest.mock("@/features/seerr/useSeerr", () => ({
     return { seerrUser, setSeerrUser };
   },
 }));
+jest.mock("@/features/seerr/SeerrApi", () => {
+  const { atom } = require("jotai");
+  return { seerrLapsesAtom: atom(0) };
+});
 jest.mock("@/utils/atoms/settings", () => ({
   useSettings: () => ({
     settings: { seerrServerUrl: "https://seerr.test", autoLoginSeerr: true },
@@ -152,5 +157,53 @@ describe("signing in to Seerr at launch", () => {
 
     await waitFor(() => expect(mockSeerr.forget).toHaveBeenCalledTimes(1));
     expect(store.get(mockSeerrUserAtom)).toBeUndefined();
+  });
+
+  describe("when a browser's session ends while its tab is open", () => {
+    const lapse = () =>
+      act(async () => {
+        store.set(mockSeerrUserAtom, undefined);
+        store.set(seerrLapsesAtom, (count: number) => count + 1);
+      });
+    const signedIn = async () => {
+      mockSignInWithQuickConnect.mockResolvedValue({ id: 7 });
+      await renderAutoLogin();
+      await waitFor(() =>
+        expect(store.get(mockSeerrUserAtom)).toEqual({ id: 7 }),
+      );
+    };
+    let now: jest.SpyInstance;
+    beforeEach(() => {
+      now = jest.spyOn(Date, "now").mockReturnValue(1_000_000);
+    });
+    afterEach(() => now.mockRestore());
+
+    test("signs in again after one that lasted, each time", async () => {
+      await signedIn();
+      for (const [at, times] of [
+        [2_000_000, 2],
+        [3_000_000, 3],
+      ]) {
+        now.mockReturnValue(at);
+        await lapse();
+        expect(mockSignInWithQuickConnect).toHaveBeenCalledTimes(times);
+      }
+    });
+
+    test("leaves one that ended at once alone, so it can't loop", async () => {
+      await signedIn();
+      await lapse();
+      expect(mockSignInWithQuickConnect).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  test("leaves a session someone signed out of alone", async () => {
+    mockSignInWithQuickConnect.mockResolvedValue({ id: 7 });
+    await renderAutoLogin();
+    await waitFor(() =>
+      expect(store.get(mockSeerrUserAtom)).toEqual({ id: 7 }),
+    );
+    await act(async () => store.set(mockSeerrUserAtom, undefined));
+    expect(mockSignInWithQuickConnect).toHaveBeenCalledTimes(1);
   });
 });
