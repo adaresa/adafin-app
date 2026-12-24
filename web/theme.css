@@ -1,6 +1,5 @@
 :root {
-  /* `layout.screenMargin`, for the pages drawn with it. */
-  --page: 56px;
+  /* `--page` is `layout.screenMargin` (`theme.ts`). */
   --nav: 68px;
   --sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --serif: SourceSerif4, "Source Serif 4", Georgia, serif;
@@ -19,8 +18,12 @@ body {
   outline: 2px solid var(--accent-text);
   outline-offset: 3px;
 }
-/* A closed sheet's backdrop is clear but would still take the pointer. */
-[aria-label="Bottom sheet backdrop"][style*="opacity: 0;"] {
-  /* biome-ignore lint/complexity/noImportantStyles: react-native-web sets it as important too */
-  pointer-events: none !important;
+/* A field shows the focus around all of itself, not around the bare text in it. */
+input:focus-visible,
+textarea:focus-visible {
+  outline: none;
+}
+/* The app's own buttons light up under the pointer. */
+[role="button"]:hover:not([aria-disabled="true"]) {
+  filter: brightness(1.15);
 }

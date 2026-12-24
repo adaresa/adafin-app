@@ -53,6 +53,7 @@ const WEB_MODULES = {
   "react-native-udp": web("native.js"),
   "expo-secure-store": web("secureStore.js"),
   "@expo/vector-icons": web("vectorIcons.js"),
+  "@gorhom/bottom-sheet": web("bottomSheet.tsx"),
 };
 const EXPO_MODULE_LOOKUP =
   /expo-modules-core\/.*\/requireNativeModule(\.web)?\.[jt]s$/;
