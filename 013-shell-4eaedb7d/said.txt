@@ -1,0 +1,4 @@
+worked, 10 s at 04:31:22 UTC
+Adafin.app: replacing existing signature
+com.kvaus.adafin: 55954
+
