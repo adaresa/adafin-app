@@ -1,0 +1,32 @@
+worked, 25 s at 06:45:16 UTC
+== failing next
+""
+""
+mode=pinned
+state=PAUSED(2), position=149591
+description=The Beverly Hillbillies
+6 command Unpause at 146.721478 s
+6 group StateUpdate {"State":"Playing","Reason":"Unpause"}
+6 /SyncPlay/Unpause: 204 
+3 group PlayQueue {"Reason":"NextItem","LastUpdate":"2026-12-25T06:44:56.4532014Z","Playlist":[{"ItemId":"f6d88e5fd08e8
+4 /SyncPlay/NextItem: 204 
+1 command Pause at 0 s
+1 /SyncPlay/Ready: 204 
+== next good one
+""
+mode=pinned
+state=PLAYING(3), position=0
+description=Charade
+4 group PlayQueue {"Reason":"NextItem","LastUpdate":"2026-12-25T06:45:04.5438965Z","Playlist":[{"ItemId":"f6d88e5fd08e8
+5 /SyncPlay/NextItem: 204 
+3 command Pause at 0 s
+4 /SyncPlay/Ready: 204 
+2 group StateUpdate {"State":"Waiting","Reason":"Buffer"}
+3 command Unpause at 0 s
+3 group StateUpdate {"State":"Playing","Reason":"Ready"}
+12-25 06:41:50.863  6695  6749 I ReactNativeJS: 'VirtualizedList: You have a large list that is slow to update - make sure your renderItem function renders components that follow R
+12-25 06:42:57.633  6695  6749 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:8096/Videos/f6d88e5fd08e8ff43b44d74b5e5038b9/stream?static=true&container=mkv&medi
+12-25 06:44:26.466  6695  6749 I ReactNativeJS: '[PiP] MpvPlayerView.tsx:', 'startPictureInPicture → native'
+12-25 06:44:26.579  6695  6749 I ReactNativeJS: '[PiP] MpvPlayerView.tsx:', 'startPictureInPicture ← native returned'
+12-25 06:45:03.941  6695  6749 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:8096/Videos/8aa760a18def893e648d5c5e11df6f2c/stream?static=true&container=mkv&medi
+
