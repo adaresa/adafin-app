@@ -43,8 +43,8 @@ final class RemoteTests: XCTestCase {
     return false
   }
 
-  private func picture(_ name: String) {
-    let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+  private func picture(_ name: String, _ screenshot: XCUIScreenshot = XCUIScreen.main.screenshot()) {
+    let picture = XCTAttachment(screenshot: screenshot)
     picture.name = name
     picture.lifetime = .keepAlways
     add(picture)
@@ -104,8 +104,19 @@ final class RemoteTests: XCTestCase {
     open("film")
     see("Extraordinary")
     picture("5-film")
+    // The sign beside the crown is gone again before the test hears that the turn is over.
+    let turned = expectation(description: "pictures of the turn")
+    var during: [XCUIScreenshot] = []
+    DispatchQueue.global().async {
+      for _ in 0..<8 {
+        during.append(XCUIScreen.main.screenshot())
+        Thread.sleep(forTimeInterval: 0.4)
+      }
+      turned.fulfill()
+    }
     XCUIDevice.shared.rotateDigitalCrown(delta: 0.4)
-    picture("6-volume")
+    wait(for: [turned], timeout: 60)
+    for (index, each) in during.enumerated() { picture("6-volume-\(index)", each) }
     XCTAssertTrue(said("VolumeUp") || said("VolumeDown"), "the crown reaches the TV")
   }
 
