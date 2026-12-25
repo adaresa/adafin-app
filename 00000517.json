@@ -1,0 +1,7 @@
+{
+  "name": "shell-8ce731bd",
+  "kind": "shell",
+  "text": "xcrun simctl list pairs\nxcrun simctl launch --terminate-running-process $WALK_WATCH com.kvaus.adafin.watchkitapp; sleep 25\necho PHONE; xcrun simctl spawn $WALK_PHONE log show --last 6m --style compact --predicate 'process == \"Adafin\" AND (subsystem CONTAINS \"wcs\" OR subsystem CONTAINS \"watchconnectivity\" OR eventMessage CONTAINS \"WatchLink\" OR eventMessage CONTAINS \"WCSession\")' 2>&1 | cut -c1-260 | tail -30\necho WATCH; xcrun simctl spawn $WALK_WATCH log show --last 2m --style compact --predicate 'process CONTAINS \"Adafin\" AND (subsystem CONTAINS \"wcs\" OR subsystem CONTAINS \"watchconnectivity\" OR eventMessage CONTAINS \"WCSession\")' 2>&1 | cut -c1-260 | tail -30",
+  "device": "",
+  "run": "51822712526"
+}
