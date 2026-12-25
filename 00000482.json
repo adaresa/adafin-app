@@ -1,0 +1,7 @@
+{
+  "name": "steps-a9a78458",
+  "kind": "steps",
+  "text": "- openLink: adafin://items/page?id=${HILLBILLIES}\n- waitForAnimationToEnd\n- tapOn: { id: \"syncplay-open\" }\n- extendedWaitUntil: { visible: \"Join.*\", timeout: 15000 }\n- tapOn: \"Join.*\"\n- waitForAnimationToEnd\n",
+  "device": "phone",
+  "run": "51742719777"
+}
