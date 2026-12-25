@@ -1,0 +1,2 @@
+FAILED, 32 s at 03:50:36 UTC
+Assertion is false: "More options" is not visible
