@@ -8,15 +8,6 @@ export type {
 export { default as BackgroundDownloader } from "./background-downloader";
 export { ExoPlayerView } from "./exoplayer-player";
 export type {
-  HeroCarouselFilterOption,
-  HeroCarouselFilterSection,
-  HeroCarouselFilterToggleEvent,
-  HeroCarouselItem,
-  HeroCarouselItemPressEvent,
-  HeroCarouselViewProps,
-} from "./hero-carousel";
-export { HeroCarouselView, isHeroCarouselAvailable } from "./hero-carousel";
-export type {
   AudioTrack as MpvAudioTrack,
   MpvPlayerViewProps,
   MpvPlayerViewRef,

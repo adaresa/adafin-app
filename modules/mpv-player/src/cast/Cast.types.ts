@@ -156,59 +156,6 @@ export const NO_REMOTE_TARGET: RemoteTargetState = Object.freeze({
   failedTarget: null,
 });
 
-/** Same keys as OutputPickerStrings.kt and OutputPickerStrings.swift. */
-export type OutputPickerStringKey =
-  | "title"
-  | "thisPhone"
-  | "thisTablet"
-  | "playing"
-  | "castCaption"
-  | "searching"
-  | "noDevices"
-  | "playServicesMissing"
-  | "playServicesUpdate"
-  | "playServicesAction"
-  | "connecting"
-  | "cancel"
-  | "connected"
-  | "reconnecting"
-  | "change"
-  | "mute"
-  | "unmute"
-  | "volume"
-  | "remote"
-  | "stopPlayback"
-  | "disconnect"
-  | "deviceGone"
-  | "receiverUnavailable"
-  | "network"
-  | "failed"
-  | "airPlay"
-  | "airPlayCaption";
-
-export type OutputPickerStrings = Record<OutputPickerStringKey, string>;
-
-/** Window coordinates as measureInWindow gives them: points on iOS, dp on Android. */
-export interface OutputPickerAnchor {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-export interface OutputPickerOptions {
-  /** A missing key falls back to English. */
-  strings: Partial<OutputPickerStrings>;
-  /** Where a wide window's popover points; centred without one. */
-  anchor?: OutputPickerAnchor | null;
-  /** `findNodeHandle` of the button, followed on rotate or resize; `anchor` is the fallback. */
-  anchorTag?: number | null;
-  playingHere?: string | null;
-}
-
-/** Sent after the sheet has closed. */
-export type OutputPickerAction = "remote";
-
 export type CastNativeEvents = {
   onCastStateChanged: (payload: { state: CastStateValue }) => void;
   onDevicesChanged: (payload: { devices: CastDevice[] }) => void;
@@ -218,5 +165,4 @@ export type CastNativeEvents = {
   onReceiverMessage: (payload: { namespace: string; message: string }) => void;
   /** Sent on change only: read remoteTarget() once when subscribing. */
   onRemoteTargetChanged: (payload: RemoteTargetState) => void;
-  onOutputPickerAction: (payload: { action: OutputPickerAction }) => void;
 };

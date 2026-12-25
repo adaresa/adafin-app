@@ -110,13 +110,6 @@ final class RemoteTargetMachine {
     switchingTo = nil
   }
 
-  /// Drops the last end's cause once a sheet showed it. A session the SDK kept keeps its cause.
-  func clearFailure() -> Bool {
-    guard snapshot.phase == .none, snapshot.error != nil else { return false }
-    snapshot = .none
-    return true
-  }
-
   /// The receiver's volume, as the SDK reports it: held only for a session connecting or connected.
   func volumeChanged(level: Double, muted: Bool) -> Bool {
     guard snapshot.phase == .connecting || snapshot.phase == .connected else { return false }

@@ -1,7 +1,7 @@
 import Foundation
 
-// The output sheet reads where playback goes from this state alone, so every session event the SDK
-// can send has to land on a state the sheet can draw. The same cases as RemoteTargetMachineTest.kt.
+// JS reads where playback goes from this state alone, so every session event the SDK
+// can send has to land on a state the screens can draw. The same cases as RemoteTargetMachineTest.kt.
 @main
 enum RemoteTargetTests {
   static var failures: [String] = []
@@ -62,7 +62,7 @@ enum RemoteTargetTests {
   // The hub holds the target for the whole process and talks to the SDK through a port: the same
   // cases as RemoteTargetHubTest.kt.
   static func hubCases() {
-    // The sheet reads a cause by its family; the SDK's own text goes to the log.
+    // JS reads a cause by its family; the SDK's own text goes to the log.
     do {
       let port = FakeTargetPort(known: [livingRoom])
       let hub = connectedHub(port)
@@ -71,16 +71,6 @@ enum RemoteTargetTests {
       port.emit("ended", livingRoom, error: "com.google.GCKError 5")
       port.emit("started", livingRoom)
       check("aFailureIsLoggedWithItsCause", lines.count == 1 && lines[0].contains("com.google.GCKError 5"))
-    }
-
-    do {
-      let port = FakeTargetPort(known: [livingRoom])
-      let hub = connectedHub(port)
-      port.emit("ended", livingRoom, error: "lost")
-      let listener = Recording()
-      _ = hub.addListener(listener)
-      hub.clearFailure()
-      check("aClearedFailureIsPublished", listener.targets == [.none] && hub.snapshot.error == nil)
     }
 
     do {
@@ -1285,14 +1275,14 @@ enum RemoteTargetTests {
       check("anEndCarriesTheSdkCode", events.codes == [2155])
     }
 
-    // The sheet's icon: a TV for a receiver with a screen, a speaker for one without.
+    // The Cast list's icon: a TV for a receiver with a screen, a speaker for one without.
     do {
       let speaker = TargetDevice(id: "id-s", name: "", model: "Google Home", videoOut: false)
       check("aDeviceWithoutVideoOutSaysSo", !speaker.videoOut && value(speaker.toDictionary(), "videoOut") as? Bool == false)
     }
 
     // A Google TV whose sound the TV sets through HDMI-CEC is a fixed-volume session reporting 0: that is no level,
-    // and nothing for the sheet's slider (bench, 04/11).
+    // and nothing for a volume slider (bench, 04/11).
     do {
       let fixed = GoogleCastTargetPort.reportedLevel(0, muted: false, fixedVolume: true)
       let variable = GoogleCastTargetPort.reportedLevel(0.86, muted: true, fixedVolume: false)
@@ -1425,7 +1415,7 @@ enum RemoteTargetTests {
     func run(
       _ name: String, keep: Bool = false, holdMs: Double = CastTargetProbe.connectedHoldMs, back: Bool = false,
       stop: Bool = true, volume: Double? = nil, mute: Bool? = nil, port: FakeTargetPort,
-      presentSheet: (() -> Bool)? = nil, before: (RemoteTargetHub) -> Void = { _ in }
+      before: (RemoteTargetHub) -> Void = { _ in }
     ) -> (CastTargetProbe, Clock, () -> [String]) {
       let hub = RemoteTargetHub()
       hub.install(port)
@@ -1434,7 +1424,7 @@ enum RemoteTargetTests {
       var logs: [String] = []
       let probe = CastTargetProbe(
         hub: hub, deviceName: name, keep: keep, holdMs: holdMs, back: back, stop: stop, volume: volume, mute: mute,
-        presentSheet: presentSheet, schedule: clock.schedule
+        schedule: clock.schedule
       ) { logs.append($0) }
       probe.start()
       return (probe, clock, { logs })
@@ -1638,7 +1628,6 @@ enum RemoteTargetTests {
       )
     }
 
-    // The output sheet's "Disconnect" leaves the TV playing: the probe ends a session the same way.
     do {
       let port = FakeTargetPort(known: [chromecast])
       let (probe, clock, logs) = run("Living room", stop: false, port: port, before: { _ in port.emit("started", chromecast) })
@@ -1649,50 +1638,12 @@ enum RemoteTargetTests {
       )
     }
 
-    do {
-      let port = FakeTargetPort(known: [chromecast])
-      var presented = 0
-      let (_, _, logs) = run("Living room", port: port, presentSheet: { presented += 1; return true })
-      check("aProbeAskedForTheSheetPresentsIt", presented == 1 && logs().dropFirst().first == "presenting the output sheet")
-    }
-
-    // The sheet's discovery can list the receiver inside its presentation: the connection it starts keeps its own wait.
+    // Discovery can list the receiver as it starts: the connection made there keeps its own wait.
     do {
       let port = FakeTargetPort(known: [chromecast], listsOnDiscovery: true)
-      var hub: RemoteTargetHub?
-      let (probe, clock, _) = run(
-        "Living room", port: port, presentSheet: { hub?.startDiscovery(owner: RemoteTargetHub.sheetDiscovery); return true },
-        before: { hub = $0 }
-      )
+      let (probe, clock, _) = run("Living room", port: port)
       clock.advance(CastTargetProbe.discoveryTimeoutMs)
-      check("aReceiverTheSheetListsKeepsItsConnectionWait", port.connects == [chromecast] && probe.isActive)
-    }
-
-    // A namesake of the connected receiver can come first in the sheet's discovery: the probe holds its own session.
-    do {
-      let namesake = TargetDevice(id: "device-c", name: "Living room", model: "Chromecast")
-      let port = FakeTargetPort(known: [namesake, chromecast], listsOnDiscovery: true)
-      var hub: RemoteTargetHub?
-      _ = run(
-        "Living room", port: port, presentSheet: { hub?.startDiscovery(owner: RemoteTargetHub.sheetDiscovery); return true },
-        before: {
-          hub = $0
-          port.emit("started", chromecast)
-        }
-      )
-      check("aConnectedProbeKeepsItsSessionWhenTheSheetListsANamesake", port.connects.isEmpty)
-    }
-
-    // A refusal inside the sheet's presentation ends the probe: it then starts no discovery of its own.
-    do {
-      let port = FakeTargetPort(known: [chromecast], listsOnDiscovery: true, refuses: [chromecast.id])
-      var hub: RemoteTargetHub?
-      let (probe, _, _) = run(
-        "Living room", port: port, presentSheet: { hub?.startDiscovery(owner: RemoteTargetHub.sheetDiscovery); return true },
-        before: { hub = $0 }
-      )
-      hub?.stopDiscovery(owner: RemoteTargetHub.sheetDiscovery)
-      check("aProbeEndedInsideTheSheetStartsNoDiscovery", !probe.isActive && !port.discovering)
+      check("aReceiverListedAtOnceKeepsItsConnectionWait", port.connects == [chromecast] && probe.isActive)
     }
 
     do {
@@ -2142,7 +2093,7 @@ enum RemoteTargetTests {
       let machine = connected(to: livingRoom)
       _ = machine.connectRequested(bedroom)
       // A switch the port refuses at once (a disabled route, an end the SDK keeps) leaves the receiver
-      // that holds the session, with the cause: silence there left the sheet, and the probe, waiting.
+      // that holds the session, with the cause: silence there left the Cast list, and the probe, waiting.
       let refused = machine.sessionEvent("startFailed", device: bedroom, error: "busy")
       let kept = machine.snapshot == state(.connected, cast(livingRoom), error: "busy", failedTarget: cast(bedroom))
       let ended = machine.sessionEvent("ended", device: livingRoom, error: nil)
@@ -2208,7 +2159,7 @@ enum RemoteTargetTests {
       )
     }
 
-    // The output sheet's slider and mute follow the receiver's own volume, as the SDK reports it.
+    // The volume and mute follow the receiver's own volume, as the SDK reports it.
     do {
       let machine = connected(to: livingRoom)
       let changed = machine.volumeChanged(level: 0.62, muted: false)
@@ -2236,7 +2187,7 @@ enum RemoteTargetTests {
       check("theSameSessionKeepsItsVolume", machine.snapshot.volume == 0.5)
     }
 
-    // The sheet writes the cause on the row of the receiver it belongs to, with the SDK's code for it.
+    // The cause names the receiver it belongs to, with the SDK's code for it.
     do {
       let machine = connected(to: livingRoom)
       _ = machine.sessionEvent("ended", device: livingRoom, error: "Cast session status code 2155 (2155)", code: 2155)
@@ -2259,7 +2210,7 @@ enum RemoteTargetTests {
       )
     }
 
-    // A new request replaces the failure the last one left, so the same refusal again is news: the sheet's row that
+    // A new request replaces the failure the last one left, so the same refusal again is news: whoever
     // waits for it reads it, instead of connecting for good.
     do {
       let machine = connected(to: livingRoom)
@@ -2279,21 +2230,6 @@ enum RemoteTargetTests {
       let machine = connected(to: livingRoom)
       _ = machine.sessionEvent("ended", device: livingRoom, error: nil)
       check("anEndTheUserAskedForNamesNoFailure", machine.snapshot.failedTarget == nil && machine.snapshot.errorCode == nil)
-    }
-
-    // A failure is read once: a sheet that showed it clears it on closing, so it is not drawn again later.
-    do {
-      let machine = connected(to: livingRoom)
-      _ = machine.sessionEvent("ended", device: livingRoom, error: "lost", code: 2155)
-      let cleared = machine.clearFailure()
-      check("aClearedFailureLeavesNoCause", cleared && machine.snapshot == .none && !machine.clearFailure())
-    }
-
-    // A session the SDK kept keeps its cause until it ends: only a failure with nothing held is cleared.
-    do {
-      let machine = connected(to: livingRoom)
-      _ = machine.sessionEvent("endRefused", device: livingRoom, error: "kept")
-      check("aHeldSessionKeepsItsCause", !machine.clearFailure() && machine.snapshot.error == "kept")
     }
 
     do {

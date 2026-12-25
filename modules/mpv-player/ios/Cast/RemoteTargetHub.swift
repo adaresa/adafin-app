@@ -44,7 +44,6 @@ final class RemoteTargetHub {
   /// The app's own discovery request: the module, for JS.
   static let appDiscovery = "app"
   static let probeDiscovery = "probe"
-  static let sheetDiscovery = "sheet"
 
   private struct Listener {
     let token: Int
@@ -131,10 +130,6 @@ final class RemoteTargetHub {
     port?.setMuted(muted)
   }
 
-  func clearFailure() {
-    if machine.clearFailure() { publish() }
-  }
-
   /// `owner` names who asks (`appDiscovery`, `probeDiscovery`); asking twice still takes one stop.
   func startDiscovery(owner: String) {
     if discoveryOwners.insert(owner).inserted, discoveryOwners.count == 1 { port?.startDiscovery() }
@@ -146,7 +141,7 @@ final class RemoteTargetHub {
 
   fileprivate func sessionEvent(from port: TargetPort, _ event: String, device: TargetDevice?, error: String?, code: Int?) {
     guard port === self.port else { return }
-    // The sheet reads a cause by its family; the SDK's own text is for the log.
+    // JS reads a cause by its family; the SDK's own text is for the log.
     if let error { log("Cast session \(event): \(error)") }
     // A session the SDK starts on its own, from its dialog, is a new connection too; a session the SDK
     // kept, or one that came back, is no end of that disconnect any more.

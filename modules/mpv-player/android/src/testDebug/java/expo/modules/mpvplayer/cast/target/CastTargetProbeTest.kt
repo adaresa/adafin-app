@@ -23,8 +23,7 @@ class CastTargetProbeTest {
         stop: Boolean = true,
         volume: Double? = null,
         mute: Boolean? = null,
-        presentSheet: (() -> Boolean)? = null,
-    ) = CastTargetProbe(hub, name, keep, holdMs, back, stop, volume, mute, presentSheet, scheduler.schedule, logs::add)
+    ) = CastTargetProbe(hub, name, keep, holdMs, back, stop, volume, mute, scheduler.schedule, logs::add)
 
     private fun hubWith(port: FakeTargetPort) = RemoteTargetHub().also { it.install(port) }
 
@@ -230,7 +229,6 @@ class CastTargetProbeTest {
         assertTrue(probe.isActive)
     }
 
-    // The output sheet's "Disconnect" leaves the TV playing: the probe ends a session the same way.
     @Test
     fun aProbeAskedNotToStopLeavesTheReceiver() {
         val port = FakeTargetPort(known = listOf(livingRoom))
@@ -244,57 +242,18 @@ class CastTargetProbeTest {
         assertEquals("disconnecting without stopping the receiver", logs.last())
     }
 
-    // The sheet's screenshots: the probe opens it at arming, before it looks for its receiver.
+    // Discovery can list the receiver as it starts: the connection made there keeps its own wait.
     @Test
-    fun aProbeAskedForTheSheetPresentsIt() {
-        val port = FakeTargetPort(known = listOf(livingRoom))
-        var presented = 0
-        probe(hubWith(port), "Living room", presentSheet = { presented += 1; true }).start()
-
-        assertEquals(1, presented)
-        assertEquals("presenting the output sheet", logs[1])
-    }
-
-    // The sheet's discovery can list the receiver inside its presentation: the connection it starts keeps its own wait.
-    @Test
-    fun aReceiverTheSheetListsKeepsItsConnectionWait() {
+    fun aReceiverListedAtOnceKeepsItsConnectionWait() {
         val port = FakeTargetPort(known = listOf(livingRoom), listsOnDiscovery = true)
         val hub = hubWith(port)
-        val probe = probe(hub, "Living room", presentSheet = { hub.startDiscovery(RemoteTargetHub.SHEET_DISCOVERY); true })
+        val probe = probe(hub, "Living room")
 
         probe.start()
         scheduler.advance(CastTargetProbe.DISCOVERY_TIMEOUT_MS)
 
         assertEquals(listOf(livingRoom), port.connects)
         assertTrue(probe.isActive)
-    }
-
-    // A namesake of the connected receiver can come first in the sheet's discovery: the probe holds its own session.
-    @Test
-    fun aConnectedProbeKeepsItsSessionWhenTheSheetListsANamesake() {
-        val namesake = TargetDevice("device-c", "Living room", "Chromecast")
-        val port = FakeTargetPort(known = listOf(namesake, livingRoom), listsOnDiscovery = true)
-        val hub = hubWith(port)
-        port.emit("started", livingRoom)
-        val probe = probe(hub, "Living room", presentSheet = { hub.startDiscovery(RemoteTargetHub.SHEET_DISCOVERY); true })
-
-        probe.start()
-
-        assertEquals(emptyList<TargetDevice>(), port.connects)
-    }
-
-    // A refusal inside the sheet's presentation ends the probe: it then starts no discovery of its own.
-    @Test
-    fun aProbeEndedInsideTheSheetStartsNoDiscovery() {
-        val port = FakeTargetPort(known = listOf(livingRoom), listsOnDiscovery = true, refuses = setOf(livingRoom.id))
-        val hub = hubWith(port)
-        val probe = probe(hub, "Living room", presentSheet = { hub.startDiscovery(RemoteTargetHub.SHEET_DISCOVERY); true })
-
-        probe.start()
-        hub.stopDiscovery(RemoteTargetHub.SHEET_DISCOVERY)
-
-        assertFalse(probe.isActive)
-        assertFalse(port.discovering)
     }
 
     @Test
