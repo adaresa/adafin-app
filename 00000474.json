@@ -1,0 +1,7 @@
+{
+  "name": "shell-7060454a",
+  "kind": "shell",
+  "text": "D=\"adb -s $DEVICE\"; sed -i \"s#^  ./leave.:#  \\\"/stop\\\": () => call(\\\"/SyncPlay/Stop\\\", {}),\\n&#\" fakefriend.mjs; grep -c /stop fakefriend.mjs; pid=$(lsof -ti tcp:9099 | head -1); [ -z \"$pid\" ] && pid=$(pgrep -x node -a | grep fakefriend | cut -d\" \" -f1); echo pid $pid; kill $pid; sleep 1; (setsid node fakefriend.mjs http://127.0.0.1:8096 $WALK_USER $PASSWORD >> /tmp/friend.txt 2>&1 &); sleep 3; curl -s localhost:9099/join; sleep 2; $D shell dumpsys activity activities | grep -m1 -oE \"mode=pinned\"; curl -s localhost:9099/stop; sleep 6; echo \"after stop\"; $D shell dumpsys activity activities | grep -m1 -oE \"mode=pinned\"; $D shell dumpsys media_session | grep -A12 AdafinPlayer | grep -oE \"state=[A-Z]+\\([0-9]\\), position=[0-9]+\"; tail -8 /tmp/friend.txt | cut -c1-140; $D shell am start -n com.kvaus.adafin/.MainActivity >/dev/null 2>&1; sleep 5",
+  "device": "phone",
+  "run": "51741947087"
+}
