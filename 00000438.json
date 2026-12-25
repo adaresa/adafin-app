@@ -1,0 +1,7 @@
+{
+  "name": "shell-91158c52",
+  "kind": "shell",
+  "text": "awk \"/== screenoff/{p=1} p\" /tmp/friend.txt | cut -c1-170; adb -s $DEVICE logcat -d | grep -E \"MpvPlayerView\" | tail -12 | cut -c1-200",
+  "device": "phone",
+  "run": "51735550197"
+}
