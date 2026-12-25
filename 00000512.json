@@ -1,0 +1,7 @@
+{
+  "name": "shell-2c7f642f",
+  "kind": "shell",
+  "text": "adb shell \"am start -a android.intent.action.VIEW -d '$LOGIN' com.kvaus.adafin\" >/dev/null; sleep 15",
+  "device": "",
+  "run": "51822064861"
+}
