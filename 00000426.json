@@ -1,0 +1,7 @@
+{
+  "name": "shell-223e4cad",
+  "kind": "shell",
+  "text": "sleep 2; tail -n +20 /tmp/friend.txt; adb -s $DEVICE exec-out screencap -p >/dev/null; adb -s $DEVICE shell media volume --show 2>/dev/null | head -2; adb -s $DEVICE shell dumpsys media_session | grep -A12 AdafinPlayer | grep -i \"state=\\|description\"",
+  "device": "phone",
+  "run": "51733944629"
+}
