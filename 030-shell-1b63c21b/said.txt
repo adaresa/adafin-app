@@ -1,0 +1,22 @@
+worked, 16 s at 06:00:34 UTC
+05:59:41.810 group StateUpdate {"State":"Waiting","Reason":"Buffer"}
+05:59:42.063 command Pause at 654.66 s
+05:59:42.063 group StateUpdate {"State":"Paused","Reason":"Ready"}
+05:59:43.527 group StateUpdate {"State":"Waiting","Reason":"Buffer"}
+05:59:44.353 command Pause at 654.66 s
+05:59:44.353 group StateUpdate {"State":"Paused","Reason":"Ready"}
+
+sdk_google_atv64_amati_x86_64
+12-25 05:50:18.114  4751  4751 E AndroidRuntime: FATAL EXCEPTION: main
+12-25 05:50:59.903  4774  4774 E AndroidRuntime: FATAL EXCEPTION: main
+12-25 05:53:00.042  4798  4798 E AndroidRuntime: FATAL EXCEPTION: main
+12-25 05:54:25.180  4821  4821 E AndroidRuntime: FATAL EXCEPTION: main
+12-25 05:56:17.622  4847  4847 E AndroidRuntime: FATAL EXCEPTION: main
+12-25 05:56:39.415  4870  4870 E AndroidRuntime: FATAL EXCEPTION: main
+12-25 05:57:19.612  4926  4926 E AndroidRuntime: FATAL EXCEPTION: main
+12-25 05:58:11.106  4950  4950 E AndroidRuntime: FATAL EXCEPTION: main
+12-25 05:58:41.125  4972  4972 E AndroidRuntime: FATAL EXCEPTION: main
+12-25 05:59:08.761  4994  4994 E AndroidRuntime: FATAL EXCEPTION: main
+12-25 05:59:46.941  5016  5016 E AndroidRuntime: FATAL EXCEPTION: main
+12-25 06:00:21.450  4237  4266 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:8096/Videos/f6d88e5fd08e8ff43b44d74b5e5038b9/stream?static=true&container=mkv&mediaSourceId=f6d88e5fd0
+
