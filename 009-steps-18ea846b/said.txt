@@ -1,0 +1,2 @@
+FAILED, 30 s at 03:55:04 UTC
+Assertion is false: "(?s)(Resume|Play).*" is visible
