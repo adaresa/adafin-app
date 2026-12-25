@@ -1,0 +1,7 @@
+{
+  "name": "shell-2cd6205c",
+  "kind": "shell",
+  "text": "sleep 2; tail -6 /tmp/friend.txt | cut -c1-140;echo; adb -s emulator-5556 shell dumpsys media_session | grep -oE \"state=[A-Z]+\\([0-9]\\), position=[0-9]+\"",
+  "device": "phone",
+  "run": "51736968361"
+}
