@@ -1,0 +1,7 @@
+{
+  "name": "shell-69409dfd",
+  "kind": "shell",
+  "text": "nohup node faketv.mjs http://127.0.0.1:8096 $WALK_USER $PASSWORD > /tmp/tv.txt 2>&1 &\nsleep 5\nS=$(curl -s -H \"Authorization: MediaBrowser Token=\\\"$TOKEN\\\"\" \"http://127.0.0.1:8096/Sessions\" | python3 -c 'import json,sys;[print(s[\"Id\"]) for s in json.load(sys.stdin) if s.get(\"DeviceName\")==\"Living room TV\"]' | head -1)\ncurl -s -o /dev/null -w '%{http_code}\\n' -X POST -H \"Authorization: MediaBrowser Token=\\\"$TOKEN\\\"\" \"http://127.0.0.1:8096/Sessions/$S/Playing?playCommand=PlayNow&itemIds=$EPISODE\"\nxcrun simctl launch --terminate-running-process $WALK_PHONE com.kvaus.adafin; sleep 30; xcrun simctl launch $WALK_WATCH com.kvaus.adafin.watchkitapp; sleep 60; date; uptime",
+  "device": "",
+  "run": "51836474115"
+}
