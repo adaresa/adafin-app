@@ -1,0 +1,6 @@
+worked, 0 s at 03:54:10 UTC
+    topResumedActivity=ActivityRecord{61729187 u0 com.kvaus.adafin/.MainActivity t8}
+      state=RESUMED delayedResume=false finishing=false
+  Resumed activities in task display areas (from top to bottom):
+4419
+
