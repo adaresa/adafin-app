@@ -1,0 +1,7 @@
+{
+  "name": "shell-9c2ba597",
+  "kind": "shell",
+  "text": "(setsid node fakefriend.mjs http://127.0.0.1:8096 $WALK_USER $PASSWORD >> /tmp/friend.txt 2>&1 &); sleep 3; curl -s \"localhost:9099/new?id=$NIGHT,$CHARADE,$EPISODE,$NIGHT,$HILLBILLIES,$CHARADE&sec=60\"; adb -s emulator-5556 shell dumpsys window displays | grep -iE \"cutout|statusBars\" | head -8 | cut -c1-300",
+  "device": "phone",
+  "run": "51739928984"
+}
