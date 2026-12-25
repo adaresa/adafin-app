@@ -11,6 +11,11 @@ on:
         description: How many of the newest builds to list
         required: true
         default: "6"
+      key:
+        description: >-
+          A public key (PEM, base64 on one line). The newest TV app's install address is then
+          printed encrypted for it, because this log is public.
+        default: ""
 
 permissions:
   contents: read
@@ -60,3 +65,16 @@ jobs:
           bunx eas-cli account:usage "$(jq -r .expo.owner app.json)" --json --non-interactive > usage.json
           jq -r '"Plan: \(.account.plan // "unknown"). Builds this cycle: \(.builds.plan.used // "?") of \(.builds.plan.limit // "?") included, \(.builds.overage.count // 0) beyond the plan."' usage.json \
             | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: 📺 The TV app's install address, encrypted
+        if: inputs.key != ''
+        env:
+          KEY: ${{ inputs.key }}
+        run: |
+          base64 -d <<< "$KEY" > "$RUNNER_TEMP/key.pem"
+          bunx eas-cli build:list --platform android --profile production-apk-tv --status finished \
+            --limit 1 --json --non-interactive > tv.json
+          echo "Build $(jq -r '.[0].id' tv.json)"
+          address=$(jq -er '.[0].artifacts.buildUrl' tv.json)
+          printf %s "$address" | openssl pkeyutl -encrypt -pubin -inkey "$RUNNER_TEMP/key.pem" \
+            -pkeyopt rsa_padding_mode:oaep | base64 -w0
