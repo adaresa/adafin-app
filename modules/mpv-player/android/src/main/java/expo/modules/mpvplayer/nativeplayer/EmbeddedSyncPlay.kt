@@ -6,8 +6,8 @@ import kotlin.math.min
 
 /**
  * A SyncPlay group followed by the embedded player view, whose controls are in JS. Here rather than
- * in JS: Android stops JS timers in picture in picture and with the screen off, and a command has
- * to reach the decoder on time there too.
+ * in JS: Android stops JS timers in picture in picture, and a command has to reach
+ * the decoder on time there too.
  *
  * What the user does is a request, sent to JS as an action; only a command moves the decoder.
  */
