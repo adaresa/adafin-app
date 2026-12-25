@@ -1,0 +1,2 @@
+FAILED, 19 s at 05:58:10 UTC
+Element not found: Text matching regex: Skip forward 30 seconds
