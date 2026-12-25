@@ -1,0 +1,7 @@
+{
+  "name": "shell-70cc0872",
+  "kind": "shell",
+  "text": "cat > /tmp/ws.mjs <<'X'\nconst s=process.env.WALK_USER,p=process.env.PASSWORD;const h={'Content-Type':'application/json',Authorization:'MediaBrowser Client=\"Adafin\", Device=\"x\", DeviceId=\"x1\", Version=\"1.0\"'};\nconst t=(await (await fetch('http://127.0.0.1:8096/Users/AuthenticateByName',{method:'POST',headers:h,body:JSON.stringify({Username:s,Pw:p})})).json()).AccessToken;\nfor (const q of ['api_key','ApiKey']){const w=new WebSocket('ws://127.0.0.1:8096/socket?'+q+'='+t+'&deviceId=x1');w.onopen=()=>console.log(q,'open');w.onerror=(e)=>console.log(q,'error',e.message,e.error?.message);w.onclose=(e)=>console.log(q,'close',e.code);w.onmessage=(e)=>console.log(q,e.data.slice(0,80))}\nsetTimeout(()=>process.exit(),3000)\nX\nnode /tmp/ws.mjs",
+  "device": "phone",
+  "run": "51733600476"
+}
