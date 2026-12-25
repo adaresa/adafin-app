@@ -3,6 +3,7 @@ import { createStore, Provider } from "jotai";
 import { type ReactNode, useState } from "react";
 import { AccessibilityInfo, BackHandler } from "react-native";
 import { SLEEP_TIMER_MINUTES } from "@/constants/Playback";
+import type { PlayerGroup } from "@/features/player/direct/useDirectPlayerSyncPlay";
 import { lastTap } from "@/test-utils/gestureHandler";
 import { JotaiQueryWrapper, QueryWrapper } from "@/test-utils/queryWrapper";
 import { makeSharedValue } from "@/test-utils/reanimated";
@@ -92,6 +93,11 @@ jest.mock("@/providers/JellyfinProvider", () => {
   return { apiAtom: atom(null), userAtom: atom(null) };
 });
 
+jest.mock("./panels/GroupPanel", () => {
+  const { Text } = jest.requireActual("react-native");
+  return { GroupPanel: () => <Text>the queue</Text> };
+});
+
 // After the mocks: an import runs before the doubles above are ready.
 const { Controls } = require("./Controls") as typeof import("./Controls");
 
@@ -130,9 +136,11 @@ const on = {
 const Player = ({
   item = episode,
   isPlaying = true,
+  group = null,
 }: {
   item?: object;
   isPlaying?: boolean;
+  group?: PlayerGroup | null;
 }) => {
   const [showControls, setShowControls] = useState(true);
   const [locked, setLocked] = useState(false);
@@ -148,6 +156,7 @@ const Player = ({
       item={item}
       isPlaying={isPlaying}
       isBuffering={false}
+      group={group}
       showControls={showControls}
       locked={locked}
       setLocked={setLocked}
@@ -451,4 +460,45 @@ test("locked, a touch or Android's back does nothing but show the way out", asyn
   await press("player.unlock");
   expect(screen.queryByLabelText("player.unlock")).toBeNull();
   expect(screen.getByLabelText("player.close_player")).toBeTruthy();
+});
+
+test("in a group, what is picked plays for everybody, and the queue is under More", async () => {
+  const group = {
+    hasNext: true,
+    next: jest.fn(),
+    previous: jest.fn(),
+    playItem: jest.fn(),
+  };
+  await open({ group });
+  // The next one is the queue's, also with nothing after this in its own show.
+  await press("player.next_item");
+  expect(group.next).toHaveBeenCalledTimes(1);
+
+  await press("player.episodes");
+  await act(async () => {
+    fireEvent.press(screen.getByText("episode 9"));
+  });
+  expect(group.playItem).toHaveBeenCalledWith(
+    expect.objectContaining({ Id: "episode-9" }),
+  );
+  expect(mockRouter.setParams).not.toHaveBeenCalled();
+
+  await press("player.more");
+  expect(screen.queryByLabelText("player.sleep_timer")).toBeNull();
+  await press("syncplay.title");
+  expect(screen.getByText("the queue")).toBeTruthy();
+});
+
+test("on Android the sound can be moved too", async () => {
+  const { Platform } = require("react-native");
+  const os = Platform.OS;
+  Platform.OS = "android";
+  try {
+    await open();
+    await press("player.audio_and_subtitles");
+    await press("player.audio_later");
+    expect(screen.getByLabelText("player.audio_sync")).toBeTruthy();
+  } finally {
+    Platform.OS = os;
+  }
 });

@@ -6,6 +6,8 @@ import android.os.Build
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import expo.modules.mpvplayer.nativeplayer.SyncPlayCommandRecord
+import expo.modules.mpvplayer.nativeplayer.SyncPlayStateRecord
 import expo.modules.mpvplayer.nativeplayer.engine.VideoLoadConfig
 
 class MpvPlayerModule : Module() {
@@ -77,6 +79,24 @@ class MpvPlayerModule : Module() {
                     (skip?.get("forward") as? Number)?.toDouble(),
                     (skip?.get("backward") as? Number)?.toDouble(),
                 )
+            }
+
+            // The SyncPlay group being followed, null when alone.
+            Prop("syncPlay") { view: MpvPlayerView, state: SyncPlayStateRecord? ->
+                view.updateSyncPlay(state)
+            }
+
+            // Answers once the command has run, or false when something newer replaced it.
+            AsyncFunction("applySyncPlayCommand") { view: MpvPlayerView, command: SyncPlayCommandRecord, promise: Promise ->
+                view.applySyncPlayCommand(command) { promise.resolve(it) }
+            }
+
+            AsyncFunction("cancelSyncPlayCommands") { view: MpvPlayerView ->
+                view.cancelSyncPlayCommands()
+            }
+
+            AsyncFunction("setAudioDelay") { view: MpvPlayerView, seconds: Double ->
+                view.setAudioDelay(seconds)
             }
 
             AsyncFunction("play") { view: MpvPlayerView ->
@@ -228,7 +248,7 @@ class MpvPlayerModule : Module() {
                 view.whenSettled { promise.resolve(view.getTechnicalInfo()) }
             }
 
-            Events("onLoad", "onPlaybackStateChange", "onProgress", "onError", "onTracksReady", "onPictureInPictureChange")
+            Events("onLoad", "onPlaybackStateChange", "onProgress", "onError", "onTracksReady", "onPictureInPictureChange", "onSyncPlayAction")
         }
     }
 }

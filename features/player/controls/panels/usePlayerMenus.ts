@@ -2,12 +2,14 @@ import { useLocalSearchParams } from "expo-router";
 import { useAtom } from "jotai";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { Platform } from "react-native";
 import { SUBTITLE_SIZE } from "@/constants/Playback";
 import { resolveRouteTrackIndexes } from "@/features/player/routeTrackIndexes";
 import { SUBTITLES_OFF } from "@/features/player/subtitleIndex";
 import { burnedInDownloadSubtitle } from "@/features/player/trackMenu";
 import useRouter from "@/hooks/useAppRouter";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
+import { audioTimingAtom } from "@/utils/atoms/audioTiming";
 import { useSettings } from "@/utils/atoms/settings";
 import {
   clampSubtitleTiming,
@@ -140,6 +142,7 @@ export const usePlayerMenus = () => {
     [updateSettings],
   );
 
+  const [audioTiming, setAudioTiming] = useAtom(audioTimingAtom);
   const [timing, setTiming] = useAtom(subtitleTimingAtom);
   const shownSubtitle = mediaSource?.MediaStreams?.find(
     (stream) =>
@@ -153,6 +156,12 @@ export const usePlayerMenus = () => {
     subtitleSize: settings.subtitleSize,
     subtitleSizeLocked: pluginSettings?.subtitleSize?.locked === true,
     setSubtitleSize,
+    audioTiming,
+    // The iPhone's player has no way to move the sound.
+    setAudioTiming:
+      Platform.OS === "android"
+        ? (seconds: number) => setAudioTiming(clampSubtitleTiming(seconds))
+        : undefined,
     subtitleTiming: timing && timing.itemId === item.Id ? timing.seconds : 0,
     // Off has none to move, and burned in they are part of the picture.
     setSubtitleTiming:

@@ -21,12 +21,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class NativePlayerSessionPiPTest {
     class PiPRecordingActivity : Activity() {
-        var entered = 0
         var paramsSet = 0
-        override fun enterPictureInPictureMode(params: PictureInPictureParams): Boolean {
-            entered++
-            return true
-        }
         override fun setPictureInPictureParams(params: PictureInPictureParams) {
             paramsSet++
         }
@@ -47,45 +42,21 @@ class NativePlayerSessionPiPTest {
         return session
     }
 
-    private fun NativePlayerSession.setupPiP(allowPip: Boolean) {
-        NativePlayerSession::class.java
-            .getDeclaredMethod("setupPiP", Activity::class.java, Boolean::class.javaPrimitiveType)
-            .apply { isAccessible = true }.invoke(this, activity, allowPip)
-    }
-
     private fun NativePlayerSession.updatePiPParams(isPlaying: Boolean) {
         NativePlayerSession::class.java
             .getDeclaredMethod("updatePiPParams", Boolean::class.javaPrimitiveType)
             .apply { isAccessible = true }.invoke(this, isPlaying)
     }
 
-    private fun pipReceivers() = shadowOf(RuntimeEnvironment.getApplication()).registeredReceivers
-        .count { it.broadcastReceiver.javaClass.name.startsWith(NativePlayerSession::class.java.name) }
-
     @Test
-    fun aLocalEngineStillFloatsAPicture() {
-        val session = session(RecordingLocalEngine())
-        session.setupPiP(allowPip = true)
-        session.updatePiPParams(isPlaying = true)
-        session.enterPiP()
-        assertEquals("auto enter armed, then its buttons", 2, activity.paramsSet)
-        assertEquals(1, pipReceivers())
-        assertEquals(1, activity.entered)
+    fun aLocalEngineSetsThePictureInPictureButtons() {
+        session(RecordingLocalEngine()).updatePiPParams(isPlaying = true)
+        assertEquals(1, activity.paramsSet)
     }
 
     @Test
     fun aRemoteEngineArmsNoAutoEnter() {
-        val session = session(RemoteOnlyEngine())
-        session.setupPiP(allowPip = true)
-        session.updatePiPParams(isPlaying = true)
+        session(RemoteOnlyEngine()).updatePiPParams(isPlaying = true)
         assertEquals(0, activity.paramsSet)
-        assertEquals(0, pipReceivers())
-    }
-
-    @Test
-    fun aRemoteEngineEntersNoPictureInPicture() {
-        val session = session(RemoteOnlyEngine())
-        session.enterPiP()
-        assertEquals(0, activity.entered)
     }
 }

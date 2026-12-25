@@ -1004,6 +1004,8 @@
     "sleep_timer_none": "Off",
     "sleep_timer_minutes": "{{minutes}} minutes",
     "sleep_timer_left": "{{minutes}} min left",
+    "audio_earlier": "Play sound earlier",
+    "audio_later": "Play sound later",
     "subtitles_earlier": "Show subtitles earlier",
     "subtitles_later": "Show subtitles later",
     "subtitle_timing_seconds": "{{seconds}} s",

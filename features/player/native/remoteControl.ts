@@ -1,9 +1,5 @@
-import { router } from "expo-router";
-import { playInOpenPlayer } from "@/features/player/openPlayer";
-import {
-  type PlayRequest,
-  toDirectPlayerQuery,
-} from "@/features/player/playRequest";
+import { openDirectPlayer } from "@/features/player/openDirectPlayer";
+import type { PlayRequest } from "@/features/player/playRequest";
 import {
   dismissNativePlayer,
   isNativePlayerPresented,
@@ -18,14 +14,6 @@ import { ticksToSeconds } from "@/utils/time";
 import { playAdjacentItem, presentFromRequest } from "./lifecycle";
 import type { NativePlayerCore } from "./session";
 import { handleAudioSelection, handleSubtitleSelection } from "./tracks";
-
-export const openDirectPlayer = (req: PlayRequest) => {
-  // One that is open takes it: two would hold two decoders.
-  if (playInOpenPlayer(req)) return;
-  router.push(
-    `/(auth)/player/direct-player?${toDirectPlayerQuery(req)}` as any,
-  );
-};
 
 export const handleRemotePlay = (core: NativePlayerCore, req: PlayRequest) => {
   const sync = core.syncRef.current;

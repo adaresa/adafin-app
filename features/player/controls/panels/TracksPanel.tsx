@@ -137,6 +137,19 @@ export const TracksPanel: FC<{ columns: boolean }> = ({ columns }) => {
             onChange={menus.setSubtitleTiming}
           />
         ) : null}
+        {menus.setAudioTiming ? (
+          <Stepper
+            label={t("player.audio_sync")}
+            text={t("player.subtitle_timing_seconds", {
+              seconds: signed(menus.audioTiming),
+            })}
+            lessLabel={t("player.audio_earlier")}
+            moreLabel={t("player.audio_later")}
+            value={menus.audioTiming}
+            range={SUBTITLE_TIMING}
+            onChange={menus.setAudioTiming}
+          />
+        ) : null}
       </View>
     </>
   );

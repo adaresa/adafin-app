@@ -29,6 +29,7 @@ import {
 import { msToTicks, ticksToMs } from "@/utils/time";
 import type { DirectStream } from "./useDirectPlayerMedia";
 import type { useDirectPlayerReports } from "./useDirectPlayerReports";
+import type { PlayerGroup } from "./useDirectPlayerSyncPlay";
 
 type Reports = ReturnType<typeof useDirectPlayerReports>;
 
@@ -49,6 +50,7 @@ export const useDirectPlayerRemote = ({
   nextItem,
   previousItem,
   goToItem,
+  group,
   handleAudioIndexChange,
   handleSubtitleIndexChange,
   currentPlayStateInfo,
@@ -70,6 +72,8 @@ export const useDirectPlayerRemote = ({
   nextItem: BaseItemDto | null | undefined;
   previousItem: BaseItemDto | null | undefined;
   goToItem: (item: BaseItemDto) => void;
+  /** What moves on for everybody, while the player is in a group. */
+  group?: PlayerGroup | null;
   handleAudioIndexChange: (index: number) => void;
   handleSubtitleIndexChange: (index: number) => void;
   currentPlayStateInfo: Reports["currentPlayStateInfo"];
@@ -203,8 +207,10 @@ export const useDirectPlayerRemote = ({
     seekPlayback: byHand(seekTo),
     rewindPlayback: byHand(() => seekBy(-settings.rewindSkipTime)),
     fastForwardPlayback: byHand(() => seekBy(settings.forwardSkipTime)),
-    nextTrack: byHand(() => playItem(nextItem)),
-    previousTrack: byHand(() => playItem(previousItem)),
+    nextTrack: byHand(() => (group ? group.next() : playItem(nextItem))),
+    previousTrack: byHand(() =>
+      group ? group.previous() : playItem(previousItem),
+    ),
     setAudioStreamIndex: byHand((index) => pickTrack("audio", index)),
     setSubtitleStreamIndex: byHand((index) => pickTrack("subtitle", index)),
     volumeUp: () => stepVolume(0.1),

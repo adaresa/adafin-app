@@ -91,6 +91,9 @@ const mockPlayer = {
   setSubtitleTrack: jest.fn(async (_id: number) => {}),
   disableSubtitles: jest.fn(async () => {}),
   setSubtitleDelay: jest.fn(async (_seconds: number) => {}),
+  setAudioDelay: jest.fn(async (_seconds: number) => {}),
+  applySyncPlayCommand: jest.fn(async (_command: object) => true),
+  cancelSyncPlayCommands: jest.fn(async () => {}),
 };
 let mockPlayerProps: MpvPlayerViewProps | null = null;
 
@@ -108,6 +111,10 @@ let mockPlayerMounts = 0;
 type ControlsProps = {
   locked?: boolean;
   setLocked?: (locked: boolean) => void;
+  togglePlay: () => void;
+  play: () => void;
+  setPlaybackSpeed?: unknown;
+  group?: { next: () => void; playItem: (item: object) => void } | null;
   progress: { get: () => number; set: (ms: number) => void };
   seek: (ms: number) => void;
   pause: () => void;
@@ -153,6 +160,50 @@ let mockSocketCommands: {
 } = {};
 /** What the page did with the device volume: reads and writes, in order. */
 const mockVolumeCalls: string[] = [];
+
+/** The group, as the provider has it. */
+const mockAsk = () => jest.fn(async (..._args: unknown[]) => {});
+type GroupPlayer = import("@/features/syncplay/types").SyncPlayPlayerAdapter;
+let mockGroupPlayer: GroupPlayer | null = null;
+const mockSync = {
+  enabled: false,
+  connected: true,
+  watching: true,
+  error: null,
+  group: null as { GroupId: string } | null,
+  currentPlaylistItemId: "entry-1",
+  hasNext: true,
+  hasPrevious: false,
+  registerPlayer: (player: GroupPlayer) => {
+    mockGroupPlayer = player;
+    return () => {
+      mockGroupPlayer = null;
+    };
+  },
+  requestPause: mockAsk(),
+  requestUnpause: mockAsk(),
+  requestSeek: mockAsk(),
+  requestNext: mockAsk(),
+  requestPrevious: mockAsk(),
+  stopWatching: mockAsk(),
+  suspendGroup: mockAsk(),
+  notifyBuffering: jest.fn(),
+  notifyReady: jest.fn(),
+  notifyProgress: jest.fn(),
+};
+jest.mock("@/providers/SyncPlayProvider", () => ({
+  useSyncPlay: () => mockSync,
+}));
+jest.mock("@/providers/WebSocketProvider", () => ({
+  useWebSocketContext: () => ({ retainInBackground: () => () => {} }),
+}));
+jest.mock("@/features/syncplay/availability", () => ({
+  followsGroupsInJsPlayer: true,
+}));
+const mockPlayMedia = jest.fn();
+jest.mock("@/hooks/usePlayMedia", () => ({
+  usePlayMedia: () => mockPlayMedia,
+}));
 
 const mockNavigation = { setOptions: jest.fn() };
 jest.mock("expo-router", () => ({
@@ -1683,7 +1734,7 @@ describe("a player left while its stream is negotiated", () => {
   test("closes the live stream that comes back after it", async () => {
     await render(<DirectPlayerPage />, { wrapper: withQueryClient });
     await waitFor(() => expect(mockStreamHold.release).toBeDefined());
-    screen.unmount();
+    await screen.unmount();
 
     await act(async () => mockStreamHold.release?.());
 
@@ -1695,5 +1746,107 @@ describe("a player left while its stream is negotiated", () => {
       ),
     );
     expect(startReports()).toHaveLength(0);
+  });
+});
+
+describe("watching together", () => {
+  beforeEach(() => {
+    jest.spyOn(console, "log").mockImplementation(() => {});
+    api.mock.reset();
+    api.mock.onGet(/\/Items\/item-1/).reply(200, {
+      Id: "item-1",
+      Type: "Movie",
+      RunTimeTicks: RUNTIME_TICKS,
+    });
+    api.mock.onPost().reply(204);
+    mockSync.enabled = true;
+    mockSync.group = { GroupId: "group-1" };
+  });
+  afterEach(() => {
+    mockSync.enabled = false;
+    mockSync.group = null;
+    getDefaultStore().set(sleepTimerAtom, null);
+    jest.restoreAllMocks();
+  });
+
+  const announceReady = () =>
+    act(async () => {
+      await mockPlayerProps?.onPlaybackStateChange?.({
+        nativeEvent: { isReadyToSeek: true },
+      } as Parameters<
+        NonNullable<MpvPlayerViewProps["onPlaybackStateChange"]>
+      >[0]);
+    });
+
+  test("the video waits for the group, and says once it can play", async () => {
+    await openPlayer();
+    expect(mockPlayerProps?.source?.autoplay).toBe(false);
+    expect(mockPlayerProps?.syncPlay).toEqual(
+      expect.objectContaining({ groupId: "group-1", hasNext: true }),
+    );
+    expect(mockGroupPlayer?.getState()).toEqual(
+      expect.objectContaining({ itemId: "item-1", isReady: false }),
+    );
+    await announceReady();
+    expect(mockGroupPlayer?.getState()).toEqual(
+      expect.objectContaining({ isReady: true }),
+    );
+    expect(mockSync.notifyReady).toHaveBeenCalled();
+  });
+
+  test("the buttons ask for everybody, and leave this player to the answer", async () => {
+    await openPlayer();
+    await act(async () => mockControlsProps?.togglePlay());
+    expect(mockSync.requestUnpause).toHaveBeenCalledTimes(1);
+    await announcePlaying();
+    await act(async () => mockControlsProps?.togglePlay());
+    expect(mockSync.requestPause).toHaveBeenCalledTimes(1);
+    await act(async () => mockControlsProps?.seek(90_000));
+    expect(mockSync.requestSeek).toHaveBeenCalledWith(900_000_000);
+    await act(async () => mockSocketCommands.nextTrack?.());
+    expect(mockSync.requestNext).toHaveBeenCalledTimes(1);
+
+    expect(mockPlayer.play).not.toHaveBeenCalled();
+    expect(mockPlayer.pause).not.toHaveBeenCalled();
+    expect(mockPlayer.seekTo).not.toHaveBeenCalled();
+    // Everybody watches at the same speed.
+    expect(mockControlsProps?.setPlaybackSpeed).toBeUndefined();
+  });
+
+  test("the group's command runs in the view, at its time", async () => {
+    await openPlayer();
+    await act(async () =>
+      mockGroupPlayer?.scheduleCommand?.(
+        {
+          GroupId: "group-1",
+          PlaylistItemId: "entry-1",
+          Command: "Unpause",
+          PositionTicks: 900_000_000,
+        } as never,
+        123_456,
+      ),
+    );
+    expect(mockPlayer.applySyncPlayCommand).toHaveBeenCalledWith(
+      expect.objectContaining({
+        command: "Unpause",
+        executeAtMs: 123_456,
+        positionSec: 90,
+      }),
+    );
+  });
+
+  test("leaving the player lets the others go on without it", async () => {
+    await openPlayer();
+    await screen.unmount();
+    expect(mockSync.stopWatching).toHaveBeenCalledTimes(1);
+    expect(mockGroupPlayer).toBeNull();
+  });
+
+  test("a sleep timer ends as the group begins", async () => {
+    getDefaultStore().set(sleepTimerAtom, {
+      endsAt: Date.now() + 1e6,
+    } as never);
+    await openPlayer();
+    expect(getDefaultStore().get(sleepTimerAtom)).toBeNull();
   });
 });

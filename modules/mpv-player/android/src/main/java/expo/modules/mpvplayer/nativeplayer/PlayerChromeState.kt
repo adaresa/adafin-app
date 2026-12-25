@@ -50,13 +50,11 @@ abstract class PlayerChromeState {
         get() = engine as? RenderingEngine
     var emit: ((String, Map<String, Any?>) -> Unit)? = null
     var onDismissRequested: ((String) -> Unit)? = null
-    var onRotateRequested: (() -> Unit)? = null
     var onHDRModeDetected: ((Boolean, Double) -> Unit)? = null
     var onHapticRequested: (() -> Unit)? = null
     var onPlaybackStateSync: (() -> Unit)? = null
     var onMetadataSync: (() -> Unit)? = null
     var onPositionSync: (() -> Unit)? = null
-    var isTvChrome: Boolean = false
 
     /** False on the Media3 engine: the UI hides the rows that are mpv-only no-ops there. */
     var isMpvEngine by mutableStateOf(true)
@@ -85,53 +83,26 @@ abstract class PlayerChromeState {
     var displayPosition by mutableDoubleStateOf(0.0)
     var cacheSeconds by mutableDoubleStateOf(0.0)
 
-    // Muted is the output volume at zero OR mpv's own mute: a box on a receiver reports a fixed
-    // volume, so neither covers every device. Mirrors `useMuteState` in the JS player controls.
-
-    /** mpv's own mute. Survives a stream swap: it belongs to the session. */
-    var isPlayerMuted by mutableStateOf(false)
-        private set
-
+    /** The engine's own mute: it belongs to the session, so it survives a stream swap. */
     var isMuted by mutableStateOf(false)
         private set
 
-    private var deviceMuted = false
-    private var lastEmittedMute: Boolean? = null
-
-    /** `seed` records the state a player opened on without firing an event for it. */
-    fun onDeviceMuteChanged(muted: Boolean, seed: Boolean = false) {
-        deviceMuted = muted
-        refreshMuteState(emitting = !seed)
-    }
-
     /** The only mute path on a TV, where the volume belongs to the display or the receiver. */
     fun toggleMute() {
-        isPlayerMuted = !isPlayerMuted
-        engine?.setMute(isPlayerMuted)
+        isMuted = !isMuted
+        engine?.setMute(isMuted)
         haptic()
-        refreshMuteState()
-    }
-
-    private fun refreshMuteState(emitting: Boolean = true) {
-        val muted = deviceMuted || isPlayerMuted
-        isMuted = muted
-        val changed = muted != lastEmittedMute
-        lastEmittedMute = muted
-        if (!emitting || !changed) return
         emit?.invoke("onMuteStateChanged", mapOf(
-            "muted" to muted,
+            "muted" to isMuted,
             "positionSec" to displayPosition
         ))
     }
-    var isHoldSpeedActive by mutableStateOf(false)
-    var isPipActive by mutableStateOf(false)
+
     var errorMessage by mutableStateOf<String?>(null)
     var isZoomedToFill by mutableStateOf(false)
     var subtitleScale by mutableDoubleStateOf(1.0)
         protected set
     var subtitleScaleLocked by mutableStateOf(false)
-        protected set
-    var subtitlesAtTop by mutableStateOf(false)
         protected set
     var subtitleDelay by mutableDoubleStateOf(0.0)
         protected set
@@ -143,18 +114,11 @@ abstract class PlayerChromeState {
     var monoAudioEnabled by mutableStateOf(false)
 
     var controlsVisible by mutableStateOf(true)
-    var controlsLocked by mutableStateOf(false)
-    var unlockButtonRevealed by mutableStateOf(false)
-    var volumeSliderRevealed by mutableStateOf(false)
-    var brightnessSliderRevealed by mutableStateOf(false)
     var isScrubbing by mutableStateOf(false)
     var scrubPosition by mutableDoubleStateOf(0.0)
     var showTechnicalInfo by mutableStateOf(false)
     var showEpisodeList by mutableStateOf(false)
-    var doubleTapSeekForward by mutableStateOf<Boolean?>(null)
     var showSubtitleSearch by mutableStateOf(false)
-    var showSubtitleScaleOverlay by mutableStateOf(false)
-    var subtitleScaleOverlayActivity by mutableIntStateOf(0)
     var seekFeedbackVisible by mutableStateOf(false)
     var showExitConfirmation by mutableStateOf(false)
     var tvMenuRoute by mutableStateOf<List<TvMenuScreen>>(emptyList())
@@ -179,8 +143,6 @@ abstract class PlayerChromeState {
     var downloadingResultId by mutableStateOf<String?>(null)
     var episodeList by mutableStateOf<List<EpisodeListItemRecord>>(emptyList())
     var trickplay by mutableStateOf<TrickplayProvider?>(null)
-    var sleepTimerMinutes by mutableStateOf<Int?>(null)
-    var sleepTimerEndDate by mutableStateOf<Long?>(null)
 
     var uiOptions by mutableStateOf(UIOptionsRecord())
     var strings by mutableStateOf(PlayerStrings(emptyMap()))
@@ -194,9 +156,6 @@ abstract class PlayerChromeState {
 
     fun str(key: String, fallback: String? = null): String = strings.get(key, fallback)
 
-    var volumeController: SystemVolumeController? = null
-    var brightnessController: BrightnessController? = null
-
     protected var subtitleScaleMultiplier = 1.0
     protected var subtitleMarginY: Int? = null
     protected var subtitleVideoWidth = 0
@@ -205,29 +164,7 @@ abstract class PlayerChromeState {
     private var subtitleSurfaceHeight = 0
 
     protected var autoHideJob: Job? = null
-    private var volumeRevealJob: Job? = null
-    private var brightnessRevealJob: Job? = null
-    private var unlockRevealJob: Job? = null
-    private var sleepTimerJob: Job? = null
     private var seekFeedbackJob: Job? = null
-
-    fun toggleControls() {
-        if (controlsLocked) {
-            if (unlockButtonRevealed) {
-                unlockRevealJob?.cancel()
-                unlockButtonRevealed = false
-            } else {
-                revealUnlockButton()
-            }
-            return
-        }
-        if (controlsVisible) {
-            controlsVisible = false
-            autoHideJob?.cancel()
-        } else {
-            showControls()
-        }
-    }
 
     fun showControls() {
         controlsVisible = true
@@ -264,33 +201,6 @@ abstract class PlayerChromeState {
 
     private fun canAutoHide(): Boolean {
         return isPlaying && !isScrubbing && !isBuffering && !showSyncPlayQueue && !showEpisodeList && !showTechnicalInfo && !showSubtitleSearch && tvMenuRoute.isEmpty() && !showExitConfirmation && errorMessage == null
-    }
-
-    private fun revealUnlockButton() {
-        unlockButtonRevealed = true
-        unlockRevealJob?.cancel()
-        unlockRevealJob = scope.launch {
-            delay(3000L)
-            unlockButtonRevealed = false
-        }
-    }
-
-    fun revealVolumeSliderTransiently() {
-        volumeSliderRevealed = true
-        volumeRevealJob?.cancel()
-        volumeRevealJob = scope.launch {
-            delay(2000L)
-            volumeSliderRevealed = false
-        }
-    }
-
-    fun revealBrightnessSliderTransiently() {
-        brightnessSliderRevealed = true
-        brightnessRevealJob?.cancel()
-        brightnessRevealJob = scope.launch {
-            delay(2000L)
-            brightnessSliderRevealed = false
-        }
     }
 
     fun flashSeekFeedback() {
@@ -350,7 +260,6 @@ abstract class PlayerChromeState {
     @JvmName("applySubtitleScale")
     fun setSubtitleScale(scale: Double) {
         if (subtitleScaleLocked) return
-        subtitleScaleOverlayActivity++
         subtitleScale = scale.coerceIn(0.1, 3.0)
         applySubtitleGeometry()
         emit?.invoke("onSubtitleScaleChange", mapOf("scale" to subtitleScale))
@@ -420,45 +329,8 @@ abstract class PlayerChromeState {
         scheduleAutoHide()
     }
 
-    fun lockControls() {
-        controlsLocked = true
-        controlsVisible = false
-        revealUnlockButton()
-    }
-
-    fun unlockControls() {
-        controlsLocked = false
-        unlockButtonRevealed = false
-        showControls()
-    }
-
-    fun requestRotate() {
-        onRotateRequested?.invoke()
-        scheduleAutoHide()
-    }
-
     fun close() {
         onDismissRequested?.invoke("closeButton")
-    }
-
-    fun setSleepTimer(minutes: Int) {
-        if (syncPlayActive) return
-        sleepTimerMinutes = minutes
-        val deadline = System.currentTimeMillis() + (minutes * 60 * 1000L)
-        sleepTimerEndDate = deadline
-        sleepTimerJob?.cancel()
-        sleepTimerJob = scope.launch {
-            delay(minutes * 60 * 1000L)
-            onDismissRequested?.invoke("programmatic")
-        }
-        scheduleAutoHide()
-    }
-
-    fun cancelSleepTimer() {
-        sleepTimerMinutes = null
-        sleepTimerEndDate = null
-        sleepTimerJob?.cancel()
-        scheduleAutoHide()
     }
 
     fun openTvMenu(screen: TvMenuScreen) {

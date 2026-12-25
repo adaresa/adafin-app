@@ -1,37 +1,26 @@
 package expo.modules.mpvplayer.nativeplayer
 
-import expo.modules.mpvplayer.playback.shouldPauseOnPictureInPictureEnd
 import expo.modules.mpvplayer.playback.shouldPauseOnActivityStop
 import android.os.PowerManager
 import android.app.Activity
 import android.app.PictureInPictureParams
-import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.content.pm.PackageManager
-import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
-import android.util.Rational
-import android.view.KeyEvent
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.FrameLayout
-import androidx.activity.ComponentActivity
-import androidx.activity.OnBackPressedCallback
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
-import androidx.core.app.OnPictureInPictureModeChangedProvider
-import androidx.core.app.PictureInPictureModeChangedInfo
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.setViewTreeLifecycleOwner
@@ -46,7 +35,6 @@ import expo.modules.mpvplayer.nativeplayer.engine.ExoPlayerEngine
 import expo.modules.mpvplayer.nativeplayer.engine.NativeEngineKind
 import expo.modules.mpvplayer.nativeplayer.engine.PlayerEngine
 import expo.modules.mpvplayer.nativeplayer.engine.RenderingEngine
-import expo.modules.mpvplayer.nativeplayer.ui.PlayerScreen
 import expo.modules.mpvplayer.nativeplayer.ui.PlayerTheme
 import expo.modules.mpvplayer.nativeplayer.ui.tv.TvPlayerScreen
 import expo.modules.mpvplayer.nativeplayer.ui.tv.TvPlayerTheme
@@ -74,7 +62,6 @@ class NativePlayerSession(
     private var overlayContainer: FrameLayout? = null
     private var surfaceView: SurfaceView? = null
     private var composeView: ComposeView? = null
-    private var backCallback: OnBackPressedCallback? = null
 
     private var surfaceReady = false
     private var rendererStarted = false
@@ -84,7 +71,6 @@ class NativePlayerSession(
     // Keep-screen-on clears only on a pause after the first play, never while the stream loads.
     private var playbackStarted = false
 
-    private var pipReceiverRegistered = false
     private val mainHandler = Handler(Looper.getMainLooper())
 
     // A surface lost to the screensaver or the background leaves the decoder bound to dead
@@ -93,39 +79,14 @@ class NativePlayerSession(
     private var lifecycleRegistered = false
     private val recoverResumeRunnable = Runnable { runResumeRecovery() }
 
-    private var hostActivityStopped = false
-
     private val displayMode = DisplayModeSwitcher { hostActivity }
 
     private var pipActionsPlaying: Boolean? = null
-
-    private val pipBroadcastReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context?, intent: Intent?) {
-            when (intent?.action) {
-                PiPActions.ACTION_PIP_PLAY_PAUSE -> {
-                    viewModel.togglePlayPause()
-                    updatePiPParams(viewModel.isPlaying)
-                }
-                PiPActions.ACTION_PIP_SKIP_FORWARD -> {
-                    viewModel.seekBy(15.0)
-                }
-                PiPActions.ACTION_PIP_SKIP_BACKWARD -> {
-                    viewModel.seekBy(-15.0)
-                }
-            }
-        }
-    }
 
     init {
         viewModel.emit = { event, payload -> emit(event, payload) }
         viewModel.onDismissRequested = { reason ->
             dismiss(reason)
-        }
-        viewModel.onRotateRequested = {
-            val orientation = hostActivity?.resources?.configuration?.orientation
-            val target =
-                if (orientation == Configuration.ORIENTATION_LANDSCAPE) "portrait" else "landscape"
-            emit("onOrientationChangeRequested", mapOf("orientation" to target))
         }
         viewModel.onHDRModeDetected = { isHdr, fps ->
             emit("onHDRModeDetected", mapOf("isHdr" to isHdr, "fps" to fps))
@@ -142,12 +103,15 @@ class NativePlayerSession(
             promise.reject("NO_PRESENTER", "Could not find an Activity to present the native player from", null)
             return
         }
+        // Phones play in the app's own controls; this chrome is made for a remote.
+        if (!DeviceKind.isTelevision(activity)) {
+            promise.reject("UNSUPPORTED_DEVICE", "The native player runs on Android TV only", null)
+            onTornDown()
+            return
+        }
         hostActivity = activity
 
         registerLifecycleCallbacks()
-
-        val isTv = DeviceKind.isTelevision(activity)
-        viewModel.isTvChrome = isTv
 
         activity.runOnUiThread {
             try {
@@ -158,22 +122,6 @@ class NativePlayerSession(
                 // The menus follow the engine built here: a later load never swaps it.
                 viewModel.isMpvEngine = NativeEngineKind.of(config.engine) == NativeEngineKind.MPV
                 this.engine = newEngine
-
-                if (!isTv) {
-                    val volumeCtrl = SystemVolumeController(activity)
-                    val brightnessCtrl = BrightnessController(activity)
-                    viewModel.volumeController = volumeCtrl
-                    viewModel.brightnessController = brightnessCtrl
-
-                    volumeCtrl.onExternalChange = {
-                        viewModel.revealVolumeSliderTransiently()
-                    }
-                    volumeCtrl.onMuteStateChanged = { muted ->
-                        viewModel.onDeviceMuteChanged(muted)
-                    }
-                    // The controller only reports changes; a player opened muted starts muted.
-                    viewModel.onDeviceMuteChanged(volumeCtrl.volume <= 0.001f, seed = true)
-                }
 
                 val mediaCtrl = MediaSessionController(activity, viewModel) { dismiss("closeButton") }
                 mediaSessionController = mediaCtrl
@@ -192,7 +140,7 @@ class NativePlayerSession(
                     mediaSessionController?.onPositionTick()
                 }
 
-                setupOverlay(activity, config, isTv)
+                setupOverlay(activity)
 
                 newEngine.start(PlayerEngine.Owner.NATIVE_SESSION) {
                     if (engine !== newEngine) return@start
@@ -225,31 +173,11 @@ class NativePlayerSession(
         }
     }
 
-    private fun setupOverlay(activity: Activity, config: PlayerPresentConfigRecord, isTv: Boolean) {
-        val container = if (isTv) {
-            val keyHandler = TvRemoteKeyHandler(viewModel, onExitRequested = { dismiss("closeButton") })
-            TvOverlayContainer(activity, keyHandler).apply {
-                layoutParams = matchParent()
-                setBackgroundColor(Color.BLACK)
-            }
-        } else {
-            FrameLayout(activity).apply {
-                layoutParams = matchParent()
-                setBackgroundColor(Color.BLACK)
-                isFocusable = true
-                isFocusableInTouchMode = true
-                setOnKeyListener { _, keyCode, event ->
-                    if (keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP) {
-                        if (viewModel.showSubtitleScaleOverlay) {
-                            viewModel.showSubtitleScaleOverlay = false
-                            viewModel.scheduleAutoHide()
-                        } else {
-                            dismiss("closeButton")
-                        }
-                        true
-                    } else false
-                }
-            }
+    private fun setupOverlay(activity: Activity) {
+        val keyHandler = TvRemoteKeyHandler(viewModel, onExitRequested = { dismiss("closeButton") })
+        val container = TvOverlayContainer(activity, keyHandler).apply {
+            layoutParams = matchParent()
+            setBackgroundColor(Color.BLACK)
         }
         overlayContainer = container
         container.clipChildren = false
@@ -279,36 +207,22 @@ class NativePlayerSession(
         (activity as? ViewModelStoreOwner)?.let { cView.setViewTreeViewModelStoreOwner(it) }
         (activity as? SavedStateRegistryOwner)?.let { cView.setViewTreeSavedStateRegistryOwner(it) }
 
-        if (isTv) {
-            val tvContainer = container as? TvOverlayContainer
-            cView.setContent {
-                PlayerTheme {
-                    TvPlayerTheme {
-                        // The ui/tv composables are authored oversized; one density override shrinks them.
-                        val base = LocalDensity.current
-                        CompositionLocalProvider(
-                            LocalDensity provides Density(
-                                density = base.density * PlayerConstants.TV_CHROME_SCALE,
-                                fontScale = base.fontScale
-                            )
-                        ) {
-                            TvPlayerScreen(
-                                viewModel = viewModel,
-                                onZoneChanged = { zone: TvFocusZone -> tvContainer?.onZoneChanged(zone) }
-                            )
-                        }
+        cView.setContent {
+            PlayerTheme {
+                TvPlayerTheme {
+                    // The ui/tv composables are authored oversized; one density override shrinks them.
+                    val base = LocalDensity.current
+                    CompositionLocalProvider(
+                        LocalDensity provides Density(
+                            density = base.density * PlayerConstants.TV_CHROME_SCALE,
+                            fontScale = base.fontScale
+                        )
+                    ) {
+                        TvPlayerScreen(
+                            viewModel = viewModel,
+                            onZoneChanged = { zone: TvFocusZone -> container.onZoneChanged(zone) }
+                        )
                     }
-                }
-            }
-        } else {
-            cView.setContent {
-                PlayerTheme {
-                    PlayerScreen(
-                        viewModel = viewModel,
-                        onPipClick = if (viewModel.capabilities.pictureInPicture) {
-                            { enterPiP() }
-                        } else null
-                    )
                 }
             }
         }
@@ -317,24 +231,6 @@ class NativePlayerSession(
 
         activity.enterPlayerWindow()
         activity.addContentView(container, matchParent())
-        if (!isTv) {
-            container.requestFocus()
-            (activity as? ComponentActivity)?.let { owner ->
-                backCallback = object : OnBackPressedCallback(true) {
-                    override fun handleOnBackPressed() {
-                        if (viewModel.showSyncPlayQueue) {
-                            viewModel.closeSyncPlayQueue()
-                        } else if (viewModel.showSubtitleScaleOverlay) {
-                            viewModel.showSubtitleScaleOverlay = false
-                            viewModel.scheduleAutoHide()
-                        } else {
-                            dismiss("closeButton")
-                        }
-                    }
-                }.also { owner.onBackPressedDispatcher.addCallback(it) }
-            }
-            setupPiP(activity, config.ui.allowPip)
-        }
     }
 
     private fun matchParent() = FrameLayout.LayoutParams(
@@ -360,7 +256,6 @@ class NativePlayerSession(
 
     private fun runResumeRecovery() {
         if (!rendererStarted) return
-        if (viewModel.isPipActive) return
         val surface = surfaceView?.holder?.surface?.takeIf { it.isValid }
         val playing = viewModel.isPlaying
         Log.i(TAG, "[Recover] onResume recovery — paused=${!playing}, surfaceValid=${surface != null}")
@@ -377,9 +272,7 @@ class NativePlayerSession(
         }
         lifecycleCallbacks = object : android.app.Application.ActivityLifecycleCallbacks {
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
-            override fun onActivityStarted(activity: Activity) {
-                if (activity === hostActivity) hostActivityStopped = false
-            }
+            override fun onActivityStarted(activity: Activity) {}
             override fun onActivityResumed(activity: Activity) {
                 if (activity !== hostActivity) return
                 if (!rendererStarted) return
@@ -389,7 +282,6 @@ class NativePlayerSession(
             override fun onActivityPaused(activity: Activity) {}
             override fun onActivityStopped(activity: Activity) {
                 if (activity !== hostActivity) return
-                hostActivityStopped = true
                 val inPictureInPicture = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
                     activity.isInPictureInPictureMode
                 if (shouldLeaveSyncPlayOnActivityStop(
@@ -433,31 +325,6 @@ class NativePlayerSession(
         lifecycleRegistered = false
     }
 
-    private fun setupPiP(activity: Activity, allowPip: Boolean) {
-        if (!viewModel.capabilities.pictureInPicture) return
-
-        registerPiPReceiver(activity)
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            try {
-                val params = PictureInPictureParams.Builder()
-                    .setAutoEnterEnabled(allowPip)
-                    .setAspectRatio(Rational(16, 9))
-                    .setActions(PiPActions.buildActions(activity, viewModel.isPlaying))
-                    .build()
-                activity.setPictureInPictureParams(params)
-            } catch (e: Exception) {
-                Log.w(TAG, "Failed to set initial PiP params: ${e.message}")
-            }
-        }
-
-        if (activity is OnPictureInPictureModeChangedProvider) {
-            (activity as OnPictureInPictureModeChangedProvider).addOnPictureInPictureModeChangedListener { info: PictureInPictureModeChangedInfo ->
-                onPiPModeChanged(info.isInPictureInPictureMode)
-            }
-        }
-    }
-
     /** Off screen with no PiP: a member nobody sees or hears would hold the group to its buffering. */
     private fun suspendSyncPlayInBackground(reason: String) {
         Log.i(TAG, "SyncPlay leaving: $reason")
@@ -469,54 +336,11 @@ class NativePlayerSession(
         viewModel.pauseLocal()
     }
 
-    private fun onPiPModeChanged(isInPiP: Boolean) {
-        viewModel.isPipActive = isInPiP
-        // Closing the PiP window stops the activity while it still reports PiP; it shows here.
-        if (shouldLeaveSyncPlayOnPictureInPictureEnd(
-                inPictureInPicture = isInPiP,
-                activityStopped = hostActivityStopped,
-                syncPlayActive = viewModel.syncPlayActive,
-                dismissing = isDismissing
-            )) suspendSyncPlayInBackground("picture in picture closed")
-        else if (!viewModel.syncPlayActive && shouldPauseOnPictureInPictureEnd(
-                inPictureInPicture = isInPiP,
-                activityStopped = hostActivityStopped,
-                dismissing = isDismissing
-            )) {
-            Log.i(TAG, "Picture in picture closed: pausing")
-            viewModel.pause()
-        }
-        if (isInPiP) {
-            viewModel.applySubtitleGeometry()
-            viewModel.controlsVisible = false
-            mainHandler.postDelayed({ syncSurfaceSize() }, 100)
-            mainHandler.postDelayed({ syncSurfaceSize() }, 500)
-        } else {
-            mainHandler.postDelayed({ syncSurfaceSize() }, 100)
-        }
-        emit("onPictureInPictureChange", mapOf("isActive" to isInPiP))
-    }
-
     fun isPiPSupported(): Boolean {
         val act = hostActivity ?: return false
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             act.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
         } else false
-    }
-
-    fun enterPiP() {
-        val activity = hostActivity ?: return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && viewModel.capabilities.pictureInPicture) {
-            try {
-                val params = PictureInPictureParams.Builder()
-                    .setAspectRatio(Rational(16, 9))
-                    .setActions(PiPActions.buildActions(activity, viewModel.isPlaying))
-                    .build()
-                activity.enterPictureInPictureMode(params)
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to enter PiP: ${e.message}")
-            }
-        }
     }
 
     private fun updatePiPParams(isPlaying: Boolean) {
@@ -532,33 +356,6 @@ class NativePlayerSession(
                 activity.setPictureInPictureParams(builder.build())
             } catch (e: Exception) {
             }
-        }
-    }
-
-    private fun registerPiPReceiver(context: Context) {
-        if (pipReceiverRegistered) return
-        try {
-            val filter = IntentFilter().apply {
-                addAction(PiPActions.ACTION_PIP_PLAY_PAUSE)
-                addAction(PiPActions.ACTION_PIP_SKIP_FORWARD)
-                addAction(PiPActions.ACTION_PIP_SKIP_BACKWARD)
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                context.registerReceiver(pipBroadcastReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
-            } else {
-                context.registerReceiver(pipBroadcastReceiver, filter)
-            }
-            pipReceiverRegistered = true
-        } catch (e: Exception) {
-        }
-    }
-
-    private fun unregisterPiPReceiver(context: Context) {
-        if (!pipReceiverRegistered) return
-        try {
-            context.unregisterReceiver(pipBroadcastReceiver)
-            pipReceiverRegistered = false
-        } catch (e: Exception) {
         }
     }
 
@@ -685,7 +482,6 @@ class NativePlayerSession(
             viewModel.willTeardown()
 
             if (activity != null) {
-                unregisterPiPReceiver(activity)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     try {
                         activity.setPictureInPictureParams(
@@ -724,7 +520,6 @@ class NativePlayerSession(
         runOnMain(activity) {
             viewModel.willTeardown()
             removeOverlay()
-            activity?.let { unregisterPiPReceiver(it) }
             displayMode.restore()
             release()
         }
@@ -739,8 +534,6 @@ class NativePlayerSession(
     }
 
     private fun removeOverlay() {
-        backCallback?.remove()
-        backCallback = null
         overlayContainer?.let { container ->
             (container.parent as? ViewGroup)?.removeView(container)
         }
@@ -750,8 +543,6 @@ class NativePlayerSession(
     }
 
     private fun release() {
-        viewModel.brightnessController?.restore()
-        viewModel.volumeController?.unregister()
         mediaSessionController?.release()
         pendingConfig = null
         rendererStarted = false

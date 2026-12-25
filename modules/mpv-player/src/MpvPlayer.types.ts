@@ -1,4 +1,9 @@
 import type { StyleProp, ViewStyle } from "react-native";
+import type {
+  NativePlayerSyncPlayAction,
+  NativePlayerSyncPlayCommand,
+  NativePlayerSyncPlayState,
+} from "./NativePlayerPresentation.types";
 
 export type OnLoadEventPayload = {
   url: string;
@@ -98,7 +103,18 @@ export type MpvPlayerViewProps = {
   onPictureInPictureChange?: (event: {
     nativeEvent: OnPictureInPictureChangePayload;
   }) => void;
+  /** Android phones: the group this view follows, null when alone. */
+  syncPlay?: MpvSyncPlayState | null;
+  /** Asked for outside the app's own controls, or told by the view: the end, going away. */
+  onSyncPlayAction?: (event: {
+    nativeEvent: NativePlayerSyncPlayAction;
+  }) => void;
 };
+
+export type MpvSyncPlayState = Pick<
+  NativePlayerSyncPlayState,
+  "groupId" | "connected" | "currentPlaylistItemId" | "hasNext" | "hasPrevious"
+>;
 
 export interface SubtitleStyleConfig {
   fontSize?: number;
@@ -135,6 +151,13 @@ export interface MpvPlayerViewRef {
   setSubtitleScale: (scale: number) => Promise<void>;
   /** mpv only, seconds; positive delays subtitles. */
   setSubtitleDelay?: (seconds: number) => Promise<void>;
+  /** Android's mpv only, seconds; positive delays the sound. */
+  setAudioDelay?: (seconds: number) => Promise<void>;
+  /** Android's mpv only. Resolves once it ran, false when something newer replaced it. */
+  applySyncPlayCommand?: (
+    command: NativePlayerSyncPlayCommand,
+  ) => Promise<boolean>;
+  cancelSyncPlayCommands?: () => Promise<void>;
   setSubtitleMarginY: (margin: number) => Promise<void>;
   setSubtitleAlignX: (alignment: "left" | "center" | "right") => Promise<void>;
   setSubtitleAlignY: (alignment: "top" | "center" | "bottom") => Promise<void>;

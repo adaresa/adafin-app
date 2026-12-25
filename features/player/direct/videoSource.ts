@@ -19,12 +19,15 @@ export const buildVideoSource = ({
   audioIndex,
   offline,
   settings,
+  autoplay = true,
 }: {
   stream: DirectStream;
   startTicks: number;
   api: Api | null;
   audioIndex: number | undefined;
   offline: boolean;
+  /** False in a group, which says when to start. */
+  autoplay?: boolean;
   settings: Pick<
     Settings,
     | "mpvCacheEnabled"
@@ -44,7 +47,7 @@ export const buildVideoSource = ({
   const source: MpvVideoSource = {
     url: stream.url,
     startPosition: ticksToSeconds(startTicks),
-    autoplay: true,
+    autoplay,
     // Subtitles are selected once the engine lists its tracks (onTracksReady).
     initialAudioId: getMpvAudioId(
       mediaSource,

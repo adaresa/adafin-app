@@ -8,10 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.setValue
 import expo.modules.mpvplayer.nativeplayer.engine.PlayerEngine
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -80,8 +77,6 @@ class PlayerViewModel : PlayerChromeState(), PlayerEngine.Delegate {
             countdownRemaining = null
             showStillWatching = false
             activeSegment = null
-            // Runs on every state push, and cancelSleepTimer() re-arms the auto-hide.
-            if (sleepTimerMinutes != null) cancelSleepTimer()
             if (tvMenuRoute.any { it == TvMenuScreen.SPEED }) closeTvMenu()
         }
     }
@@ -93,8 +88,6 @@ class PlayerViewModel : PlayerChromeState(), PlayerEngine.Delegate {
     fun cancelSyncPlayCommands() = syncScheduler.cancel()
 
     private fun forceSyncSpeed() {
-        isHoldSpeedActive = false
-        speedBeforeHold = null
         speed = 1.0
         engine?.setSpeed(1.0)
     }
@@ -128,12 +121,9 @@ class PlayerViewModel : PlayerChromeState(), PlayerEngine.Delegate {
     private var hasAuthoritativePosition = false
     // The decoder's completion reports didSeek=true, so JS persists the physical landing clock.
     private val pendingSeekReport = PendingSeekReport()
-    private var speedBeforeHold: Double? = null
     private var currentItemId: String? = null
     private var isTearingDown = false
     private var wasPlayingBeforeScrub = false
-
-    private var doubleTapFeedbackJob: Job? = null
 
     private var lastTickNanos: Long = 0L
     private val frameCallback = object : Choreographer.FrameCallback {
@@ -142,8 +132,7 @@ class PlayerViewModel : PlayerChromeState(), PlayerEngine.Delegate {
             if (isPlaying && hasAuthoritativePosition && !isScrubbing && !isBuffering) {
                 if (lastTickNanos != 0L) {
                     val deltaSec = (frameTimeNanos - lastTickNanos) / 1_000_000_000.0
-                    val currentSpeed = if (isHoldSpeedActive) (uiOptions.holdToSpeedRate) else speed
-                    val newPos = displayPosition + (deltaSec * currentSpeed)
+                    val newPos = displayPosition + (deltaSec * speed)
                     if (duration > 0 && newPos <= duration) {
                         displayPosition = newPos
                         segmentsAndCountdown.check(newPos)
@@ -190,7 +179,6 @@ class PlayerViewModel : PlayerChromeState(), PlayerEngine.Delegate {
         subtitleScale = config.subtitleStyle?.scale ?: 1.0
         subtitleScaleMultiplier = config.subtitleStyle?.renderScaleMultiplier ?: 1.0
         subtitleScaleLocked = config.subtitleStyle?.scaleLocked ?: false
-        subtitlesAtTop = config.subtitleStyle?.alignY == "top"
         subtitleMarginY = config.subtitleStyle?.marginY
         subtitleVideoWidth = config.stream.videoWidth ?: 0
         subtitleVideoHeight = config.stream.videoHeight ?: 0
@@ -207,8 +195,6 @@ class PlayerViewModel : PlayerChromeState(), PlayerEngine.Delegate {
     fun prepareForReload() {
         cancelSyncPlayCommands()
         pendingSeekReport.reset()
-        isHoldSpeedActive = false
-        speedBeforeHold = null
         isBuffering = true
         isReadyToSeek = false
         isScrubbing = false
@@ -339,23 +325,6 @@ class PlayerViewModel : PlayerChromeState(), PlayerEngine.Delegate {
         seekTo(target)
     }
 
-    fun doubleTapSeek(forward: Boolean) {
-        if (!uiOptions.doubleTapToSeekEnabled) return
-        surfaceSkip(forward)
-    }
-
-    /** One skip, for a double tap or a sideways swipe. */
-    fun surfaceSkip(forward: Boolean) {
-        val delta = if (forward) uiOptions.seekForwardSec else -uiOptions.seekBackwardSec
-        seekBy(delta)
-        doubleTapSeekForward = forward
-        doubleTapFeedbackJob?.cancel()
-        doubleTapFeedbackJob = scope.launch {
-            delay(700L)
-            doubleTapSeekForward = null
-        }
-    }
-
     @JvmName("applySpeed")
     fun setSpeed(newSpeed: Double) {
         // Before SyncPlay's own rule: an engine that cannot change speed gets no speed at all.
@@ -366,43 +335,6 @@ class PlayerViewModel : PlayerChromeState(), PlayerEngine.Delegate {
         emit?.invoke("onSpeedChange", mapOf("speed" to newSpeed))
         onPlaybackStateSync?.invoke()
         scheduleAutoHide()
-    }
-
-    fun startHoldSpeed() {
-        if (!capabilities.speed || syncPlayActive || !uiOptions.holdToSpeedEnabled || isHoldSpeedActive || isScrubbing) return
-        haptic()
-        speedBeforeHold = speed
-        isHoldSpeedActive = true
-        engine?.setSpeed(uiOptions.holdToSpeedRate)
-    }
-
-    fun stopHoldSpeed() {
-        if (!isHoldSpeedActive) return
-        isHoldSpeedActive = false
-        val original = speedBeforeHold ?: 1.0
-        speedBeforeHold = null
-        engine?.setSpeed(original)
-    }
-
-    fun startScrubbing() {
-        wasPlayingBeforeScrub = isPlaying
-        if (isPlaying && !syncPlayActive) engine?.pause()
-        isScrubbing = true
-        scrubPosition = displayPosition
-        scheduleAutoHide(PlayerConstants.MENU_AUTO_HIDE_DELAY_MS)
-    }
-
-    fun updateScrub(targetPosition: Double) {
-        val clamped = max(0.0, targetPosition)
-        scrubPosition = clamped
-        if (!syncPlayActive) displayPosition = clamped
-        scheduleAutoHide(PlayerConstants.MENU_AUTO_HIDE_DELAY_MS)
-    }
-
-    fun finishScrubbing(targetPosition: Double) {
-        isScrubbing = false
-        seekTo(max(0.0, targetPosition))
-        resumeAfterScrub()
     }
 
     fun beginScrub() {

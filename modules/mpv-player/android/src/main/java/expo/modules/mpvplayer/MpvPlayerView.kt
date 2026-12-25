@@ -18,11 +18,16 @@ import android.view.ViewGroup
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.viewevent.EventDispatcher
 import expo.modules.kotlin.views.ExpoView
+import expo.modules.mpvplayer.nativeplayer.EmbeddedSyncPlay
+import expo.modules.mpvplayer.nativeplayer.SyncPlayCommandRecord
+import expo.modules.mpvplayer.nativeplayer.SyncPlayStateRecord
 import expo.modules.mpvplayer.nativeplayer.engine.PlayerEngine
 import expo.modules.mpvplayer.nativeplayer.engine.VideoLoadConfig
 import expo.modules.mpvplayer.playback.MediaPlaybackController
 import expo.modules.mpvplayer.playback.MediaPlaybackTarget
 import expo.modules.mpvplayer.playback.NowPlayingInfo
+import expo.modules.mpvplayer.nativeplayer.shouldLeaveSyncPlayOnActivityStop
+import expo.modules.mpvplayer.nativeplayer.shouldLeaveSyncPlayOnPictureInPictureEnd
 
 /**
  * The embedded mpv player view. A SurfaceView, not a TextureView: mpv gets its own compositor
@@ -45,6 +50,7 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
     val onError by EventDispatcher()
     val onTracksReady by EventDispatcher()
     val onPictureInPictureChange by EventDispatcher()
+    val onSyncPlayAction by EventDispatcher()
 
     private var surfaceView: SurfaceView
     private var renderer: MPVLayerRenderer? = null
@@ -85,6 +91,26 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
     private var sessionSkipBack = 10.0
     private var liveStream = false
 
+    private val syncHandler = Handler(Looper.getMainLooper())
+    private val syncPlay = EmbeddedSyncPlay(
+        player = object : EmbeddedSyncPlay.Player {
+            override val positionSeconds get() = renderer?.currentPosition ?: cachedPosition
+            override val durationSeconds get() = cachedDuration
+            override fun play() = this@MpvPlayerView.play()
+            override fun pause() = this@MpvPlayerView.pause()
+            override fun seekToExact(seconds: Double) = this@MpvPlayerView.seekToExact(seconds)
+            override fun setNormalSpeed() = setSpeed(1.0)
+        },
+        emit = { onSyncPlayAction(it) },
+        nowMs = System::currentTimeMillis,
+        schedule = { delay, task ->
+            val runnable = Runnable { task() }
+            syncHandler.postDelayed(runnable, delay)
+            val cancel: () -> Unit = { syncHandler.removeCallbacks(runnable) }
+            cancel
+        }
+    )
+
     private val mediaPlaybackTarget = object : MediaPlaybackTarget {
         override val isPlaying get() = rendererStarted && !playbackFailed && !isPaused()
         override val isBuffering get() = isLoadingMedia
@@ -97,10 +123,37 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
         override val seekBackSeconds get() = sessionSkipBack
         override val canSeek get() = !liveStream
 
-        override fun play() = this@MpvPlayerView.play()
-        override fun pause() = this@MpvPlayerView.pause()
-        override fun seekTo(seconds: Double) = this@MpvPlayerView.seekTo(seconds)
-        override fun seekBy(seconds: Double) = this@MpvPlayerView.seekBy(seconds)
+        // In a group Next and Previous go to its queue, and only there.
+        override val canSkipToNext get() = syncPlay.hasNext
+        override val canSkipToPrevious get() = !syncPlay.active || syncPlay.hasPrevious
+
+        override fun play() = playByUser()
+        override fun pause() = pauseByUser()
+
+        // In a group a pause only asks the server: the sound would play on until it answers.
+        override fun pauseForInterruption() {
+            this@MpvPlayerView.pause()
+            syncPlay.request("pause")
+        }
+
+        // Only this member stops: pausing the group re-paused everyone for as long as a call lasted.
+        override fun pauseForRefusedFocus() = this@MpvPlayerView.pause()
+
+        override fun seekTo(seconds: Double) {
+            if (!syncPlay.requestSeek(seconds)) this@MpvPlayerView.seekTo(seconds)
+        }
+        override fun seekBy(seconds: Double) = seekByUser(seconds)
+        override fun skipToNext() { syncPlay.request("next") }
+        override fun skipToPrevious() {
+            if (!syncPlay.request("previous")) this@MpvPlayerView.seekTo(0.0)
+        }
+        override fun stop() { syncPlay.request("stop") }
+    }
+
+    private fun playByUser() { if (!syncPlay.request("play")) play() }
+    private fun pauseByUser() { if (!syncPlay.request("pause")) pause() }
+    private fun seekByUser(seconds: Double) {
+        if (!syncPlay.requestSeek(cachedPosition + seconds)) seekBy(seconds)
     }
 
     init {
@@ -131,22 +184,24 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
         pipController?.autoEnterAllowed = backgroundPlaybackEnabled
         pipController?.setPlayerView(surfaceView)
         pipController?.delegate = object : PiPController.Delegate {
-            override fun onPlay() {
-                play()
-            }
+            override fun onPlay() = playByUser()
 
-            override fun onPause() {
-                pause()
-            }
+            override fun onPause() = pauseByUser()
 
-            override fun onSeekBy(seconds: Double) {
-                seekBy(seconds)
-            }
+            override fun onSeekBy(seconds: Double) = seekByUser(seconds)
 
             override fun onPictureInPictureModeChanged(isInPiP: Boolean) {
                 isInPictureInPicture = isInPiP
                 // Closed, the window leaves its activity stopped and the video playing unseen.
-                if (backgroundPlaybackEnabled && shouldPauseOnPictureInPictureEnd(
+                if (shouldLeaveSyncPlayOnPictureInPictureEnd(
+                        inPictureInPicture = isInPiP,
+                        activityStopped = hostStopped,
+                        syncPlayActive = syncPlay.active,
+                        dismissing = false
+                    )) {
+                    Log.i(TAG, "Picture in picture closed: leaving the group")
+                    syncPlay.suspend()
+                } else if (backgroundPlaybackEnabled && shouldPauseOnPictureInPictureEnd(
                         inPictureInPicture = isInPiP,
                         activityStopped = hostStopped,
                         dismissing = false
@@ -262,9 +317,8 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
 
         renderer?.load(config)
 
-        if (config.autoplay) {
-            play()
-        }
+        // Said either way: the view is reused, and a group's item opens paused.
+        if (config.autoplay) play() else pause()
 
         onLoad(mapOf("url" to config.url))
     }
@@ -337,6 +391,7 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
      * the player screen: ownership holds a replacement renderer until this teardown ends.
      */
     fun destroy() {
+        syncPlay.cancelCommands()
         renderer?.stop()
         isLoadingMedia = false
         // The next mpv handle starts at 1x; JS sets the speed again if needed.
@@ -354,6 +409,25 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
 
     fun seekTo(position: Double) {
         renderer?.seekTo(position)
+    }
+
+    /** To the frame asked for, not a keyframe near it: slower, for a group's shared position. */
+    private fun seekToExact(position: Double) {
+        renderer?.seekToExact(position)
+    }
+
+    fun updateSyncPlay(state: SyncPlayStateRecord?) {
+        syncPlay.update(state)
+        mediaPlayback?.updatePlaybackState()
+    }
+
+    fun applySyncPlayCommand(command: SyncPlayCommandRecord, completion: (Boolean) -> Unit) =
+        syncPlay.apply(command, completion)
+
+    fun cancelSyncPlayCommands() = syncPlay.cancelCommands()
+
+    fun setAudioDelay(seconds: Double) {
+        renderer?.setAudioDelay(seconds)
     }
 
     fun seekBy(offset: Double) {
@@ -544,6 +618,10 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
         onTracksReady(emptyMap<String, Any>())
     }
 
+    override fun onPlaybackEnded() {
+        syncPlay.request("ended")
+    }
+
     override fun onVideoDimensionsChanged(width: Int, height: Int) {
         pipController?.setVideoDimensions(width, height)
     }
@@ -572,6 +650,8 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
             Log.w(TAG, "Cannot register lifecycle callbacks: no Application")
             return
         }
+        // Now, and not at its next resume: the first time the app is left would go unnoticed.
+        if (hostActivity == null) hostActivity = findActivity()
         lifecycleCallbacks = object : Application.ActivityLifecycleCallbacks {
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
             override fun onActivityStarted(activity: Activity) {
@@ -603,6 +683,17 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
                 if (activity !== hostActivity) return
                 Log.i(TAG, "[Recover] onActivityStopped — host stopped")
                 hostStopped = true
+                if (shouldLeaveSyncPlayOnActivityStop(
+                        ownsActivity = true,
+                        syncPlayActive = syncPlay.active,
+                        inPictureInPicture = isInPictureInPicture,
+                        changingConfigurations = activity.isChangingConfigurations,
+                        dismissing = false
+                    )) {
+                    Log.i(TAG, "Player left with no picture in picture: leaving the group")
+                    syncPlay.suspend()
+                    return
+                }
                 // Only the player screen plays on with the screen off; leaving the app is leaving the video.
                 if (shouldPauseOnActivityStop(
                         isTelevision = DeviceKind.isTelevision(activity),
@@ -644,6 +735,7 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
 
     /** The full teardown, when the view leaves the window; the JS destroy() only stops mpv. */
     fun cleanup() {
+        syncPlay.cancelCommands()
         pipHandler.removeCallbacksAndMessages(null)
         releaseMediaPlayback()
         unregisterLifecycleCallbacks()
