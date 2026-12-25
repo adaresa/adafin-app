@@ -1933,6 +1933,35 @@ describe("watching together", () => {
     mockStreamHold.release = undefined;
   });
 
+  test("a next video that fails leaves the small window for the one after it", async () => {
+    api.mock.onGet(/\/Items\/broken/).reply(500);
+    const view = await render(<DirectPlayerPage />, {
+      wrapper: withQueryClient,
+    });
+    await waitFor(() => expect(startReports()).toHaveLength(1));
+    const pictureInPicture = (isActive: boolean) =>
+      act(async () =>
+        mockPlayerProps?.onPictureInPictureChange?.({
+          nativeEvent: { isActive },
+        }),
+      );
+    await pictureInPicture(true);
+    const errors = jest.spyOn(console, "error").mockImplementation(() => {});
+    mockErrorProps.onRetry = undefined;
+    const { itemId } = mockParams;
+    mockParams.itemId = "broken";
+    await view.rerender(<DirectPlayerPage />);
+    await waitFor(() => expect(mockGroupPlayer).toBeNull());
+    await act(async () => {});
+    expect(screen.getByTestId("mpv-view")).toBeTruthy();
+    // Said once somebody looks.
+    await pictureInPicture(false);
+    await waitFor(() => expect(mockErrorProps.onRetry).toBeDefined());
+    mockParams.itemId = itemId;
+    errors.mockRestore();
+    await view.unmount();
+  });
+
   test("the group's Stop closes the small window too", async () => {
     await openPlayer();
     await act(async () => {

@@ -859,7 +859,17 @@ export default function DirectPlayerPage() {
     }
   }, [streamLost, online]);
 
-  if (itemStatus.isError || streamStatus.isError) {
+  const loaded =
+    !itemStatus.isLoading && !streamStatus.isLoading && item && stream
+      ? { item, stream }
+      : null;
+  if (loaded) lastLoadedRef.current = loaded;
+  // The group's next video goes into the same view: without it Android closes picture in
+  // picture. Another stream of the same video needs a new view, as its URL can be the same.
+  const last = lastLoadedRef.current;
+  const kept = inGroup && last?.item.Id !== itemId ? last : null;
+  // In the small window nobody reads an error, and the one after it needs the view.
+  if ((itemStatus.isError || streamStatus.isError) && !(isPipMode && kept)) {
     return (
       <ErrorScreen
         item={item}
@@ -868,15 +878,7 @@ export default function DirectPlayerPage() {
       />
     );
   }
-  const loaded =
-    !itemStatus.isLoading && !streamStatus.isLoading && item && stream
-      ? { item, stream }
-      : null;
-  if (loaded) lastLoadedRef.current = loaded;
-  const last = lastLoadedRef.current;
-  // The group's next video goes into the same view: without it Android closes picture in
-  // picture. Another stream of the same video needs a new view, as its URL can be the same.
-  const shown = loaded ?? (inGroup && last?.item.Id !== itemId ? last : null);
+  const shown = loaded ?? kept;
   if (!shown) return <LoadingScreen item={item} />;
 
   const sharedControls = {
