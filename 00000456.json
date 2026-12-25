@@ -1,0 +1,7 @@
+{
+  "name": "shell-c104aba1",
+  "kind": "shell",
+  "text": "sleep 2; tail -6 /tmp/friend.txt | cut -c1-140;echo; adb -s emulator-5556 shell dumpsys media_session | grep -oE \"state=[A-Z]+\\([0-9]\\), position=[0-9]+\"; curl -s localhost:9099/play; sleep 6;  adb -s emulator-5556 shell dumpsys media_session | grep -oE \"state=[A-Z]+\\([0-9]\\), position=[0-9]+\"",
+  "device": "phone",
+  "run": "51737086600"
+}
