@@ -1,6 +1,6 @@
 import { type FC, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BackHandler, Pressable, StyleSheet } from "react-native";
+import { BackHandler, Pressable, StyleSheet, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -47,27 +47,29 @@ export const LockedOverlay: FC<{ onUnlock: () => void }> = ({ onUnlock }) => {
   }, [reveal]);
 
   return (
-    <Pressable
-      style={styles.layer}
-      onPress={reveal}
-      // The button inside is what a screen reader needs, once it shows.
-      accessible={!revealed}
-      accessibilityLabel={t("player.controls_locked")}
-      accessibilityRole='button'
-    >
-      {/* At the top: subtitles stand higher or lower with their size and the way the phone is held. */}
-      <Animated.View
-        style={[styles.button, { top: insets.top + 12 }, buttonStyle]}
-        pointerEvents={revealed ? "box-none" : "none"}
+    <View style={styles.layer} accessibilityViewIsModal>
+      <Pressable
+        style={StyleSheet.absoluteFill}
+        onPress={reveal}
+        // The button inside is what a screen reader needs, once it shows.
+        accessible={!revealed}
+        accessibilityLabel={t("player.controls_locked")}
+        accessibilityRole='button'
       >
-        <Button
-          variant='quiet'
-          icon='unlock'
-          label={t("player.unlock")}
-          onPress={onUnlock}
-        />
-      </Animated.View>
-    </Pressable>
+        {/* At the top: subtitles stand higher or lower with their size and the way the phone is held. */}
+        <Animated.View
+          style={[styles.button, { top: insets.top + 12 }, buttonStyle]}
+          pointerEvents={revealed ? "box-none" : "none"}
+        >
+          <Button
+            variant='quiet'
+            icon='unlock'
+            label={t("player.unlock")}
+            onPress={onUnlock}
+          />
+        </Animated.View>
+      </Pressable>
+    </View>
   );
 };
 

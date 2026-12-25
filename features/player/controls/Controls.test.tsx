@@ -135,6 +135,7 @@ const Player = ({
   isPlaying?: boolean;
 }) => {
   const [showControls, setShowControls] = useState(true);
+  const [locked, setLocked] = useState(false);
   const [values] = useState(() => ({
     progress: makeSharedValue(0),
     cacheProgress: makeSharedValue(0),
@@ -148,6 +149,8 @@ const Player = ({
       isPlaying={isPlaying}
       isBuffering={false}
       showControls={showControls}
+      locked={locked}
+      setLocked={setLocked}
       setShowControls={(shown, options) => {
         on.setShowControls(shown, options);
         setShowControls(shown);

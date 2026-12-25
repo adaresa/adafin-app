@@ -95,6 +95,9 @@ interface Props {
   togglePlay: () => void;
   /** `quiet`: nobody asked for it, so no haptic. */
   setShowControls: (shown: boolean, options?: { quiet?: boolean }) => void;
+  /** The page holds it: these controls start afresh with each episode. */
+  locked?: boolean;
+  setLocked?: (locked: boolean) => void;
   mediaSource?: MediaSourceInfo | null;
   seek: (ticks: number) => void;
   startPictureInPicture?: () => Promise<void>;
@@ -153,6 +156,8 @@ export const Controls: FC<Props> = ({
   cacheProgress,
   showControls,
   setShowControls,
+  locked = false,
+  setLocked,
   mediaSource,
   isZoomedToFill = false,
   onZoomToggle,
@@ -181,7 +186,6 @@ export const Controls: FC<Props> = ({
   const lightHapticFeedback = useHaptic("light");
 
   const [panel, setPanel] = useState<Panel | null>(null);
-  const [locked, setLocked] = useState(false);
   const [holdingSpeed, setHoldingSpeed] = useState(false);
   // The prompt waits for the end: it never covers a video still playing.
   const [stillWatchingVisible, setStillWatchingVisible] = useState(false);
@@ -537,12 +541,12 @@ export const Controls: FC<Props> = ({
   }, [play]);
   const lock = useCallback(() => {
     setPanel(null);
-    setLocked(true);
-  }, []);
+    setLocked?.(true);
+  }, [setLocked]);
   const unlock = useCallback(() => {
-    setLocked(false);
+    setLocked?.(false);
     setShowControls(true);
-  }, [setShowControls]);
+  }, [setLocked, setShowControls]);
   const leavePanelFor = useCallback(
     (target: BaseItemDto) => {
       heldForEpisodesRef.current = false;

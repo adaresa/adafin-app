@@ -1,5 +1,9 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
-import { useLocalSearchParams, usePreventRemove } from "expo-router";
+import {
+  useLocalSearchParams,
+  useNavigation,
+  usePreventRemove,
+} from "expo-router";
 import { useAtomValue, useStore } from "jotai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -132,6 +136,12 @@ export default function DirectPlayerPage() {
   const pauseWantedRef = useRef(false);
   const cacheSecondsRef = useRef<number | undefined>(undefined);
   const [showTechnicalInfo, setShowTechnicalInfo] = useState(false);
+  const [locked, setLocked] = useState(false);
+  // iOS: a swipe from the edge would leave a locked player.
+  const navigation = useNavigation();
+  useEffect(() => {
+    navigation.setOptions({ gestureEnabled: !locked });
+  }, [navigation, locked]);
   const [currentAudioIndex, setCurrentAudioIndex] = useState<
     number | undefined
   >(undefined);
@@ -400,12 +410,24 @@ export default function DirectPlayerPage() {
   };
   const sleepIfDueRef = useRef(sleepIfDue);
   sleepIfDueRef.current = sleepIfDue;
-  // One that ran out while nothing played must not stop what is started now.
-  const dropOverdueSleepTimer = useCallback(() => {
-    if (isSleepTimerDue(store.get(sleepTimerAtom)))
+  // One that ran out on a paused video must not stop it when the viewer goes on.
+  // Between two episodes nobody paused anything: there it still stops the next.
+  const playedItemRef = useRef<string | null>(null);
+  const pausedItemRef = useRef<string | null>(null);
+  const markPlaying = useCallback(() => {
+    const current = currentItemIdRef.current;
+    if (
+      pausedItemRef.current === current &&
+      isSleepTimerDue(store.get(sleepTimerAtom))
+    )
       store.set(sleepTimerAtom, null);
+    playedItemRef.current = current;
+    pausedItemRef.current = null;
   }, [store]);
-  useEffect(dropOverdueSleepTimer, [dropOverdueSleepTimer]);
+  const markPaused = useCallback(() => {
+    if (playedItemRef.current === currentItemIdRef.current)
+      pausedItemRef.current = currentItemIdRef.current;
+  }, []);
 
   // Expo Router has no `beforeRemove`: the removal is held long enough to stop.
   const [leaving, setLeaving] = useState(false);
@@ -546,7 +568,7 @@ export default function DirectPlayerPage() {
       const { isPaused, isPlaying: playing, isLoading } = e.nativeEvent;
       if (playing) {
         // Before the ticks that follow; the engine says so once for each start.
-        dropOverdueSleepTimer();
+        markPlaying();
         pauseWantedRef.current = false;
         setPlaying(true);
         setIsBuffering(false);
@@ -572,6 +594,7 @@ export default function DirectPlayerPage() {
         ) {
           setStreamLost(true);
         }
+        markPaused();
         setPlaying(false);
         resumeInactivityTimer();
         await deactivateKeepAwake();
@@ -902,6 +925,8 @@ export default function DirectPlayerPage() {
                 <Controls
                   {...sharedControls}
                   startPictureInPicture={startPictureInPicture}
+                  locked={locked}
+                  setLocked={setLocked}
                   api={api}
                   onHoldSpeedStart={handleHoldSpeedStart}
                   onHoldSpeedEnd={handleHoldSpeedEnd}

@@ -106,6 +106,8 @@ const withQueryClient = ({ children }: { children: ReactNode }) => (
 let mockPlayerMounts = 0;
 /** What the page handed the controls: the shared position and its handlers. */
 type ControlsProps = {
+  locked?: boolean;
+  setLocked?: (locked: boolean) => void;
   progress: { get: () => number; set: (ms: number) => void };
   seek: (ms: number) => void;
   pause: () => void;
@@ -152,9 +154,11 @@ let mockSocketCommands: {
 /** What the page did with the device volume: reads and writes, in order. */
 const mockVolumeCalls: string[] = [];
 
+const mockNavigation = { setOptions: jest.fn() };
 jest.mock("expo-router", () => ({
   useLocalSearchParams: () => mockParams,
   useIsFocused: () => mockInFront,
+  useNavigation: () => mockNavigation,
   usePreventRemove: (held: boolean, onRemove?: MockRemoval) => {
     mockPreventRemove = { held, onRemove };
     return () => {};
@@ -921,8 +925,6 @@ describe("direct player stop report", () => {
     expect(liveStreamReleases()).toEqual(["live-1", "live-1"]);
   });
 
-  // Fast forward and rewind from a headset or the notification follow the
-  // user's skip times, not a fixed +30 and -10 s.
   test("a sleep timer that runs out stops the video and leaves, without a sound", async () => {
     const store = getDefaultStore();
     await openPlayer();
@@ -957,6 +959,41 @@ describe("direct player stop report", () => {
     expect(store.get(sleepTimerAtom)).toBeNull();
   });
 
+  // The controls are new with each episode, and so is the engine's "playing".
+  test("a lock and a sleep timer that runs out both hold over to the next episode", async () => {
+    const store = getDefaultStore();
+    await openPlayer();
+    await announcePlaying();
+    await tick(1200);
+    expect(mockNavigation.setOptions).toHaveBeenLastCalledWith({
+      gestureEnabled: true,
+    });
+    await act(async () => mockControlsProps?.setLocked?.(true));
+    expect(mockNavigation.setOptions).toHaveBeenLastCalledWith({
+      gestureEnabled: false,
+    });
+    mockRouter.back.mockClear();
+
+    mockParams.itemId = "item-2";
+    mockParams.playbackPosition = "";
+    try {
+      await screen.rerender(<DirectPlayerPage />);
+      store.set(sleepTimerAtom, { minutes: 15, endsAt: Date.now() - 1 });
+      await waitFor(() => expect(mockPlayerMounts).toBe(2));
+      expect(mockControlsProps?.locked).toBe(true);
+      await announcePaused();
+      await announcePlaying();
+      expect(mockRouter.back).not.toHaveBeenCalled();
+      await tick(NEXT_RESUME_TICKS / 10_000_000 + 1);
+      expect(mockRouter.back).toHaveBeenCalledTimes(1);
+      expect(store.get(sleepTimerAtom)).toBeNull();
+    } finally {
+      store.set(sleepTimerAtom, null);
+      mockParams.itemId = "item-1";
+      mockParams.playbackPosition = String(RESUME_TICKS);
+    }
+  });
+
   test("the subtitles' timing goes to the engine, and 0 with another video", async () => {
     getDefaultStore().set(subtitleTimingAtom, { itemId: "item-1", seconds: 1 });
     await openPlayer();
@@ -970,6 +1007,8 @@ describe("direct player stop report", () => {
     expect(mockPlayer.setSubtitleDelay).toHaveBeenLastCalledWith(0);
   });
 
+  // Fast forward and rewind from a headset or the notification follow the
+  // user's skip times, not a fixed +30 and -10 s.
   test("hands the session the user's skip settings", async () => {
     Object.assign(mockSettings, { forwardSkipTime: 15, rewindSkipTime: 30 });
     try {
