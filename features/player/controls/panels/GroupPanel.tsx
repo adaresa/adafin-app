@@ -1,6 +1,6 @@
 import { type FC, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, StyleSheet } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { ListGroup } from "@/components/list/ListGroup";
 import { ListItem } from "@/components/list/ListItem";
 import { TideText } from "@/design/components/TideText";
@@ -25,11 +25,16 @@ export const GroupPanel: FC<{ onDone: () => void }> = ({ onDone }) => {
       scrollEnabled={!dragging}
       contentContainerStyle={[styles.content, { paddingBottom: end }]}
     >
-      <TideText variant='bodySmall' color='text2'>
-        {connected
-          ? group.Participants.join(", ") || t("syncplay.no_participants")
-          : t("syncplay.reconnecting")}
-      </TideText>
+      <View style={styles.who}>
+        <TideText variant='sectionTitle' accessibilityRole='header'>
+          {group.GroupName}
+        </TideText>
+        <TideText variant='bodySmall' color='text2'>
+          {connected
+            ? group.Participants.join(", ") || t("syncplay.no_participants")
+            : t("syncplay.reconnecting")}
+        </TideText>
+      </View>
       <SyncPlayQueue items={items} onDragActiveChange={setDragging} />
       <SyncPlayOptions />
       <ListGroup>
@@ -56,5 +61,6 @@ export const GroupPanel: FC<{ onDone: () => void }> = ({ onDone }) => {
 };
 
 const styles = StyleSheet.create({
+  who: { gap: 4 },
   content: { gap: 20, paddingHorizontal: layout.screenMargin, paddingTop: 4 },
 });

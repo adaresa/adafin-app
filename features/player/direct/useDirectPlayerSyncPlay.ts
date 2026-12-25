@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner-native";
 import type { PlayRequest } from "@/features/player/playRequest";
 import { dispatchNativeSyncPlayAction } from "@/features/player/syncPlay";
@@ -32,6 +33,8 @@ import type { DirectStream } from "./useDirectPlayerMedia";
 
 /** What the controls do in a group: each one asks for everybody. */
 export interface PlayerGroup {
+  /** Its name and what it is doing: why a video stopped here that nobody here stopped. */
+  status: string;
   hasNext: boolean;
   next: () => void;
   previous: () => void;
@@ -63,6 +66,7 @@ export const useDirectPlayerSyncPlay = ({
   isPlayingRef: RefObject<boolean>;
   close: () => void;
 }) => {
+  const { t } = useTranslation();
   const router = useRouter();
   const sync = useSyncPlay();
   const syncRef = useRef(sync);
@@ -264,10 +268,19 @@ export const useDirectPlayerSyncPlay = ({
     [ask],
   );
 
+  const status = [
+    group?.GroupName,
+    connected
+      ? t(`syncplay.states.${sync.groupState || "Idle"}`)
+      : t("syncplay.reconnecting"),
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const playerGroup = useMemo<PlayerGroup | null>(
     () =>
       inGroup
         ? {
+            status,
             hasNext,
             next: () => ask(syncRef.current.requestNext),
             previous: () => ask(syncRef.current.requestPrevious),
@@ -294,7 +307,7 @@ export const useDirectPlayerSyncPlay = ({
             },
           }
         : null,
-    [inGroup, hasNext, ask, playMedia, router, routeItemId],
+    [inGroup, status, hasNext, ask, playMedia, router, routeItemId],
   );
 
   return {

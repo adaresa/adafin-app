@@ -715,6 +715,7 @@ export const Controls: FC<Props> = ({
       >
         <PlayerTopBar
           item={item}
+          groupStatus={group?.status}
           startPictureInPicture={startPictureInPicture}
         />
       </Animated.View>

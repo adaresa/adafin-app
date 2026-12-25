@@ -464,6 +464,7 @@ test("locked, a touch or Android's back does nothing but show the way out", asyn
 
 test("in a group, what is picked plays for everybody, and the queue is under More", async () => {
   const group = {
+    status: "Movie night · Paused",
     hasNext: true,
     next: jest.fn(),
     previous: jest.fn(),
@@ -471,6 +472,7 @@ test("in a group, what is picked plays for everybody, and the queue is under Mor
     playItem: jest.fn(),
   };
   await open({ group });
+  expect(screen.getByText("Movie night · Paused")).toBeTruthy();
   // The next one is the queue's, also with nothing after this in its own show.
   await press("player.next_item");
   expect(group.next).toHaveBeenCalledTimes(1);
