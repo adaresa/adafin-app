@@ -201,10 +201,10 @@ class Walk:
 
     def wait_for_devices(self):
         for name, serial in self.devices.items():
+            if name == "watch":
+                continue
             if self.ios:
                 subprocess.run(["xcrun", "simctl", "bootstatus", serial], stdout=subprocess.DEVNULL, timeout=600, check=True)
-                if name == "watch":
-                    continue
                 subprocess.run(["xcrun", "simctl", "ui", serial, "appearance", "dark"], check=False)
                 continue
             for _ in range(200):
@@ -403,6 +403,8 @@ def main():
         subprocess.run(["bash", str(ROOT / "machine.sh"), "app", str(HOME / "code" / app / "new"), app, str(HOME / "built" / app)], env=CLEAN, check=True)
     started = time.monotonic()
     worked, text = walk.sign_in()
+    if worked and "watch" in walk.devices:
+        subprocess.run(["bash", str(ROOT / "machine.sh"), "watch"], env=CLEAN, timeout=900, check=True)
     walk.answer("signed-in", worked, text, started)
     if not worked:
         return 1
