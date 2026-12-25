@@ -1,0 +1,3 @@
+worked, 19 s at 06:51:29 UTC
+[{"GroupId":"ced2bfbbe82249478cab8cd2646734c7","GroupName":"Movie night","State":"Paused","Participants":["alex"],"LastUpdatedAt":"2026-12-25T06:51:29.2112579Z"}]
+
