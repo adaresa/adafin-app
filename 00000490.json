@@ -1,0 +1,7 @@
+{
+  "name": "shell-70350d8d",
+  "kind": "shell",
+  "text": "K=\"adb shell input keyevent\"; $K 23; sleep 12; $K 23; sleep 2; adb exec-out screencap -p > $HOME/x.png; adb logcat -d | grep -iE \"exoplayer|refresh|FATAL|DisplayMode\" | tail -15",
+  "device": "",
+  "run": "51814990659"
+}
