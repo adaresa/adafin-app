@@ -188,8 +188,8 @@ def wait_until_ready():
 
 class Walk:
     def __init__(self, on, run):
-        self.ios = on == "iphone"
-        self.devices = {name: os.environ[key] for name, key in (("phone", "WALK_PHONE"), ("tv", "WALK_TV")) if os.environ.get(key)}
+        self.ios = on.startswith("iphone")
+        self.devices = {name: os.environ[key] for name, key in (("phone", "WALK_PHONE"), ("tv", "WALK_TV"), ("watch", "WALK_WATCH")) if os.environ.get(key)}
         self.main = "phone" if "phone" in self.devices else "tv"
         self.run, self.maestro, self.count, self.variables = run, Maestro(), 0, {}
         self.remote = f"https://x-access-token:{os.environ.get('GH_TOKEN', '')}@github.com/{os.environ.get('GITHUB_REPOSITORY', '')}"
@@ -201,6 +201,8 @@ class Walk:
 
     def wait_for_devices(self):
         for name, serial in self.devices.items():
+            if name == "watch":
+                continue
             if self.ios:
                 subprocess.run(["xcrun", "simctl", "bootstatus", serial], stdout=subprocess.DEVNULL, timeout=600, check=True)
                 subprocess.run(["xcrun", "simctl", "ui", serial, "appearance", "dark"], check=False)
@@ -224,6 +226,8 @@ class Walk:
             target.write_bytes(self.adb(name, "exec-out", "screencap", "-p"))
 
     def words(self, name):
+        if name == "watch":
+            return "Maestro reads no watch: see its picture. To press something there, tests/watch."
         if name == "tv":
             self.adb(name, "shell", "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml")
             return "\n".join(android_elements(self.adb(name, "exec-out", "cat", "/sdcard/ui.xml").decode(errors="ignore")))
@@ -237,6 +241,8 @@ class Walk:
     def sign_in(self):
         worked, said = True, []
         for name in self.devices:
+            if name == "watch":
+                continue
             if name == "tv":
                 self.adb("tv", "shell", f"pm clear {APP}")
                 self.adb("tv", "shell", f"monkey -p {APP} -c android.intent.category.LEANBACK_LAUNCHER 1")
@@ -277,7 +283,9 @@ class Walk:
         said = []
         for app in os.environ["WALK_APPS"].split():
             built = HOME / "built" / app
-            if (folder / app / "native").read_text() != (HOME / "code" / app / "native").read_text():
+            # Up to the first dash: what follows says how it was built.
+            needs, has = ((each / app / "native").read_text().strip().split("-")[0] for each in (folder, HOME / "code"))
+            if needs != has:
                 return False, "That commit needs another native build, which only a new walk can install."
             done = subprocess.run(["bash", str(ROOT / "machine.sh"), "app", str(folder / app / "new"), app, str(built)], env=CLEAN,
                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False)
@@ -285,6 +293,8 @@ class Walk:
             if done.returncode:
                 return False, "\n".join(said)
         for name in self.devices:
+            if name == "watch":
+                continue
             if self.ios:
                 subprocess.run(["xcrun", "simctl", "launch", "--terminate-running-process", self.devices[name], APP], capture_output=True, check=False)
             else:
@@ -385,7 +395,7 @@ def main():
     walk.open_branch()
     walk.wait_for_devices()
     # The first call puts Maestro's own app on the device and starts it, minutes on an iPhone.
-    for name in walk.devices:
+    for name in walk.devices.keys() - {"watch"}:
         walk.steps("- waitForAnimationToEnd:\n    timeout: 1", name)
     wait_until_ready()
     walk.variables = variables()
@@ -393,6 +403,8 @@ def main():
         subprocess.run(["bash", str(ROOT / "machine.sh"), "app", str(HOME / "code" / app / "new"), app, str(HOME / "built" / app)], env=CLEAN, check=True)
     started = time.monotonic()
     worked, text = walk.sign_in()
+    if worked and "watch" in walk.devices:
+        subprocess.run(["bash", str(ROOT / "machine.sh"), "watch"], env=CLEAN, timeout=900, check=True)
     walk.answer("signed-in", worked, text, started)
     if not worked:
         return 1

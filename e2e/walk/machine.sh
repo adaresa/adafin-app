@@ -7,6 +7,8 @@
 #           $RUNNER_TEMP/devices; it runs beside the other steps, and run.py waits for it
 #   serve   starts the test server, and fills it first when it is empty; `serve seed` stops it
 #           again afterwards, so its files can be kept for the next walk
+#   watch   boots the watch and installs its app, once the iPhone is signed in: three cores
+#           can't start both at once
 #   app     puts the walked commit's JavaScript into the app and installs it
 set -euo pipefail
 
@@ -56,13 +58,18 @@ emulator() { # <name> <system image> <model> <port> <memory> [more emulator opti
 
 device() {
   if [ "$mac" = 1 ]; then
-    local name id
+    local name id watch=""
     # Three cores: Spotlight reading the server's files is what the simulator waits for.
     sudo mdutil -a -i off > /dev/null 2>&1 || true
     name=$(xcrun simctl list devices available | grep -oE "iPhone 1[78] Pro \(" | head -1 | sed 's/ ($//')
     id=$(xcrun simctl list devices available | grep -F "$name (" | tail -1 | grep -oE "[0-9A-F-]{36}")
+    if [ "$WALK_ON" = iphone-watch ]; then
+      # A new one: those that are there belong to other iPhones.
+      watch=$(xcrun simctl create "Walk watch" "Apple Watch Series 11 (46mm)")
+      xcrun simctl pair "$watch" "$id"
+    fi
     xcrun simctl boot "$id"
-    echo "WALK_PHONE=$id" > "$devices"
+    echo "WALK_PHONE=$id${watch:+ WALK_WATCH=$watch}" > "$devices"
     # Its push service can't reach Apple from here. It tries again without a pause and logs every
     # try, which took a third of the Mac.
     for _ in $(seq 60); do xcrun simctl spawn "$id" launchctl bootout system/com.apple.apsd && break; sleep 2; done
@@ -117,6 +124,16 @@ serve() {
   echo "Jellyfin did not stop" && return 1
 }
 
+watch_app() {
+  xcrun simctl install "$WALK_WATCH" "$home"/Adafin.app/Watch/*.app
+}
+
+watch() {
+  xcrun simctl bootstatus "$WALK_WATCH" -b > /dev/null
+  xcrun simctl spawn "$WALK_WATCH" launchctl bootout system/com.apple.apsd || true
+  watch_app
+}
+
 app() { # <folder with the bundle> <app> <folder with the built app>
   local new=$1 kind=$2 built=$3
   if [ "$kind" = ios ]; then
@@ -124,6 +141,7 @@ app() { # <folder with the bundle> <app> <folder with the built app>
     cp -R "$new/." "$home/Adafin.app/"
     codesign --force --sign - --preserve-metadata=entitlements "$home/Adafin.app"
     xcrun simctl install "$WALK_PHONE" "$home/Adafin.app"
+    [ -z "${WALK_WATCH:-}" ] || ! xcrun simctl list devices booted | grep "$WALK_WATCH" > /dev/null || watch_app
     return
   fi
   local tools apk="$home/$kind.apk" serial=${WALK_PHONE:-}

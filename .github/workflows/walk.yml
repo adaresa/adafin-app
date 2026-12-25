@@ -13,7 +13,7 @@ on:
         description: Where
         type: choice
         required: true
-        options: [iphone, android, android-tv, pair]
+        options: [iphone, iphone-watch, android, android-tv, pair]
       code:
         description: The commit to walk
         required: true
@@ -36,7 +36,8 @@ env:
   JELLYFIN_VERSION: "12.4"
   # Raise it when machine.sh lays out ~/walk differently: kept servers are then made again.
   SERVER_LAYOUT: "2"
-  APPS: ${{ inputs.on == 'iphone' && 'ios' || inputs.on == 'pair' && 'android android-tv' || inputs.on }}
+  WALK_ON: ${{ inputs.on }}
+  APPS: ${{ startsWith(inputs.on, 'iphone') && 'ios' || inputs.on == 'pair' && 'android android-tv' || inputs.on }}
 
 jobs:
   look:
@@ -169,9 +170,10 @@ jobs:
           # Signed for nobody, but signed: without its entitlements iOS refuses the app every download.
           bun x expo prebuild --platform ios --no-install
           (cd ios && pod install)
+          # By destination: -sdk would build the watch app inside it for an iPhone too.
           workspace=$(ls -d ios/*.xcworkspace | head -1)
           xcodebuild -workspace "$workspace" -scheme "$(basename "$workspace" .xcworkspace)" -configuration Release \
-            -sdk iphonesimulator -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
             CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= COMPILER_INDEX_STORE_ENABLE=NO build > xcodebuild.log 2>&1 \
             || { grep -E "error:|fatal" xcodebuild.log | sort -u | head -60; tail -60 xcodebuild.log; exit 1; }
           cd build/Build/Products/Release-iphonesimulator && tar czf "$RUNNER_TEMP/built/app.tgz" ./Adafin.app
@@ -191,15 +193,14 @@ jobs:
     name: 🚶 Walk
     needs: [look, build]
     if: ${{ !cancelled() && needs.look.result == 'success' && needs.build.result != 'failure' }}
-    runs-on: ${{ inputs.on == 'iphone' && 'macos-26' || 'ubuntu-26.04' }}
+    runs-on: ${{ startsWith(inputs.on, 'iphone') && 'macos-26' || 'ubuntu-26.04' }}
     timeout-minutes: 120
     permissions:
       # To put its answers on branches of its own, walk/<run>/said.
       contents: write
       actions: read
     env:
-      WALK_ON: ${{ inputs.on }}
-      WALK_HOST: ${{ inputs.on == 'iphone' && '127.0.0.1' || '10.0.2.2' }}
+      WALK_HOST: ${{ startsWith(inputs.on, 'iphone') && '127.0.0.1' || '10.0.2.2' }}
       FLOWS_PORT: "8096"
       FLOWS_JELLYFIN_PORT: "8096"
       MAESTRO_CLI_NO_ANALYTICS: "1"

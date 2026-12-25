@@ -31,7 +31,9 @@ import { useSeerrApiKeySignIn } from "@/features/sign-in/session/useSeerrApiKeyS
 import { useServerSelection } from "@/features/sign-in/session/useServerSelection";
 import { useSessionExpiry } from "@/features/sign-in/session/useSessionExpiry";
 import { useSessionRestore } from "@/features/sign-in/session/useSessionRestore";
+import { useShareWithWatch } from "@/features/watchApp/useShareWithWatch";
 import { useQuickConnect } from "@/hooks/useQuickConnect";
+import { WatchLinkNative } from "@/modules/watch-link";
 import { apiAtom, userAtom } from "@/utils/atoms/api";
 import { useSettings } from "@/utils/atoms/settings";
 import { normalizeHttpBaseUrl } from "@/utils/customHeaders";
@@ -57,6 +59,12 @@ const JellyfinContext = createContext<JellyfinContextValue | undefined>(
 /** On its own: it draws again on every navigation. */
 const ProtectedRoute = ({ loaded }: { loaded: boolean }) => {
   useProtectedRoute(useAtomValue(userAtom), loaded);
+  return null;
+};
+
+/** On its own for the same reason: it draws again with every setting. */
+const WatchSignIn = ({ loaded }: { loaded: boolean }) => {
+  useShareWithWatch(loaded);
   return null;
 };
 
@@ -253,6 +261,7 @@ export const JellyfinProvider: React.FC<{ children: ReactNode }> = ({
     <JellyfinContext.Provider value={contextValue}>
       {children}
       <ProtectedRoute loaded={loaded} />
+      {WatchLinkNative ? <WatchSignIn loaded={loaded} /> : null}
     </JellyfinContext.Provider>
   );
 };

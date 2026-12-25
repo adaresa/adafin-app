@@ -52,6 +52,7 @@ const configFiles = () => {
 const IPHONE_ONLY = [
   / *\/\/ <iphone-only[\s\S]*?<\/iphone-only>\n/g,
   /"NSBonjourServices":\[[^\]]*\],?/g,
+  /,"\.\/plugins\/withWatchApp\.ts"/g,
 ];
 const withoutIphoneOnly = (source, chunk) => {
   const inConfig =
@@ -71,12 +72,18 @@ module.exports = {
   fileHookTransform: withoutIphoneOnly,
   // Checks and upkeep run on a Mac, not a part of any build. Listed by name, because ignoring the older
   // scripts too would change every fingerprint and leave the phones without updates until new builds.
+  // The watch app is one more: the iPhone app carries it inside, and no JavaScript ever meets it. So a
+  // change to it leaves the phones their updates. What the two say to each other is in
+  // modules/watch-link, which the iPhone's hash holds.
   ignorePaths: [
+    "plugins/withWatchApp.{js,ts}",
+    "targets/AdafinWatch/**",
     "scripts/ios/test-decoder-reset-budget.sh",
     "scripts/ios/test-end-of-stream.sh",
     "scripts/ios/test-mpv-tls.sh",
     "scripts/ios/test-tv-link.sh",
     "scripts/ios/test-videotoolbox-recovery.sh",
+    "scripts/ios/test-watch-remote.sh",
     "scripts/ios/update-mozilla-cas.sh",
   ],
   extraSources: [

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A session's side of a walk: drives the app on a simulator or emulator that stays open on GitHub.
 
-  walk.py open iphone|android|android-tv|pair [--code REF] [--walks "tabs player"] [--idle MINUTES]
+  walk.py open iphone|iphone-watch|android|android-tv|pair [--code REF] [--walks "tabs player"] [--idle MINUTES]
   walk.py do RUN steps.yaml            Maestro steps from a file, or - for standard input
   walk.py do RUN --shell 'adb ...'     a command on the machine
   walk.py do RUN --walk player         one of e2e/walk/walks
@@ -113,7 +113,7 @@ def main():
     parser.add_argument("--minutes", type=float, default=30, help="how long to wait for the answer")
     commands = parser.add_subparsers(dest="command", required=True)
     opening = commands.add_parser("open")
-    opening.add_argument("on", choices=["iphone", "android", "android-tv", "pair"])
+    opening.add_argument("on", choices=["iphone", "iphone-watch", "android", "android-tv", "pair"])
     opening.add_argument("--code", default="HEAD", help="the pushed commit to walk")
     opening.add_argument("--walks", default="")
     opening.add_argument("--idle", type=int, default=10, help="minutes without an ask before it closes; 0 closes after --walks")
