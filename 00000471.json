@@ -1,0 +1,7 @@
+{
+  "name": "shell-bcf2febe",
+  "kind": "shell",
+  "text": "curl -s localhost:9099/pause; sleep 4; adb -s $DEVICE shell dumpsys window | grep -E \"mCurrentFocus|mRotation=|type=statusBars|type=displayCutout\" | head | cut -c1-200",
+  "device": "phone",
+  "run": "51741667092"
+}
