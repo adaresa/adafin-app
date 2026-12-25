@@ -1,0 +1,7 @@
+{
+  "name": "shell-b3cbbd13",
+  "kind": "shell",
+  "text": "xcrun simctl launch $WALK_WATCH com.kvaus.adafin.watchkitapp; sleep 6",
+  "device": "",
+  "run": "51831664538"
+}
