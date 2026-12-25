@@ -1,0 +1,14 @@
+worked, 35 s at 04:31:54 UTC
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+state=PlaybackState {state=PLAYING(3), position=3199
+home
+state=PlaybackState {state=PLAYING(3), position=3199
+mode=pinned
+Fri Dec 25 04:47:46 UTC 2026
+after 16 min
+state=PlaybackState {state=PAUSED(2), position=8600
+mode=pinned
+state=PlaybackState {state=PAUSED(2), position=8600
+mode=pinned
+Fri Dec 25 04:31:52 UTC 2026
+
