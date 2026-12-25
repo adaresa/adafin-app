@@ -101,7 +101,7 @@ final class RemoteTests: XCTestCase {
 
   func testTurnsTheVolume() {
     open("film")
-    see("2024")
+    see("Extraordinary")
     picture("5-film")
     XCUIDevice.shared.rotateDigitalCrown(delta: 0.4)
     picture("6-volume")

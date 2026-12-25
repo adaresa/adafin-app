@@ -110,21 +110,33 @@ private struct Names: View {
 
   var body: some View {
     let item = snapshot.session.item
-    VStack(spacing: 1) {
-      Text(item?.seriesName ?? item?.name ?? "")
-        .font(.system(.headline, design: .serif))
-        .foregroundStyle(Color.tideText)
-        // A film's year leaves room for a long name. An episode's own name is the next line.
-        .lineLimit(item?.seriesName == nil ? 2 : 1)
-      Text(failed ? "That didn’t reach the TV" : line(item))
-        .font(.footnote)
-        .foregroundStyle(failed ? Color.tideText : Color.tideText2)
-        .lineLimit(1)
+    let title = Text(item?.seriesName ?? item?.name ?? "")
+      .font(.system(.headline, design: .serif))
+      .foregroundStyle(Color.tideText)
+    Group {
+      if failed {
+        lines(title, Text("That didn’t reach the TV").foregroundStyle(Color.tideText))
+      } else if item?.seriesName != nil {
+        lines(title, Text(line(item)).foregroundStyle(Color.tideText2))
+      } else {
+        // A long film's name is worth more than its year.
+        ViewThatFits(in: .horizontal) {
+          lines(title, Text(line(item)).foregroundStyle(Color.tideText2))
+          title.lineLimit(2).multilineTextAlignment(.center)
+        }
+      }
     }
     .minimumScaleFactor(0.85)
-    .multilineTextAlignment(.center)
     .frame(maxWidth: .infinity)
     .accessibilityElement(children: .combine)
+  }
+
+  private func lines(_ title: some View, _ second: some View) -> some View {
+    VStack(spacing: 1) {
+      title
+      second.font(.footnote)
+    }
+    .lineLimit(1)
   }
 
   private func line(_ item: Session.Item?) -> String {
@@ -252,8 +264,7 @@ private struct Timeline: View {
       }
       .frame(height: 4)
       HStack(spacing: 6) {
-        Text(clock(position)).fixedSize()
-        Text(device ?? "").frame(maxWidth: .infinity)
+        Text(device ?? "").frame(maxWidth: .infinity, alignment: .leading)
         Text("-\(clock(duration - position))").fixedSize()
       }
       .lineLimit(1)
