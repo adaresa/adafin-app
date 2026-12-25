@@ -1,0 +1,33 @@
+[0,0][2400,1080] "" (focused)
+[0,0][2400,1080] "Close"
+[1351,16][1477,142] "Go back"
+[1390,55][1438,102] ""
+[1477,34][2253,123] "Watch together"
+[2253,16][2379,142] "Close"
+[2292,55][2340,102] ""
+[1404,169][2348,258] "Movie night"
+[1404,268][2348,334] "alex"
+[1414,387][2348,442] "Shared queue"
+[1404,474][2348,1056] "" #syncplay-queue
+[1404,474][2348,668] "Item 1 of 3"
+[1425,474][2075,668] "Enter Mark Twain, Bonanza · S1:E5" #syncplay-queue-row-3e9288bdf9ce4ddc91623dc1752edf01 (selected)
+[1593,512][1979,572] "Enter Mark Twain"
+[1593,574][1979,629] "Bonanza · S1:E5"
+[2075,508][2201,634] "Remove Enter Mark Twain from the queue" #syncplay-queue-remove-3e9288bdf9ce4ddc91623dc1752edf01
+[2117,550][2159,592] ""
+[2239,546][2288,596] ""
+[1404,668][2348,862] "Item 2 of 3"
+[1425,668][2075,862] "Charade, 1963" #syncplay-queue-row-4961b16f10cf46a7be2f152c2157ce79
+[1593,706][2044,766] "Charade"
+[1593,768][2044,823] "1963"
+[2075,702][2201,828] "Remove Charade from the queue" #syncplay-queue-remove-4961b16f10cf46a7be2f152c2157ce79
+[2117,744][2159,786] ""
+[2239,740][2288,790] ""
+[1404,863][2348,1056] "Item 3 of 3"
+[1425,863][2075,1056] "Night of the Living Dead, 1968" #syncplay-queue-row-751bb3d3b7db46268cf0447f8cbb4a14
+[1593,901][2044,961] "Night of the Living Dead"
+[1593,963][2044,1018] "1968"
+[2075,897][2201,1023] "Remove Night of the Living Dead from the queue" #syncplay-queue-remove-751bb3d3b7db46268cf0447f8cbb4a14
+[2117,939][2159,981] ""
+[2239,935][2288,985] ""
+[0,0][2400,1080] "Hide controls"
