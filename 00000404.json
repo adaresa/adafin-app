@@ -1,0 +1,7 @@
+{
+  "name": "shell-b84659d9",
+  "kind": "shell",
+  "text": "st() { adb shell dumpsys media_session | grep -A12 \"com.kvaus.adafin\" | grep -o \"state=[A-Z]*([0-9])\\|state=PlaybackState {state=[A-Z]*([0-9]*), position=[0-9]*\" | head -2 | tr '\\n' ' '; adb shell dumpsys activity activities | grep -m1 -o \"mWakefulness=[A-Za-z]*\"; echo; }\nadb root; sleep 2; adb shell settings put global auto_time 0\nst; adb shell input keyevent 223; sleep 3; echo screen off; st\nadb shell \"date @\\$(( \\$(date +%s) + 960 ))\"; sleep 4; echo after 16 min; st; sleep 2; st\nadb shell input keyevent 224; sleep 1; adb shell wm dismiss-keyguard; sleep 2; adb shell \"date @\\$(( \\$(date +%s) - 960 ))\"",
+  "device": "",
+  "run": "51724781974"
+}
