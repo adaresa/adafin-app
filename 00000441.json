@@ -1,0 +1,7 @@
+{
+  "name": "shell-df9760be",
+  "kind": "shell",
+  "text": "sleep 3; tail -6 /tmp/friend.txt | cut -c1-120; echo; curl -s \"localhost:9099/seek?sec=600\"; curl -s localhost:9099/play; sleep 7;  adb -s $DEVICE shell dumpsys media_session | grep -A12 AdafinPlayer | grep -oE \"state=[A-Z]+\\([0-9]\\), position=[0-9]+\";tail -8 /tmp/friend.txt | cut -c1-120; adb devices; echo dev $DEVICE",
+  "device": "phone",
+  "run": "51735767371"
+}
