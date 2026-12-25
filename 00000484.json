@@ -1,0 +1,7 @@
+{
+  "name": "steps-f7a69322",
+  "kind": "steps",
+  "text": "- runFlow: { when: { notVisible: \"Play\" }, commands: [ { tapOn: { point: \"50%,25%\", waitToSettleTimeoutMs: 100 } } ] }\n- takeScreenshot: large-text\n- tapOn: { text: \"Toggle screen orientation\", waitToSettleTimeoutMs: 100 }\n- waitForAnimationToEnd\n- runFlow: { when: { notVisible: \"Play\" }, commands: [ { tapOn: { point: \"50%,25%\", waitToSettleTimeoutMs: 100 } } ] }\n- takeScreenshot: side-large\n",
+  "device": "phone",
+  "run": "51742921785"
+}
