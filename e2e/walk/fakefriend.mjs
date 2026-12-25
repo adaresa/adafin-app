@@ -1,7 +1,7 @@
 // Someone to watch together with, for a walk with one phone: joins or starts a group and does what it is told.
 // node fakefriend.mjs <server> <user> <password> > /tmp/friend.txt 2>&1 &
 // Then: curl "localhost:9099/new?id=<item>" (a group playing it), /play, /pause, /seek?sec=600, /next,
-// /queue?id=<item>, /leave, and /groups for what the server says of everybody.
+// /queue?id=<item>, /stop, /leave, and /groups for what the server says of everybody.
 import { createServer } from "node:http";
 
 const [server, user, password] = process.argv.slice(2);
@@ -97,6 +97,7 @@ const orders = {
   "/next": () => call("/SyncPlay/NextItem", { PlaylistItemId: entry }),
   "/queue": ({ id }) =>
     call("/SyncPlay/Queue", { ItemIds: id.split(","), Mode: "Queue" }),
+  "/stop": () => call("/SyncPlay/Stop", {}),
   "/leave": () => call("/SyncPlay/Leave", {}),
 };
 createServer(async (request, response) => {
