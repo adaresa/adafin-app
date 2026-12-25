@@ -1,0 +1,16 @@
+[0,0][402,874] "Adafin"
+[20,251][382,289] "Adafin"
+[20,295][382,317] "Enter the address of your Jellyfin server"
+[21,346][381,396] "Server address | your-server.com" #login-server-url
+[20,417][382,467] "Connect" #login-connect (disabled)
+[24,495][382,512] "Previous servers"
+[261,525][321,575] "Custom headers"
+[321,525][381,575] "Remove server"
+[20,525][381,575] "127.0.0.1:8096"
+[20,575][381,625] "Clear all"
+[36,633][382,649] "Swipe a server for options"
+[20,662][382,710] "More ways to connect"
+[56,22][92,42] "7:42 PM"
+[288,26][307,38] "No signal | Cellular"
+[315,26][332,38] "SSID, 3 of 3 Wi-Fi bars" #3 of 3 Wi-Fi bars
+[339,26][366,39] "Not charging | 100% battery power"
