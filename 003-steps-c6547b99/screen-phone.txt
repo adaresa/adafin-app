@@ -1,0 +1,6 @@
+[0,0][2400,1080] "" (focused)
+[0,0][2400,1080] "Controls are locked. Show the unlock button."
+[1045,32][1355,163] "Unlock"
+[1098,74][1145,121] ""
+[1163,69][1303,127] "Unlock"
+[0,0][2400,1080] "Hide controls"
