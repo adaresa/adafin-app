@@ -1,0 +1,7 @@
+{
+  "name": "shell-4807df1a",
+  "kind": "shell",
+  "text": "D=\"adb -s $DEVICE\"; $D shell am start -n com.kvaus.adafin/.MainActivity >/dev/null; sleep 8; tail -8 /tmp/friend.txt|cut -c1-160; $D shell dumpsys media_session | grep -A12 AdafinPlayer | grep -oE \"state=[A-Z]+\\([0-9]\\), position=[0-9]+|description=[^,]*\"; curl -s localhost:9099/groups",
+  "device": "phone",
+  "run": "51735251034"
+}
