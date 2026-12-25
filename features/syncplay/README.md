@@ -14,11 +14,11 @@ against the Jellyfin 10.11 server and web sources, and run against 10.11.11.
   Play button carries the SyncPlay icon: it starts the video where it sits in the queue,
   or replaces the queue with it, as playing does in Jellyfin. The queue can be reordered
   in the panel and in the player.
-- The presented native player only (SwiftUI on iOS and tvOS, Compose on Android and
-  Android TV). A group always plays there, whatever the solo player setting says. Where
-  that player cannot run (tvOS below 26) `isSyncPlayAvailable()` is false, the provider
-  creates no controller and every entry point hides. The JS player does not follow a
-  group.
+- On Android phones and tablets, the app's one player, in JS (`useDirectPlayerSyncPlay`).
+  Elsewhere the presented native player only (SwiftUI on iOS and tvOS, Compose on Android
+  TV), whatever the solo player setting says. Where that player cannot run (tvOS below 26)
+  `isSyncPlayAvailable()` is false, the provider creates no controller and every entry
+  point hides.
 
 ## Who owns what
 
@@ -28,18 +28,28 @@ against the Jellyfin 10.11 server and web sources, and run against 10.11.11.
 | `SyncPlayController` (`controller.ts`) | The protocol state machine. No React, no native code. One class in layers, from the bottom: state and plumbing (`controllerState.ts`), clock, commands and readiness (`playbackSync.ts`), membership, group updates and the queue (`groupSync.ts`), the user's requests (`controller.ts`); pure helpers in `protocol.ts` |
 | `transport.ts` | The 22 SyncPlay endpoints and TimeSync, through the SDK |
 | `SyncPlayProvider` | One controller per signed in api, fed from the websocket |
-| `SyncPlayPlaybackBridge` | Presents the native player when the group starts an item |
+| `SyncPlayPlaybackBridge` | Opens the player when the group starts an item |
 | `SyncPlayPanel` | Everything outside the player. Not in a group: "New group" and the groups to join. In one: the group, what it plays (`SyncPlayPlayback`), its queue, its modes (`SyncPlayOptions`), stop, switch and leave. The sheet of phones and tablets (`useSyncPlaySheet`) |
 | `TVSyncPlaySheet` | The same on TV, as rows of cards in a sheet that is a route (`app/(auth)/tv-syncplay-modal.tsx`), opened by `TVSyncPlayButton` in the action row of an item. No queue: the player has it. Both sheets act through `useSyncPlayPanel` |
 | `SyncPlayButton` | The header entry, on Home, item and series pages. It opens the panel, with what the page shows as the queue of a group started there |
 | `SyncPlayQueue` | The queue in the panel, on the music player's `DraggableQueueList`: posters, drag to reorder, remove, tap to play |
 | `SyncPlayQueueButton` | "Play next" and "add to queue" for what a page shows. Only there in a group |
 | Play buttons | In a group they carry the SyncPlay icon and play for everyone, through `usePlayMedia` |
-| Queue in the player | Native, fed by `buildNativeSyncPlayState`: `SyncPlayQueueView.swift` (a sheet, iOS), `TVSyncPlayPanel.swift` (a focus panel on its own layer, tvOS), `SyncPlayQueuePhoneSheet.kt` (a sheet laid out as the iOS one, Android), `TvSyncPlayPanel.kt` (the Apple TV panel for a DPAD, Android TV) |
-| `NativePlayerProvider` | The player adapter: decoder state in, group commands out |
+| Queue in the player | Native, fed by `buildNativeSyncPlayState`: `SyncPlayQueueView.swift` (a sheet, iOS), `TVSyncPlayPanel.swift` (a focus panel on its own layer, tvOS), `TvSyncPlayPanel.kt` (the Apple TV panel for a DPAD, Android TV). Android phones: `GroupPanel`, under More, from the parts of `SyncPlayPanel` |
+| `NativePlayerProvider`, `useDirectPlayerSyncPlay` | The player adapter: decoder state in, group commands out |
+| `EmbeddedSyncPlay.kt` | The same rule for the embedded view of Android phones: what the user does outside the controls (notification, headset, picture in picture) is a request, only a command moves the decoder. In Kotlin because Android stops JS timers in picture in picture |
 | Swift and Kotlin `SyncPlayCommandScheduler` | Runs a command at its deadline, on the decoder |
 
 Tuning lives in `constants/SyncPlay.ts`, with the reason for each value.
+
+## Picture in picture on Android phones
+
+React applies no view props and removes no view while the app is in picture in picture. So the
+group's next video goes into the same view, through `updateInPictureInPicture`, and the page
+keeps that view through a video that fails. Two limits remain:
+
+- With the screen off there is no surface: the next video starts once the screen is on.
+- A video that fails holds the group until the ready timeout, about 30 seconds.
 
 ## Rules the controller keeps
 
@@ -97,7 +107,7 @@ the socket closes on every backgrounding.
 **Going away and coming back.** Only the user's own Leave is final. An app in the
 background is suspended as soon as it stops playing, and could not answer the group's
 next seek, so it leaves when it is backgrounded without Picture in Picture, when the PiP
-window is closed, and when the socket is lost. The native players report the first two
+window is closed, and when the socket is lost. The players report the first two
 as `suspend`, not `leave`. The group is remembered and joined again once the app is in
 front and connected, landing wherever the group is by then. One attempt per return, and
 not after `SYNCPLAY_RESUME_WINDOW_MS`. The server removes a group with its last member,

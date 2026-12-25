@@ -94,10 +94,6 @@ class RemoteTargetHub {
         port?.setMuted(muted)
     }
 
-    fun clearFailure() {
-        if (machine.clearFailure()) publish()
-    }
-
     /** [owner] names who asks ([APP_DISCOVERY], [PROBE_DISCOVERY]); asking twice still takes one stop. */
     fun startDiscovery(owner: String) {
         if (discoveryOwners.add(owner) && discoveryOwners.size == 1) port?.startDiscovery()
@@ -114,7 +110,7 @@ class RemoteTargetHub {
 
         override fun sessionEvent(event: String, device: TargetDevice?, error: String?, code: Int?) {
             if (this@RemoteTargetHub.port !== port) return
-            // The sheet reads a cause by its family; the SDK's own text is for the log.
+            // JS reads a cause by its family; the SDK's own text is for the log.
             if (error != null) log("Cast session $event: $error")
             // A session started from the SDK's dialog, kept or come back ends that disconnect's mark.
             if (event == "starting" || event == "endRefused" || event == "resumed") {
@@ -153,9 +149,8 @@ class RemoteTargetHub {
     companion object {
         val shared = RemoteTargetHub()
 
-        // Discovery owners: the module (for JS), the debug probe, the open output sheet.
+        // Discovery owners: the module (for JS) and the debug probe.
         const val APP_DISCOVERY = "app"
         const val PROBE_DISCOVERY = "probe"
-        const val SHEET_DISCOVERY = "sheet"
     }
 }

@@ -29,7 +29,8 @@ interface MorePanelProps {
   showTechnicalInfo: boolean;
   onToggleTechnicalInfo?: () => void;
   onOpenQuality: () => void;
-  onOpenSleepTimer: () => void;
+  onOpenSleepTimer?: () => void;
+  onOpenGroup?: () => void;
   onLock: () => void;
 }
 
@@ -44,6 +45,7 @@ export const MorePanel: FC<MorePanelProps> = ({
   onToggleTechnicalInfo,
   onOpenQuality,
   onOpenSleepTimer,
+  onOpenGroup,
   onLock,
 }) => {
   const { t } = useTranslation();
@@ -102,6 +104,14 @@ export const MorePanel: FC<MorePanelProps> = ({
           </ScrollView>
         </>
       ) : null}
+      {onOpenGroup ? (
+        <OptionRow
+          icon='switchAccount'
+          label={t("syncplay.title")}
+          chevron
+          onPress={onOpenGroup}
+        />
+      ) : null}
       {quality.length > 0 ? (
         <OptionRow
           icon='settings'
@@ -111,19 +121,21 @@ export const MorePanel: FC<MorePanelProps> = ({
           onPress={onOpenQuality}
         />
       ) : null}
-      <OptionRow
-        icon='sleepTimer'
-        label={t("player.sleep_timer")}
-        value={
-          sleepTimer
-            ? t("player.sleep_timer_left", {
-                minutes: sleepTimerMinutesLeft(sleepTimer),
-              })
-            : undefined
-        }
-        chevron
-        onPress={onOpenSleepTimer}
-      />
+      {onOpenSleepTimer ? (
+        <OptionRow
+          icon='sleepTimer'
+          label={t("player.sleep_timer")}
+          value={
+            sleepTimer
+              ? t("player.sleep_timer_left", {
+                  minutes: sleepTimerMinutesLeft(sleepTimer),
+                })
+              : undefined
+          }
+          chevron
+          onPress={onOpenSleepTimer}
+        />
+      ) : null}
       {onPreviousItem ? (
         <OptionRow
           icon='previousItem'

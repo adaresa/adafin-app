@@ -27,7 +27,7 @@ interface Props {
 }
 
 // The group's current video or the button that starts its queue, and the modes. TVSyncPlaySheet,
-// SyncPlayQueueView.swift and SyncPlayQueueSheet.kt show the same controls: keep them in step.
+// SyncPlayQueueView.swift and TvSyncPlayPanel.kt show the same controls: keep them in step.
 // The two native ones still offer repeat and shuffle, until the next build.
 export function SyncPlayPlayback({ items, onClose }: Props) {
   const { t } = useTranslation();

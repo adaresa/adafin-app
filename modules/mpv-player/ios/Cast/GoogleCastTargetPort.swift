@@ -441,7 +441,7 @@ extension GoogleCastTargetPort {
   }
 }
 
-/// Timers on the main queue, cancellable, for the fake receivers, the debug probe and the output sheet.
+/// Timers on the main queue, cancellable, for the fake receivers and the debug probe.
 let mainQueueSchedule: (Double, @escaping () -> Void) -> (() -> Void) = { delayMs, run in
   let work = DispatchWorkItem(block: run)
   DispatchQueue.main.asyncAfter(deadline: .now() + delayMs / 1000, execute: work)
@@ -467,34 +467,19 @@ extension RemoteTargets {
 #if DEBUG
 extension CastTargetProbe {
   private static var current: CastTargetProbe?
-  private static var waitingForActive: NSObjectProtocol?
 
   /// One probe at a time on the app's hub; `then` names a second receiver, asked once the first connects.
   static func run(
     deviceName: String, keep: Bool, holdMs: Double, then next: String? = nil, back: Bool = false, stop: Bool = true,
-    volume: Double? = nil, mute: Bool? = nil, sheet: Bool = false
+    volume: Double? = nil, mute: Bool? = nil
   ) {
     let log: (String) -> Void = { Logger.shared.log($0, type: "CastTargetProbe") }
     if current?.isActive == true { return log("already running") }
-    // The sheet needs a window on screen, which a launch has once its scene is active.
-    if sheet, UIApplication.shared.applicationState != .active {
-      waitingForActive = NotificationCenter.default.addObserver(
-        forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
-      ) { _ in
-        if let token = waitingForActive { NotificationCenter.default.removeObserver(token) }
-        waitingForActive = nil
-        run(
-          deviceName: deviceName, keep: keep, holdMs: holdMs, then: next, back: back, stop: stop, volume: volume,
-          mute: mute, sheet: true
-        )
-      }
-      return
-    }
     RemoteTargets.installDefault()
     let first = CastTargetProbe.firstOfChain(keep: keep, then: next, back: back)
     let probe = CastTargetProbe(
       hub: .shared, deviceName: deviceName, keep: first.keep, holdMs: holdMs, back: first.back, stop: stop,
-      volume: volume, mute: mute, presentSheet: sheet ? { OutputPickerPresenter.shared.presentForProbe() } : nil,
+      volume: volume, mute: mute,
       schedule: mainQueueSchedule, log: log
     )
     if let next, !next.isEmpty {

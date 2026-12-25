@@ -216,7 +216,7 @@ class GoogleCastTargetPortTest {
         assertEquals(listOf<Int?>(2155), events.codes)
     }
 
-    // The sheet's icon: a TV for a receiver with a screen, a speaker for one without.
+    // The Cast list's icon: a TV for a receiver with a screen, a speaker for one without.
     // The level goes through the selected MediaRouter route, which counts it in steps (20 on a Chromecast).
     @Test
     fun aLevelGoesToTheRoutesNearestStep() {
@@ -256,7 +256,7 @@ class GoogleCastTargetPortTest {
     }
 
     // A Google TV whose sound the TV sets through HDMI-CEC reports 0 on a route MediaRouter marks fixed: that
-    // is no level, and nothing for the sheet's slider (bench, 04/11: the Streamer fixed, the Chromecast variable
+    // is no level, and nothing for a volume slider (bench, 04/11: the Streamer fixed, the Chromecast variable
     // from its session's start).
     @Test
     fun aFixedVolumeReceiverReportsNoLevel() {

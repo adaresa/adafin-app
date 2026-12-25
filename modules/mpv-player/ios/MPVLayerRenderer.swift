@@ -368,7 +368,7 @@ final class MPVLayerRenderer {
 
             self.apply(commands: preset.commands, on: handle)
             self.command(handle, ["stop"])
-            self.updateHTTPHeaders(headers)
+            self.updateHTTPHeaders(headers, on: handle)
 
             self.setProperty(name: "loop-file", value: loop ? "inf" : "no")
 

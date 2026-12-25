@@ -1,3 +1,4 @@
+import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import {
   useLocalSearchParams,
@@ -32,6 +33,7 @@ import {
 } from "@/features/player/direct/useDirectPlayerMedia";
 import { useDirectPlayerRemote } from "@/features/player/direct/useDirectPlayerRemote";
 import { useDirectPlayerReports } from "@/features/player/direct/useDirectPlayerReports";
+import { useDirectPlayerSyncPlay } from "@/features/player/direct/useDirectPlayerSyncPlay";
 import { useDirectPlayerTracks } from "@/features/player/direct/useDirectPlayerTracks";
 import {
   buildNowPlayingMetadata,
@@ -76,6 +78,7 @@ import { useDownload } from "@/providers/DownloadProvider";
 import { useInactivity } from "@/providers/InactivityProvider";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { OfflineModeProvider } from "@/providers/OfflineModeProvider";
+import { audioTimingAtom } from "@/utils/atoms/audioTiming";
 import { getActivePlayerType, useSettings } from "@/utils/atoms/settings";
 import { isSleepTimerDue, sleepTimerAtom } from "@/utils/atoms/sleepTimer";
 import { subtitleTimingAtom } from "@/utils/atoms/subtitleTiming";
@@ -95,6 +98,8 @@ import { useVideoSession } from "@/utils/videoSession";
 const URL_UPDATE_INTERVAL = 30000;
 
 const LoadingScreen = Platform.isTV ? TVPlayerLoading : PlayerLoading;
+const noop = () => {};
+
 const ErrorScreen = Platform.isTV ? TVPlayerError : PlayerError;
 
 export default function DirectPlayerPage() {
@@ -245,6 +250,27 @@ export default function DirectPlayerPage() {
     isMuted,
   });
 
+  const closePlayer = useClosePlayer();
+  const {
+    group,
+    togglePlay: togglePlayInGroup,
+    seek: seekInGroup,
+    syncPlay,
+    onSyncPlayAction,
+    onEngineState,
+    onEnginePosition,
+  } = useDirectPlayerSyncPlay({
+    videoRef,
+    item,
+    itemId,
+    stream,
+    offline,
+    startTicks,
+    isPlayingRef,
+    close: closePlayer,
+  });
+  const inGroup = group !== null;
+
   const initialSeekDoneRef = useRef(false);
   const sourceStartRef = useRef<number | undefined>(undefined);
   // Pinned on mount: the seek must not follow the position written into the route.
@@ -303,7 +329,8 @@ export default function DirectPlayerPage() {
     initialSeekDoneRef.current = true;
     const ticks = initialPlaybackTicksRef.current;
     // A second seek to where the source already started held the first frame.
-    if (needsResumeSeek(ticks, sourceStartRef.current)) {
+    // In a group the server says where to go.
+    if (!inGroup && needsResumeSeek(ticks, sourceStartRef.current)) {
       videoRef.current.seekTo(ticksToSeconds(ticks));
     }
   }, [tracksReady]);
@@ -323,7 +350,7 @@ export default function DirectPlayerPage() {
     currentItemIdRef.current = itemId;
   }, [itemId]);
 
-  const togglePlay = async () => {
+  const togglePlayAlone = async () => {
     lightHapticFeedback();
     const wasPlaying = isPlayingRef.current;
     setPlaying(!wasPlaying);
@@ -334,6 +361,8 @@ export default function DirectPlayerPage() {
       videoRef.current?.play();
     }
   };
+
+  const togglePlay = inGroup ? togglePlayInGroup : togglePlayAlone;
 
   const stop = useCallback(() => {
     router.setParams({
@@ -384,7 +413,6 @@ export default function DirectPlayerPage() {
                   : currentSubtitleIndex,
               }),
         };
-  const closePlayer = useClosePlayer();
   const closeRef = useRef(closePlayer);
   closeRef.current = closePlayer;
   useEffect(
@@ -409,6 +437,10 @@ export default function DirectPlayerPage() {
     closePlayer({ quiet: true });
     return true;
   };
+  // The others would be left waiting: a group has no sleep timer.
+  useEffect(() => {
+    if (inGroup) store.set(sleepTimerAtom, null);
+  }, [inGroup, store]);
   const sleepIfDueRef = useRef(sleepIfDue);
   sleepIfDueRef.current = sleepIfDue;
   // One that ran out on a paused video must not stop it when the viewer goes on.
@@ -457,12 +489,15 @@ export default function DirectPlayerPage() {
 
   const onProgress = useCallback(
     async (data: { nativeEvent: MpvOnProgressEventPayload }) => {
-      if (isSeeking.get() || isPlaybackStoppedRef.current) return;
+      if (isPlaybackStoppedRef.current) return;
       // The previous item's last tick after an in-place switch would become the next one's start.
       if (!item?.Id || item.Id !== itemId || !stream) return;
       if (item.Id !== currentItemIdRef.current) return;
 
       const { position, cacheSeconds } = data.nativeEvent;
+      // Also while this viewer scrubs: the group goes on meanwhile.
+      onEnginePosition(position);
+      if (isSeeking.get()) return;
       // ExoPlayer and mpv send a 0:00 tick before they have a position.
       if (
         isPlaceholderTick(position, startTicksRef.current, hasLivePosition())
@@ -541,6 +576,8 @@ export default function DirectPlayerPage() {
             audioIndex,
             offline,
             settings,
+            // As the stream opens: coming or going later must not load it again.
+            autoplay: !inGroup,
           })
         : undefined,
     [
@@ -560,6 +597,18 @@ export default function DirectPlayerPage() {
     ],
   );
 
+  // Android's props wait until the app is in front again, and the group does not.
+  useEffect(() => {
+    if (isPipMode)
+      void videoRef.current
+        ?.updateInPictureInPicture?.({
+          source: videoSource,
+          nowPlayingMetadata,
+          syncPlay,
+        })
+        .catch(() => {});
+  }, [isPipMode, videoSource, nowPlayingMetadata, syncPlay]);
+
   useEffect(() => {
     sourceStartRef.current = videoSource?.startPosition;
   }, [videoSource?.startPosition]);
@@ -567,6 +616,12 @@ export default function DirectPlayerPage() {
   const onPlaybackStateChanged = useCallback(
     async (e: { nativeEvent: MpvOnPlaybackStateChangePayload }) => {
       const { isPaused, isPlaying: playing, isLoading } = e.nativeEvent;
+      onEngineState(e.nativeEvent);
+      // It waits for the others with its first frame up, and may never have played.
+      if (inGroup && e.nativeEvent.isReadyToSeek) {
+        setHasPlaybackStarted(true);
+        setIsBuffering(false);
+      }
       if (playing) {
         // Before the ticks that follow; the engine says so once for each start.
         markPlaying();
@@ -582,6 +637,8 @@ export default function DirectPlayerPage() {
       if (isPaused) {
         if (
           !offline &&
+          // There the others may have paused it.
+          !inGroup &&
           !isPlaybackStoppedRef.current &&
           settings.mpvCacheEnabled !== "no" &&
           getActivePlayerType(settings) === "mpv" &&
@@ -604,6 +661,8 @@ export default function DirectPlayerPage() {
       if (isLoading !== undefined) setIsBuffering(isLoading);
     },
     [
+      inGroup,
+      onEngineState,
       setPlaying,
       pauseInactivityTimer,
       resumeInactivityTimer,
@@ -647,6 +706,7 @@ export default function DirectPlayerPage() {
 
   const seek = useCallback(
     (position: number) => {
+      if (inGroup) return seekInGroup(position);
       // Before the first position, a seek to 0:00 would look like a placeholder tick.
       if (stream && !hasLivePosition()) {
         progress.set(position);
@@ -654,7 +714,7 @@ export default function DirectPlayerPage() {
       }
       videoRef.current?.seekTo?.(position / 1000);
     },
-    [stream, hasLivePosition, progress],
+    [stream, hasLivePosition, progress, inGroup, seekInGroup],
   );
 
   // The engine keeps its delay from one file to the next, so 0 is set too.
@@ -665,6 +725,10 @@ export default function DirectPlayerPage() {
     if (!tracksReady) return;
     void videoRef.current?.setSubtitleDelay?.(subtitleDelay);
   }, [tracksReady, subtitleDelay]);
+  const audioDelay = useAtomValue(audioTimingAtom);
+  useEffect(() => {
+    if (tracksReady) void videoRef.current?.setAudioDelay?.(audioDelay);
+  }, [tracksReady, audioDelay]);
 
   const {
     applySubtitleSelection,
@@ -720,6 +784,7 @@ export default function DirectPlayerPage() {
     nextItem,
     previousItem,
     goToItem,
+    group,
     handleAudioIndexChange,
     handleSubtitleIndexChange,
     currentPlayStateInfo,
@@ -749,11 +814,17 @@ export default function DirectPlayerPage() {
 
   useEffect(() => {
     if (!isVideoLoaded || !videoRef.current) return;
+    // Everybody watches at the same speed.
+    if (inGroup) {
+      setCurrentPlaybackSpeed(1);
+      void videoRef.current?.setSpeed?.(1);
+      return;
+    }
     if (initialPlaybackSpeed !== 1.0) {
       setCurrentPlaybackSpeed(initialPlaybackSpeed);
       void videoRef.current?.setSpeed?.(initialPlaybackSpeed);
     }
-  }, [isVideoLoaded, initialPlaybackSpeed]);
+  }, [isVideoLoaded, initialPlaybackSpeed, inGroup]);
 
   // The same item from where it stopped, as a new screen: a new session, and a
   // new player in place of the one that failed.
@@ -772,6 +843,11 @@ export default function DirectPlayerPage() {
     });
   };
 
+  const lastLoadedRef = useRef<{
+    item: BaseItemDto;
+    stream: DirectStream;
+  } | null>(null);
+
   const online = isConnected && serverConnected === true;
   useEffect(() => {
     if (!streamLost || !online) return;
@@ -783,7 +859,17 @@ export default function DirectPlayerPage() {
     }
   }, [streamLost, online]);
 
-  if (itemStatus.isError || streamStatus.isError) {
+  const loaded =
+    !itemStatus.isLoading && !streamStatus.isLoading && item && stream
+      ? { item, stream }
+      : null;
+  if (loaded) lastLoadedRef.current = loaded;
+  // The group's next video goes into the same view: without it Android closes picture in
+  // picture. Another stream of the same video needs a new view, as its URL can be the same.
+  const last = lastLoadedRef.current;
+  const kept = inGroup && last?.item.Id !== itemId ? last : null;
+  // In the small window nobody reads an error, and the one after it needs the view.
+  if ((itemStatus.isError || streamStatus.isError) && !(isPipMode && kept)) {
     return (
       <ErrorScreen
         item={item}
@@ -792,13 +878,12 @@ export default function DirectPlayerPage() {
       />
     );
   }
-  if (itemStatus.isLoading || streamStatus.isLoading || !item || !stream) {
-    return <LoadingScreen item={item} />;
-  }
+  const shown = loaded ?? kept;
+  if (!shown) return <LoadingScreen item={item} />;
 
   const sharedControls = {
-    mediaSource: stream.mediaSource,
-    item,
+    mediaSource: shown.stream.mediaSource,
+    item: shown.item,
     togglePlay,
     isPlaying,
     isSeeking,
@@ -827,8 +912,8 @@ export default function DirectPlayerPage() {
     <OfflineModeProvider isOffline={offline}>
       <PlayerProvider
         playerRef={videoRef}
-        item={item}
-        mediaSource={stream.mediaSource}
+        item={shown.item}
+        mediaSource={shown.stream.mediaSource}
         isVideoLoaded={isVideoLoaded}
         tracksReady={tracksReady}
         downloadedItem={downloadedItem}
@@ -861,11 +946,14 @@ export default function DirectPlayerPage() {
                 backgroundPlayback={!Platform.isTV}
                 sessionSkipSeconds={sessionSkipSeconds}
                 liveStream={
-                  item.Type === "Program" || item.Type === "TvChannel"
+                  shown.item.Type === "Program" ||
+                  shown.item.Type === "TvChannel"
                 }
                 onProgress={onProgress}
                 onPlaybackStateChange={onPlaybackStateChanged}
                 onPictureInPictureChange={onPictureInPictureChange}
+                syncPlay={syncPlay}
+                onSyncPlayAction={onSyncPlayAction}
                 onLoad={() => {
                   perfStep("player.firstFrame", "load");
                   setIsVideoLoaded(true);
@@ -893,7 +981,9 @@ export default function DirectPlayerPage() {
             </View>
             {isMounted &&
               !isPipMode &&
-              (playbackFailed || streamLost ? (
+              (!loaded ? (
+                <LoadingScreen item={item} />
+              ) : playbackFailed || streamLost ? (
                 <ErrorScreen
                   item={item}
                   title={
@@ -931,6 +1021,15 @@ export default function DirectPlayerPage() {
                   api={api}
                   onHoldSpeedStart={handleHoldSpeedStart}
                   onHoldSpeedEnd={handleHoldSpeedEnd}
+                  {...(group && {
+                    group,
+                    // The group decides when it plays, and how fast.
+                    play: noop,
+                    pause: noop,
+                    setPlaybackSpeed: undefined,
+                    onHoldSpeedStart: undefined,
+                    onHoldSpeedEnd: undefined,
+                  })}
                 />
               ))}
           </View>

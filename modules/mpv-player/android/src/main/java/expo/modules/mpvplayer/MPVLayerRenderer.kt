@@ -27,6 +27,7 @@ internal fun normalizeVideoDimensions(width: Int, height: Int, rotation: Int): P
 class MPVLayerRenderer(
     private val context: Context,
     private val voDriver: String = "gpu-next",
+    private val tvDecoder: String = resolveMpvTvDecoder(null),
 ) : PlayerEngine, MPVLib.EventObserver {
 
     companion object {
@@ -126,7 +127,7 @@ class MPVLayerRenderer(
                 detachNow = { detachOnQueue(mpv) },
             )
             mpv.addObserver(this)
-            mpv.applyStartOptions(context, voDriver, isTv)
+            mpv.applyStartOptions(context, voDriver, tvDecoder, isTv)
             checkMpvCertificates(mpv::setOptionString) { Log.w(TAG, it) }
             val caExport = MpvTrustAnchors.export(context)
             mpv.initialize()
@@ -413,12 +414,7 @@ class MPVLayerRenderer(
     
     private fun MPVLib.applyHttpHeaders(headers: Map<String, String>?) {
         // Properties survive a loadfile: the next item must not get these credentials.
-        setPropertyString("http-header-fields", "")
-        if (headers.isNullOrEmpty()) return
-
-        // Only the plain comma-separated form works through a property, so a value cannot hold a comma.
-        val headerString = headers.entries.joinToString(",") { "${it.key}: ${it.value}" }
-        setPropertyString("http-header-fields", headerString)
+        replaceMpvHttpHeaders(headers, ::command)
     }
     
     override fun play() = send { it.setPropertyBoolean("pause", false) }

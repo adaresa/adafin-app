@@ -33,6 +33,8 @@ extension MPVLayerRenderer {
                 pendingLoads[index].entryId = Self.playlistEntryId(in: reply.result)
             }
 
+        case MPV_EVENT_AUDIO_RECONFIG:
+            notifyAudioOutputOpened()
         case MPV_EVENT_VIDEO_RECONFIG:
             applySubtitleLayout()
             #if os(iOS)
@@ -123,6 +125,15 @@ extension MPVLayerRenderer {
             // Successive files can report the same decoder without a property change.
             refreshVideoToolboxRecovery()
             #endif
+            // The landed time-pos can be observed after this event, and picture in picture's time range,
+            // sent again below, reads the cache.
+            if !isLoadPending, let handle = mpv {
+                var landed = Double(0)
+                if getProperty(handle: handle, name: "time-pos", format: MPV_FORMAT_DOUBLE, value: &landed) >= 0,
+                   landed.isFinite, landed >= 0 {
+                    cachedPosition = landed
+                }
+            }
             let generation = activeLoadGeneration
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
@@ -263,6 +274,8 @@ extension MPVLayerRenderer {
                     let pausedPosition: Double? = positionStatus >= 0
                         && physicalPosition.isFinite && physicalPosition >= 0
                         ? physicalPosition : nil
+                    // A seek mpv never applied leaves its target in the cache, which picture in picture reads.
+                    if let pausedPosition { cachedPosition = pausedPosition }
                     let duration = cachedDuration
                     let cacheSeconds = cachedCacheSeconds
                     let generation = activeLoadGeneration
@@ -300,16 +313,21 @@ extension MPVLayerRenderer {
                     self.delegate?.renderer(self, didBecomeTracksReady: true)
                 }
             }
-        case "current-ao":
-            if let aoName = getStringProperty(handle: handle, name: name) {
-                print("[MPV] 🔊 Audio output selected: \(aoName)")
-                DispatchQueue.main.async { [weak self] in
-                    guard let self else { return }
-                    self.delegate?.renderer(self, didSelectAudioOutput: aoName)
-                }
-            }
         default:
             break
+        }
+    }
+
+    /// mpv sends the event each time it opens its audio output. Observing "current-ao" missed a file at
+    /// another sample rate, which reopens the same output under the same name.
+    private func notifyAudioOutputOpened() {
+        // Also sent for a closed output, which has no name.
+        guard let handle = mpv,
+              let aoName = getStringProperty(handle: handle, name: "current-ao") else { return }
+        print("[MPV] 🔊 Audio output selected: \(aoName)")
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.delegate?.renderer(self, didSelectAudioOutput: aoName)
         }
     }
 

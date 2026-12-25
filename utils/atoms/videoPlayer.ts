@@ -17,10 +17,6 @@ const isExoPlayerSupported =
 export const isNativePlayerSupported =
   Platform.OS === "ios" && Platform.isTV !== true;
 
-/** Android phones play in the JS controls; only a SyncPlay group still opens the native player. */
-export const isNativePlayerForGroupsOnly =
-  Platform.OS === "android" && Platform.isTV !== true;
-
 // tvOS 26+: the chrome is built on glass Menus and other 26-era APIs.
 export const isNativePlayerSupportedTV =
   Platform.OS === "ios" &&

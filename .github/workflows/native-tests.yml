@@ -123,7 +123,6 @@ jobs:
             :mpv-player:testDebugUnitTest \
             :exoplayer-player:testDebugUnitTest \
             :background-downloader:testDebugUnitTest \
-            :hero-carousel:testDebugUnitTest \
             :display-refresh-rate:testDebugUnitTest \
             :pull-refresh:testDebugUnitTest \
             --no-daemon

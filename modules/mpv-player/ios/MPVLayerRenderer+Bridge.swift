@@ -25,16 +25,18 @@ extension MPVLayerRenderer {
         }
     }
 
-    func updateHTTPHeaders(_ headers: [String: String]?) {
-        // Emptying clears it; MPV_FORMAT_NONE is rejected for a string list.
-        setProperty(name: "http-header-fields", value: "")
-        guard let headers, !headers.isEmpty else { return }
-
-        // Only the plain comma-separated form works through a property, so a value cannot hold a comma.
-        let headerString = headers
-            .map { key, value in "\(key): \(value)" }
-            .joined(separator: ",")
-        setProperty(name: "http-header-fields", value: headerString)
+    /// One command per header: set as a property, a value holding a comma is split in two.
+    func updateHTTPHeaders(_ headers: [String: String]?, on handle: OpaquePointer) {
+        // Properties survive a loadfile: the next item must not get these credentials.
+        commandSync(handle, ["no-osd", "change-list", "http-header-fields", "clr", ""])
+        for (name, value) in headers ?? [:] {
+            let header = "\(name): \(value)"
+            let status = commandSync(handle, ["no-osd", "change-list", "http-header-fields", "append", header])
+            if status < 0 {
+                // Never the value: it can carry the token, and this log can be exported.
+                Logger.shared.log("Failed to add the \(name) header (\(status))", type: "Warn")
+            }
+        }
     }
 
     func observeProperties() {
@@ -47,8 +49,7 @@ extension MPVLayerRenderer {
             ("sub-ass-extradata", MPV_FORMAT_STRING),
             ("sid", MPV_FORMAT_STRING),
             ("paused-for-cache", MPV_FORMAT_FLAG),
-            ("demuxer-cache-duration", MPV_FORMAT_DOUBLE),
-            ("current-ao", MPV_FORMAT_STRING)
+            ("demuxer-cache-duration", MPV_FORMAT_DOUBLE)
         ]
         #if os(iOS)
         mpv_observe_property(handle, 0, "hwdec-current", MPV_FORMAT_STRING)

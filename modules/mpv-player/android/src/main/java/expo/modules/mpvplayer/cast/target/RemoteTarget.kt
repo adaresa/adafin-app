@@ -91,13 +91,6 @@ class RemoteTargetMachine {
         switchingTo = null
     }
 
-    /** Drops the last end's cause once a sheet showed it; a session the SDK kept keeps its cause. */
-    fun clearFailure(): Boolean {
-        if (snapshot.phase != TargetPhase.NONE || snapshot.error == null) return false
-        snapshot = RemoteTargetSnapshot.NONE
-        return true
-    }
-
     /** Held only for a session connecting or connected. */
     fun volumeChanged(level: Double, muted: Boolean, deviceMuted: Boolean = false): Boolean {
         if (snapshot.phase != TargetPhase.CONNECTING && snapshot.phase != TargetPhase.CONNECTED) return false

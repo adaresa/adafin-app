@@ -57,6 +57,8 @@ without a TV beside it, `faketv.mjs` stands in for one:
 `--shell 'xcrun simctl launch $WALK_WATCH com.kvaus.adafin.watchkitapp'`; every answer has its picture. Nothing here
 can press a button on a watch: `tests/watch` does that, with the watch app alone.
 
+To watch together with one phone, `fakefriend.mjs` stands in for the other: it says itself what it takes.
+
 ## What to know
 
 - Close a walk when done. It closes itself after ten minutes without an ask, but GitHub gives us five Macs

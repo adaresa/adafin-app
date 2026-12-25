@@ -60,7 +60,7 @@ const EXPO_MODULE_LOOKUP =
 const EXPO_VIEW_LOOKUP =
   /expo-modules-core\/.*\/NativeViewManagerAdapter\.[jt]sx?$/;
 const NATIVE_VIEWS =
-  /modules\/(mpv-player|exoplayer-player|hero-carousel|tv-search)\/.*(View|CastButton)(\.tsx)?$/;
+  /modules\/(mpv-player|exoplayer-player|tv-search)\/.*(View|CastButton)(\.tsx)?$/;
 const PLATFORM_METHODS =
   /react-native-web\/dist\/modules\/setPlatformMethods\/index\.js$/;
 const resolveRequest = config.resolver.resolveRequest;

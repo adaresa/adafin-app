@@ -8,8 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-val PlayerDarkScrim = Color(0x99000000)
-val PlayerPillBackground = Color(0x8C000000)
 // The app's accent, `accent`, `accentText` and `onAccent` of design/colors.ts
 // (nativeAccent.test.ts holds them together). Fills and progress:
 val PlayerAccentColor = Color(0xFF2CC9D6)
@@ -17,9 +15,6 @@ val PlayerAccentColor = Color(0xFF2CC9D6)
 val PlayerAccentTextColor = Color(0xFF5FDDE8)
 // Text and glyphs on an accent fill:
 val PlayerOnAccentColor = Color(0xFF04191C)
-val PlayerTrackBackground = Color(0x40FFFFFF)
-val PlayerBufferTrack = Color(0x66FFFFFF)
-val PlayerProgressTrack = Color(0xFFFFFFFF)
 
 private val DarkColorScheme = darkColorScheme(
     primary = Color.White,

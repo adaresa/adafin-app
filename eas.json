@@ -89,8 +89,10 @@
         "config": "android-production-tv.yml"
       },
       "env": {
-        "EXPO_TV": "1"
-      }
+        "EXPO_TV": "1",
+        "EXPO_UPDATES_WORKFLOW_OVERRIDE": "managed"
+      },
+      "channel": "tv"
     },
     "production_tv": {
       "bun": "1.4.4",

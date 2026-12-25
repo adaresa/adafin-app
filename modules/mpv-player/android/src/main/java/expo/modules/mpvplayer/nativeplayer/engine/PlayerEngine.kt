@@ -1,6 +1,6 @@
 package expo.modules.mpvplayer.nativeplayer.engine
 
-/** A load for any engine; `voDriver` is mpv-only. */
+/** A load for any engine; `voDriver` and `tvDecoder` are mpv-only. */
 data class VideoLoadConfig(
     val url: String,
     val headers: Map<String, String>? = null,
@@ -11,6 +11,7 @@ data class VideoLoadConfig(
     val initialAudioId: Int? = null,
     val loop: Boolean = false,
     val voDriver: String? = null,
+    val tvDecoder: String? = null,
     val cacheEnabled: String? = null,
     val cacheSeconds: Int? = null,
     val demuxerMaxBytes: Int? = null,

@@ -5,6 +5,7 @@ import android.util.Log
 import android.view.Display
 import expo.modules.mpvplayer.DeviceKind
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
  * Picks the display mode whose refresh rate matches the content's frame rate. MKV direct play
@@ -16,9 +17,18 @@ object RefreshRateMatcher {
     // The content rate and its multiples; 2.5 maps 24 fps onto a 60 Hz panel.
     private val MULTIPLES = floatArrayOf(1f, 2f, 2.5f, 3f, 4f)
 
+    // 59.94 fps on 60 Hz, or 29.97: one frame repeats about every 16 seconds.
+    private const val SAME_RATE = 0.1
+
     // A near-integer multiple matches (25 → 50, 23.976 → 24), with a tolerance that grows with the
     // content clock's drift. Deliberately NOT nearest-match, which would pull 25 fps onto 24 Hz.
     private fun tolerance(multiple: Float) = 0.5f + 0.02f * multiple
+
+    /** 30 fps on 60 Hz: a switch would only turn the screen black. 24 fps on 60 Hz judders. */
+    private fun showsEveryFrameEvenly(refreshRate: Float, contentFrameRate: Double): Boolean {
+        val times = (refreshRate / contentFrameRate).roundToInt()
+        return times >= 1 && abs(refreshRate - contentFrameRate * times) <= SAME_RATE
+    }
 
     /**
      * The best supported mode at the current resolution, or null when none qualifies. At the
@@ -43,6 +53,7 @@ object RefreshRateMatcher {
         contentFrameRate: Double,
     ): Int? {
         if (contentFrameRate <= 0.0) return null
+        if (showsEveryFrameEvenly(current.refreshRate, contentFrameRate)) return current.modeId
         var best: ModeCandidate? = null
         var bestMultiple = Float.MAX_VALUE
         var bestDistance = Float.MAX_VALUE

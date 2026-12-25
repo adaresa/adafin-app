@@ -20,6 +20,26 @@ export default React.forwardRef<MpvPlayerViewRef, MpvPlayerViewProps>(
         "setSubtitleDelay",
         "setSubtitleStyle",
       ]),
+      // Android only: iOS's view has none of these.
+      setAudioDelay: async (seconds) => {
+        await nativeRef.current?.setAudioDelay?.(seconds);
+      },
+      applySyncPlayCommand: async (command) =>
+        (await nativeRef.current?.applySyncPlayCommand?.(command)) ?? false,
+      cancelSyncPlayCommands: async () => {
+        await nativeRef.current?.cancelSyncPlayCommands?.();
+      },
+      updateInPictureInPicture: async ({
+        source,
+        nowPlayingMetadata,
+        syncPlay,
+      }) => {
+        await nativeRef.current?.updateInPictureInPicture?.(
+          source ?? null,
+          nowPlayingMetadata ?? null,
+          syncPlay ?? null,
+        );
+      },
       startPictureInPicture: async () => {
         console.log(PIP_LOG, "startPictureInPicture → native");
         await nativeRef.current?.startPictureInPicture();

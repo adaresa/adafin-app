@@ -1,5 +1,7 @@
 import { act, render } from "@testing-library/react-native";
+import { AppState } from "react-native";
 import type { SyncPlayLauncher } from "@/features/syncplay/types";
+import { groupPlayerOpened } from "./groupPlayer";
 import { SyncPlayPlaybackBridge } from "./SyncPlayPlaybackBridge";
 
 const mockRouter = { push: jest.fn(), back: jest.fn() };
@@ -20,11 +22,26 @@ jest.mock("expo-router", () => ({
   },
   usePathname: () => mockPathname,
 }));
+const mockSuspend = jest.fn(async () => {});
 jest.mock("@/providers/SyncPlayProvider", () => ({
-  useSyncPlay: () => ({ registerLauncher: mockRegisterLauncher }),
+  useSyncPlay: () => ({
+    registerLauncher: mockRegisterLauncher,
+    enabled: true,
+    watching: true,
+    suspendGroup: mockSuspend,
+  }),
+}));
+/** Android phones play the group in the JS player. */
+let mockInJsPlayer = false;
+const mockOpenDirect = jest.fn();
+jest.mock("@/features/player/openDirectPlayer", () => ({
+  openDirectPlayer: (...args: unknown[]) => mockOpenDirect(...args),
 }));
 jest.mock("@/features/syncplay/availability", () => ({
   isSyncPlayAvailable: () => mockAvailable,
+  get followsGroupsInJsPlayer() {
+    return mockInJsPlayer;
+  },
 }));
 jest.mock("@/providers/NativePlayerProvider", () => ({
   useNativePlayer: () => ({ presentFromRequest: mockPresent }),
@@ -41,6 +58,7 @@ beforeEach(() => {
   mockPathname = "/syncplay";
   mockLauncher = null;
   mockAvailable = true;
+  mockInJsPlayer = false;
 });
 
 test("a group launch presents the native player, never a JS route", async () => {
@@ -107,4 +125,32 @@ test("an open JS player is closed before the native one is presented", async () 
   expect(mockRouter.back.mock.invocationCallOrder[0]).toBeLessThan(
     mockPresent.mock.invocationCallOrder[0],
   );
+});
+
+test("an Android phone opens its one player, where the group is", async () => {
+  mockInJsPlayer = true;
+  await render(<SyncPlayPlaybackBridge />);
+  await act(async () => {
+    await mockLauncher?.(request());
+  });
+  expect(mockOpenDirect).toHaveBeenCalledWith({
+    itemId: "movie-1",
+    playbackPositionTicks: 100_000_000,
+    offline: false,
+  });
+  expect(mockPresent).not.toHaveBeenCalled();
+});
+
+test("an Android phone put away with no player up stops holding the group", async () => {
+  mockInJsPlayer = true;
+  const listen = jest.spyOn(AppState, "addEventListener");
+  await render(<SyncPlayPlaybackBridge />);
+  const change = listen.mock.calls.at(-1)?.[1];
+  const closed = groupPlayerOpened();
+  // An open player says so itself: it may go on in picture in picture.
+  change?.("background");
+  expect(mockSuspend).not.toHaveBeenCalled();
+  closed();
+  change?.("background");
+  expect(mockSuspend).toHaveBeenCalledTimes(1);
 });

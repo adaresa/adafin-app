@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { tide } from "./colors";
 
-/** Android's native player and output sheet draw without JS, so they hold a copy. */
+/** Android's native player draws without JS, so it holds a copy. */
 test("Android's native accent is the app's accent", () => {
   const theme = readFileSync(
     join(
