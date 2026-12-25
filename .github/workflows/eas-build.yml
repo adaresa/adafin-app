@@ -1,34 +1,89 @@
 name: 🏗️ Start native builds
+
+# Starts EAS builds of one commit, with no computer of ours in the loop. Started by hand from the
+# Actions tab or `gh api`. iPhone builds the `production` profile and submits it to TestFlight;
+# Android builds the `preview` profile (an APK on the `preview` channel), as there is no Play
+# listing. Android TV builds `production-apk-tv`, an APK that scripts/eas/tv-update-channel.sh
+# puts on the `tv` channel. The builds run on EAS: this job only queues them and links them in its summary.
+# Needs the EXPO_TOKEN repository secret.
+
 on:
   workflow_dispatch:
     inputs:
       ref:
+        description: Commit, branch or tag to build
         required: true
         default: main
       platforms:
+        description: Which builds to start
         required: true
         default: both
+        type: choice
+        options:
+          - both
+          - ios
+          - android
+          - android-tv
+
 permissions:
   contents: read
+
 concurrency:
-  group: watch-signing
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
 jobs:
-  sign:
-    name: 🔏 Sign the watch app
+  build:
+    name: 🏗️ Queue on EAS
     runs-on: ubuntu-26.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: 🔑 Check the Expo token
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::The EXPO_TOKEN repository secret is not set."
+            exit 1
+          fi
+
+      - name: 🛒 Checkout the commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+
+      - name: 🍞 Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
+          # renovate: datasource=npm depName=bun
           bun-version: "1.4.4"
-      - run: bun install --frozen-lockfile > /dev/null
-      - run: |
-          mkdir "$RUNNER_TEMP/eas" && npm install --silent --prefix "$RUNNER_TEMP/eas" eas-cli@28.5.0
-          node --version
-          NODE_OPTIONS="--require $PWD/scripts/eas/reuse-certificate.cjs" \
-            node "$RUNNER_TEMP/eas/node_modules/eas-cli/bin/run" credentials:configure-build --platform ios --profile production < /dev/null
+
+      # EAS packs the project from this checkout, and a build fails at "Configure expo-updates"
+      # when the installed packages lag behind the lockfile.
+      - name: 📦 Install dependencies (bun)
+        run: bun install --frozen-lockfile
+
+      - name: 🍎 iPhone, production, submitted to TestFlight
+        if: inputs.platforms == 'both' || inputs.platforms == 'ios'
+        run: |
+          bunx eas-cli build --profile production --platform ios --non-interactive --no-wait \
+            --auto-submit --json > ios.json
+          echo "iPhone build: $(jq -r '.[0].id' ios.json)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 🤖 Android, preview APK
+        if: inputs.platforms == 'both' || inputs.platforms == 'android'
+        run: |
+          bunx eas-cli build --profile preview --platform android --non-interactive --no-wait \
+            --json > android.json
+          echo "Android build: $(jq -r '.[0].id' android.json)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 📺 Android TV, production APK
+        if: inputs.platforms == 'android-tv'
+        env:
+          EXPO_TV: "1"
+        run: |
+          scripts/eas/tv-update-channel.sh
+          bunx eas-cli build --profile production-apk-tv --platform android --non-interactive \
+            --no-wait --json > android-tv.json
+          echo "Android TV build: $(jq -r '.[0].id' android-tv.json)" >> "$GITHUB_STEP_SUMMARY"

@@ -13,7 +13,7 @@ mkdir -p "$out/new"
 # Another word than "signed" makes kept iPhone builds be made again, for a change to how walk.yml builds them.
 how=$([ "$platform" = ios ] && echo -signed || true)
 # The fingerprint leaves the watch app out, so a walk with a watch goes by its sources as well.
-[ "${WALK_ON:-}" = iphone-watch ] && how+=-$(cat targets/AdafinWatch/*.* plugins/withWatchApp.ts | git hash-object --stdin | cut -c1-8)
+[ "${WALK_ON:-}" = iphone-watch ] && how+=-$(git ls-files -s targets/AdafinWatch plugins/withWatchApp.ts | git hash-object --stdin | cut -c1-8)
 bunx expo-updates fingerprint:generate --platform "$platform" | jq -r --arg how "$how" '.hash[:16] + $how' > "$out/native" &
 fingerprint=$!
 if [ "${3:-}" = native ]; then
