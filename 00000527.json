@@ -1,0 +1,7 @@
+{
+  "name": "shell-1a1664ff",
+  "kind": "shell",
+  "text": "nohup node faketv.mjs http://127.0.0.1:8096 $WALK_USER $PASSWORD > /tmp/tv.txt 2>&1 &\nsleep 5\nS=$(curl -s -H \"Authorization: MediaBrowser Token=\\\"$TOKEN\\\"\" \"http://127.0.0.1:8096/Sessions\" | python3 -c 'import json,sys;[print(s[\"Id\"]) for s in json.load(sys.stdin) if s.get(\"DeviceName\")==\"Living room TV\"]' | head -1)\ncurl -s -o /dev/null -w '%{http_code}\\n' -X POST -H \"Authorization: MediaBrowser Token=\\\"$TOKEN\\\"\" \"http://127.0.0.1:8096/Sessions/$S/Playing?playCommand=PlayNow&itemIds=$EPISODE\"\nxcrun simctl launch $WALK_WATCH com.kvaus.adafin.watchkitapp; date\nfor i in $(seq 24); do sleep 10; xcrun simctl spawn $WALK_WATCH log show --last 12s --style compact --predicate 'process == \"AdafinWatch\" AND eventMessage CONTAINS \"finished successfully\"' 2>/dev/null | grep -q finished && break; done; date; uptime",
+  "device": "",
+  "run": "51829338464"
+}
