@@ -14,11 +14,18 @@ final class Remote {
     case playing
   }
 
+  enum Notice {
+    /// The last press didn't get there.
+    case failed
+    case louder
+    case quieter
+  }
+
   private(set) var screen = Screen.starting
   private(set) var snapshot: Snapshot?
   private(set) var account: Account?
-  /// The last press didn't get there. Shown for a moment.
-  private(set) var failed = false
+  /// Shown for a moment.
+  private(set) var notice: Notice?
 
   /// While something plays, and while waiting for something to.
   private static let playingInterval = Duration.seconds(2)
@@ -36,7 +43,7 @@ final class Remote {
   private var refusal = Refusal()
   private var extras: [String: Extras] = [:]
   private var seeking: Task<Void, Never>?
-  private var failing: Task<Void, Never>?
+  private var noticing: Task<Void, Never>?
   private var volumeSteps = 0
   private var changingVolume = false
 
@@ -214,6 +221,7 @@ final class Remote {
 
   /// The crown turns faster than a TV takes steps: they go one after another, and no more than a few wait.
   func changeVolume(by steps: Int) {
+    say(steps > 0 ? .louder : .quieter, for: .seconds(1.5))
     volumeSteps = min(max(volumeSteps + steps, -4), 4)
     guard !changingVolume, volumeSteps != 0 else { return }
     changingVolume = true
@@ -244,18 +252,18 @@ final class Remote {
     } catch {
       snapshot?.paused = nil
       snapshot?.position = nil
-      sayItFailed()
+      WKInterfaceDevice.current().play(.failure)
+      say(.failed, for: .seconds(3))
       return false
     }
   }
 
-  private func sayItFailed() {
-    WKInterfaceDevice.current().play(.failure)
-    failed = true
-    failing?.cancel()
-    failing = Task {
-      try? await Task.sleep(for: .seconds(3))
-      if !Task.isCancelled { failed = false }
+  private func say(_ new: Notice, for time: Duration) {
+    notice = new
+    noticing?.cancel()
+    noticing = Task {
+      try? await Task.sleep(for: time)
+      if !Task.isCancelled { notice = nil }
     }
   }
 }

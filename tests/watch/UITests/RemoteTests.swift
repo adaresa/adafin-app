@@ -104,11 +104,11 @@ final class RemoteTests: XCTestCase {
     open("film")
     see("Extraordinary")
     picture("5-film")
-    // The sign beside the crown is gone again before the test hears that the turn is over.
+    // The words about it are gone again before the test hears that the turn is over.
     let turned = expectation(description: "pictures of the turn")
     var during: [XCUIScreenshot] = []
     DispatchQueue.global().async {
-      for _ in 0..<8 {
+      for _ in 0..<4 {
         during.append(XCUIScreen.main.screenshot())
         Thread.sleep(forTimeInterval: 0.4)
       }

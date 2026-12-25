@@ -76,7 +76,7 @@ private struct PlayingView: View {
       let now = Date()
       let offer = dimmed ? nil : remote.offer(at: now)
       VStack(spacing: 0) {
-        Names(snapshot: snapshot, failed: remote.failed)
+        Names(snapshot: snapshot, notice: remote.notice)
           .layoutPriority(1)
         Spacer(minLength: 4)
         Transport(remote: remote, snapshot: snapshot, paused: snapshot.isPaused(at: now), offered: offer != nil)
@@ -109,7 +109,7 @@ private struct PlayingView: View {
 
 private struct Names: View {
   let snapshot: Snapshot
-  let failed: Bool
+  let notice: Remote.Notice?
 
   var body: some View {
     let item = snapshot.session.item
@@ -117,8 +117,8 @@ private struct Names: View {
       .font(.system(.headline, design: .serif))
       .foregroundStyle(Color.tideText)
     Group {
-      if failed {
-        lines(title, Text("That didn’t reach the TV").foregroundStyle(Color.tideText))
+      if let notice {
+        lines(title, Text(words(notice)).foregroundStyle(Color.tideText))
       } else if item?.seriesName != nil {
         lines(title, Text(line(item)).foregroundStyle(Color.tideText2))
       } else {
@@ -140,6 +140,14 @@ private struct Names: View {
       second.font(.footnote)
     }
     .lineLimit(1)
+  }
+
+  private func words(_ notice: Remote.Notice) -> String {
+    switch notice {
+    case .failed: "That didn’t reach the TV"
+    case .louder: "Volume up"
+    case .quieter: "Volume down"
+    }
   }
 
   private func line(_ item: Session.Item?) -> String {
@@ -305,8 +313,6 @@ private struct CrownVolume: ViewModifier {
   /// Where the crown stands, which means nothing: only the steps between do.
   @State private var turned = 0.0
   @State private var sent = 0
-  @State private var turning = false
-  @State private var hiding: Date?
 
   func body(content: Content) -> some View {
     if enabled {
@@ -315,22 +321,8 @@ private struct CrownVolume: ViewModifier {
         .focusEffectDisabled()
         .digitalCrownRotation(
           detent: $turned, from: -100_000, through: 100_000, by: 1, sensitivity: .low,
-          isContinuous: false, isHapticFeedbackEnabled: true,
-          onChange: { _ in
-            turning = true
-            hiding = nil
-          }, onIdle: { hiding = Date() }
+          isContinuous: false, isHapticFeedbackEnabled: true
         )
-        .digitalCrownAccessory {
-          Image(systemName: "speaker.wave.2.fill").font(.caption2)
-        }
-        .digitalCrownAccessory(turning ? .visible : .hidden)
-        // Stays for a moment, or a short turn would show nothing.
-        .task(id: hiding) {
-          guard hiding != nil else { return }
-          try? await Task.sleep(for: .seconds(1.5))
-          if !Task.isCancelled { turning = false }
-        }
         .onChange(of: turned) { _, now in
           let step = Int(now.rounded())
           if step != sent { remote.changeVolume(by: step - sent) }
