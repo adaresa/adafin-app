@@ -1,0 +1,7 @@
+{
+  "name": "shell-5d538a37",
+  "kind": "shell",
+  "text": "adb -s $DEVICE shell settings put system font_scale 1.3; sleep 3; adb -s $DEVICE shell am force-stop com.kvaus.adafin; sleep 2; adb -s $DEVICE shell monkey -p com.kvaus.adafin 1 >/dev/null 2>&1; sleep 12;  curl -s localhost:9099/groups",
+  "device": "phone",
+  "run": "51742632085"
+}
