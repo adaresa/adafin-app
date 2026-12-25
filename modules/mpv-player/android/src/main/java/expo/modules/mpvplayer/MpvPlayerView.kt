@@ -298,6 +298,26 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
         renderer?.updateSurfaceSize(width, height)
     }
 
+    private val sourcesAhead = SourcesAhead()
+
+    fun loadVideoFromProp(config: VideoLoadConfig) {
+        if (!sourcesAhead.caughtUp(config.url)) loadVideo(config)
+    }
+
+    /** What the props would say; React holds those back until the app is in front again. */
+    fun updateInPictureInPicture(
+        config: VideoLoadConfig?,
+        metadata: Map<String, Any?>?,
+        syncPlay: SyncPlayStateRecord?
+    ) {
+        // First: the next video's commands are for its entry in the queue.
+        updateSyncPlay(syncPlay)
+        metadata?.let(::setNowPlayingMetadata)
+        if (config == null || config.url == currentUrl) return
+        sourcesAhead.add(config.url)
+        loadVideo(config)
+    }
+
     fun loadVideo(config: VideoLoadConfig) {
         if (currentUrl == config.url && currentLoop == config.loop) {
             return

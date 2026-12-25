@@ -94,6 +94,8 @@ const mockPlayer = {
   setAudioDelay: jest.fn(async (_seconds: number) => {}),
   applySyncPlayCommand: jest.fn(async (_command: object) => true),
   cancelSyncPlayCommands: jest.fn(async () => {}),
+  stopPictureInPicture: jest.fn(async () => {}),
+  updateInPictureInPicture: jest.fn(async (_props: object) => {}),
 };
 let mockPlayerProps: MpvPlayerViewProps | null = null;
 
@@ -1906,6 +1908,15 @@ describe("watching together", () => {
     );
 
     expect(mockPlayerMounts).toBe(mounts);
+    // Not only as a prop, which Android holds back there.
+    expect(mockPlayer.updateInPictureInPicture).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        source: expect.objectContaining({
+          url: expect.stringContaining("item-2"),
+        }),
+        syncPlay: expect.objectContaining({ groupId: "group-1" }),
+      }),
+    );
     expect(mockGroupPlayer?.getState()).toEqual(
       expect.objectContaining({ itemId: "item-2", isReady: false }),
     );
@@ -1920,6 +1931,14 @@ describe("watching together", () => {
     await view.unmount();
     Object.assign(mockParams, before);
     mockStreamHold.release = undefined;
+  });
+
+  test("the group's Stop closes the small window too", async () => {
+    await openPlayer();
+    await act(async () => {
+      await mockGroupPlayer?.stop?.();
+    });
+    expect(mockPlayer.stopPictureInPicture).toHaveBeenCalledTimes(1);
   });
 
   test("a sleep timer ends as the group begins", async () => {

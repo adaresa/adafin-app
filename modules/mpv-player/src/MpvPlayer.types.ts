@@ -158,6 +158,13 @@ export interface MpvPlayerViewRef {
     command: NativePlayerSyncPlayCommand,
   ) => Promise<boolean>;
   cancelSyncPlayCommands?: () => Promise<void>;
+  /** Android's mpv only: React applies no props while the app is in picture in picture. */
+  updateInPictureInPicture?: (
+    props: Pick<
+      MpvPlayerViewProps,
+      "source" | "nowPlayingMetadata" | "syncPlay"
+    >,
+  ) => Promise<void>;
   setSubtitleMarginY: (margin: number) => Promise<void>;
   setSubtitleAlignX: (alignment: "left" | "center" | "right") => Promise<void>;
   setSubtitleAlignY: (alignment: "top" | "center" | "bottom") => Promise<void>;

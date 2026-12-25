@@ -156,6 +156,8 @@ export const useDirectPlayerSyncPlay = ({
   const closedByGroupRef = useRef(false);
   const closeForGroup = () => {
     closedByGroupRef.current = true;
+    // The small window would stay, black: React takes no view away while it is up.
+    void videoRef.current?.stopPictureInPicture().catch(() => {});
     closeRef.current();
   };
   useEffect(() => {

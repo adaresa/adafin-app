@@ -29,6 +29,17 @@ export default React.forwardRef<MpvPlayerViewRef, MpvPlayerViewProps>(
       cancelSyncPlayCommands: async () => {
         await nativeRef.current?.cancelSyncPlayCommands?.();
       },
+      updateInPictureInPicture: async ({
+        source,
+        nowPlayingMetadata,
+        syncPlay,
+      }) => {
+        await nativeRef.current?.updateInPictureInPicture?.(
+          source ?? null,
+          nowPlayingMetadata ?? null,
+          syncPlay ?? null,
+        );
+      },
       startPictureInPicture: async () => {
         console.log(PIP_LOG, "startPictureInPicture → native");
         await nativeRef.current?.startPictureInPicture();

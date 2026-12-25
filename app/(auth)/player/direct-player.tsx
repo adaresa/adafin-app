@@ -597,6 +597,16 @@ export default function DirectPlayerPage() {
     ],
   );
 
+  // Android's props wait until the app is in front again, and the group does not.
+  useEffect(() => {
+    if (isPipMode)
+      void videoRef.current?.updateInPictureInPicture?.({
+        source: videoSource,
+        nowPlayingMetadata,
+        syncPlay,
+      });
+  }, [isPipMode, videoSource, nowPlayingMetadata, syncPlay]);
+
   useEffect(() => {
     sourceStartRef.current = videoSource?.startPosition;
   }, [videoSource?.startPosition]);
