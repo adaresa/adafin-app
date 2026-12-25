@@ -1,0 +1,32 @@
+worked, 30 s at 06:35:28 UTC
+== next, screen off
+""
+mode=pinned
+state=PAUSED(2), position=48400
+description=Enter Mark Twain
+== next again, screen on
+""
+mode=pinned
+state=PLAYING(3), position=0
+description=Night of the Living Dead
+0 group PlayQueue {"Reason":"NextItem","LastUpdate":"2026-12-25T06:34:58.272611Z","Playlist":[{"ItemId":"f6d88e5fd08e8f
+1 /SyncPlay/NextItem: 204 
+1 command Pause at 0 s
+2 /SyncPlay/Ready: 204 
+5 group StateUpdate {"State":"Waiting","Reason":"Buffer"}
+2 group PlayQueue {"Reason":"NextItem","LastUpdate":"2026-12-25T06:35:11.5619713Z","Playlist":[{"ItemId":"f6d88e5fd08e8
+4 /SyncPlay/NextItem: 204 
+3 command Pause at 0 s
+3 /SyncPlay/Ready: 204 
+6 command Unpause at 0 s
+9 group StateUpdate {"State":"Playing","Reason":"Ready"}
+== open app + pause
+""
+state=PAUSED(2), position=6899
+description=Night of the Living Dead
+6 command Pause at 6.8703603 s
+6 group StateUpdate {"State":"Paused","Reason":"Pause"}
+8 /SyncPlay/Pause: 204 
+[{"GroupId":"990dbfce91824524b0ae3a84005ef5ea","GroupName":"Movie night","State":"Paused","Participants":["alex"],"LastUpdatedAt":"2026-12-25T06:35:28.289672Z"}]
+12-25 06:35:22.566  6021  6021 I MpvPlayerView: [Recover] onActivityResumed — host resumed, hasMedia=true, pip=false, paused=true
+
