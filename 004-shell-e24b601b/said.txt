@@ -1,0 +1,75 @@
+worked, 7 s at 17:36:04 UTC
+17:35  up 18 mins, 1 user, load averages: 49.05 132.70 122.22
+PHONE
+17:27:51.183 E  Adafin[10533:90fc] [com.apple.wcd:WC] -[WCSession onqueue_handleUpdateSessionState:]_block_invoke dropping as pairingIDs no longer match. pairingID (null), client pairingID: (null)
+17:27:51.183 E  Adafin[10533:90fc] [com.apple.wcd:WC] WCSession is not paired
+17:27:51.183 Df Adafin[10533:90fc] [com.apple.wcd:WC] -[WCSession didSessionStateChange:withChangeHandler:] no change
+17:27:51.184 E  Adafin[10533:90fc] [com.apple.wcd:WC] -[WCSession onqueue_handleUpdateSessionState:]_block_invoke dropping as pairingIDs no longer match. pairingID (null), client pairingID: (null)
+17:27:51.184 E  Adafin[10533:90fc] [com.apple.wcd:WC] WCSession is not paired
+17:27:51.184 Df Adafin[10533:90fc] [com.apple.wcd:WC] -[WCSession didSessionStateChange:withChangeHandler:] no change
+17:27:51.184 E  Adafin[10533:90fc] [com.apple.wcd:WC] -[WCSession onqueue_handleUpdateSessionState:]_block_invoke dropping as pairingIDs no longer match. pairingID (null), client pairingID: (null)
+17:27:51.186 E  Adafin[10533:90fc] [com.apple.wcd:WC] WCSession is not paired
+17:27:51.207 Df Adafin[10533:90fc] [com.apple.wcd:WC] -[WCSession didSessionStateChange:withChangeHandler:] no change
+17:33:24.195 Df wcd[1707:3dca] [com.apple.wcd:WC] launched for event: com.apple.nanoregistry.devicedidpair
+17:33:24.199 Df wcd[1707:3dca] [com.apple.wcd:WC] launched for event: com.apple.sockpuppet.applications.updated
+17:33:24.200 Df wcd[1707:3dca] [com.apple.wcd:WC] launched for event: com.apple.sockpuppet.applications.updated
+17:33:24.477 Df wcd[1707:cde7] [com.apple.wcd:WC] -[WCDRetrieveInstalledAppsListOperation doWorkWithCompletionHandler:]
+17:33:41.195 Df wcd[1707:3dca] [com.apple.wcd:WC] -[WCDSystemMonitor handleDeviceBecameActiveNotification:]
+17:33:41.196 Df wcd[1707:3dca] [com.apple.wcd:WC] NRPairedDeviceRegistryDeviceDidPairNotification
+17:33:41.196 Df wcd[1707:3dca] [com.apple.wcd:WC] -[WCDSystemMonitor onqueue_switchIfReady]
+17:33:41.200 Df wcd[1707:3dca] [com.apple.wcd:WC] Handling switch with nil pairing ID
+17:34:20.547 Df wcd[1707:3dca] [com.apple.wcd:WC] No matching NRDevice for active IDS device
+17:34:20.548 Df wcd[1707:3dca] [com.apple.wcd:WC] -[WCDSystemMonitor onqueue_handleSwitch]
+17:34:20.723 Df wcd[1707:3dca] [com.apple.wcd:WC] <WCDClient: 0x105c42160, communicationID: com.kvaus.adafin, identifier: com.kvaus.adafin, connection: <<NSXPCConnection: 0x105c94d20> connection from pid 10533 on mach service named com.apple.wcd>(NO,NO), clientCurrentPairingID: (null)> of systemObserverActiveDeviceSwi
+17:34:20.723 Df wcd[1707:3dca] [com.apple.wcd:WC] com.kvaus.adafin
+17:34:20.860 Df Adafin[10533:f848] [com.apple.wcd:WC] -[WCSession handleActiveDeviceSwitchStarted]_block_invoke new switch task: <WCActiveDeviceSwitchTask: 0x129f15d80, clientReadyForSessionState: NO, taskState: Queued>
+17:34:20.863 Df Adafin[10533:f848] [com.apple.wcd:WC] -[WCSession onqueue_startNextDeviceSwitch] starting new switch task: <WCActiveDeviceSwitchTask: 0x129f15d80, clientReadyForSessionState: NO, taskState: Started>
+17:34:20.863 Df Adafin[10533:f848] [com.apple.wcd:WC] -[WCSession onqueue_startNextDeviceSwitch]_block_invoke notifying client session did become inactive
+17:34:20.869 Df Adafin[10533:f848] [com.apple.wcd:WC] -[WCSession onqueue_startNextDeviceSwitch]_block_invoke notifying client session did deactivate
+17:34:20.869 Df Adafin[10533:f848] [com.apple.wcd:WC] -[WCSession activateSession]_block_invoke
+17:34:20.870 Df wcd[1707:3dca] [com.apple.wcd:WC] <WatchConnectivityDaemon: 0x105c94320> of systemObserverActiveDeviceSwitchStarted
+17:34:20.871 Df wcd[1707:3dca] [com.apple.wcd:WC] -[WCDSystemMonitor setUpInitialState]
+17:34:20.890 Df Adafin[10533:f848] [com.apple.wcd:WC] -[WCSession activateSession]_block_invoke informing daemon ready for session state
+17:34:20.895 Df wcd[1707:3dca] [com.apple.wcd:WC] communicationID: , WCDPayloadSendType: FirstUnlockRequest (11), protobufSize: 2
+17:34:20.897 Df wcd[1707:3dca] [com.apple.wcd:WC] YES
+17:34:20.902 Df wcd[1707:3dca] [com.apple.wcd:WC] communicationID: , WCDPayloadSendType: FirstUnlockRequest (11), protobufSize: 2
+17:34:20.902 Df wcd[1707:3dca] [com.apple.wcd:WC] YES
+17:34:20.904 Df wcd[1707:3dca] [com.apple.wcd:WC] communicationID: , WCDPayloadSendType: DaemonsClientsInformation (5), protobufSize: 46
+17:34:20.904 Df wcd[1707:3dca] [com.apple.wcd:WC] (
+
+17:34:20.905 Df wcd[1707:3dca] [com.apple.wcd:WC] com.kvaus.adafin: client supports switch: YES, client pairingID: (null), system pairingID: (null)
+17:34:20.905 Df wcd[1707:3dca] [com.apple.wcd:WC] com.kvaus.adafin: activating for currently active counterpart; awaiting initial set up complete
+17:34:20.905 Df wcd[1707:3dca] [com.apple.wcd:WC] com.kvaus.adafin
+17:34:20.907 Df wcd[1707:3dca] [com.apple.wcd:WC] communicationID: , WCDPayloadSendType: FirstUnlockRequest (11), protobufSize: 2
+17:34:20.907 Df wcd[1707:3dca] [com.apple.wcd:WC] YES
+17:34:51.114 Df wcd[1707:fff2] [com.apple.wcd:WC] -[WCDRetrieveInitialStateOperation main]
+17:34:51.166 Df wcd[1707:12dfd] [com.apple.wcd:WC] -[WCDRetrievePairedListOperation doWorkWithCompletionHandler:]
+17:35:29.593 Df log[28065:0] [com.apple.log:] log run noninteractively, parent: 1682 (launchd_sim), args: 'log' 'show' '--last' '6m' '--style' 'compact' '--predicate' 'process == "Adafin" AND (subsystem CONTAINS "wcs" OR subsystem CONTAINS "watchconnectivity" OR eventMessage CONTAINS "WatchLink" OR e
+17:35:59.913 Df log[30012:0] [com.apple.log:] log run noninteractively, parent: 1682 (launchd_sim), args: 'log' 'show' '--last' '12m' '--style' 'compact' '--predicate' 'subsystem == "com.apple.wcd" AND (process == "Adafin" OR process == "wcd") OR eventMessage CONTAINS "WatchLink"'
+WATCH
+17:35:04.709 Df AdafinWatch[26193:1333f] [com.apple.wcd:WC] -[WCSession handleIncomingUserInfoWithPairingID:] 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+17:35:04.711 Df AdafinWatch[26193:1333f] [com.apple.wcd:WC] -[WCSession handleFileResultWithPairingID:] 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+17:35:04.712 Df wcd[15796:ceb9] [com.apple.wcd:WC] identifier: 99918487-1F70-40A1-A925-0AF9451AF224, communicationID: (null)
+17:35:04.713 Df AdafinWatch[26193:1333f] [com.apple.wcd:WC] -[WCSession handleIncomingFileWithPairingID:] 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+17:35:04.714 Df wcd[15796:ceb9] [com.apple.wcd:WC] identifier: E37FF29F-CF8D-4F41-8BCB-40C2FAF1FCB4, communicationID: (null)
+17:35:04.717 Df AdafinWatch[26193:1333e] [com.apple.wcd:WC] -[WCSession onqueue_completeSwitchTask:withSessionState:]_block_invoke_2 hasContentPending: YES
+17:35:04.717 Df AdafinWatch[26193:1333f] [com.apple.wcd:WC] -[WCSession handleApplicationContextWithPairingID:] 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+17:35:04.717 Df AdafinWatch[26193:1333f] [com.apple.wcd:WC] -[WCSession handleFileResultWithPairingID:] 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+17:35:04.717 Df AdafinWatch[26193:1333f] [com.apple.wcd:WC] -[WCSession handleIncomingFileWithPairingID:] 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+17:35:04.717 Df AdafinWatch[26193:1333f] [com.apple.wcd:WC] -[WCSession handleUserInfoResultWithPairingID:] 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+17:35:04.717 Df AdafinWatch[26193:1333f] [com.apple.wcd:WC] -[WCSession handleIncomingUserInfoWithPairingID:] 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+17:35:04.717 E  AdafinWatch[26193:1333f] [com.apple.wcd:WC] Application context data is nil
+17:35:04.717 Df AdafinWatch[26193:1333b] [com.apple.wcd:WC] -[WCSession didSessionStateChange:withChangeHandler:] no change
+17:35:04.820 Df AdafinWatch[26193:1333f] [com.apple.wcd:WC] -[WCSession onqueue_dequeueContent]_block_invoke_2 hasContentPending: NO
+17:35:25.150 Df wcd[15796:ceb9] [com.apple.wcd:WC] UI Active State Info {
+aus.adafin.watchkitapp" =     {
+ 0;
+ 0;
+ 0;
+ 1;
+
+
+17:35:25.151 Df wcd[15796:ceb9] [com.apple.wcd:WC] Notifying observers of UI state change
+17:35:25.151 Df wcd[15796:ceb9] [com.apple.wcd:WC] com.kvaus.adafin.watchkitapp
+17:35:25.151 Df wcd[15796:ceb9] [com.apple.wcd:WC] com.kvaus.adafin.watchkitapp, Updated app UI state watchAppUIActive: YES, watchNotificationUIActive: NO, watchNotificationUICreating NO, watchAppActiveInBackground NO, isInUse YES
+
