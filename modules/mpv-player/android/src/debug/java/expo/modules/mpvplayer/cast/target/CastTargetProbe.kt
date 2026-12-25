@@ -7,7 +7,6 @@ import android.util.Log
 import androidx.annotation.MainThread
 import com.google.android.gms.cast.framework.CastContext
 import expo.modules.mpvplayer.cast.engine.mainLooperSchedule
-import expo.modules.mpvplayer.cast.output.OutputPickerPresenter
 import java.util.Locale
 
 // Debug builds only (e2e/suites/cast/README.md, "Remote target probe"): a broadcast names a receiver; the
@@ -27,8 +26,6 @@ internal class CastTargetProbe(
     private val volume: Double?,
     /** Set once connected, after the volume. */
     private val mute: Boolean?,
-    /** Opens the output sheet at arming, for its screenshots. */
-    private val presentSheet: (() -> Boolean)?,
     private val schedule: (Long, () -> Unit) -> (() -> Unit),
     private val log: (String) -> Unit,
 ) : RemoteTargetListener {
@@ -54,23 +51,14 @@ internal class CastTargetProbe(
         // A whole name only: a part may name another receiver.
         if (current.phase == TargetPhase.CONNECTED && target != null && target.name.equals(deviceName, ignoreCase = true)) {
             log("already connected to ${target.name}")
-            // Set before the sheet, whose discovery could list a namesake first.
             device = TargetDevice(target.id, target.name)
-            showSheet()
             onConnected()
             return
         }
-        // First: a connection started inside the discoveries below sets its own wait, which this must not replace.
+        // First: a connection started inside the discovery below sets its own wait, which this must not replace.
         wait(DISCOVERY_TIMEOUT_MS, "no device named \"$deviceName\"")
-        showSheet()
-        // A refusal inside the sheet's discovery can have ended the probe already.
-        if (!isActive) return
         hub.startDiscovery(RemoteTargetHub.PROBE_DISCOVERY)
         devicesChanged(hub.devices)
-    }
-
-    private fun showSheet() {
-        presentSheet?.let { present -> log(if (present()) "presenting the output sheet" else "no activity for the output sheet") }
     }
 
     override fun devicesChanged(devices: List<TargetDevice>) {
@@ -231,7 +219,6 @@ internal class CastTargetProbe(
             stop: Boolean,
             volume: Double?,
             mute: Boolean?,
-            sheet: Boolean,
         ) {
             if (current?.isActive == true) {
                 Log.i(TAG, "already running")
@@ -245,16 +232,13 @@ internal class CastTargetProbe(
                 CastContext.getSharedInstance(context.applicationContext)
             } catch (error: RuntimeException) {
                 Log.w(TAG, "failed: no Cast context", error)
-                // The sheet explains a missing Play Services itself.
-                if (sheet) Log.i(TAG, if (OutputPickerPresenter.presentForProbe()) "presenting the output sheet" else "no activity for the output sheet")
                 return
             }
             // The module installs the same port; whichever comes first wins.
             RemoteTargets.installDefault(context, cast)
             current =
                 CastTargetProbe(
-                    RemoteTargetHub.shared, deviceName, keep, holdMs, back, stop, volume, mute,
-                    if (sheet) OutputPickerPresenter::presentForProbe else null, mainLooperSchedule(),
+                    RemoteTargetHub.shared, deviceName, keep, holdMs, back, stop, volume, mute, mainLooperSchedule(),
                 ) {
                     Log.i(TAG, it)
                 }.also { it.start() }
@@ -263,7 +247,7 @@ internal class CastTargetProbe(
 }
 
 /**
- * `adb shell am broadcast -n <package>/expo.modules.mpvplayer.cast.target.CastTargetProbeReceiver -a expo.modules.mpvplayer.CAST_TARGET_PROBE --es device <name> [--ez keep true] [--el hold <ms>] [--ez back true] [--ez stop false] [--ef volume <0 to 1>] [--ez mute true|false] [--ez sheet true]`
+ * `adb shell am broadcast -n <package>/expo.modules.mpvplayer.cast.target.CastTargetProbeReceiver -a expo.modules.mpvplayer.CAST_TARGET_PROBE --es device <name> [--ez keep true] [--el hold <ms>] [--ez back true] [--ez stop false] [--ef volume <0 to 1>] [--ez mute true|false]`
  */
 class CastTargetProbeReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -277,7 +261,6 @@ class CastTargetProbeReceiver : BroadcastReceiver() {
             intent.getBooleanExtra("stop", true),
             if (intent.hasExtra("volume")) intent.getFloatExtra("volume", 0f).toDouble() else null,
             if (intent.hasExtra("mute")) intent.getBooleanExtra("mute", false) else null,
-            intent.getBooleanExtra("sheet", false),
         )
     }
 }

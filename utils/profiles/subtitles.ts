@@ -47,8 +47,15 @@ const TEXT_EXTERNAL_FORMATS: readonly string[] = TEXT_BASED_FORMATS.filter(
   (format) => format !== "webvtt",
 );
 
+// SubRip is read from the Matroska file itself: without Embed the server reads
+// the whole file to extract each track before it sends the first byte. A
+// transcode skips Embed, so External still serves that case and real sidecars.
+// Not ASS (Media3 drops most of its styling), WebVTT (ffmpeg writes it as
+// D_WEBVTT, which Media3 skips) or MP4 text (Media3 does not expose it). The
+// server still answers Embed for those: see `withSidecarsForUnreadTracks`.
 // PGS is burned in: Media3's PGS support is inconsistent.
 const EXOPLAYER_SUBTITLE_PROFILES: SubtitleProfile[] = [
+  { Format: "subrip", Method: "Embed", Container: "mkv" },
   { Format: "srt", Method: "External" },
   { Format: "vtt", Method: "External" },
   { Format: "ttml", Method: "External" },

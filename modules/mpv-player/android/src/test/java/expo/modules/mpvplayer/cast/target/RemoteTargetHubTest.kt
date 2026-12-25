@@ -2,7 +2,6 @@ package expo.modules.mpvplayer.cast.target
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -45,7 +44,7 @@ class RemoteTargetHubTest {
         assertEquals(RemoteTarget.cast(livingRoom), hub.snapshot.target)
     }
 
-    // The sheet reads a cause by its family; the SDK's own text goes to the log.
+    // JS reads a cause by its family; the SDK's own text goes to the log.
     @Test
     fun aFailureIsLoggedWithItsCause() {
         val port = FakeTargetPort(known = listOf(livingRoom))
@@ -58,20 +57,6 @@ class RemoteTargetHubTest {
 
         assertEquals(1, lines.size)
         assertTrue(lines.single().contains("Cast session status code 2155 (2155)"))
-    }
-
-    @Test
-    fun aClearedFailureIsPublished() {
-        val port = FakeTargetPort(known = listOf(livingRoom))
-        val hub = connected(port)
-        port.emit("ended", livingRoom, "lost")
-        val listener = Recording()
-        hub.addListener(listener)
-
-        hub.clearFailure()
-
-        assertEquals(listOf(RemoteTargetSnapshot.NONE), listener.targets)
-        assertNull(hub.snapshot.error)
     }
 
     @Test
@@ -364,7 +349,7 @@ class RemoteTargetHubTest {
         assertTrue(hub.snapshot.muted)
     }
 
-    // Android only: a mute another sender set on the device is one the app's stream mute cannot lift, so the sheet
+    // Android only: a mute another sender set on the device is one the app's stream mute cannot lift, so JS
     // needs to know.
     @Test
     fun theSnapshotKeepsTheDeviceMute() {

@@ -81,6 +81,8 @@ internal fun buildTrackLists(tracks: Tracks, sidecars: List<SidecarTrack>): ExoT
                 "id" to entry.id,
                 "title" to (entry.format.label ?: ""),
                 "lang" to (entry.format.language ?: ""),
+                // Media3 turns text and image tracks into cues and moves the file's own MIME type to codecs.
+                "codec" to (entry.format.codecs ?: entry.format.sampleMimeType ?: ""),
             )
             val formatId = stripMergingSourcePrefix(entry.format.id)
             if (formatId?.startsWith(SIDELOAD_ID_PREFIX) == true) {

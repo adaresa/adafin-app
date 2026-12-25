@@ -4,10 +4,6 @@ import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.Tracks
 
-// Stamped into a side-loaded subtitle's Format.id, the only field that reaches the track list,
-// to tell it from embedded tracks and report its URL. Some extractors set their own Format.id.
-internal const val SIDELOAD_ID_PREFIX = "sideload:"
-
 internal data class TrackEntry(
     val id: Int,          // 1-based JS-facing ID
     val trackGroupIndex: Int,
@@ -73,7 +69,9 @@ internal class ExoTrackLists {
             val map = mutableMapOf<String, Any>(
                 "id" to entry.id,
                 "title" to (entry.format.label ?: ""),
-                "lang" to (entry.format.language ?: "")
+                "lang" to (entry.format.language ?: ""),
+                // Media3 turns text and image tracks into cues and moves the file's own MIME type to codecs.
+                "codec" to (entry.format.codecs ?: entry.format.sampleMimeType ?: ""),
             )
             // mpv's external / external-filename fields: without them JS resolves no external sub.
             val formatId = stripMergingSourcePrefix(entry.format.id)

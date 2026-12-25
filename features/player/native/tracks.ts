@@ -70,6 +70,7 @@ export const applySubtitleSelection = (
         offline: session.offline,
         basePath: core.apiRef.current?.basePath,
       }),
+    isTranscoding: Boolean(session.stream.mediaSource.TranscodingUrl),
   });
 
 export const pushTrackMenus = (

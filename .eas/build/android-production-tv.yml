@@ -17,6 +17,7 @@ build:
         name: Prebuild (Android TV, bun)
         command: bun x expo prebuild --platform android --no-install
 
+    - eas/configure_eas_update
     - eas/configure_android_version
     - eas/inject_android_credentials
 

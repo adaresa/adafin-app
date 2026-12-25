@@ -212,6 +212,7 @@ export const VideoProvider: React.FC<{ children: ReactNode }> = ({
               jellyfinSubtitleIndex: row.index,
               getExpectedExternalUrl: (s) =>
                 getExternalSubtitleUrl(s, { offline, basePath: api?.basePath }),
+              isTranscoding,
             });
           },
         }));
@@ -261,6 +262,7 @@ export const VideoProvider: React.FC<{ children: ReactNode }> = ({
             jellyfinSubtitleIndex: row.index,
             getExpectedExternalUrl: (s) =>
               getExternalSubtitleUrl(s, { offline, basePath: api?.basePath }),
+            isTranscoding,
           }).then((result) => {
             // Listed but not selectable here (burned in, never added).
             if (result.kind === "notFound" || result.kind === "burnedIn") {

@@ -6,7 +6,6 @@ import type {
   CastNativeEvents,
   CastSessionInfo,
   CastStateValue,
-  OutputPickerOptions,
   PlayServicesStateValue,
   RemoteTargetState,
 } from "./Cast.types";
@@ -30,8 +29,6 @@ export declare class CastNativeModule extends NativeModule<CastNativeEvents> {
   setTargetMuted(muted: boolean): Promise<void>;
   showCastDialog(): Promise<boolean>;
   showExpandedControls(): Promise<boolean>;
-  presentOutputPicker(options: OutputPickerOptions): Promise<boolean>;
-  dismissOutputPicker(): Promise<void>;
   addChannel(
     namespace: string,
   ): Promise<{ namespace: string; connected: boolean }>;

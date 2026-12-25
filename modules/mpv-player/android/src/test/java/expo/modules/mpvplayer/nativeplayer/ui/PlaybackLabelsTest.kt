@@ -14,9 +14,9 @@ class PlaybackLabelsTest {
         )
     }
 
-    // The phone menu and the hold pill showed a whole rate as "2.0×" or "3.0×".
+    // A menu once showed a whole rate as "2.0×" or "3.0×".
     @Test
-    fun labelsAWholeHoldRateWithoutItsDecimal() {
+    fun labelsAWholeRateWithoutItsDecimal() {
         assertEquals("3×", speedLabel(3.0))
         assertEquals("10×", speedLabel(10.0))
     }
@@ -31,16 +31,7 @@ class PlaybackLabelsTest {
         )
     }
 
-    // The phone menu read "1 h" for both 60 and 90 min (integer division). iOS reads "1.5 h".
-    @Test
-    fun labelsEverySleepTimerPresetDistinctly() {
-        assertEquals(
-            listOf("15 min", "30 min", "45 min", "1 h", "1.5 h", "2 h"),
-            PlayerConstants.SLEEP_TIMER_PRESET_MINUTES.map(::sleepTimerLabel),
-        )
-    }
-
-    // The hold rate comes from the JS settings unchecked: a label must not take the player down.
+    // A rate comes from the JS settings unchecked: a label must not take the player down.
     @Test
     fun labelsAValueThatIsNotFiniteWithoutThrowing() {
         assertEquals("NaN×", speedLabel(Double.NaN))

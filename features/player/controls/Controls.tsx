@@ -35,6 +35,7 @@ import { layout } from "@/design/space";
 import { useReduceMotion } from "@/design/useReduceMotion";
 import { adjacentItemRoute } from "@/features/player/adjacentItemRoute";
 import ContinueWatchingOverlay from "@/features/player/controls/ContinueWatchingOverlay";
+import type { PlayerGroup } from "@/features/player/direct/useDirectPlayerSyncPlay";
 import useRouter from "@/hooks/useAppRouter";
 import { useHaptic } from "@/hooks/useHaptic";
 import { useMediaSegments } from "@/hooks/useMediaSegments";
@@ -76,6 +77,7 @@ import type { PlayerAction } from "./PlayerActions";
 import { PlayerScrim } from "./PlayerScrim";
 import { PlayerTopBar } from "./PlayerTopBar";
 import { ChaptersPanel } from "./panels/ChaptersPanel";
+import { GroupPanel } from "./panels/GroupPanel";
 import { MorePanel, QualityPanel, SleepTimerPanel } from "./panels/MorePanel";
 import { PlayerPanel } from "./panels/PlayerPanel";
 import { TracksPanel } from "./panels/TracksPanel";
@@ -116,9 +118,18 @@ interface Props {
   getTechnicalInfo?: () => Promise<TechnicalInfo>;
   playMethod?: "DirectPlay" | "DirectStream" | "Transcode";
   transcodeReasons?: string[];
+  /** Watching together: what is picked here plays for everybody. */
+  group?: PlayerGroup | null;
 }
 
-type Panel = "episodes" | "tracks" | "chapters" | "more" | "quality" | "sleep";
+type Panel =
+  | "episodes"
+  | "tracks"
+  | "chapters"
+  | "more"
+  | "quality"
+  | "sleep"
+  | "group";
 
 const PANEL_TITLE: Record<Panel, string> = {
   episodes: "player.episodes",
@@ -127,6 +138,7 @@ const PANEL_TITLE: Record<Panel, string> = {
   more: "player.more",
   quality: "player.menu.quality",
   sleep: "player.sleep_timer",
+  group: "syncplay.title",
 };
 
 /** How far the bars move as they come and go. */
@@ -172,6 +184,7 @@ export const Controls: FC<Props> = ({
   getTechnicalInfo,
   playMethod,
   transcodeReasons,
+  group = null,
 }) => {
   const offline = useOfflineMode();
   const { downloadedItem } = usePlayerContext();
@@ -368,7 +381,8 @@ export const Controls: FC<Props> = ({
     hasContentAfterCredits,
     skippedNotice,
   } = useMediaSegments({
-    segments,
+    // Each viewer's skip would move everybody.
+    segments: group ? undefined : segments,
     currentTime,
     maxMs,
     seek,
@@ -392,7 +406,8 @@ export const Controls: FC<Props> = ({
     disarmStillWatching,
   } = useNextEpisodeOffer({
     item,
-    nextItem,
+    // The group's queue brings the next one.
+    nextItem: group ? undefined : nextItem,
     currentTime,
     remainingTime,
     maxMs,
@@ -444,9 +459,10 @@ export const Controls: FC<Props> = ({
   const goToItemByUser = useCallback(
     (target: BaseItemDto) => {
       resetStillWatchingSession();
-      goToItemCommon(target);
+      if (group) group.playItem(target);
+      else goToItemCommon(target);
     },
-    [goToItemCommon],
+    [goToItemCommon, group],
   );
 
   const goToNextItem = useCallback(
@@ -479,8 +495,9 @@ export const Controls: FC<Props> = ({
   }, [goToNextItem]);
 
   const handleNextEpisodeManual = useCallback(() => {
-    goToNextItem({ isAutoPlay: false });
-  }, [goToNextItem]);
+    if (group) group.next();
+    else goToNextItem({ isAutoPlay: false });
+  }, [goToNextItem, group]);
 
   const keepControls = useAutoHide({
     active:
@@ -572,15 +589,13 @@ export const Controls: FC<Props> = ({
       label: t("player.audio_and_subtitles"),
       onPress: () => setPanel("tracks"),
     });
-    if (nextItem) {
+    // A group's next one is its queue's, of whatever kind.
+    const nextIsEpisode = !group && nextItem?.Type === "Episode";
+    if (group ? group.hasNext : nextItem) {
       list.push({
         key: "next",
         icon: "nextItem",
-        label: t(
-          nextItem.Type === "Episode"
-            ? "player.next_episode"
-            : "player.next_item",
-        ),
+        label: t(nextIsEpisode ? "player.next_episode" : "player.next_item"),
         onPress: handleNextEpisodeManual,
       });
     }
@@ -591,7 +606,7 @@ export const Controls: FC<Props> = ({
       onPress: () => setPanel("more"),
     });
     return list;
-  }, [item.Type, nextItem, openEpisodes, handleNextEpisodeManual, t]);
+  }, [item.Type, nextItem, group, openEpisodes, handleNextEpisodeManual, t]);
 
   // Until the first tick both times are 0, whatever the video resumes at.
   const clockStarted = currentTime > 0 || remainingTime > 0;
@@ -608,7 +623,7 @@ export const Controls: FC<Props> = ({
   // iOS hides what is behind a modal view by itself, TalkBack does not.
   const behindPanel =
     panel || stillWatchingVisible || locked ? "no-hide-descendants" : "auto";
-  const ofMore = panel === "quality" || panel === "sleep";
+  const ofMore = panel === "quality" || panel === "sleep" || panel === "group";
   // A bar stands with the controls for a level that no swipe sets.
   const brightnessBar =
     !settings.hideBrightnessSlider && !settings.enableLeftSideBrightnessSwipe;
@@ -700,6 +715,7 @@ export const Controls: FC<Props> = ({
       >
         <PlayerTopBar
           item={item}
+          groupStatus={group?.status}
           startPictureInPicture={startPictureInPicture}
         />
       </Animated.View>
@@ -748,7 +764,7 @@ export const Controls: FC<Props> = ({
         remainingTime={remainingTime}
         isPlaying={isPlaying}
         itemId={item.Id}
-        nextItem={nextItem}
+        nextItem={group ? undefined : nextItem}
         skipIntro={onSkipSegment}
         skipCredit={onSkipOutro}
         onNextEpisodeFinish={handleNextEpisodeAutoPlay}
@@ -789,6 +805,8 @@ export const Controls: FC<Props> = ({
             <QualityPanel />
           ) : panel === "sleep" ? (
             <SleepTimerPanel onDone={() => setPanel("more")} />
+          ) : panel === "group" ? (
+            <GroupPanel onDone={closePanel} />
           ) : (
             <MorePanel
               playbackSpeed={playbackSpeed}
@@ -797,7 +815,7 @@ export const Controls: FC<Props> = ({
               onZoomToggle={onZoomToggle}
               // Episodes has the ones of the same show.
               onPreviousItem={
-                previousItem && !inEpisodeList(item, previousItem)
+                !group && previousItem && !inEpisodeList(item, previousItem)
                   ? () => leavePanelFor(previousItem)
                   : undefined
               }
@@ -808,7 +826,8 @@ export const Controls: FC<Props> = ({
                   : undefined
               }
               onOpenQuality={() => setPanel("quality")}
-              onOpenSleepTimer={() => setPanel("sleep")}
+              onOpenSleepTimer={group ? undefined : () => setPanel("sleep")}
+              onOpenGroup={group ? () => setPanel("group") : undefined}
               onLock={lock}
             />
           )}

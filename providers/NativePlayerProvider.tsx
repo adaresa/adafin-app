@@ -17,13 +17,13 @@ import {
 import {
   handleRemoteCommand,
   handleRemotePlay,
-  openDirectPlayer,
 } from "@/features/player/native/remoteControl";
 import type {
   NativePlayerCore,
   NativePlayerEnv,
 } from "@/features/player/native/session";
 import { useNativeSyncPlay } from "@/features/player/native/useNativeSyncPlay";
+import { openDirectPlayer } from "@/features/player/openDirectPlayer";
 import { parseRemotePlayCommand } from "@/features/player/parseRemotePlayCommand";
 import { NativePlaybackReportQueue } from "@/features/player/playbackReportQueue";
 import type { PlayRequest } from "@/features/player/playRequest";
@@ -42,9 +42,9 @@ import {
 } from "@/modules/mpv-player";
 import { useDownload } from "@/providers/DownloadProvider";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
+import { useSyncPlay } from "@/providers/SyncPlayProvider";
 import { useWebSocketContext } from "@/providers/WebSocketProvider";
 import {
-  isNativePlayerForGroupsOnly,
   isNativePlayerSupported,
   isNativePlayerSupportedAndroidTV,
   isNativePlayerSupportedTV,
@@ -77,7 +77,6 @@ export const NativePlayerProvider: React.FC<{
   // Apple TV mounts it too: each play decides by isNativeChromeActive.
   const enabled =
     (isNativePlayerSupported ||
-      isNativePlayerForGroupsOnly ||
       isNativePlayerSupportedTV ||
       isNativePlayerSupportedAndroidTV) &&
     isNativePlayerModuleAvailable();
@@ -92,15 +91,22 @@ const PlayCommandRouteFallback: React.FC<{
   children: React.ReactNode;
 }> = ({ children }) => {
   const { subscribe } = useWebSocketContext();
+  const { enabled: inGroup, playItems } = useSyncPlay();
   useEffect(
     () =>
       subscribe("Play", (data: unknown) => {
         const req = parseRemotePlayCommand(data);
         if (!req) return;
+        if (inGroup && !req.offline) {
+          void playItems([req.itemId], 0, req.playbackPositionTicks || 0).catch(
+            () => {},
+          );
+          return;
+        }
         resetStillWatchingSession();
         openDirectPlayer(req);
       }),
-    [subscribe],
+    [subscribe, inGroup, playItems],
   );
   return <>{children}</>;
 };

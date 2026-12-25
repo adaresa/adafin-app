@@ -16,6 +16,8 @@ actor TrickplayProvider {
 		// Fail fast: a stalled fetch pins the shared task and blanks a whole sheet.
 		sessionConfig.timeoutIntervalForRequest = 10
 		sessionConfig.timeoutIntervalForResource = 20
+		// In memory only: the sheets' addresses carry the session token, and the default cache is on disk.
+		sessionConfig.urlCache = URLSessionConfiguration.ephemeral.urlCache
 		if let headers = config.headers, !headers.isEmpty {
 			sessionConfig.httpAdditionalHeaders = headers
 		}

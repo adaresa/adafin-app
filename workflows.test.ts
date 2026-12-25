@@ -1,4 +1,12 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 // The CI workflows name modules, paths and commands by hand, and nothing fails
@@ -127,6 +135,61 @@ describe("eas-update.yml", () => {
     expect(steps[checks]).toMatch(
       /git checkout -- app\.json[\s\S]*fingerprint:generate --platform android/,
     );
+  });
+});
+
+describe("eas-build.yml", () => {
+  // eas-cli prints the Apple team, a person's name and id, and the log is public.
+  test("starts builds only through the script that hides the account", () => {
+    const steps = withoutComments(readWorkflow("eas-build.yml"));
+    expect(steps).not.toContain("eas-cli");
+    expect(steps.match(/scripts\/eas\/queue-build\.sh/g)).toHaveLength(3);
+  });
+
+  const queue = (exit: number) => {
+    const bin = mkdtempSync(join(tmpdir(), "eas-"));
+    writeFileSync(
+      join(bin, "bunx"),
+      `#!/bin/sh
+echo '[{"id":"b-1"}]'
+cat >&2 <<'LOG'
+Project Credentials Configuration
+Apple Team                AB12CD34EF (JANE DOE (Individual))
+All credentials are ready to build
+Team JANE DOE (AB12CD34EF) signed in
+Provisioning profile for AB12CD34EF is missing
+See logs: https://expo.dev/accounts/a/projects/b/builds/0a-1
+LOG
+exit ${exit}
+`,
+      { mode: 0o755 },
+    );
+    const { stdout, stderr, status } = spawnSync(
+      join(root, "scripts/eas/queue-build.sh"),
+      ["iPhone"],
+      {
+        encoding: "utf8",
+        env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+      },
+    );
+    return { said: stdout + stderr, status };
+  };
+
+  test("a queued build says its id and link, and nothing of the account", () => {
+    const { said, status } = queue(0);
+    expect(status).toBe(0);
+    expect(said).toContain("iPhone build: b-1");
+    expect(said).toContain(
+      "https://expo.dev/accounts/a/projects/b/builds/0a-1",
+    );
+    expect(said).not.toMatch(/JANE|AB12CD34EF/);
+  });
+
+  test("a failed one keeps the reason readable without the account", () => {
+    const { said, status } = queue(1);
+    expect(status).toBe(1);
+    expect(said).toContain("Provisioning profile for [id hidden] is missing");
+    expect(said).not.toMatch(/JANE|AB12CD34EF/);
   });
 });
 

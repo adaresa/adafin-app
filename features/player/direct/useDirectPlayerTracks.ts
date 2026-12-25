@@ -170,6 +170,7 @@ export const useDirectPlayerTracks = ({
         jellyfinSubtitleIndex,
         getExpectedExternalUrl: (s) =>
           getExternalSubtitleUrl(s, { offline, basePath: api?.basePath }),
+        isTranscoding: Boolean(stream?.mediaSource?.TranscodingUrl),
       }),
     [stream?.mediaSource, offline, api?.basePath],
   );

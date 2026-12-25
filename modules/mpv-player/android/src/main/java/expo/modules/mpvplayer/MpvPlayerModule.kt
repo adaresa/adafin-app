@@ -4,11 +4,17 @@ import android.media.MediaCodecInfo
 import android.media.MediaCodecList
 import android.os.Build
 import expo.modules.kotlin.Promise
+import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import expo.modules.mpvplayer.nativeplayer.DisplayModeSwitcher
+import expo.modules.mpvplayer.nativeplayer.SyncPlayCommandRecord
+import expo.modules.mpvplayer.nativeplayer.SyncPlayStateRecord
 import expo.modules.mpvplayer.nativeplayer.engine.VideoLoadConfig
 
 class MpvPlayerModule : Module() {
+    private val displayMode = DisplayModeSwitcher { appContext.currentActivity }
+
     override fun definition() = ModuleDefinition {
         Name("MpvPlayer")
 
@@ -27,33 +33,18 @@ class MpvPlayerModule : Module() {
             hasHardwareAv1Decoder()
         }
 
+        // Android TV: the display's mode follows the video's frame rate, for either engine.
+        AsyncFunction("matchDisplayRefreshRate") { contentFrameRate: Double ->
+            displayMode.matchContentFrameRate(contentFrameRate)
+        }.runOnQueue(Queues.MAIN)
+
+        AsyncFunction("restoreDisplayRefreshRate") {
+            displayMode.restore()
+        }.runOnQueue(Queues.MAIN)
+
         View(MpvPlayerView::class) {
             Prop("source") { view: MpvPlayerView, source: Map<String, Any?>? ->
-                if (source == null) return@Prop
-                
-                val urlString = source["url"] as? String ?: return@Prop
-
-                @Suppress("UNCHECKED_CAST")
-                val cacheConfig = source["cacheConfig"] as? Map<String, Any?>
-
-                @Suppress("UNCHECKED_CAST")
-                val config = VideoLoadConfig(
-                    url = urlString,
-                    headers = source["headers"] as? Map<String, String>,
-                    externalSubtitles = source["externalSubtitles"] as? List<String>,
-                    startPosition = (source["startPosition"] as? Number)?.toDouble(),
-                    autoplay = (source["autoplay"] as? Boolean) ?: true,
-                    initialSubtitleId = (source["initialSubtitleId"] as? Number)?.toInt(),
-                    initialAudioId = (source["initialAudioId"] as? Number)?.toInt(),
-                    loop = (source["loop"] as? Boolean) ?: false,
-                    voDriver = source["voDriver"] as? String,
-                    cacheEnabled = cacheConfig?.get("enabled") as? String,
-                    cacheSeconds = (cacheConfig?.get("cacheSeconds") as? Number)?.toInt(),
-                    demuxerMaxBytes = (cacheConfig?.get("maxBytes") as? Number)?.toInt(),
-                    demuxerMaxBackBytes = (cacheConfig?.get("maxBackBytes") as? Number)?.toInt()
-                )
-                
-                view.loadVideo(config)
+                videoLoadConfig(source)?.let(view::loadVideoFromProp)
             }
 
             // Typed loosely: Expo rejects the whole prop when a nested value (artworkHeaders) does not convert.
@@ -77,6 +68,32 @@ class MpvPlayerModule : Module() {
                     (skip?.get("forward") as? Number)?.toDouble(),
                     (skip?.get("backward") as? Number)?.toDouble(),
                 )
+            }
+
+            // The SyncPlay group being followed, null when alone.
+            Prop("syncPlay") { view: MpvPlayerView, state: SyncPlayStateRecord? ->
+                view.updateSyncPlay(state)
+            }
+
+            // Answers once the command has run, or false when something newer replaced it.
+            AsyncFunction("applySyncPlayCommand") { view: MpvPlayerView, command: SyncPlayCommandRecord, promise: Promise ->
+                view.applySyncPlayCommand(command) { promise.resolve(it) }
+            }
+
+            AsyncFunction("cancelSyncPlayCommands") { view: MpvPlayerView ->
+                view.cancelSyncPlayCommands()
+            }
+
+            // React applies no props in picture in picture: what a group's next video changes comes here.
+            AsyncFunction("updateInPictureInPicture") { view: MpvPlayerView,
+                                                        source: Map<String, Any?>?,
+                                                        metadata: Map<String, Any?>?,
+                                                        syncPlay: SyncPlayStateRecord? ->
+                view.updateInPictureInPicture(videoLoadConfig(source), metadata, syncPlay)
+            }
+
+            AsyncFunction("setAudioDelay") { view: MpvPlayerView, seconds: Double ->
+                view.setAudioDelay(seconds)
             }
 
             AsyncFunction("play") { view: MpvPlayerView ->
@@ -228,9 +245,34 @@ class MpvPlayerModule : Module() {
                 view.whenSettled { promise.resolve(view.getTechnicalInfo()) }
             }
 
-            Events("onLoad", "onPlaybackStateChange", "onProgress", "onError", "onTracksReady", "onPictureInPictureChange")
+            Events("onLoad", "onPlaybackStateChange", "onProgress", "onError", "onTracksReady", "onPictureInPictureChange", "onSyncPlayAction")
         }
     }
+}
+
+private fun videoLoadConfig(source: Map<String, Any?>?): VideoLoadConfig? {
+    val url = source?.get("url") as? String ?: return null
+
+    @Suppress("UNCHECKED_CAST")
+    val cacheConfig = source["cacheConfig"] as? Map<String, Any?>
+
+    @Suppress("UNCHECKED_CAST")
+    return VideoLoadConfig(
+        url = url,
+        headers = source["headers"] as? Map<String, String>,
+        externalSubtitles = source["externalSubtitles"] as? List<String>,
+        startPosition = (source["startPosition"] as? Number)?.toDouble(),
+        autoplay = (source["autoplay"] as? Boolean) ?: true,
+        initialSubtitleId = (source["initialSubtitleId"] as? Number)?.toInt(),
+        initialAudioId = (source["initialAudioId"] as? Number)?.toInt(),
+        loop = (source["loop"] as? Boolean) ?: false,
+        voDriver = source["voDriver"] as? String,
+        tvDecoder = source["tvDecoder"] as? String,
+        cacheEnabled = cacheConfig?.get("enabled") as? String,
+        cacheSeconds = (cacheConfig?.get("cacheSeconds") as? Number)?.toInt(),
+        demuxerMaxBytes = (cacheConfig?.get("maxBytes") as? Number)?.toInt(),
+        demuxerMaxBackBytes = (cacheConfig?.get("maxBackBytes") as? Number)?.toInt()
+    )
 }
 
 /** Whether a hardware MediaCodec decoder advertises AV1 (`video/av01`). */

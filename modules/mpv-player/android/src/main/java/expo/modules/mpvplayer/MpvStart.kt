@@ -50,7 +50,7 @@ private fun isEmulator(): Boolean {
         fingerprint.contains("emulator", ignoreCase = true)
 }
 
-internal fun MPVLib.applyStartOptions(context: Context, voDriver: String, isTv: Boolean) {
+internal fun MPVLib.applyStartOptions(context: Context, voDriver: String, tvDecoder: String, isTv: Boolean) {
     val mpvDir = File(context.getExternalFilesDir(null) ?: context.filesDir, "mpv")
     if (!mpvDir.exists()) mpvDir.mkdirs()
 
@@ -77,11 +77,12 @@ internal fun MPVLib.applyStartOptions(context: Context, voDriver: String, isTv: 
     setOptionString("hwdec-codecs", "h264,hevc,mpeg4,mpeg2video,vp8,vp9,av1")
 
     // No cache-pause-initial (see video-start).
-    // TV: zero-copy mediacodec and the fast profile; phone: mediacodec-copy.
+    // TV: the fast profile, and a decoder the source can name. A Shield opened files and then stayed
+    // black on zero-copy "mediacodec"; that the decoder causes it is an untested guess.
     when {
         isEmulator() -> setOptionString("hwdec", "no")
         isTv -> {
-            setOptionString("hwdec", "mediacodec")
+            setOptionString("hwdec", tvDecoder)
             setOptionString("profile", "fast")
             // Backward seeks re-fetch; saves up to ~30 MiB on a low-memory box.
             setOptionString("demuxer-seekable-cache", "no")

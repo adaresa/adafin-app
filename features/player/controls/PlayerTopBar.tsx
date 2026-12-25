@@ -44,11 +44,14 @@ export const useClosePlayer = () => {
 
 interface PlayerTopBarProps {
   item: BaseItemDto;
+  /** Over the title, in place of the year or the episode. */
+  groupStatus?: string;
   startPictureInPicture?: () => void;
 }
 
 const PlayerTopBarComponent: FC<PlayerTopBarProps> = ({
   item,
+  groupStatus,
   startPictureInPicture,
 }) => {
   const { t } = useTranslation();
@@ -82,8 +85,9 @@ const PlayerTopBarComponent: FC<PlayerTopBarProps> = ({
     lightHapticFeedback,
   ]);
 
-  const eyebrow =
-    item.Type === "Episode"
+  const eyebrow = groupStatus
+    ? groupStatus
+    : item.Type === "Episode"
       ? [
           episodePosition(t, item.ParentIndexNumber, item.IndexNumber),
           item.SeriesName,

@@ -34,9 +34,7 @@ class PlayerViewModelCapabilitiesTest {
         viewModel.toggleZoomToFill()
         // As JS or a WebSocket command would ask.
         viewModel.setSpeed(1.5)
-        viewModel.startHoldSpeed()
         assertFalse(viewModel.isZoomedToFill)
-        assertFalse(viewModel.isHoldSpeedActive)
         assertEquals(emptyList<String>(), engine.speeds)
     }
 

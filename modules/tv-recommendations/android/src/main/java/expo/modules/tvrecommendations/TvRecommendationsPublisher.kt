@@ -63,6 +63,8 @@ internal object TvRecommendationsPublisher {
   }
 
   fun clear(context: Context): Boolean {
+    WatchNextRow.clear(context)
+
     val prefs = preferences(context)
     val contentResolver = context.contentResolver
 
@@ -175,6 +177,8 @@ internal object TvRecommendationsPublisher {
       return false
     }
 
+    WatchNextRow.sync(context, allItems(sections)) { buildIntentUri(context, linkOf(it)) }
+
     val prefs = preferences(context)
     val allNextProgramIds = JSONObject()
     var totalActive = 0
@@ -260,6 +264,15 @@ internal object TvRecommendationsPublisher {
 
     return true
   }
+
+  private fun allItems(sections: JSONArray): List<JSONObject> =
+    (0 until sections.length()).flatMap { section ->
+      val items = sections.optJSONObject(section)?.optJSONArray("items") ?: JSONArray()
+      (0 until items.length()).mapNotNull(items::optJSONObject)
+    }
+
+  private fun linkOf(item: JSONObject): String =
+    item.optString("playRoute").ifBlank { item.optString("route") }
 
   private fun isChannelBrowsable(context: Context, channelId: Long): Boolean {
     return try {
@@ -390,7 +403,7 @@ internal object TvRecommendationsPublisher {
       .setTitle(item.optString("title"))
       .setInternalProviderId(providerId)
       .setContentId(providerId)
-      .setIntentUri(buildIntentUri(context, item.optString("playRoute").ifBlank { item.optString("route") }))
+      .setIntentUri(buildIntentUri(context, linkOf(item)))
       .setWeight(weight)
       .setPosterArtAspectRatio(TvContractCompat.PreviewPrograms.ASPECT_RATIO_16_9)
 

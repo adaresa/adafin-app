@@ -163,7 +163,7 @@ test("leaves the build number alone outside a repack", () => {
 
 // Without a banner Android TV's launcher shows a blank tile. The phones' config
 // must not hold it: every word of theirs is in their fingerprint.
-test("gives the TV build, and only it, a 320x180 launcher banner", () => {
+test("gives the TV build, and only it, a 640x360 launcher banner", () => {
   const banner = (tv: boolean) =>
     resolvedPlugins(tv).find(
       (plugin): plugin is [string, { androidTVBanner?: string }] =>
@@ -171,5 +171,5 @@ test("gives the TV build, and only it, a 320x180 launcher banner", () => {
     )?.[1].androidTVBanner;
   expect(banner(false)).toBeUndefined();
   const png = readFileSync(join(__dirname, banner(true) ?? ""));
-  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([320, 180]);
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([640, 360]);
 });

@@ -111,6 +111,21 @@ const externalFilenameMatches = (
 const eq = (a?: string | null, b?: string | null): boolean =>
   !!a && !!b && a.toLowerCase() === b.toLowerCase();
 
+/** A player's codec name for an image track: ffmpeg's in mpv, a MIME type in ExoPlayer. */
+const isImageTrackCodec = (codec: string): boolean =>
+  /pgs|vobsub|dvbsub|dvd_sub|dvb_sub|xsub/i.test(codec);
+
+/**
+ * A text track's format, by the server's codec name or either player's. A codec not named here
+ * stays itself, so that one the server does not know is not taken for closed captions.
+ */
+const textFormat = (codec: string | null | undefined): string => {
+  const name = codec?.toLowerCase() ?? "";
+  if (/subrip|^srt$/.test(name)) return "subrip";
+  if (/ssa|^ass$/.test(name)) return "ass";
+  return name.includes("vtt") ? "webvtt" : name;
+};
+
 const embeddedIdentityMatches = (
   track: PlayerSubtitleTrack,
   stream: MediaStream,
@@ -154,9 +169,15 @@ export const resolveSubtitleTrack = (params: {
   jellyfinSubtitleIndex: number | undefined;
   playerTracks: PlayerSubtitleTrack[];
   getExpectedExternalUrl?: (sub: MediaStream) => string | undefined;
+  /** The player gets an HLS transcode (`TranscodingUrl`), not the file itself. */
+  isTranscoding: boolean;
 }): SubtitleSelection => {
-  const { jellyfinSubtitleIndex, playerTracks, getExpectedExternalUrl } =
-    params;
+  const {
+    jellyfinSubtitleIndex,
+    playerTracks,
+    getExpectedExternalUrl,
+    isTranscoding,
+  } = params;
   const subtitleStreams = params.subtitleStreams ?? [];
 
   if (jellyfinSubtitleIndex === undefined || jellyfinSubtitleIndex === -1) {
@@ -215,12 +236,43 @@ export const resolveSubtitleTrack = (params: {
     return { kind: "notFound" };
   }
 
-  // Burned-in streams never reach the player's track list, so counting them
-  // would shift every ordinal.
-  const embeddedStreams = subtitleStreams.filter(
-    (s) => !isExternalSubtitle(s) && !isBurnedInSubtitle(s),
+  // While transcoding, burned-in streams never reach the player's track list,
+  // so counting them would shift every ordinal. In direct play the player reads
+  // the whole file, those streams included, but not a burned-in sidecar.
+  let embeddedStreams = subtitleStreams.filter(
+    (s) =>
+      !isExternalSubtitle(s) &&
+      !(isBurnedInSubtitle(s) && (isTranscoding || s.IsExternal === true)),
   );
-  const playerEmbedded = playerTracks.filter((t) => t.external !== true);
+  let playerEmbedded = playerTracks.filter((t) => t.external !== true);
+
+  // Text and image tracks are counted apart: a library that hides embedded
+  // image subtitles drops them from MediaStreams, not from the file. Only when
+  // the player names every codec, or the two sides would not count the same.
+  if (playerEmbedded.every((t) => t.codec)) {
+    const image = isImageBasedSubtitle(target);
+    embeddedStreams = embeddedStreams.filter(
+      (s) => isImageBasedSubtitle(s) === image,
+    );
+    playerEmbedded = playerEmbedded.filter(
+      (t) => isImageTrackCodec(t.codec ?? "") === image,
+    );
+
+    // So is each text format of the file: MediaStreams can miss a track, or not
+    // know its codec (ffmpeg has none for S_TEXT/WEBVTT, which ExoPlayer reads).
+    // Not in a transcode, whose tracks have its format, nor for a format the
+    // player does not list.
+    const format = textFormat(target.Codec);
+    const sameFormat = playerEmbedded.filter(
+      (t) => textFormat(t.codec) === format,
+    );
+    if (!image && !isTranscoding && sameFormat.length > 0) {
+      playerEmbedded = sameFormat;
+      embeddedStreams = embeddedStreams.filter(
+        (s) => textFormat(s.Codec) === format,
+      );
+    }
+  }
 
   const identityMatches = embeddedIdentityTracks(playerEmbedded, target);
   if (identityMatches.length === 1) {
@@ -281,6 +333,8 @@ export const applyMpvSubtitleSelection = async (
     subtitleStreams: MediaStream[] | undefined;
     jellyfinSubtitleIndex: number;
     getExpectedExternalUrl?: (sub: MediaStream) => string | undefined;
+    /** The player gets an HLS transcode (`TranscodingUrl`), not the file itself. */
+    isTranscoding: boolean;
   },
 ): Promise<SubtitleSelection> => {
   if (!player) return { kind: "notFound" };
@@ -312,6 +366,7 @@ export const applyMpvSubtitleSelection = async (
         codec: t.codec,
       })),
       getExpectedExternalUrl: params.getExpectedExternalUrl,
+      isTranscoding: params.isTranscoding,
     });
 
     if (selection.kind === "select") {
