@@ -1,0 +1,3 @@
+worked, 16 s at 17:30:29 UTC
+12-25 17:30:14.351  4036  4036 I ExoPlayerImpl: Init da598a1 [AndroidXMedia3/1.11.1] [emu64xa, sdk_google_atv64_amati_x86_64, Google, 36]
+
