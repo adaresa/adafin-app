@@ -71,8 +71,7 @@ jobs:
       - name: 🚚 Newest submissions to the stores
         run: |
           bunx eas-cli status --json --limit 3 > status.json
-          jq -r '"Keys: \(keys)", (.submissions[0]? // {} | "Keys: \(keys)"),
-            (.submissions[]? | "Submission: \(.platform) \(.status) \(.createdAt // "") \(.error.errorCode // "")")' status.json \
+          jq -r '.submissions[] | "Submission of build \(.buildId // "?"): \(.platform) \(.status) \(.createdAt)"' status.json \
             | tee -a "$GITHUB_STEP_SUMMARY"
 
       # Only the plan and build counts: the repository is public, so no costs or other usage.
