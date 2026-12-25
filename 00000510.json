@@ -1,0 +1,7 @@
+{
+  "name": "shell-bd059028",
+  "kind": "shell",
+  "text": "openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out $HOME/k.pem 2>/dev/null; openssl pkey -in $HOME/k.pem -pubout | base64 -w0; echo; which aapt2 curl; adb shell pm list packages | grep adafin",
+  "device": "",
+  "run": "51821868006"
+}
