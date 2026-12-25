@@ -1,0 +1,13 @@
+worked, 83 s at 18:40:09 UTC
+com.kvaus.adafin: 46467
+Fri Dec 25 18:39:52 UTC 2026
+
+18:38:56.781 Df Adafin[46467:1eb01] [com.apple.wcd:WC] -[WCSession handleSessionStateChanged:]_block_invoke <WCSessionState: 0x10c379e30, reachable: NO, paired: YES, appInstalled: YES, complicationEnabled: NO(50), pairingID: 6B69ACF4-7096-45E5-90B3-2160B6077105, pairedDevicesPairingIDs: {("6B69ACF4-7096-45E5-90B3-2160
+18:38:56.789 Df Adafin[46467:1eb01] [com.apple.wcd:WC] -[WCSession onqueue_completeSwitchTask:withSessionState:] <WCActiveDeviceSwitchTask: 0x10c069bc0, clientReadyForSessionState: YES, taskState: ActivationRequested>
+18:38:56.789 Df Adafin[46467:1eb01] [com.apple.wcd:WC] -[WCSession onDelegateQueueIfTriggeringKVO_updateSessionState:triggerKVO:] <WCSessionState: 0x10c379e30, reachable: NO, paired: YES, appInstalled: YES, complicationEnabled: NO(50), pairingID: 6B69ACF4-7096-45E5-90B3-2160B6077105, pairedDevicesPairingIDs: {("6B69AC
+18:38:56.798 Df Adafin[46467:1eb01] [com.apple.wcd:WC] -[WCSession handleSessionStateChanged:]_block_invoke <WCSessionState: 0x10c379a10, reachable: NO, paired: YES, appInstalled: YES, complicationEnabled: NO(50), pairingID: 6B69ACF4-7096-45E5-90B3-2160B6077105, pairedDevicesPairingIDs: {("6B69ACF4-7096-45E5-90B3-2160
+18:38:56.798 Df Adafin[46467:1eb01] [com.apple.wcd:WC] -[WCSession handleSessionStateChanged:]_block_invoke <WCSessionState: 0x10c379c80, reachable: NO, paired: YES, appInstalled: YES, complicationEnabled: NO(50), pairingID: 6B69ACF4-7096-45E5-90B3-2160B6077105, pairedDevicesPairingIDs: {("6B69ACF4-7096-45E5-90B3-2160
+18:38:56.799 Df Adafin[46467:1eb01] [com.apple.wcd:WC] -[WCSession handleSessionStateChanged:]_block_invoke <WCSessionState: 0x10c379d40, reachable: NO, paired: YES, appInstalled: YES, complicationEnabled: NO(50), pairingID: 6B69ACF4-7096-45E5-90B3-2160B6077105, pairedDevicesPairingIDs: {("6B69ACF4-7096-45E5-90B3-2160
+18:38:57.757 Df Adafin[46467:1eafd] [com.apple.wcd:WC] -[WCSession onqueue_completeSwitchTask:withSessionState:]_block_invoke_4 cleaning up directories for state: <WCSessionState: 0x10c379e30, reachable: NO, paired: YES, appInstalled: YES, complicationEnabled: NO(50), pairingID: 6B69ACF4-7096-45E5-90B3-2160B6077105, p
+
+
