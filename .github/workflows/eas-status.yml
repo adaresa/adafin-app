@@ -68,6 +68,13 @@ jobs:
           curl -fsSL -o "$RUNNER_TEMP/app.ipa" "$(jq -er '.[0].artifacts.applicationArchiveUrl // .[0].artifacts.buildUrl' iphone.json)"
           python3 scripts/eas/apps-inside.py "$RUNNER_TEMP/app.ipa" | tee -a "$GITHUB_STEP_SUMMARY"
 
+      - name: 🚚 Newest submissions to the stores
+        run: |
+          bunx eas-cli status --json --limit 3 > status.json
+          jq -r '"Keys: \(keys)", (.submissions[0]? // {} | "Keys: \(keys)"),
+            (.submissions[]? | "Submission: \(.platform) \(.status) \(.createdAt // "") \(.error.errorCode // "")")' status.json \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+
       # Only the plan and build counts: the repository is public, so no costs or other usage.
       - name: 🧾 Builds left this cycle
         run: |
