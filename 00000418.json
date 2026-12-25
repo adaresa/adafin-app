@@ -1,0 +1,7 @@
+{
+  "name": "steps-c4cbf895",
+  "kind": "steps",
+  "text": "- tapOn: \"Cast button.*\"\n- waitForAnimationToEnd\n",
+  "device": "phone",
+  "run": "51733202830"
+}
