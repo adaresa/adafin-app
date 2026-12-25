@@ -1,0 +1,7 @@
+{
+  "name": "shell-74f83f2c",
+  "kind": "shell",
+  "text": "curl -s localhost:9099/pause; sleep 4; adb -s $DEVICE shell dumpsys window displays | grep -iE \"cutout|statusBars\" | head -8 | cut -c1-300; adb -s $DEVICE shell dumpsys window windows | grep -A40 \"adafin\" | grep -iE \"cutout|fl=|InsetsSource\" | head -10| cut -c1-300",
+  "device": "phone",
+  "run": "51740177087"
+}
