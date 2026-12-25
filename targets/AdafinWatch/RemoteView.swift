@@ -16,7 +16,7 @@ struct RemoteView: View {
             text: "Log in there and this remote is ready.")
         case .unreachable:
           Message(
-            symbol: "wifi.slash", title: "Can’t reach your server", text: "Trying again by itself.")
+            symbol: "wifi.slash", title: "Can’t reach your server", text: "Trying again…")
         case .nothing:
           Message(
             symbol: "tv", title: "Nothing playing", text: "Start something on your TV.")
@@ -25,14 +25,34 @@ struct RemoteView: View {
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .navigationTitle(title)
-      .navigationBarTitleDisplayMode(.inline)
+      .toolbar { if let device { DeviceName(name: device) } }
     }
   }
 
-  private var title: String {
-    guard remote.screen == .playing, let session = remote.snapshot?.session else { return "" }
-    return session.deviceName ?? session.client ?? ""
+  private var device: String? {
+    guard remote.screen == .playing, let session = remote.snapshot?.session else { return nil }
+    return session.deviceName ?? session.client
+  }
+}
+
+/// Beside the clock. A navigation title would take a line of its own under it.
+private struct DeviceName: ToolbarContent {
+  let name: String
+
+  var body: some ToolbarContent {
+    if #available(watchOS 26, *) {
+      ToolbarItem(placement: .topBarLeading) { label }.sharedBackgroundVisibility(.hidden)
+    } else {
+      ToolbarItem(placement: .topBarLeading) { label }
+    }
+  }
+
+  private var label: some View {
+    Text(name)
+      .font(.footnote)
+      .foregroundStyle(Color.tideText2)
+      .lineLimit(1)
+      .frame(maxWidth: 92, alignment: .leading)
   }
 }
 

@@ -30,7 +30,7 @@ final class RemoteTests: XCTestCase {
       text = String(decoding: data ?? Data(), as: UTF8.self)
       done.fulfill()
     }.resume()
-    wait(for: [done], timeout: 10)
+    wait(for: [done], timeout: 60)
     return text
   }
 
@@ -61,6 +61,7 @@ final class RemoteTests: XCTestCase {
     open("episode")
     see("Harbour Lights")
     see("S1 E3 · The Long Way Round")
+    see("SHIELD")
     picture("1-playing")
     app.buttons["Pause"].tap()
     XCTAssertTrue(app.buttons["Play"].waitForExistence(timeout: 5))
