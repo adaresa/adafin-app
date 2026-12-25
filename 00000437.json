@@ -1,0 +1,7 @@
+{
+  "name": "shell-7168e94c",
+  "kind": "shell",
+  "text": "D=\"adb -s $DEVICE\"; st(){ $D shell dumpsys activity activities | grep -m1 -oE \"mode=pinned\"; $D shell dumpsys media_session | grep -A12 AdafinPlayer | grep -oE \"state=[A-Z]+\\([0-9]\\), position=[0-9]+|description=[^,]*\"; }; m(){ echo \"== $1\"; echo \"== $1\" >> /tmp/friend.txt; }; m screenoff; $D shell input keyevent 26; sleep 6; st; tail -3 /tmp/friend.txt | cut -c1-140; m screenon; $D shell input keyevent 224; $D shell wm dismiss-keyguard; sleep 14; st;  m pausehome; curl -s localhost:9099/pause; sleep 3; $D shell input keyevent 3; sleep 5; st; m return;  $D shell am start -n com.kvaus.adafin/.MainActivity >/dev/null; sleep 12; st; sed -n \"/== screenoff/,\\$p\" /tmp/friend.txt | cut -c1-170",
+  "device": "phone",
+  "run": "51735416257"
+}
