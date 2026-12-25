@@ -1,0 +1,7 @@
+{
+  "name": "shell-0b8cc260",
+  "kind": "shell",
+  "text": "adb -s $DEVICE shell settings put system font_scale 1.0; sleep 4",
+  "device": "phone",
+  "run": "51742412125"
+}
