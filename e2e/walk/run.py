@@ -283,7 +283,9 @@ class Walk:
         said = []
         for app in os.environ["WALK_APPS"].split():
             built = HOME / "built" / app
-            if (folder / app / "native").read_text() != (HOME / "code" / app / "native").read_text():
+            # Up to the first dash: what follows says how it was built.
+            needs, has = ((each / app / "native").read_text().strip().split("-")[0] for each in (folder, HOME / "code"))
+            if needs != has:
                 return False, "That commit needs another native build, which only a new walk can install."
             done = subprocess.run(["bash", str(ROOT / "machine.sh"), "app", str(folder / app / "new"), app, str(built)], env=CLEAN,
                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False)
