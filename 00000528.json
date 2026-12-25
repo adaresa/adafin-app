@@ -1,0 +1,7 @@
+{
+  "name": "shell-5b04061f",
+  "kind": "shell",
+  "text": "date; uptime|sed \"s/.*load/load/\"; cat /tmp/tv.txt | cut -c1-90\nxcrun simctl spawn $WALK_WATCH log show --last 7m --style compact --predicate \"process == \\\"AdafinWatch\\\" AND (subsystem == \\\"com.apple.wcd\\\" OR eventMessage CONTAINS \\\"finished\\\")\" 2>&1 | cut -c12-230 | tail -14",
+  "device": "",
+  "run": "51830434567"
+}
