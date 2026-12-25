@@ -1,0 +1,9 @@
+[41,344][361,558] "“Adafin” Would Like to Send You Notifications"
+[71,366][331,408] "“Adafin” Would Like to Send You Notifications"
+[71,415][331,473] "Notifications may include alerts, sounds, and icon badges. These can be configured in Settings."
+[57,494][197,542] "Don’t Allow"
+[205,494][345,542] "Allow"
+[55,22][93,42] "4:53 PM"
+[288,26][307,38] "No signal | Cellular"
+[315,26][332,38] "SSID, 3 of 3 Wi-Fi bars" #3 of 3 Wi-Fi bars
+[339,26][366,39] "Not charging | 100% battery power"

@@ -1,0 +1,9 @@
+FAILED, 119 s at 16:53:07 UTC
+kotlin.Unit java.lang.IllegalStateException: An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=60):
+Simulator device failed to open adafin://login?apiUrl=http%3A%2F%2F127.0.0.1%3A8096&username=alex&password=Flows-local-2026.
+Operation timed out
+Underlying error (domain=NSPOSIXErrorDomain, code=60):
+	The operation couldn’t be completed. Operation timed out
+	Operation timed out
+
+{"code": -32603, "message": "App com.kvaus.adafin did not stop in time"}
