@@ -1,0 +1,7 @@
+{
+  "name": "shell-e2293c12",
+  "kind": "shell",
+  "text": "curl -s https://127.0.0.1 >/dev/null; f=$(find / -name faketv.mjs -not -path \"*/node_modules/*\" 2>/dev/null | head -1); echo $f; nohup node $f http://127.0.0.1:8096 $WALK_USER $PASSWORD > /tmp/tv.txt 2>&1 & sleep 12; cat /tmp/tv.txt; xcrun simctl launch $WALK_WATCH com.kvaus.adafin.watchkitapp; sleep 15",
+  "device": "",
+  "run": "51817406147"
+}
