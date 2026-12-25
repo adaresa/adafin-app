@@ -1,0 +1,7 @@
+{
+  "name": "steps-49df0795",
+  "kind": "steps",
+  "text": "appId: com.kvaus.adafin\n---\n- runFlow:\n    file: steps/play-film.yaml\n    env:\n      FILM: ${NIGHT}\n- runFlow: steps/pause-player.yaml\n- tapOn: \"Audio & subtitles\"\n- waitForAnimationToEnd\n- scrollUntilVisible:\n    element: \"Show subtitles later\"\n    direction: DOWN\n- tapOn:\n    text: \"Show subtitles later\"\n    repeat: 2\n- takeScreenshot: 0-tracks\n- tapOn: \"Close\"\n- waitForAnimationToEnd\n- tapOn: \"More\"\n- waitForAnimationToEnd\n- tapOn: \"Lock controls\"\n- swipe:\n    start: 0%,50%\n    end: 90%,50%\n    duration: 300\n- takeScreenshot: 1-after-swipe\n- tapOn:\n    point: 50%,70%\n- tapOn: \"Unlock\"\n- swipe:\n    start: 0%,25%\n    end: 90%,25%\n    duration: 300\n- waitForAnimationToEnd\n- takeScreenshot: 2-unlocked-swipe\n",
+  "device": "",
+  "run": "51726009972"
+}
