@@ -1,0 +1,86 @@
+[0,0][1080,2400] "Bottom sheet backdrop"
+[0,360][1080,2400] "Bottom Sheet"
+[0,360][1080,423] "Bottom sheet handle"
+[0,423][1080,2400] "Bottom Sheet"
+[42,444][1038,2354] "" #syncplay-panel
+[53,467][900,536] "Movie night" #syncplay-current-group
+[931,444][1047,560] "Close"
+[970,483][1007,520] ""
+[53,570][1028,628] "alex · Ready to watch"
+[53,681][1028,812] "Play for everyone" #syncplay-controls-play-pause
+[333,723][380,770] ""
+[398,718][749,776] "Play for everyone"
+[63,864][1028,909] "Shared queue"
+[53,941][1028,1718] "" #syncplay-queue
+[53,941][1028,1135] "Item 1 of 4"
+[74,941][755,1135] "Night of the Living Dead, 1968" #syncplay-queue-row-dc1cdc5657754117b7964adc8e0ff558
+[242,989][724,1039] "Night of the Living Dead"
+[242,1041][724,1086] "1968"
+[755,975][881,1101] "Remove Night of the Living Dead from the queue" #syncplay-queue-remove-dc1cdc5657754117b7964adc8e0ff558
+[797,1017][839,1059] ""
+[919,1013][968,1063] ""
+[53,1135][1028,1329] "Item 2 of 4"
+[74,1135][755,1329] "The Beverly Hillbillies, 1962" #syncplay-queue-row-3103b934fff14d43bd31be1cc754eafc
+[242,1183][724,1233] "The Beverly Hillbillies"
+[242,1235][724,1280] "1962"
+[755,1169][881,1295] "Remove The Beverly Hillbillies from the queue" #syncplay-queue-remove-3103b934fff14d43bd31be1cc754eafc
+[797,1211][839,1253] ""
+[919,1207][968,1257] ""
+[53,1330][1028,1525] "Item 3 of 4"
+[74,1330][755,1525] "Charade, 1963" #syncplay-queue-row-ce6a1507c7a34effadc8c7c2313236c0
+[242,1378][724,1428] "Charade"
+[242,1430][724,1475] "1963"
+[755,1364][881,1490] "Remove Charade from the queue" #syncplay-queue-remove-ce6a1507c7a34effadc8c7c2313236c0
+[797,1406][839,1448] ""
+[919,1402][968,1452] ""
+[53,1524][1028,1718] "Item 4 of 4"
+[74,1524][755,1718] "Night of the Living Dead, 1968" #syncplay-queue-row-e99849424d674a95a00cc14985c0777a
+[242,1572][724,1622] "Night of the Living Dead"
+[242,1624][724,1669] "1968"
+[755,1558][881,1684] "Remove Night of the Living Dead from the queue" #syncplay-queue-remove-e99849424d674a95a00cc14985c0777a
+[797,1600][839,1642] ""
+[919,1596][968,1646] ""
+[54,1771][1027,1903] "Don't wait for this device"
+[96,1810][541,1863] "Don't wait for this device"
+[860,1800][986,1874] "Don't wait for this device" #syncplay-ignore-wait
+[54,1957][1027,2088] "Stop for everyone" #syncplay-controls-stop (disabled)
+[101,1996][153,2049] ""
+[191,1996][511,2049] "Stop for everyone"
+[54,2089][1027,2221] "Switch to another group" #syncplay-switch
+[101,2128][153,2180] ""
+[191,2128][626,2181] "Switch to another group"
+[54,2222][1027,2353] "Leave group" #syncplay-leave
+[101,2261][153,2313] ""
+[191,2261][414,2314] "Leave group"
+[0,146][147,283] "Navigate up"
+[534,178][597,241] "Cast button, Not connected"
+[534,178][597,241] ""
+[639,178][702,241] "Watch together" #syncplay-open
+[639,178][702,241] ""
+[744,178][807,241] ""
+[849,178][912,241] ""
+[954,178][1017,241] ""
+[57,1081][127,1124] "TV-G"
+[181,1084][218,1123] ""
+[228,1081][272,1124] "6.9"
+[42,1219][1038,1270] "Adafin can't play this type of item"
+[42,1312][1038,1386] "Overview"
+[42,1407][1038,1563] "Jed Clampett's swamp is loaded with oil. When a wildcatter discovers the huge pool, Jed sells his la..., Show more"
+[42,1407][1038,1501] "Jed Clampett's swamp is loaded with oil. When a wildcatter discovers the huge pool, Jed sells his la..."
+[42,1511][1038,1562] "Show more"
+[42,1604][294,1655] "Creator"
+[315,1604][1038,1655] "Paul Henning"
+[52,1708][337,1777] "Cast & crew"
+[53,1814][362,2174] "Buddy Ebsen, Jed \"JD\" Clampett"
+[394,1814][703,2174] "Irene Ryan, Granny"
+[735,1814][1044,2174] "Donna Douglas, Elly May Clampett"
+[1076,1814][1080,2174] "Max Baer Jr., Jethro Bodine"
+[64,2174][261,2321] "Home" (selected)
+[125,2265][199,2300] "Home"
+[260,2174][456,2321] "Watch"
+[319,2265][397,2300] "Watch"
+[457,2174][654,2321] "Read"
+[523,2265][586,2300] "Read"
+[653,2174][849,2321] "Downloads"
+[683,2265][819,2300] "Downloads"
+[881,2174][1028,2321] "Search"

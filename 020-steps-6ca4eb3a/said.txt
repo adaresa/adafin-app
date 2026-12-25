@@ -1,0 +1,2 @@
+FAILED, 31 s at 06:47:38 UTC
+Assertion is false: "Join.*" is visible
