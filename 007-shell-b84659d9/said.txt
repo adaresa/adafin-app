@@ -1,0 +1,11 @@
+worked, 16 s at 04:30:45 UTC
+restarting adbd as root
+state=PlaybackState {state=PLAYING(3), position=9200 
+screen off
+state=PlaybackState {state=PLAYING(3), position=9200 
+Fri Dec 25 04:46:35 UTC 2026
+after 16 min
+state=PlaybackState {state=PAUSED(2), position=54500 
+state=PlaybackState {state=PAUSED(2), position=54500 
+Fri Dec 25 04:30:44 UTC 2026
+
