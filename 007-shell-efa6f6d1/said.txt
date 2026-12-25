@@ -1,0 +1,6 @@
+worked, 0 s at 05:40:20 UTC
+05:37:10.906 /Users/AuthenticateByName: 200 {"User":{"Name":"alex","ServerId":"4a7939acddd741bf9538adcc42ea4d7f","Id":"40b9bbe64d0e4c3ababd046dc312ba1d","HasPassword":true,"HasConfiguredPassword":true,"HasConfiguredEasyPassword":false,"EnableAu
+05:37:13.681 /SyncPlay/New: 200 {"GroupId":"bfa8307438dd4e45b069778ab8e0776d","GroupName":"Movie night","State":"Idle","Participants":["alex"],"LastUpdatedAt":"2026-12-25T05:37:13.6694161Z"}
+05:37:13.767 /SyncPlay/SetNewQueue: 204 
+[{"GroupId":"bfa8307438dd4e45b069778ab8e0776d","GroupName":"Movie night","State":"Playing","Participants":["alex"],"LastUpdatedAt":"2026-12-25T05:40:20.0281435Z"}]
+
