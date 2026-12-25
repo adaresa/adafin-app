@@ -4,6 +4,7 @@ import Foundation
 enum WatchRemoteTests {
   static func main() {
     accounts()
+    refusals()
     picks()
     presses()
     offers()
@@ -34,6 +35,20 @@ enum WatchRemoteTests {
     session.playState = .init(
       positionTicks: position * ticksPerSecond, isPaused: paused, canSeek: true)
     return session
+  }
+
+  static func refusals() {
+    var refusal = Refusal()
+    expect(refusal.accept(account) == account, "an account is used")
+    refusal.refuse(account)
+    expect(refusal.accept(account) == nil, "not the one just refused")
+    var other = account
+    other.headers = ["X-Proxy": "corrected"]
+    expect(refusal.accept(other) == other, "the same token with another header is another try")
+    expect(refusal.accept(nil) == nil && refusal.accept(account) == account, "signed out and in again")
+    refusal.refuse(account)
+    refusal.forget()
+    expect(refusal.accept(account) == account, "and once the app was away")
   }
 
   static func accounts() {

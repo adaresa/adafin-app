@@ -26,3 +26,19 @@ struct Account: Codable, Equatable {
     self = account
   }
 }
+
+/// The account the server last refused. The iPhone may hand it over again before it notices, but the
+/// same one can also be right later: a proxy refuses for a moment, and the iPhone's token stays good.
+struct Refusal {
+  private var account: Account?
+
+  mutating func refuse(_ account: Account) { self.account = account }
+
+  mutating func forget() { account = nil }
+
+  /// What of the iPhone's word to use: nil is signed out.
+  mutating func accept(_ handed: Account?) -> Account? {
+    if handed == nil { forget() }
+    return handed == account ? nil : handed
+  }
+}

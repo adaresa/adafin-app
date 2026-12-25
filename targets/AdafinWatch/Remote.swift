@@ -29,10 +29,11 @@ final class Remote {
   private static let seekSettle = Duration.milliseconds(300)
   /// One missed answer is a wrist out of reach for a moment.
   private static let missesAllowed = 2
+  private static let learnAgain = Duration.seconds(15)
 
   private var link: PhoneLink?
   private var misses = 0
-  private var refused: String?
+  private var refusal = Refusal()
   private var extras: [String: Extras] = [:]
   private var seeking: Task<Void, Never>?
   private var failing: Task<Void, Never>?
@@ -57,8 +58,7 @@ final class Remote {
   }
 
   private func use(_ handed: Account?) {
-    // The iPhone hasn't noticed yet that the server refuses this one.
-    let new = handed?.token == refused ? nil : handed
+    let new = refusal.accept(handed)
     guard new != account || screen == .starting || screen == .signedOut else { return }
     let sameSession = new?.server == account?.server && new?.token == account?.token
     account = new
@@ -71,6 +71,11 @@ final class Remote {
   private func show(_ screen: Screen) {
     if screen != .playing { snapshot = nil }
     self.screen = screen
+  }
+
+  /// The app came to the front again: what was refused then may be right now.
+  func appeared() {
+    refusal.forget()
   }
 
   // MARK: What plays
@@ -98,7 +103,7 @@ final class Remote {
       return
     } catch Server.Failure.signedOut {
       guard account == self.account else { return }
-      refused = account.token
+      refusal.refuse(account)
       self.account = nil
       show(.signedOut)
       link?.ask()
@@ -142,8 +147,11 @@ final class Remote {
       if let series { hasNext = (try? await server.hasNextEpisode(after: item.id, of: series)) ?? true }
       let found = try? await segments
       guard extras[item.id] != nil else { return }
-      // Asked again with the next answer when it failed.
-      extras[item.id] = found.map { Extras(segments: $0, hasNext: hasNext) }
+      extras[item.id] = Extras(segments: found, hasNext: hasNext)
+      guard found == nil else { return }
+      // The next answer after this asks again.
+      try? await Task.sleep(for: Self.learnAgain)
+      if extras[item.id]?.segments == nil { extras[item.id] = nil }
     }
   }
 
