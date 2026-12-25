@@ -1,0 +1,7 @@
+{
+  "name": "shell-324508a7",
+  "kind": "shell",
+  "text": "pkill -f fakefriend.mjs; sed -i s/socket.api_key=/socket?ApiKey=/ fakefriend.mjs; grep -n ApiKey fakefriend.mjs; (setsid node fakefriend.mjs http://127.0.0.1:8096 $WALK_USER $PASSWORD > /tmp/friend.txt 2>&1 &); sleep 3; curl -s localhost:9099/groups; curl -s localhost:9099/join; sleep 3; curl -s localhost:9099/pause; sleep 4; cat /tmp/friend.txt",
+  "device": "phone",
+  "run": "51733666331"
+}
