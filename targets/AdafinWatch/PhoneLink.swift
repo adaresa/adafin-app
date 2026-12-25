@@ -7,6 +7,7 @@ final class PhoneLink: NSObject, WCSessionDelegate {
   private static let accountKey = "account"
 
   private let onAccount: @MainActor (Account?) -> Void
+  @MainActor private var asking = false
 
   init(onAccount: @escaping @MainActor (Account?) -> Void) {
     self.onAccount = onAccount
@@ -16,11 +17,17 @@ final class PhoneLink: NSObject, WCSessionDelegate {
   }
 
   /// Asks the iPhone, which this wakes. For a watch app that was just installed, or a token refused.
-  func ask() {
+  @MainActor func ask() {
     let session = WCSession.default
-    guard session.activationState == .activated, session.isReachable else { return }
+    guard !asking, session.activationState == .activated, session.isReachable else { return }
+    asking = true
+    let answered: @Sendable () -> Void = { Task { @MainActor in self.asking = false } }
     session.sendMessage(
-      ["want": Self.accountKey], replyHandler: { self.read($0) }, errorHandler: { _ in })
+      ["want": Self.accountKey],
+      replyHandler: {
+        self.read($0)
+        answered()
+      }, errorHandler: { _ in answered() })
   }
 
   /// Without the entry the iPhone has said nothing yet, which is no reason to sign out.
@@ -34,8 +41,10 @@ final class PhoneLink: NSObject, WCSessionDelegate {
     error: Error?
   ) {
     if session.receivedApplicationContext[Self.accountKey] == nil {
-      Task { @MainActor in self.onAccount(nil) }
-      ask()
+      Task { @MainActor in
+        self.onAccount(nil)
+        self.ask()
+      }
     } else {
       read(session.receivedApplicationContext)
     }
@@ -43,9 +52,5 @@ final class PhoneLink: NSObject, WCSessionDelegate {
 
   func session(_ session: WCSession, didReceiveApplicationContext context: [String: Any]) {
     read(context)
-  }
-
-  func sessionReachabilityDidChange(_ session: WCSession) {
-    if session.receivedApplicationContext[Self.accountKey] == nil { ask() }
   }
 }

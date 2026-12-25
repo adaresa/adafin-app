@@ -32,6 +32,7 @@ final class Remote {
 
   private var link: PhoneLink?
   private var misses = 0
+  private var refused: String?
   private var extras: [String: Extras] = [:]
   private var seeking: Task<Void, Never>?
   private var failing: Task<Void, Never>?
@@ -55,7 +56,9 @@ final class Remote {
     link = PhoneLink { [weak self] in self?.use($0) }
   }
 
-  private func use(_ new: Account?) {
+  private func use(_ handed: Account?) {
+    // The iPhone hasn't noticed yet that the server refuses this one.
+    let new = handed?.token == refused ? nil : handed
     guard new != account || screen == .starting || screen == .signedOut else { return }
     let sameSession = new?.server == account?.server && new?.token == account?.token
     account = new
@@ -81,7 +84,11 @@ final class Remote {
   }
 
   func refresh() async {
-    guard let account else { return }
+    guard let account else {
+      // The iPhone may have been away, or slow to wake.
+      if screen == .signedOut { link?.ask() }
+      return
+    }
     do {
       let sessions = try await Server(account: account).sessions()
       guard account == self.account else { return }
@@ -91,6 +98,7 @@ final class Remote {
       return
     } catch Server.Failure.signedOut {
       guard account == self.account else { return }
+      refused = account.token
       self.account = nil
       show(.signedOut)
       link?.ask()
