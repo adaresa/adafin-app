@@ -1,0 +1,7 @@
+{
+  "name": "shell-ee81358f",
+  "kind": "shell",
+  "text": "adb shell input keyevent 20; sleep 2; adb shell getprop ro.build.version.release",
+  "device": "",
+  "run": "51814861740"
+}
