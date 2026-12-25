@@ -45,7 +45,7 @@ const ready = () =>
   });
 
 const socket = new WebSocket(
-  `${server.replace("http", "ws")}/socket?api_key=${token}&deviceId=walk-friend`,
+  `${server.replace("http", "ws")}/socket?ApiKey=${token}&deviceId=walk-friend`,
 );
 socket.onopen = () => {
   note("socket open");
