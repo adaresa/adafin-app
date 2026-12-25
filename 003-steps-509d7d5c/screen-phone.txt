@@ -1,0 +1,37 @@
+[0,0][402,874] "Adafin"
+[0,78][402,132] "" #Player & gestures
+[26,88][50,112] "Close"
+[128,89][273,110] "Player & gestures"
+[20,136][382,174] "Player & gestures"
+[36,215][124,236] "Video player"
+[188,215][346,235] "Native (recommended)"
+[24,259][378,291] "Only the controls differ. Try the other one if videos don't play well."
+[24,317][382,334] "Gesture controls"
+[36,357][290,377] "Horizontal swipe to skip"
+[302,370][365,398] "1" (checked)
+[36,379][290,411] "Swipe left or right while the controls are hidden"
+[36,432][231,452] "Left side brightness control"
+[302,437][365,465] "1" (checked)
+[36,454][231,470] "Swipe up or down on the left side"
+[36,491][239,511] "Right side volume control"
+[302,496][365,524] "1" (checked)
+[36,513][239,529] "Swipe up or down on the right side"
+[36,550][191,570] "Hold to change speed"
+[302,555][365,583] "1" (checked)
+[36,572][191,588] "Press and hold the video"
+[36,614][117,634] "Hold speed"
+[330,613][346,634] "2x"
+[36,659][273,679] "Pinch to zoom"
+[302,664][365,692] "1" (checked)
+[36,681][273,698] "Pinch out to fill the screen, pinch in to fit"
+[36,718][290,738] "Double tap to seek"
+[302,731][365,759] "1" (checked)
+[36,740][290,773] "Double tap the left or right side of the video"
+[36,798][131,818] "Volume slider"
+[302,794][365,822] "1" (checked)
+[36,848][154,868] "Brightness slider"
+[302,844][365,872] "1" (checked)
+[55,22][92,42] "4:32 AM"
+[288,26][307,38] "No signal | Cellular"
+[315,26][332,38] "SSID, 3 of 3 Wi-Fi bars" #3 of 3 Wi-Fi bars
+[339,26][366,39] "Not charging | 100% battery power"
