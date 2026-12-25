@@ -33,8 +33,8 @@ import type { DirectStream } from "./useDirectPlayerMedia";
 
 /** What the controls do in a group: each one asks for everybody. */
 export interface PlayerGroup {
-  /** What it is doing and its name: why a video stopped here that nobody here stopped. */
-  status: string;
+  /** What it waits for and its name: why a video stopped here that nobody here stopped. */
+  status?: string;
   hasNext: boolean;
   next: () => void;
   previous: () => void;
@@ -268,15 +268,19 @@ export const useDirectPlayerSyncPlay = ({
     [ask],
   );
 
-  // The name last: a long one is cut off at its end.
-  const status = [
-    connected
-      ? t(`syncplay.states.${sync.groupState || "Idle"}`)
-      : t("syncplay.reconnecting"),
-    group?.GroupName,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  // Not while it plays: which episode this is stands there. The name last: a long one is cut off
+  // at its end.
+  const status =
+    connected && sync.groupState === "Playing"
+      ? undefined
+      : [
+          connected
+            ? t(`syncplay.states.${sync.groupState || "Idle"}`)
+            : t("syncplay.reconnecting"),
+          group?.GroupName,
+        ]
+          .filter(Boolean)
+          .join(" · ");
   const playerGroup = useMemo<PlayerGroup | null>(
     () =>
       inGroup

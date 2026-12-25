@@ -42,6 +42,15 @@ against the Jellyfin 10.11 server and web sources, and run against 10.11.11.
 
 Tuning lives in `constants/SyncPlay.ts`, with the reason for each value.
 
+## Picture in picture on Android phones
+
+React applies no view props and removes no view while the app is in picture in picture. So the
+group's next video goes into the same view, through `updateInPictureInPicture`, and the page
+keeps that view through a video that fails. Two limits remain:
+
+- With the screen off there is no surface: the next video starts once the screen is on.
+- A video that fails holds the group until the ready timeout, about 30 seconds.
+
 ## Rules the controller keeps
 
 **User input is a request, never a local action.** Pause, play, seek, stop, next and

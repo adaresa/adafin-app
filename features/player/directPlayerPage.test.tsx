@@ -116,7 +116,11 @@ type ControlsProps = {
   togglePlay: () => void;
   play: () => void;
   setPlaybackSpeed?: unknown;
-  group?: { next: () => void; playItem: (item: object) => void } | null;
+  group?: {
+    status?: string;
+    next: () => void;
+    playItem: (item: object) => void;
+  } | null;
   progress: { get: () => number; set: (ms: number) => void };
   seek: (ms: number) => void;
   pause: () => void;
@@ -172,7 +176,8 @@ const mockSync = {
   connected: true,
   watching: true,
   error: null,
-  group: null as { GroupId: string } | null,
+  group: null as { GroupId: string; GroupName?: string } | null,
+  groupState: "Playing",
   currentPlaylistItemId: "entry-1",
   hasNext: true,
   hasPrevious: false,
@@ -1836,6 +1841,22 @@ describe("watching together", () => {
         positionSec: 90,
       }),
     );
+  });
+
+  test("a stop by somebody else says why, and an episode's number stands there otherwise", async () => {
+    mockSync.group = { GroupId: "group-1", GroupName: "Movie night" };
+    mockSync.groupState = "Paused";
+    const view = await render(<DirectPlayerPage />, {
+      wrapper: withQueryClient,
+    });
+    await waitFor(() => expect(startReports()).toHaveLength(1));
+    expect(mockControlsProps?.group?.status).toBe(
+      "syncplay.states.Paused · Movie night",
+    );
+    mockSync.groupState = "Playing";
+    await view.rerender(<DirectPlayerPage />);
+    expect(mockControlsProps?.group?.status).toBeUndefined();
+    await view.unmount();
   });
 
   test("leaving the player lets the others go on without it", async () => {
