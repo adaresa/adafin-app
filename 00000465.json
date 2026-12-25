@@ -1,0 +1,7 @@
+{
+  "name": "shell-6d84e91b",
+  "kind": "shell",
+  "text": "D=\"adb -s $DEVICE\"; st(){ $D shell dumpsys activity activities | grep -m1 -oE \"mode=pinned\"; $D shell dumpsys media_session | grep -A12 AdafinPlayer | grep -oE \"state=[A-Z]+\\([0-9]\\), position=[0-9]+|description=[^,]*\"; }; fr(){ tail -n +$((n+1)) /tmp/friend.txt | grep -v \"List\" | cut -c12-130; }\nn=$(wc -l < /tmp/friend.txt); echo \"== next, screen off\"; curl -s localhost:9099/next; sleep 11; st\necho \"== next again, screen on\"; $D shell input keyevent 224; $D shell wm dismiss-keyguard; sleep 2; curl -s localhost:9099/next; sleep 9; st; fr\necho \"== open app + pause\"; n=$(wc -l < /tmp/friend.txt); $D logcat -c; $D shell am start -n com.kvaus.adafin/.MainActivity >/dev/null 2>&1; curl -s localhost:9099/pause;  sleep 7; st; fr; curl -s localhost:9099/groups; $D logcat -d | grep -iE \"ReactNativeJS|loadfile|MpvPlayerView\" | cut -c1-180 | tail",
+  "device": "phone",
+  "run": "51740527901"
+}
