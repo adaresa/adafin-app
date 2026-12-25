@@ -56,6 +56,8 @@ const ICONS = {
   showPassword: { ios: "eye", android: "visibility" },
   hidePassword: { ios: "eye.slash", android: "visibility_off" },
   lock: { ios: "lock", android: "lock" },
+  unlock: { ios: "lock.open", android: "lock_open" },
+  sleepTimer: { ios: "moon", android: "bedtime" },
   backspace: { ios: "delete.left", android: "backspace" },
   keypad: { ios: "circle.grid.3x3", android: "dialpad" },
   copy: { ios: "doc.on.doc", android: "content_copy" },

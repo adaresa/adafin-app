@@ -108,3 +108,8 @@ export const SUBTITLE_SIZE_PRESETS = [
 
 /** What the player's own subtitle size control reaches. */
 export const SUBTITLE_SIZE = { min: 0.1, max: 3, step: 0.1 } as const;
+
+/** Seconds the player can move the subtitles: further off, they belong to another file. */
+export const SUBTITLE_TIMING = { min: -10, max: 10, step: 0.25 } as const;
+
+export const SLEEP_TIMER_MINUTES = [15, 30, 45, 60, 90] as const;

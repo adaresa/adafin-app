@@ -21,6 +21,8 @@ const state: {
 
 const navigation = {
   setOptions: () => {},
+  // No navigator, so nothing around the screen either.
+  getParent: () => undefined,
   addListener: () => () => {},
   removeListener: () => {},
   getState: () => ({ routes: [] }),

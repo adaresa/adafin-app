@@ -1,5 +1,6 @@
 import { isNativePlayerSyncPlayAvailable } from "@/modules/mpv-player";
 import {
+  isNativePlayerForGroupsOnly,
   isNativePlayerSupported,
   isNativePlayerSupportedAndroidTV,
   isNativePlayerSupportedTV,
@@ -9,6 +10,7 @@ import {
 // needs tvOS 26: an older Apple TV gets no SyncPlay rather than a group it can never play in.
 export const isSyncPlayAvailable = (): boolean =>
   (isNativePlayerSupported ||
+    isNativePlayerForGroupsOnly ||
     isNativePlayerSupportedTV ||
     isNativePlayerSupportedAndroidTV) &&
   isNativePlayerSyncPlayAvailable();

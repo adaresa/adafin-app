@@ -5,6 +5,8 @@ appId: com.kvaus.adafin
 - extendedWaitUntil:
     visible: "(?s)(Resume|Play).*"
     timeout: 30000
+# Play moves down while the page fills in, and an early tap misses it.
+- waitForAnimationToEnd
 - tapOn:
     text: "(?s)(Resume|Play).*"
     index: 0

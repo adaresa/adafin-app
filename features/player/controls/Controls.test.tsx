@@ -2,11 +2,13 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { createStore, Provider } from "jotai";
 import { type ReactNode, useState } from "react";
 import { AccessibilityInfo, BackHandler } from "react-native";
+import { SLEEP_TIMER_MINUTES } from "@/constants/Playback";
 import { lastTap } from "@/test-utils/gestureHandler";
 import { JotaiQueryWrapper, QueryWrapper } from "@/test-utils/queryWrapper";
 import { makeSharedValue } from "@/test-utils/reanimated";
 import { settingsAtom } from "@/utils/atoms/settings";
 import { defaultValues } from "@/utils/atoms/settingsSchema";
+import { sleepTimerAtom } from "@/utils/atoms/sleepTimer";
 import { CONTROLS_CONSTANTS } from "./constants";
 import * as videoTime from "./hooks/useVideoTime";
 
@@ -133,6 +135,7 @@ const Player = ({
   isPlaying?: boolean;
 }) => {
   const [showControls, setShowControls] = useState(true);
+  const [locked, setLocked] = useState(false);
   const [values] = useState(() => ({
     progress: makeSharedValue(0),
     cacheProgress: makeSharedValue(0),
@@ -146,6 +149,8 @@ const Player = ({
       isPlaying={isPlaying}
       isBuffering={false}
       showControls={showControls}
+      locked={locked}
+      setLocked={setLocked}
       setShowControls={(shown, options) => {
         on.setShowControls(shown, options);
         setShowControls(shown);
@@ -395,4 +400,55 @@ test("a tap on the scrubber seeks there, without a movement of the finger", asyn
   });
   await act(async () => lastTap.end?.({ x: 100 }, true));
   expect(on.seek).toHaveBeenCalledWith(30 * 60_000);
+});
+
+const openWithStore = async () => {
+  const store = createStore();
+  store.set(settingsAtom, defaultValues);
+  await render(<Player />, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <Provider store={store}>
+        <QueryWrapper>{children}</QueryWrapper>
+      </Provider>
+    ),
+  });
+  return store;
+};
+
+test("a sleep timer is set under More, and says how long is left", async () => {
+  const store = await openWithStore();
+  await press("player.more");
+  await press("player.sleep_timer");
+  const now = Date.now();
+  await act(async () => {
+    fireEvent.press(screen.getAllByLabelText("player.sleep_timer_minutes")[0]);
+  });
+  expect(store.get(sleepTimerAtom)?.minutes).toBe(SLEEP_TIMER_MINUTES[0]);
+  expect(store.get(sleepTimerAtom)?.endsAt).toBeGreaterThanOrEqual(
+    now + SLEEP_TIMER_MINUTES[0] * 60_000,
+  );
+  // Back on More.
+  expect(screen.getByText("player.sleep_timer_left")).toBeTruthy();
+
+  await press("player.sleep_timer");
+  await press("player.sleep_timer_none");
+  expect(store.get(sleepTimerAtom)).toBeNull();
+});
+
+test("locked, a touch or Android's back does nothing but show the way out", async () => {
+  await open();
+  await press("player.more");
+  await press("player.lock_controls");
+  expect(screen.queryByText("player.menu.speed")).toBeNull();
+  expect(screen.queryByLabelText("player.close_player")).toBeNull();
+
+  let handled: boolean | null | undefined;
+  await act(async () => {
+    handled = pressBack();
+  });
+  expect(handled).toBe(true);
+
+  await press("player.unlock");
+  expect(screen.queryByLabelText("player.unlock")).toBeNull();
+  expect(screen.getByLabelText("player.close_player")).toBeTruthy();
 });

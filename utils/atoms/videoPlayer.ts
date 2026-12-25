@@ -15,8 +15,11 @@ const isExoPlayerSupported =
   Platform.OS === "android" && Platform.isTV === true;
 
 export const isNativePlayerSupported =
-  (Platform.OS === "ios" || Platform.OS === "android") &&
-  Platform.isTV !== true;
+  Platform.OS === "ios" && Platform.isTV !== true;
+
+/** Android phones play in the JS controls; only a SyncPlay group still opens the native player. */
+export const isNativePlayerForGroupsOnly =
+  Platform.OS === "android" && Platform.isTV !== true;
 
 // tvOS 26+: the chrome is built on glass Menus and other 26-era APIs.
 export const isNativePlayerSupportedTV =
@@ -50,7 +53,8 @@ export const getActiveVideoPlayerEngine = (
 /**
  * What renders: the native chrome when active, else the engine view. The chrome
  * is the default on iPhone/iPad (unset `videoPlayer`) and Apple TV, opt-in on
- * Android. Platform gates live here so Jellyfin never picks a stream for a
+ * Android TV. Android phones have none: a stored `Native` there plays in the JS
+ * controls. Platform gates live here so Jellyfin never picks a stream for a
  * renderer that does not run.
  */
 export const getActiveVideoPlayer = (
@@ -75,7 +79,7 @@ export const getActiveVideoPlayer = (
   }
   if (
     isNativePlayerSupported &&
-    ((Platform.OS === "ios" && settings?.videoPlayer === undefined) ||
+    (settings?.videoPlayer === undefined ||
       settings?.videoPlayer === VideoPlayer.Native)
   ) {
     return VideoPlayer.Native;

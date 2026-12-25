@@ -17,6 +17,7 @@ import { useNativePlayer } from "@/providers/NativePlayerProvider";
 import { useSyncPlay } from "@/providers/SyncPlayProvider";
 import { isNativeChromeActive, useSettings } from "@/utils/atoms/settings";
 import { shuffleQueueAtom } from "@/utils/atoms/shuffleQueue";
+import { sleepTimerAtom } from "@/utils/atoms/sleepTimer";
 import { liveTvBitrateRequest } from "@/utils/bitrate";
 import { isLiveTvItem } from "@/utils/jellyfin/media/isLiveTvItem";
 import {
@@ -130,6 +131,7 @@ export const usePlayMedia = () => {
         resume: Boolean(req.playbackPositionTicks),
       });
       resetStillWatchingSession();
+      store.set(sleepTimerAtom, null);
       if (!options?.preserveShuffleQueue) {
         setShuffleQueue(null);
       }

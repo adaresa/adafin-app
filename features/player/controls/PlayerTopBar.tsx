@@ -29,14 +29,17 @@ const EDGE = layout.screenMargin - (PLAYER_CHROME.TARGET - 24) / 2;
 export const useClosePlayer = () => {
   const router = useRouter();
   const lightHapticFeedback = useHaptic("light");
-  return useCallback(() => {
-    lightHapticFeedback();
-    if (router.canGoBack?.() === false) {
-      router.replace("/(auth)/(tabs)/(home)");
-      return;
-    }
-    router.back();
-  }, [router, lightHapticFeedback]);
+  return useCallback(
+    (options?: { quiet?: boolean }) => {
+      if (!options?.quiet) lightHapticFeedback();
+      if (router.canGoBack?.() === false) {
+        router.replace("/(auth)/(tabs)/(home)");
+        return;
+      }
+      router.back();
+    },
+    [router, lightHapticFeedback],
+  );
 };
 
 interface PlayerTopBarProps {
@@ -106,7 +109,7 @@ const PlayerTopBarComponent: FC<PlayerTopBarProps> = ({
       <PlayerIconButton
         icon='close'
         accessibilityLabel={t("player.close_player")}
-        onPress={close}
+        onPress={() => close()}
       />
       <View pointerEvents='none' style={styles.titles}>
         {eyebrow ? (
