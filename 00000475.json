@@ -1,0 +1,7 @@
+{
+  "name": "shell-4e89b2e4",
+  "kind": "shell",
+  "text": "curl -s localhost:9099/leave; sleep 1; curl -s \"localhost:9099/new?id=$EPISODE,$CHARADE,$NIGHT&sec=60\"",
+  "device": "phone",
+  "run": "51742061491"
+}
