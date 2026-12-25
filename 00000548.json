@@ -1,0 +1,7 @@
+{
+  "name": "shell-6d07d154",
+  "kind": "shell",
+  "text": "date; xcrun simctl spawn $WALK_WATCH log show --last 90s --style compact --predicate \"process == \\\"AdafinWatch\\\"\" 2>&1 | grep -o \"^[-0-9]* [0-9:.]*\\|response_status=[0-9]*\\|storeReceived[A-Za-z]*\" | grep -B1 \"response\\|store\" | grep -v \"^--\" | tail -14",
+  "device": "",
+  "run": "51838206966"
+}
