@@ -1,0 +1,7 @@
+{
+  "name": "shell-32f1102e",
+  "kind": "shell",
+  "text": "sleep 6; date",
+  "device": "",
+  "run": "51831831064"
+}
