@@ -1,0 +1,7 @@
+{
+  "name": "shell-0382e03a",
+  "kind": "shell",
+  "text": "sleep 100; date; xcrun simctl spawn $WALK_WATCH log show --last 4m --style compact --predicate \"process == \\\"AdafinWatch\\\" AND (eventMessage CONTAINS \\\"response_status\\\" OR eventMessage CONTAINS \\\"AppContext\\\" OR eventMessage CONTAINS \\\"handleMessage\\\")\" 2>&1 | cut -c12-200 | sed \"s/summary for task//\" | tail -25",
+  "device": "",
+  "run": "51831386567"
+}
