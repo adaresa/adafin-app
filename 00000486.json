@@ -1,0 +1,7 @@
+{
+  "name": "shell-ebc1796b",
+  "kind": "shell",
+  "text": "D=\"adb -s $DEVICE\"; $D shell settings put system font_scale 1.0; sleep 6; curl -s localhost:9099/play; sleep 5; echo \"== off\"; n=$(wc -l < /tmp/friend.txt); $D shell input keyevent 223; sleep 12; $D shell dumpsys media_session | grep -A12 AdafinPlayer | grep -oE \"state=[A-Z]+\\([0-9]\\)\"; $D shell input keyevent 224; $D shell wm dismiss-keyguard; sleep 14;  $D shell dumpsys media_session | grep -A12 AdafinPlayer | grep -oE \"state=[A-Z]+\\([0-9]\\)\"; tail -n +$((n+1)) /tmp/friend.txt | cut -c1-130",
+  "device": "phone",
+  "run": "51743158370"
+}
