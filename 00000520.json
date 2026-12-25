@@ -1,0 +1,7 @@
+{
+  "name": "shell-9840dafc",
+  "kind": "shell",
+  "text": "xcrun simctl launch --terminate-running-process $WALK_PHONE com.kvaus.adafin; sleep 40\nxcrun simctl launch --terminate-running-process $WALK_WATCH com.kvaus.adafin.watchkitapp; sleep 25\nxcrun simctl spawn $WALK_PHONE log show --last 75s --style compact --predicate 'subsystem == \"com.apple.wcd\" AND (process == \"Adafin\" OR process == \"wcd\") OR eventMessage CONTAINS \"WatchLink\"' 2>&1 | cut -c12-300 | sed 's/com.apple.wcd//' | tail -12\necho WATCH; xcrun simctl spawn $WALK_WATCH log show --last 40s --style compact --predicate 'subsystem == \"com.apple.wcd\"' 2>&1 | cut -c12-420 | tail -6",
+  "device": "",
+  "run": "51822928550"
+}
