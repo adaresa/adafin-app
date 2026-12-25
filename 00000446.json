@@ -1,0 +1,7 @@
+{
+  "name": "shell-5c2115cc",
+  "kind": "shell",
+  "text": "T=\"adb -s emulator-5554\"; for x in 4 4; do $T shell input keyevent $x; sleep 2; done; $T shell am start -a android.intent.action.VIEW -d \"adafin://items/page?id=$NIGHT\" com.kvaus.adafin >/dev/null; sleep 6; for x in 22 22 22 23; do $T shell input keyevent $x; sleep 1; done; sleep 2",
+  "device": "tv",
+  "run": "51736195720"
+}
