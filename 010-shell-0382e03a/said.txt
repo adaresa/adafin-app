@@ -1,0 +1,7 @@
+worked, 108 s at 18:47:41 UTC
+Fri Dec 25 18:47:33 UTC 2026
+did not find a match for uid 501
+             Ty Process[PID:TID]
+18:43:42.422 Df AdafinWatch[22833:10f83] [com.apple.CFNetwork:Summary] Task <B45420AF-4D77-41A3-97F3-63638DFE69E9>.<69>  success {transaction_duration_ms=2708, response_stat
+18:43:44.566 Df AdafinWatch[22833:10f83] [com.apple.CFNetwork:Summary] Task <82C4291C-3DA2-4E14-93B5-0F9675983C74>.<70>  success {transaction_duration_ms=23, response_status
+
