@@ -1,0 +1,2 @@
+FAILED, 0 s at 03:55:48 UTC
+Device server died during 'deviceInfo' on emulator-5556 (1ms since last byte, connection age 525676ms): StatusRuntimeException: UNAVAILABLE

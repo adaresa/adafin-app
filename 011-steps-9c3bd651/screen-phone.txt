@@ -1,0 +1,1 @@
+Failed to inspect screen: Device server died during 'deviceInfo' on emulator-5556 (707ms since last byte, connection age 526382ms): StatusRuntimeException: UNAVAILABLE
