@@ -1,0 +1,7 @@
+{
+  "name": "shell-efa6f6d1",
+  "kind": "shell",
+  "text": "tail -12 /tmp/friend.txt; curl -s localhost:9099/groups",
+  "device": "phone",
+  "run": "51733528448"
+}
