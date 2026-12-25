@@ -1,0 +1,7 @@
+{
+  "name": "shell-7cc01ceb",
+  "kind": "shell",
+  "text": "sleep 6; curl -s localhost:9099/play; sleep 12; curl -s localhost:9099/pause; sleep 5; tail -n 22 /tmp/friend.txt; adb -s $DEVICE shell dumpsys media_session | grep -A12 AdafinPlayer | grep -i \"state=\\|description\"; adb -s $DEVICE logcat -d | grep -i \"ownership\\|Released\\|loadfile\\|Recover\" | tail",
+  "device": "phone",
+  "run": "51734615266"
+}
