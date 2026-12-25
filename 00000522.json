@@ -1,0 +1,7 @@
+{
+  "name": "shell-2737031b",
+  "kind": "shell",
+  "text": "date; uptime; xcrun simctl spawn $WALK_WATCH log show --last 3m --style compact --predicate \"process == \\\"AdafinWatch\\\"\" 2>&1 | cut -c12-260 | tail -14",
+  "device": "",
+  "run": "51823258880"
+}
