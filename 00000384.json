@@ -1,0 +1,7 @@
+{
+  "name": "steps-ccb960cd",
+  "kind": "steps",
+  "text": "appId: com.kvaus.adafin\n---\n- swipe:\n    start: 50%,75%\n    end: 50%,50%\n- waitForAnimationToEnd\n- takeScreenshot: 1-more-bottom\n- tapOn: \"Lock controls\"\n- waitForAnimationToEnd\n- takeScreenshot: 2-locked\n- tapOn:\n    point: 50%,50%\n- takeScreenshot: 3-locked-touched\n- pressKey: Back\n- takeScreenshot: 4-locked-back\n- tapOn: \"Unlock\"\n- runFlow: steps/pause-player.yaml\n- takeScreenshot: 5-unlocked\n",
+  "device": "",
+  "run": "51720034016"
+}
