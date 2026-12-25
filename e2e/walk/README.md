@@ -53,6 +53,10 @@ A TV takes the remote's keys by `--shell`: 19 up, 20 down, 21 left, 22 right, 23
 without a TV beside it, `faketv.mjs` stands in for one:
 `node faketv.mjs http://127.0.0.1:8096 $WALK_USER $PASSWORD > /tmp/tv.txt 2>&1 &`.
 
+`iphone-watch` has an Apple Watch beside the iPhone, paired with it. Open its app with
+`--shell 'xcrun simctl launch $WALK_WATCH com.kvaus.adafin.watchkitapp'`; every answer has its picture. Nothing here
+can press a button on a watch: `tests/watch` does that, with the watch app alone.
+
 ## What to know
 
 - Close a walk when done. It closes itself after ten minutes without an ask, but GitHub gives us five Macs

@@ -188,8 +188,8 @@ def wait_until_ready():
 
 class Walk:
     def __init__(self, on, run):
-        self.ios = on == "iphone"
-        self.devices = {name: os.environ[key] for name, key in (("phone", "WALK_PHONE"), ("tv", "WALK_TV")) if os.environ.get(key)}
+        self.ios = on.startswith("iphone")
+        self.devices = {name: os.environ[key] for name, key in (("phone", "WALK_PHONE"), ("tv", "WALK_TV"), ("watch", "WALK_WATCH")) if os.environ.get(key)}
         self.main = "phone" if "phone" in self.devices else "tv"
         self.run, self.maestro, self.count, self.variables = run, Maestro(), 0, {}
         self.remote = f"https://x-access-token:{os.environ.get('GH_TOKEN', '')}@github.com/{os.environ.get('GITHUB_REPOSITORY', '')}"
@@ -203,6 +203,8 @@ class Walk:
         for name, serial in self.devices.items():
             if self.ios:
                 subprocess.run(["xcrun", "simctl", "bootstatus", serial], stdout=subprocess.DEVNULL, timeout=600, check=True)
+                if name == "watch":
+                    continue
                 subprocess.run(["xcrun", "simctl", "ui", serial, "appearance", "dark"], check=False)
                 continue
             for _ in range(200):
@@ -224,6 +226,8 @@ class Walk:
             target.write_bytes(self.adb(name, "exec-out", "screencap", "-p"))
 
     def words(self, name):
+        if name == "watch":
+            return "Maestro reads no watch: see its picture. To press something there, tests/watch."
         if name == "tv":
             self.adb(name, "shell", "rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml")
             return "\n".join(android_elements(self.adb(name, "exec-out", "cat", "/sdcard/ui.xml").decode(errors="ignore")))
@@ -237,6 +241,8 @@ class Walk:
     def sign_in(self):
         worked, said = True, []
         for name in self.devices:
+            if name == "watch":
+                continue
             if name == "tv":
                 self.adb("tv", "shell", f"pm clear {APP}")
                 self.adb("tv", "shell", f"monkey -p {APP} -c android.intent.category.LEANBACK_LAUNCHER 1")
@@ -285,6 +291,8 @@ class Walk:
             if done.returncode:
                 return False, "\n".join(said)
         for name in self.devices:
+            if name == "watch":
+                continue
             if self.ios:
                 subprocess.run(["xcrun", "simctl", "launch", "--terminate-running-process", self.devices[name], APP], capture_output=True, check=False)
             else:
@@ -385,7 +393,7 @@ def main():
     walk.open_branch()
     walk.wait_for_devices()
     # The first call puts Maestro's own app on the device and starts it, minutes on an iPhone.
-    for name in walk.devices:
+    for name in walk.devices.keys() - {"watch"}:
         walk.steps("- waitForAnimationToEnd:\n    timeout: 1", name)
     wait_until_ready()
     walk.variables = variables()
