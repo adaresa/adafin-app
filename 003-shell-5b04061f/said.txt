@@ -1,0 +1,20 @@
+worked, 4 s at 18:38:17 UTC
+Fri Dec 25 18:38:13 UTC 2026
+load averages: 36.22 93.46 119.89
+18:32:28 Living room TV: ready
+18:32:32 Living room TV: Play {"ItemIds":["97651bb6b081a446bf2a3a4262a6e358","867366a01eee
+18:32:38.064 Df AdafinWatch[22833:10f8a] [com.apple.wcd:WC] -[WCSession handleUserInfoResultWithPairingID:] 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+18:32:38.065 Df AdafinWatch[22833:10f8a] [com.apple.wcd:WC] -[WCSession handleIncomingUserInfoWithPairingID:] 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+18:32:38.066 Df AdafinWatch[22833:10f8a] [com.apple.wcd:WC] -[WCSession handleFileResultWithPairingID:] 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+18:32:38.067 Df AdafinWatch[22833:10f8a] [com.apple.wcd:WC] -[WCSession handleIncomingFileWithPairingID:] 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+18:32:38.067 Df AdafinWatch[22833:10f86] [com.apple.wcd:WC] -[WCSession handleSessionStateChanged:]_block_invoke <WCSessionState: 0x1084e9380, reachable: NO, paired: YES, iOSDeviceNeedsFirstUnlock: YES, pairingID: 8060E
+18:32:38.068 Df AdafinWatch[22833:10f8a] [com.apple.wcd:WC] -[WCSession onqueue_completeSwitchTask:withSessionState:]_block_invoke_2 hasContentPending: YES
+18:32:38.069 Df AdafinWatch[22833:10f86] [com.apple.wcd:WC] -[WCSession handleApplicationContextWithPairingID:] 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+18:32:38.069 Df AdafinWatch[22833:10f86] [com.apple.wcd:WC] -[WCSession handleFileResultWithPairingID:] 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+18:32:38.069 Df AdafinWatch[22833:10f86] [com.apple.wcd:WC] -[WCSession handleIncomingFileWithPairingID:] 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+18:32:38.070 Df AdafinWatch[22833:10f86] [com.apple.wcd:WC] -[WCSession handleUserInfoResultWithPairingID:] 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+18:32:38.070 Df AdafinWatch[22833:10f86] [com.apple.wcd:WC] -[WCSession handleIncomingUserInfoWithPairingID:] 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+18:32:38.070 E  AdafinWatch[22833:10f84] [com.apple.wcd:WC] Application context data is nil
+18:32:38.232 Df AdafinWatch[22833:10f86] [com.apple.wcd:WC] -[WCSession didSessionStateChange:withChangeHandler:] no change
+18:32:38.235 Df AdafinWatch[22833:10f86] [com.apple.wcd:WC] -[WCSession onqueue_dequeueContent]_block_invoke_2 hasContentPending: NO
+
