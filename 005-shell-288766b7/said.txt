@@ -1,0 +1,36 @@
+worked, 10 s at 18:40:53 UTC
+Fri Dec 25 18:40:43 UTC 2026
+load averages: 22.92 68.25 105.47
+18:38:56.780 Df Adafin[46467:1eafd] [com.apple.wcd:WC] -[WCSession handleApplicationContextWithPairingID:] 6B69ACF4-7096-45E5-90B3-2160B6077105
+18:38:56.795 E  Adafin[46467:1e9de] [com.apple.wcd:WC] Application context data is nil
+18:38:56.827 Df Adafin[46467:1ead5] [com.apple.wcd:WC] -[WCSession handleApplicationContextWithPairingID:] 6B69ACF4-7096-45E5-90B3-2160B6077105
+18:38:56.828 E  Adafin[46467:1ead5] [com.apple.wcd:WC] Application context data is nil
+18:39:00.134 Df Adafin[46467:1eafd] [com.apple.wcd:WC] -[WCSession updateApplicationContext:error:]_block_invoke
+18:39:00.134 Df Adafin[46467:1eafd] [com.apple.wcd:WC] NSData *WCSerializePayloadDictionary(NSDictionary<NSString *,id> *__strong, NSError *__autoreleasing *) success: YES
+18:39:00.136 Df Adafin[46467:1eafd] [com.apple.wcd:WC] -[WCSession updateApplicationContext:error:]_block_invoke size: 266
+18:39:00.137 Df Adafin[46467:1eafd] [com.apple.wcd:WC] -[WCSession storeAppContext:withAppContextData:]
+
+18:39:36.563 Df wcd[2125:2014d] [com.apple.apsd:connection] Daemon connection did not succeed. Is apsd running?
+18:39:36.563 Df wcd[2125:2014d] [com.apple.apsd:connection] <APSConnection: 0x1058fc000>: Will attempt reconnect in 300.000000 seconds
+18:39:36.563 Df wcd[2125:1f029] [com.apple.apsd:connection] <APSConnection: 0x1058fc100> Bad response from apsd: Connection invalid
+18:39:36.563 Df wcd[2125:1f029] [com.apple.apsd:connection] Daemon connection did not succeed. Is apsd running?
+18:39:36.563 Df wcd[2125:1f029] [com.apple.apsd:connection] <APSConnection: 0x1058fc100>: Will attempt reconnect in 300.000000 seconds
+18:39:36.563 Df wcd[2125:1f029] [com.apple.apsd:connection] <APSConnection: 0x1058fc100> disconnected from apsd...
+18:39:36.563 Df wcd[2125:1f029] [com.apple.apsd:connection] <APSConnection: 0x1058fc100> failing 0 pending outgoing messages.
+18:39:36.564 Df wcd[2125:1f029] [com.apple.apsd:connection] <APSConnection: 0x1058fc100> calling connectIfNecessary
+18:39:36.564 Df wcd[2125:2014e] [com.apple.apsd:connection] invalidationHandler called for <APSConnection: 0x1058fc000>
+18:39:36.564 Df wcd[2125:5421] [com.apple.apsd:connection] <APSConnection: 0x1058fc100>: Reconnect scheduled, skipping immediate connection to com.apple.apsd
+18:39:36.564 Df wcd[2125:2014e] [com.apple.apsd:connection] <APSConnection: 0x1058fc000> disconnected from apsd...
+18:39:36.564 Df wcd[2125:2014e] [com.apple.apsd:connection] <APSConnection: 0x1058fc000> failing 0 pending outgoing messages.
+18:39:36.564 Df wcd[2125:2014e] [com.apple.apsd:connection] <APSConnection: 0x1058fc000> calling connectIfNecessary
+18:39:36.564 Df wcd[2125:5421] [com.apple.apsd:connection] <APSConnection: 0x1058fc000>: Reconnect scheduled, skipping immediate connection to com.apple.apsd
+
+18:39:00.842 Df wcd[14627:11845] [com.apple.IDS_SIMD:DEFAULT] calling handler for serviceName com.apple.private.alloy.watchconnectivity received message CC3C1E27-A7DB-418A-9CF4-2F58BF3E37FC 1192 bytes
+18:39:15.482 Df wcd[14627:bf31] [com.apple.wcd:WC] communicationID: , WCDPayloadSendType: InstalledAppsUpdated (17), protobufSize: 2
+18:39:15.482 Df wcd[14627:bf31] [com.apple.wcd:WC] -[WCDSystemMonitor retryInstalledAppsUpdate] Updating installed apps list for request
+18:39:15.482 Df wcd[14627:bf31] [com.apple.wcd:WC] Copying voucher
+18:39:16.592 Df wcd[14627:11845] [com.apple.wcd:WC] -[WCDRetrieveInstalledAppsListOperation doWorkWithCompletionHandler:]
+18:39:16.592 Df wcd[14627:11845] [com.apple.wcd:WC] About to enumerate records
+18:39:19.949 Df wcd[14627:bf31] [com.apple.wcd:WC] communicationID: com.kvaus.adafin, WCDPayloadSendType: ApplicationContext (3), protobufSize: 271
+18:39:21.001 Df wcd[14627:bf31] [com.apple.wcd:WC] appContextDataSize: 266, application: <WCDApplicationInfo: 0x1051abe40; watchAppBundleID: com.kvaus.adafin.watchkitapp; companionAppBundleID: com.kvaus.adafin>, pairing
+
