@@ -1,0 +1,7 @@
+{
+  "name": "steps-ee8a076f",
+  "kind": "steps",
+  "text": "- swipe: { start: \"20%,85%\", end: \"20%,45%\", duration: 500 }\n- waitForAnimationToEnd\n- takeScreenshot: long\n- tapOn: \"Leave group\"\n- waitForAnimationToEnd\n- takeScreenshot: left\n",
+  "device": "phone",
+  "run": "51737026729"
+}
