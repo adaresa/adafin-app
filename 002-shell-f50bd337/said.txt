@@ -1,0 +1,8 @@
+worked, 40 s at 17:34:01 UTC
+com.kvaus.adafin.watchkitapp: 20231
+session 2ff88b0d60bda074725164ad9df96d13
+204
+17:33:22 Living room TV: ready
+17:33:49 Living room TV: Play {"ItemIds":["97651bb6b081a446bf2a3a4262a6e358","867366a01eeed71f1bb523ebfa18cfbd","9b4854da7d744c1f36ff75a6ec7a66ff","0a6b737a7ae5066d024e0aedf08f65d8","02d6fe098da8c84ee605a511ac1bfc76","ecd2abe34a622cb1e05f8f18d0dbec8d","bd327fe4b1bdc98122e6200903730587","b6703ec513c5c48f2a831bcbffdea5b1","fac0ab8
+17:34  up 16 mins, 1 user, load averages: 79.11 178.66 135.08
+
