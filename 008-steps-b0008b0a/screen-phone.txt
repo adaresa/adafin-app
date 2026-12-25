@@ -1,0 +1,14 @@
+[0,0][402,874] "Adafin"
+[345,78][389,122] "Close" #account-close
+[20,90][100,110] "ACCOUNT"
+[174,216][227,246] "alex"
+[157,250][244,267] "127.0.0.1:8096"
+[20,290][381,340] "Switch user or server"
+[24,362][382,375] "YOUR MEDIA"
+[20,384][381,434] "Favorites, In Watch"
+[20,456][381,506] "Settings"
+[20,529][381,579] "Log out"
+[55,22][93,42] "5:40 PM"
+[288,26][307,38] "No signal | Cellular"
+[315,26][332,38] "SSID, 3 of 3 Wi-Fi bars" #3 of 3 Wi-Fi bars
+[339,26][366,39] "Not charging | 100% battery power"
