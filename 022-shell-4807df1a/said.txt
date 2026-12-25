@@ -1,0 +1,14 @@
+worked, 8 s at 05:54:20 UTC
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+05:50:38.985 /SyncPlay/Unpause: 204 
+05:50:45.415 group PlayQueue {"Reason":"NextItem","LastUpdate":"2026-12-25T05:50:45.4150827Z","Playlist":[{"ItemId":"f6d88e5fd08e8ff43b44d74b5e5038b9","Playlist
+05:50:45.417 /SyncPlay/NextItem: 204 
+05:50:45.462 command Pause at 0 s
+05:50:45.462 /SyncPlay/Ready: 204 
+05:50:46.224 group StateUpdate {"State":"Waiting","Reason":"Buffer"}
+05:51:15.656 command Unpause at 0 s
+05:51:15.657 group StateUpdate {"State":"Playing","Reason":"Unpause"}
+state=BUFFERING(6), position=183393
+description=Night of the Living Dead
+[{"GroupId":"bfa8307438dd4e45b069778ab8e0776d","GroupName":"Movie night","State":"Playing","Participants":["alex"],"LastUpdatedAt":"2026-12-25T05:54:20.569429Z"}]
+
