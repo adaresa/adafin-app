@@ -1,0 +1,7 @@
+{
+  "name": "shell-a5ba06aa",
+  "kind": "shell",
+  "text": "adb shell dumpsys activity activities | grep -m3 -i resumed; adb shell pidof com.kvaus.adafin; adb logcat -d -t 400 | grep -iE \"ReactNativeJS|FATAL|mpv\" | tail -15",
+  "device": "",
+  "run": "51720310671"
+}
