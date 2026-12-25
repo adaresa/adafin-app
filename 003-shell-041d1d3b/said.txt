@@ -1,0 +1,23 @@
+worked, 19 s at 17:29:07 UTC
+183482048
+Success
+Performing Streamed Install
+Success
+    versionCode=5 minSdk=26 targetSdk=36
+    versionName=1.0.0
+23c00a61bcbea72b399073d1897aa75039958b8f  bash arg: -p
+  bash arg: com.kvaus.adafin
+  bash arg: -c
+  bash arg: android.intent.category.LEANBACK_LAUNCHER
+  bash arg: 1
+args: [-p, com.kvaus.adafin, -c, android.intent.category.LEANBACK_LAUNCHER, 1]
+ arg: "-p"
+ arg: "com.kvaus.adafin"
+ arg: "-c"
+ arg: "android.intent.category.LEANBACK_LAUNCHER"
+ arg: "1"
+data="com.kvaus.adafin"
+data="android.intent.category.LEANBACK_LAUNCHER"
+Events injected: 1
+## Network stats: elapsed time=9ms (0ms mobile, 0ms wifi, 9ms not connected)
+
