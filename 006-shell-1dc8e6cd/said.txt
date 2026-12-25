@@ -1,0 +1,28 @@
+worked, 6 s at 18:41:30 UTC
+Fri Dec 25 18:41:25 UTC 2026
+22833	0	UIKitApplication:com.kvaus.adafin.watchkitapp[6027][rb-legacy]
+did not find a match for uid 501
+             Ty Process[PID:TID]
+18:41:15.771 Df AdafinWatch[22833:10f86] [com.apple.wcd:WC] -[WCSession handleApplicationContextWithPairingID:] 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+18:41:15.778 Df AdafinWatch[22833:10f86] [com.apple.wcd:WC] NSDictionary<NSString *,id> *WCDeserializePayloadData(NSData *__strong, NSError *__autoreleasing *) success: YES
+18:41:15.779 Df AdafinWatch[22833:10f8a] [com.apple.wcd:WC] -[WCSession storeReceivedAppContext:withAppContextData:]
+18:41:16.496 Df AdafinWatch[22833:10f86] [com.apple.network:] networkd_settings_read_from_file_locked initialized networkd settings by reading plist directly
+18:41:16.497 Df AdafinWatch[22833:10f86] [com.apple.network:] networkd_settings_read_from_file_locked initialized networkd settings by reading plist directly
+18:41:16.604 Df AdafinWatch[22833:10f86] [com.apple.xpc:connection] [0x108583300] activating connection: mach=true listener=false peer=false name=com.apple.nsurlsessiond.NSURLSessionProxyService
+18:41:16.606 Df AdafinWatch[22833:10f86] [com.apple.CFNetwork:Default] ProxySession <62151717-0971-4F9A-B266-01E776DC99C2> background session setup will wait for reply: session <__NSURLBackgroundSession: 0x10505fe80> with identifier 86269E
+18:41:16.616 Df AdafinWatch[22833:10f86] [com.apple.CFNetwork:Default] ProxySession <62151717-0971-4F9A-B266-01E776DC99C2> background session setup reply received: session <__NSURLBackgroundSession: 0x10505fe80> with identifier 86269EE9-62
+18:41:16.616 Df AdafinWatch[22833:10f86] [com.apple.CFNetwork:Default] ProxySession <62151717-0971-4F9A-B266-01E776DC99C2> background session setup complete
+18:41:16.619 Df AdafinWatch[22833:10f86] [com.apple.CFNetwork:Default] Task <73C739A1-DE0D-4248-93F5-40D6EDB2802B>.<1> resuming, timeouts(8.0, 12.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+18:41:16.620 A  AdafinWatch[22833:10f86] (CoreFoundation) Loading Preferences From System CFPrefsD
+18:41:16.633 Df AdafinWatch[22833:10f83] [com.apple.CFNetwork:Default] PDTask <73C739A1-DE0D-4248-93F5-40D6EDB2802B>.<1> resuming, timeouts(8.0, 12.0) qos(0x19) voucher((null)) activity(00000000-0000-0000-0000-000000000000)
+18:41:16.756 Df AdafinWatch[22833:10f86] [com.apple.CFNetwork:Default] PDTask <73C739A1-DE0D-4248-93F5-40D6EDB2802B>.<1> finished successfully
+18:41:16.760 Df AdafinWatch[22833:10f83] [com.apple.CFNetwork:Summary] Task <73C739A1-DE0D-4248-93F5-40D6EDB2802B>.<1> summary for task success {transaction_duration_ms=57, response_status=200, connection=181, protocol="http/1.1", domain_l
+18:41:16.760 Df AdafinWatch[22833:10f83] [com.apple.CFNetwork:Default] Task <73C739A1-DE0D-4248-93F5-40D6EDB2802B>.<1> finished successfully
+18:41:16.830 Df AdafinWatch[22833:10f74] [com.apple.xpc:connection] [0x10505e580] activating connection: mach=true listener=false peer=false name=com.apple.Carousel.contextuallock
+18:41:16.831 A  AdafinWatch[22833:10f83] (CarouselServices) FetchSystemState
+18:41:16.831 Df AdafinWatch[22833:10f83] [com.apple.Carousel:systemstate] Synchronously fetching state for Water Lock
+
+did not find a match for uid 501
+             Ty Process[PID:TID]
+18:39:21.001 Df wcd[14627:bf31] [com.apple.wcd:WC] appContextDataSize: 266, application: <WCDApplicationInfo: 0x1051abe40; watchAppBundleID: com.kvaus.adafin.watchkitapp; companionAppBundleID: com.kvaus.adafin>, pairingID: 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+
