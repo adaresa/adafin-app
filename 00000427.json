@@ -1,0 +1,7 @@
+{
+  "name": "shell-da14ac02",
+  "kind": "shell",
+  "text": "n=$(wc -l < /tmp/friend.txt); adb -s $DEVICE logcat -c; curl -s localhost:9099/next; for i in 1 2 3 4 5 6; do adb -s $DEVICE exec-out screencap -p > /tmp/n$i.png; sleep 1.5; done; tail -n +$((n+1)) /tmp/friend.txt; curl -s localhost:9099/groups; adb -s $DEVICE logcat -d | grep -iE \"mpv|syncplay|ReactNativeJS\" | cut -c1-200 | tail -40; adb -s $DEVICE shell dumpsys media_session | grep -A12 AdafinPlayer | grep -i \"state=\\|description\"",
+  "device": "phone",
+  "run": "51734049510"
+}
