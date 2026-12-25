@@ -1,0 +1,17 @@
+worked, 18 s at 06:46:09 UTC
+1
+pid 6092
+"ok"
+mode=pinned
+""
+after stop
+state=PAUSED(2), position=50800
+06:45:56.640 group PlayQueue {"Reason":"NewPlaylist","LastUpdate":"2026-12-25T06:45:04.5438965Z","Playlist":[{"ItemId":"f6d88e5fd08e8ff43b44
+06:45:56.642 /SyncPlay/Join: 204 
+06:45:56.681 command Unpause at 50.2171035 s
+06:45:56.681 group StateUpdate {"State":"Playing","Reason":"Ready"}
+06:45:56.682 /SyncPlay/Ready: 204 
+06:45:58.897 command Stop at 50.2171035 s
+06:45:58.898 /SyncPlay/Stop: 204 
+06:46:00.281 group UserLeft "alex"
+
