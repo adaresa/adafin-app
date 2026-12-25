@@ -1,0 +1,7 @@
+{
+  "name": "shell-1b63c21b",
+  "kind": "shell",
+  "text": "sleep 3; tail -6 /tmp/friend.txt | cut -c1-120; echo; T=\"adb -s emulator-5554\"; $T shell getprop ro.product.model; $T shell input keyevent 23; sleep 12; $T shell dumpsys media_session | grep -m3 -oE \"state=[A-Z]+\\([0-9]\\), position=[0-9]+|description=[^,]*\"; $T logcat -d | grep -iE \"ReactNativeJS|NativePlayer|FATAL\" | tail -12 | cut -c1-200",
+  "device": "tv",
+  "run": "51735957128"
+}
