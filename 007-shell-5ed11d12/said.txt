@@ -1,0 +1,10 @@
+worked, 17 s at 03:53:50 UTC
+restarting adbd as root
+Fri Dec 25 04:24:34 UTC 2026
+0
+0
+0
+0
+0
+Fri Dec 25 03:53:49 UTC 2026
+
