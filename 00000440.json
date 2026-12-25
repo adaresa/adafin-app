@@ -1,0 +1,7 @@
+{
+  "name": "steps-548daf62",
+  "kind": "steps",
+  "text": "- tapOn: { point: \"50%,25%\", waitToSettleTimeoutMs: 100 }\n- tapOn: { text: \"Skip forward 30 seconds\", waitToSettleTimeoutMs: 100 }\n",
+  "device": "phone",
+  "run": "51735672169"
+}
