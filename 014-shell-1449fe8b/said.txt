@@ -1,0 +1,7 @@
+worked, 29 s at 18:50:47 UTC
+An error was encountered processing the command (domain=FBSOpenApplicationServiceErrorDomain, code=4):
+Simulator device failed to launch com.kvaus.adafin.watchkitapp.
+Underlying error (domain=FBSOpenApplicationServiceErrorDomain, code=4):
+	The request to open "com.kvaus.adafin.watchkitapp" failed.
+Fri Dec 25 18:50:45 UTC 2026
+
