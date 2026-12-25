@@ -1,10 +1,17 @@
+import { useAtom, useAtomValue } from "jotai";
 import { type ComponentRef, type FC, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { PLAYBACK_SPEEDS } from "@/components/PlaybackSpeedSelector";
+import { SLEEP_TIMER_MINUTES } from "@/constants/Playback";
 import { Chip } from "@/design/components/Chip";
 import { TideText } from "@/design/components/TideText";
 import { layout } from "@/design/space";
+import {
+  sleepTimerAtom,
+  sleepTimerMinutesLeft,
+  startSleepTimer,
+} from "@/utils/atoms/sleepTimer";
 import { PlaybackSpeedScope } from "../utils/playback-speed-settings";
 import { OptionRow } from "./OptionRow";
 import { usePanelEndPadding } from "./PlayerPanel";
@@ -22,6 +29,8 @@ interface MorePanelProps {
   showTechnicalInfo: boolean;
   onToggleTechnicalInfo?: () => void;
   onOpenQuality: () => void;
+  onOpenSleepTimer: () => void;
+  onLock: () => void;
 }
 
 /** What a viewer seldom needs, one tap further away. */
@@ -34,10 +43,13 @@ export const MorePanel: FC<MorePanelProps> = ({
   showTechnicalInfo,
   onToggleTechnicalInfo,
   onOpenQuality,
+  onOpenSleepTimer,
+  onLock,
 }) => {
   const { t } = useTranslation();
   const end = usePanelEndPadding();
   const { quality } = usePlayerMenus();
+  const sleepTimer = useAtomValue(sleepTimerAtom);
   const speedIndex = PLAYBACK_SPEEDS.findIndex(
     (speed) => speed.value === playbackSpeed,
   );
@@ -99,6 +111,19 @@ export const MorePanel: FC<MorePanelProps> = ({
           onPress={onOpenQuality}
         />
       ) : null}
+      <OptionRow
+        icon='sleepTimer'
+        label={t("player.sleep_timer")}
+        value={
+          sleepTimer
+            ? t("player.sleep_timer_left", {
+                minutes: sleepTimerMinutesLeft(sleepTimer),
+              })
+            : undefined
+        }
+        chevron
+        onPress={onOpenSleepTimer}
+      />
       {onPreviousItem ? (
         <OptionRow
           icon='previousItem'
@@ -114,6 +139,11 @@ export const MorePanel: FC<MorePanelProps> = ({
           onPress={onZoomToggle}
         />
       ) : null}
+      <OptionRow
+        icon='lock'
+        label={t("player.lock_controls")}
+        onPress={onLock}
+      />
       {onToggleTechnicalInfo ? (
         <OptionRow
           icon='info'
@@ -136,6 +166,36 @@ export const QualityPanel: FC = () => {
     >
       {quality.map(({ key, ...option }) => (
         <OptionRow key={key} {...option} />
+      ))}
+    </ScrollView>
+  );
+};
+
+export const SleepTimerPanel: FC<{ onDone: () => void }> = ({ onDone }) => {
+  const { t } = useTranslation();
+  const end = usePanelEndPadding();
+  const [timer, setTimer] = useAtom(sleepTimerAtom);
+  const choose = (minutes: number | null) => {
+    setTimer(minutes === null ? null : startSleepTimer(minutes));
+    onDone();
+  };
+  return (
+    <ScrollView
+      accessibilityRole='radiogroup'
+      contentContainerStyle={{ paddingBottom: end }}
+    >
+      <OptionRow
+        label={t("player.sleep_timer_none")}
+        selected={timer === null}
+        onPress={() => choose(null)}
+      />
+      {SLEEP_TIMER_MINUTES.map((minutes) => (
+        <OptionRow
+          key={minutes}
+          label={t("player.sleep_timer_minutes", { minutes })}
+          selected={timer?.minutes === minutes}
+          onPress={() => choose(minutes)}
+        />
       ))}
     </ScrollView>
   );

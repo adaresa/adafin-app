@@ -71,11 +71,12 @@ import { useVideoNavigation } from "./hooks/useVideoNavigation";
 import { useVideoSlider } from "./hooks/useVideoSlider";
 import { useVideoTime } from "./hooks/useVideoTime";
 import { inEpisodeList } from "./inEpisodeList";
+import { LockedOverlay } from "./LockedOverlay";
 import type { PlayerAction } from "./PlayerActions";
 import { PlayerScrim } from "./PlayerScrim";
 import { PlayerTopBar } from "./PlayerTopBar";
 import { ChaptersPanel } from "./panels/ChaptersPanel";
-import { MorePanel, QualityPanel } from "./panels/MorePanel";
+import { MorePanel, QualityPanel, SleepTimerPanel } from "./panels/MorePanel";
 import { PlayerPanel } from "./panels/PlayerPanel";
 import { TracksPanel } from "./panels/TracksPanel";
 import { SegmentSkippedNotice } from "./SegmentSkippedNotice";
@@ -114,7 +115,7 @@ interface Props {
   transcodeReasons?: string[];
 }
 
-type Panel = "episodes" | "tracks" | "chapters" | "more" | "quality";
+type Panel = "episodes" | "tracks" | "chapters" | "more" | "quality" | "sleep";
 
 const PANEL_TITLE: Record<Panel, string> = {
   episodes: "player.episodes",
@@ -122,6 +123,7 @@ const PANEL_TITLE: Record<Panel, string> = {
   chapters: "chapters.title",
   more: "player.more",
   quality: "player.menu.quality",
+  sleep: "player.sleep_timer",
 };
 
 /** How far the bars move as they come and go. */
@@ -179,6 +181,7 @@ export const Controls: FC<Props> = ({
   const lightHapticFeedback = useHaptic("light");
 
   const [panel, setPanel] = useState<Panel | null>(null);
+  const [locked, setLocked] = useState(false);
   const [holdingSpeed, setHoldingSpeed] = useState(false);
   // The prompt waits for the end: it never covers a video still playing.
   const [stillWatchingVisible, setStillWatchingVisible] = useState(false);
@@ -197,7 +200,8 @@ export const Controls: FC<Props> = ({
 
   const wide = windowWidth > windowHeight;
   // A panel takes the controls' place.
-  const controlsShown = showControls && !panel && !stillWatchingVisible;
+  const controlsShown =
+    showControls && !panel && !stillWatchingVisible && !locked;
   const [topHeight, setTopHeight] = useState(0);
   const [bottomHeight, setBottomHeight] = useState(0);
   const [skipCover, setSkipCover] = useState(0);
@@ -297,7 +301,7 @@ export const Controls: FC<Props> = ({
     if (e?.eventType !== "press") return;
     markStillWatchingInput();
     // Nothing may resume playback under the prompt but its own answer.
-    if (panel || stillWatchingVisible) return;
+    if (panel || stillWatchingVisible || locked) return;
     const key = e.key;
 
     if (key === " " || key === "Spacebar" || key === "Space") {
@@ -531,6 +535,14 @@ export const Controls: FC<Props> = ({
     heldForEpisodesRef.current = false;
     setPanel(null);
   }, [play]);
+  const lock = useCallback(() => {
+    setPanel(null);
+    setLocked(true);
+  }, []);
+  const unlock = useCallback(() => {
+    setLocked(false);
+    setShowControls(true);
+  }, [setShowControls]);
   const leavePanelFor = useCallback(
     (target: BaseItemDto) => {
       heldForEpisodesRef.current = false;
@@ -591,7 +603,8 @@ export const Controls: FC<Props> = ({
   };
   // iOS hides what is behind a modal view by itself, TalkBack does not.
   const behindPanel =
-    panel || stillWatchingVisible ? "no-hide-descendants" : "auto";
+    panel || stillWatchingVisible || locked ? "no-hide-descendants" : "auto";
+  const ofMore = panel === "quality" || panel === "sleep";
   // A bar stands with the controls for a level that no swipe sets.
   const brightnessBar =
     !settings.hideBrightnessSlider && !settings.enableLeftSideBrightnessSwipe;
@@ -718,9 +731,11 @@ export const Controls: FC<Props> = ({
       </Animated.View>
       {/* Outside the controls: tappable without summoning them. */}
       <SkipSegmentOverlay
-        showSkipButton={showSkipSegmentButton && clockStarted && !isSliding}
+        showSkipButton={
+          showSkipSegmentButton && clockStarted && !isSliding && !locked
+        }
         skipButtonText={skipSegmentButtonText}
-        showSkipCreditButton={showSkipOutroButton && !isSliding}
+        showSkipCreditButton={showSkipOutroButton && !isSliding && !locked}
         skipCreditButtonText={skipOutroButtonText}
         hasContentAfterCredits={hasContentAfterCredits}
         willShowNextEpisode={willShowNextEpisode}
@@ -745,13 +760,13 @@ export const Controls: FC<Props> = ({
       />
       {panel ? (
         <PlayerPanel
-          // The quality page takes the place of the page it was opened from.
-          key={panel === "quality" ? "more" : panel}
+          // A page of More takes the place of the page it was opened from.
+          key={ofMore ? "more" : panel}
           title={t(PANEL_TITLE[panel])}
           side={wide ? "right" : "bottom"}
           roomy={panel === "tracks" || panel === "episodes"}
           onClose={closePanel}
-          onBack={panel === "quality" ? () => setPanel("more") : undefined}
+          onBack={ofMore ? () => setPanel("more") : undefined}
         >
           {panel === "episodes" ? (
             <EpisodeList item={item} goToItem={leavePanelFor} />
@@ -768,6 +783,8 @@ export const Controls: FC<Props> = ({
             />
           ) : panel === "quality" ? (
             <QualityPanel />
+          ) : panel === "sleep" ? (
+            <SleepTimerPanel onDone={() => setPanel("more")} />
           ) : (
             <MorePanel
               playbackSpeed={playbackSpeed}
@@ -787,9 +804,14 @@ export const Controls: FC<Props> = ({
                   : undefined
               }
               onOpenQuality={() => setPanel("quality")}
+              onOpenSleepTimer={() => setPanel("sleep")}
+              onLock={lock}
             />
           )}
         </PlayerPanel>
+      ) : null}
+      {locked && !stillWatchingVisible ? (
+        <LockedOverlay onUnlock={unlock} />
       ) : null}
       {stillWatchingVisible && (
         <ContinueWatchingOverlay goToNextItem={goToNextItem} />

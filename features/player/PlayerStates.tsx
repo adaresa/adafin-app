@@ -92,7 +92,11 @@ export const PlayerError: FC<{
         </TideText>
         <View style={styles.actions}>
           <Button label={t("player.try_again")} onPress={onRetry} />
-          <Button variant='quiet' label={t("player.go_back")} onPress={close} />
+          <Button
+            variant='quiet'
+            label={t("player.go_back")}
+            onPress={() => close()}
+          />
         </View>
       </View>
     </View>

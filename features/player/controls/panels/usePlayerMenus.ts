@@ -1,13 +1,20 @@
 import { useLocalSearchParams } from "expo-router";
+import { useAtom } from "jotai";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { SUBTITLE_SIZE } from "@/constants/Playback";
 import { resolveRouteTrackIndexes } from "@/features/player/routeTrackIndexes";
 import { SUBTITLES_OFF } from "@/features/player/subtitleIndex";
+import { burnedInDownloadSubtitle } from "@/features/player/trackMenu";
 import useRouter from "@/hooks/useAppRouter";
 import { useOfflineMode } from "@/providers/OfflineModeProvider";
 import { useSettings } from "@/utils/atoms/settings";
+import {
+  clampSubtitleTiming,
+  subtitleTimingAtom,
+} from "@/utils/atoms/subtitleTiming";
 import { playerQualityOptions } from "@/utils/bitrate";
+import { isBurnedInSubtitle } from "@/utils/jellyfin/subtitleUtils";
 import {
   simpleTrackLabels,
   tagOriginalAudioTrack,
@@ -133,6 +140,12 @@ export const usePlayerMenus = () => {
     [updateSettings],
   );
 
+  const [timing, setTiming] = useAtom(subtitleTimingAtom);
+  const shownSubtitle = mediaSource?.MediaStreams?.find(
+    (stream) =>
+      stream.Type === "Subtitle" && stream.Index === selected.subtitleIndex,
+  );
+
   return {
     audio,
     subtitles,
@@ -140,5 +153,22 @@ export const usePlayerMenus = () => {
     subtitleSize: settings.subtitleSize,
     subtitleSizeLocked: pluginSettings?.subtitleSize?.locked === true,
     setSubtitleSize,
+    subtitleTiming: timing && timing.itemId === item.Id ? timing.seconds : 0,
+    // Off has none to move, and burned in they are part of the picture.
+    setSubtitleTiming:
+      item.Id &&
+      selected.subtitleIndex !== SUBTITLES_OFF &&
+      !(shownSubtitle && isBurnedInSubtitle(shownSubtitle)) &&
+      !(
+        isOffline &&
+        burnedInDownloadSubtitle(downloadedItem)?.Index ===
+          selected.subtitleIndex
+      )
+        ? (seconds: number) =>
+            setTiming({
+              itemId: item.Id ?? "",
+              seconds: clampSubtitleTiming(seconds),
+            })
+        : undefined,
   };
 };

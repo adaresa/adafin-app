@@ -1001,6 +1001,13 @@
     "unlock": "Unlock",
     "sleep_timer": "Sleep timer",
     "sleep_timer_off": "Turn off",
+    "sleep_timer_none": "Off",
+    "sleep_timer_minutes": "{{minutes}} minutes",
+    "sleep_timer_left": "{{minutes}} min left",
+    "subtitles_earlier": "Show subtitles earlier",
+    "subtitles_later": "Show subtitles later",
+    "subtitle_timing_seconds": "{{seconds}} s",
+    "controls_locked": "Controls are locked. Show the unlock button.",
     "search_subtitles": "Search subtitles",
     "subtitle_style": "Subtitle size and position",
     "language": "Language",
@@ -1616,8 +1623,7 @@
   "adafin": {
     "player": {
       "episode_failed": "Couldn't start that episode. Try again.",
-      "change_failed": "Couldn't make that change. Playback continues as before.",
-      "native": "Native"
+      "change_failed": "Couldn't make that change. Playback continues as before."
     },
     "about": {
       "title": "About",

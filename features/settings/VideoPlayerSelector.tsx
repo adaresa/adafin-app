@@ -14,18 +14,12 @@ import { ListGroup } from "../../components/list/ListGroup";
 import { ListItem } from "../../components/list/ListItem";
 
 // Not "MPV": both run the MPV engine, only the controls layer differs.
-const playerOptions = (): { key: string; value: VideoPlayer }[] => [
-  {
-    // Recommended only where it is the default: iPhone, not Android.
-    key:
-      getActiveVideoPlayer({}) === VideoPlayer.Native
-        ? "home.settings.video_player.native"
-        : "adafin.player.native",
-    value: VideoPlayer.Native,
-  },
+const PLAYER_OPTIONS: { key: string; value: VideoPlayer }[] = [
+  { key: "home.settings.video_player.native", value: VideoPlayer.Native },
   { key: "home.settings.video_player.classic", value: VideoPlayer.MPV },
 ];
 
+/** iPhone and iPad only: everywhere else has one player for touch. */
 export const VideoPlayerSelector: React.FC<ViewProps> = ({ ...props }) => {
   const { settings, updateSettings } = useSettings();
   const { t } = useTranslation();
@@ -36,7 +30,7 @@ export const VideoPlayerSelector: React.FC<ViewProps> = ({ ...props }) => {
   const playerOptionGroups = useMemo(
     () => [
       {
-        options: playerOptions().map((option) => ({
+        options: PLAYER_OPTIONS.map((option) => ({
           type: "radio" as const,
           label: t(option.key),
           value: option.value,
@@ -49,7 +43,7 @@ export const VideoPlayerSelector: React.FC<ViewProps> = ({ ...props }) => {
   );
 
   const currentPlayerLabel = useMemo(() => {
-    const option = playerOptions().find((o) => o.value === activePlayer);
+    const option = PLAYER_OPTIONS.find((o) => o.value === activePlayer);
     return option ? t(option.key) : t("home.settings.video_player.classic");
   }, [activePlayer, t]);
 

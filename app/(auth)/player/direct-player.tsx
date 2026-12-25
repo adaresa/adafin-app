@@ -1,6 +1,6 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { useLocalSearchParams, usePreventRemove } from "expo-router";
-import { useAtomValue } from "jotai";
+import { useAtomValue, useStore } from "jotai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, useWindowDimensions, View } from "react-native";
@@ -73,6 +73,8 @@ import { useInactivity } from "@/providers/InactivityProvider";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { OfflineModeProvider } from "@/providers/OfflineModeProvider";
 import { getActivePlayerType, useSettings } from "@/utils/atoms/settings";
+import { isSleepTimerDue, sleepTimerAtom } from "@/utils/atoms/sleepTimer";
+import { subtitleTimingAtom } from "@/utils/atoms/subtitleTiming";
 import { useMatchDisplayRefreshRate } from "@/utils/displayRefreshRate";
 import { isLiveTvItem } from "@/utils/jellyfin/media/isLiveTvItem";
 import {
@@ -385,6 +387,26 @@ export default function DirectPlayerPage() {
     [],
   );
 
+  const store = useStore();
+  // Checked as the video plays, not with a timer: Android stops those while the
+  // screen is off.
+  const sleepIfDue = () => {
+    if (!isPlayingRef.current) return false;
+    if (!isSleepTimerDue(store.get(sleepTimerAtom))) return false;
+    store.set(sleepTimerAtom, null);
+    pause();
+    closePlayer({ quiet: true });
+    return true;
+  };
+  const sleepIfDueRef = useRef(sleepIfDue);
+  sleepIfDueRef.current = sleepIfDue;
+  // One that ran out while nothing played must not stop what is started now.
+  const dropOverdueSleepTimer = useCallback(() => {
+    if (isSleepTimerDue(store.get(sleepTimerAtom)))
+      store.set(sleepTimerAtom, null);
+  }, [store]);
+  useEffect(dropOverdueSleepTimer, [dropOverdueSleepTimer]);
+
   // Expo Router has no `beforeRemove`: the removal is held long enough to stop.
   const [leaving, setLeaving] = useState(false);
   usePreventRemove(!leaving, ({ repeat }) => {
@@ -434,6 +456,7 @@ export default function DirectPlayerPage() {
       if (cacheSeconds !== undefined && cacheSeconds > 0) {
         cacheProgress.set(currentTime + cacheSeconds * 1000);
       }
+      if (sleepIfDueRef.current()) return;
 
       const now = Date.now();
       const justSeeked = wasJustSeekingRef.current;
@@ -522,6 +545,8 @@ export default function DirectPlayerPage() {
     async (e: { nativeEvent: MpvOnPlaybackStateChangePayload }) => {
       const { isPaused, isPlaying: playing, isLoading } = e.nativeEvent;
       if (playing) {
+        // Before the ticks that follow; the engine says so once for each start.
+        dropOverdueSleepTimer();
         pauseWantedRef.current = false;
         setPlaying(true);
         setIsBuffering(false);
@@ -607,6 +632,15 @@ export default function DirectPlayerPage() {
     },
     [stream, hasLivePosition, progress],
   );
+
+  // The engine keeps its delay from one file to the next, so 0 is set too.
+  const subtitleTiming = useAtomValue(subtitleTimingAtom);
+  const subtitleDelay =
+    subtitleTiming?.itemId === itemId ? subtitleTiming.seconds : 0;
+  useEffect(() => {
+    if (!tracksReady) return;
+    void videoRef.current?.setSubtitleDelay?.(subtitleDelay);
+  }, [tracksReady, subtitleDelay]);
 
   const {
     applySubtitleSelection,

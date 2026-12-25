@@ -3,6 +3,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react-native";
 import i18next from "i18next";
+import { getDefaultStore } from "jotai";
 import { type ReactNode, useSyncExternalStore } from "react";
 import DirectPlayerPage from "@/app/(auth)/player/direct-player";
 import { playInOpenPlayer } from "@/features/player/openPlayer";
@@ -14,6 +15,8 @@ import {
   holdSharedValueWrites,
   releaseSharedValueWrites,
 } from "@/test-utils/reanimated";
+import { sleepTimerAtom } from "@/utils/atoms/sleepTimer";
+import { subtitleTimingAtom } from "@/utils/atoms/subtitleTiming";
 
 jest.mock("@/hooks/useNetworkStatus", () => ({
   useNetworkStatus: () => mockUseNetworkStatus(),
@@ -87,6 +90,7 @@ const mockPlayer = {
   ]),
   setSubtitleTrack: jest.fn(async (_id: number) => {}),
   disableSubtitles: jest.fn(async () => {}),
+  setSubtitleDelay: jest.fn(async (_seconds: number) => {}),
 };
 let mockPlayerProps: MpvPlayerViewProps | null = null;
 
@@ -919,6 +923,53 @@ describe("direct player stop report", () => {
 
   // Fast forward and rewind from a headset or the notification follow the
   // user's skip times, not a fixed +30 and -10 s.
+  test("a sleep timer that runs out stops the video and leaves, without a sound", async () => {
+    const store = getDefaultStore();
+    await openPlayer();
+    await announcePlaying();
+    mockRouter.back.mockClear();
+    mockPlayer.pause.mockClear();
+    store.set(sleepTimerAtom, { minutes: 15, endsAt: Date.now() + 60_000 });
+    await tick(1200);
+    expect(mockRouter.back).not.toHaveBeenCalled();
+
+    store.set(sleepTimerAtom, { minutes: 15, endsAt: Date.now() - 1 });
+    await tick(1201);
+    expect(mockPlayer.pause).toHaveBeenCalledTimes(1);
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    expect(store.get(sleepTimerAtom)).toBeNull();
+    await tick(1202);
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+  });
+
+  test("a sleep timer that ran out on a paused video does not stop it when it goes on", async () => {
+    const store = getDefaultStore();
+    await openPlayer();
+    await announcePlaying();
+    await announcePaused();
+    mockRouter.back.mockClear();
+    store.set(sleepTimerAtom, { minutes: 15, endsAt: Date.now() - 1 });
+    await tick(1200);
+    expect(mockRouter.back).not.toHaveBeenCalled();
+    await announcePlaying();
+    await tick(1201);
+    expect(mockRouter.back).not.toHaveBeenCalled();
+    expect(store.get(sleepTimerAtom)).toBeNull();
+  });
+
+  test("the subtitles' timing goes to the engine, and 0 with another video", async () => {
+    getDefaultStore().set(subtitleTimingAtom, { itemId: "item-1", seconds: 1 });
+    await openPlayer();
+    await act(async () => {
+      mockPlayerProps?.onTracksReady?.({ nativeEvent: {} });
+    });
+    expect(mockPlayer.setSubtitleDelay).toHaveBeenLastCalledWith(1);
+    await act(async () => {
+      getDefaultStore().set(subtitleTimingAtom, { itemId: "x", seconds: 1 });
+    });
+    expect(mockPlayer.setSubtitleDelay).toHaveBeenLastCalledWith(0);
+  });
+
   test("hands the session the user's skip settings", async () => {
     Object.assign(mockSettings, { forwardSkipTime: 15, rewindSkipTime: 30 });
     try {

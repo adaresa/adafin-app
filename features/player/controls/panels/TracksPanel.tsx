@@ -1,7 +1,7 @@
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, StyleSheet, View } from "react-native";
-import { SUBTITLE_SIZE } from "@/constants/Playback";
+import { SUBTITLE_SIZE, SUBTITLE_TIMING } from "@/constants/Playback";
 import { tide } from "@/design/colors";
 import { TideText } from "@/design/components/TideText";
 import { hairline, layout } from "@/design/space";
@@ -29,56 +29,74 @@ const Tracks: FC<{ title: string; options: MenuOption[] }> = ({
   </View>
 );
 
-const SubtitleSize: FC<{
-  size: number;
-  locked: boolean;
-  onChange: (size: number) => void;
-}> = ({ size, locked, onChange }) => {
-  const { t } = useTranslation();
+interface StepperProps {
+  label: string;
+  /** What stands between the buttons. */
+  text: string;
+  lessLabel: string;
+  moreLabel: string;
+  value: number;
+  range: { min: number; max: number; step: number };
+  locked?: boolean;
+  onChange: (value: number) => void;
+}
+
+/** One value with a button on either side. */
+const Stepper: FC<StepperProps> = ({
+  label,
+  text,
+  lessLabel,
+  moreLabel,
+  value,
+  range,
+  locked = false,
+  onChange,
+}) => {
   const change = (by: number) => {
-    if (!locked) onChange(size + by);
+    if (!locked) onChange(value + by);
   };
-  const text = `${size.toFixed(1)}×`;
   return (
     <View
-      style={[styles.size, locked && styles.locked]}
+      style={[styles.stepper, locked && styles.locked]}
       accessible
       accessibilityRole='adjustable'
-      accessibilityLabel={t("player.menu.subtitle_size")}
+      accessibilityLabel={label}
       accessibilityState={{ disabled: locked }}
       accessibilityValue={{ text }}
       accessibilityActions={[{ name: "decrement" }, { name: "increment" }]}
       onAccessibilityAction={({ nativeEvent }) =>
         change(
-          nativeEvent.actionName === "increment"
-            ? SUBTITLE_SIZE.step
-            : -SUBTITLE_SIZE.step,
+          nativeEvent.actionName === "increment" ? range.step : -range.step,
         )
       }
     >
-      <TideText variant='bodySmall' style={styles.sizeLabel}>
-        {t("player.menu.subtitle_size")}
+      <TideText variant='bodySmall' style={styles.stepperLabel}>
+        {label}
       </TideText>
       <PlayerIconButton
         icon='remove'
         size={18}
-        accessibilityLabel={t("player.smaller_subtitles")}
-        onPress={() => change(-SUBTITLE_SIZE.step)}
-        disabled={locked || size <= SUBTITLE_SIZE.min}
+        accessibilityLabel={lessLabel}
+        onPress={() => change(-range.step)}
+        disabled={locked || value <= range.min}
       />
-      <TideText variant='rowTitle' tabular style={styles.sizeValue}>
+      <TideText variant='rowTitle' tabular style={styles.stepperValue}>
         {text}
       </TideText>
       <PlayerIconButton
         icon='add'
         size={18}
-        accessibilityLabel={t("player.larger_subtitles")}
-        onPress={() => change(SUBTITLE_SIZE.step)}
-        disabled={locked || size >= SUBTITLE_SIZE.max}
+        accessibilityLabel={moreLabel}
+        onPress={() => change(range.step)}
+        disabled={locked || value >= range.max}
       />
     </View>
   );
 };
+
+/** "+0.5", "−1.25", "0". */
+const signed = (seconds: number): string =>
+  seconds === 0 ? "0" : `${seconds > 0 ? "+" : "−"}${Math.abs(seconds)}`;
 
 /** Audio beside subtitles where there is room, under them where there is not. */
 export const TracksPanel: FC<{ columns: boolean }> = ({ columns }) => {
@@ -95,11 +113,31 @@ export const TracksPanel: FC<{ columns: boolean }> = ({ columns }) => {
       {menus.subtitles.length > 0 ? (
         <Tracks title={t("player.menu.subtitles")} options={menus.subtitles} />
       ) : null}
-      <SubtitleSize
-        size={menus.subtitleSize}
-        locked={menus.subtitleSizeLocked}
-        onChange={menus.setSubtitleSize}
-      />
+      <View style={styles.steppers}>
+        <Stepper
+          label={t("player.menu.subtitle_size")}
+          text={`${menus.subtitleSize.toFixed(1)}×`}
+          lessLabel={t("player.smaller_subtitles")}
+          moreLabel={t("player.larger_subtitles")}
+          value={menus.subtitleSize}
+          range={SUBTITLE_SIZE}
+          locked={menus.subtitleSizeLocked}
+          onChange={menus.setSubtitleSize}
+        />
+        {menus.setSubtitleTiming ? (
+          <Stepper
+            label={t("player.subtitle_sync")}
+            text={t("player.subtitle_timing_seconds", {
+              seconds: signed(menus.subtitleTiming),
+            })}
+            lessLabel={t("player.subtitles_earlier")}
+            moreLabel={t("player.subtitles_later")}
+            value={menus.subtitleTiming}
+            range={SUBTITLE_TIMING}
+            onChange={menus.setSubtitleTiming}
+          />
+        ) : null}
+      </View>
     </>
   );
 
@@ -138,16 +176,19 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 6,
   },
-  size: {
-    flexDirection: "row",
-    alignItems: "center",
+  steppers: {
     marginTop: 8,
-    paddingLeft: layout.screenMargin,
-    paddingRight: 8,
     borderTopWidth: hairline.width,
     borderTopColor: tide.line,
   },
-  sizeLabel: { flex: 1 },
-  sizeValue: { minWidth: 40, textAlign: "center" },
+  stepper: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingLeft: layout.screenMargin,
+    paddingRight: 8,
+  },
+  stepperLabel: { flex: 1 },
+  // Wide enough for "−1.25 s", so the buttons of both rows stand in line.
+  stepperValue: { minWidth: 64, textAlign: "center" },
   locked: { opacity: 0.4 },
 });

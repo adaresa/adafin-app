@@ -3,7 +3,6 @@ import i18n from "i18next";
 import type { ReactNode } from "react";
 import { initReactI18next } from "react-i18next";
 import en from "@/translations/en.json";
-import { getActiveVideoPlayer, VideoPlayer } from "@/utils/atoms/settings";
 import { VideoPlayerSelector } from "./VideoPlayerSelector";
 
 let mockLabels: string[] = [];
@@ -25,7 +24,7 @@ jest.mock("@/components/PlatformDropdown", () => ({
 }));
 jest.mock("@/utils/atoms/settings", () => ({
   VideoPlayer: jest.requireActual("@/utils/atoms/videoPlayer").VideoPlayer,
-  getActiveVideoPlayer: jest.fn(),
+  getActiveVideoPlayer: () => 2,
   isNativePlayerSupported: true,
   useSettings: () => ({ settings: {}, updateSettings: jest.fn() }),
 }));
@@ -37,15 +36,7 @@ beforeAll(async () => {
   });
 });
 
-test.each([
-  [
-    "iPhone, where it is the default",
-    VideoPlayer.Native,
-    "Native (recommended)",
-  ],
-  ["Android, where Classic is", VideoPlayer.MPV, "Native"],
-])("names the native player on %s", async (_, unset, label) => {
-  jest.mocked(getActiveVideoPlayer).mockReturnValue(unset);
+test("offers the native player, the default there, and the classic one", async () => {
   await render(<VideoPlayerSelector />);
-  expect(mockLabels).toEqual([label, "Classic"]);
+  expect(mockLabels).toEqual(["Native (recommended)", "Classic"]);
 });

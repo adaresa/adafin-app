@@ -1,4 +1,7 @@
 import { act, renderHook } from "@testing-library/react-native";
+import { getDefaultStore } from "jotai";
+import { SUBTITLE_TIMING } from "@/constants/Playback";
+import { subtitleTimingAtom } from "@/utils/atoms/subtitleTiming";
 import { type MenuOption, usePlayerMenus } from "./usePlayerMenus";
 
 let mockParams: Record<string, string> = {};
@@ -136,4 +139,35 @@ test("keeps the subtitle size in steps and in range", async () => {
     { subtitleSize: 3 },
     { subtitleSize: 0.1 },
   ]);
+});
+
+test("moves the subtitles that show, and this video's only", async () => {
+  mockOffline = false;
+  mockStreams = [{ Index: 2, Type: "Subtitle" }];
+  mockParams = { itemId: "item-1", audioIndex: "1", subtitleIndex: "2" };
+  const result = await menus();
+  expect(result.current.subtitleTiming).toBe(0);
+  await act(async () => result.current.setSubtitleTiming?.(0.25));
+  expect(result.current.subtitleTiming).toBe(0.25);
+  await act(async () => result.current.setSubtitleTiming?.(99));
+  expect(result.current.subtitleTiming).toBe(SUBTITLE_TIMING.max);
+
+  await act(async () =>
+    getDefaultStore().set(subtitleTimingAtom, { itemId: "other", seconds: 3 }),
+  );
+  expect(result.current.subtitleTiming).toBe(0);
+});
+
+test.each([
+  ["they are off", "-1", []],
+  [
+    "the server burned them in",
+    "2",
+    [{ Index: 2, Type: "Subtitle", DeliveryMethod: "Encode" }],
+  ],
+])("offers no subtitle timing when %s", async (_, subtitleIndex, streams) => {
+  mockOffline = false;
+  mockStreams = streams;
+  mockParams = { itemId: "item-1", audioIndex: "1", subtitleIndex };
+  expect((await menus()).current.setSubtitleTiming).toBeUndefined();
 });

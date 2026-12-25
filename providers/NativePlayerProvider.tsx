@@ -44,6 +44,7 @@ import { useDownload } from "@/providers/DownloadProvider";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 import { useWebSocketContext } from "@/providers/WebSocketProvider";
 import {
+  isNativePlayerForGroupsOnly,
   isNativePlayerSupported,
   isNativePlayerSupportedAndroidTV,
   isNativePlayerSupportedTV,
@@ -76,6 +77,7 @@ export const NativePlayerProvider: React.FC<{
   // Apple TV mounts it too: each play decides by isNativeChromeActive.
   const enabled =
     (isNativePlayerSupported ||
+      isNativePlayerForGroupsOnly ||
       isNativePlayerSupportedTV ||
       isNativePlayerSupportedAndroidTV) &&
     isNativePlayerModuleAvailable();
