@@ -1,0 +1,23 @@
+worked, 80 s at 17:37:52 UTC
+com.kvaus.adafin: 32312
+com.kvaus.adafin.watchkitapp: 34379
+
+17:37:24.839 Df wcd[1707:3dca] [:WC] communicationID: , WCDPayloadSendType: DaemonsClientsInformation (5), protobufSize: 67
+17:37:24.840 Df wcd[1707:3dca] [:WC] (
+aus.adafin"
+
+17:37:24.842 Df Adafin[32312:16c1a] [:WC] -[WCSession handleSessionStateChanged:]_block_invoke <WCSessionState: 0x12915daa0, reachable: NO, paired: YES, appInstalled: NO, complicationEnabled: NO(50), pairingID: 980B2C2F-91E5-4500-855A-CD630458FAF3, pairedDevicesPairingIDs: {(
+17:37:24.842 E  Adafin[32312:16c1a] [:WC] WCSession counterpart app not installed
+17:37:24.843 Df Adafin[32312:16c1a] [:WC] -[WCSession didSessionStateChange:withChangeHandler:] no change
+17:37:24.860 Df wcd[1707:3dca] [:WC] communicationID: com.kvaus.adafin, WCDPayloadSendType: Request (1), protobufSize: 25
+17:37:24.862 Df wcd[1707:3dca] [:WC] request: <WCMessageRequest: 0x105c45830, pairingID: 980B2C2F-91E5-4500-855A-CD630458FAF3, identifier: 70CCA147-230C-4F76-AB5A-95B1459BCFC9, dataLength: 15, isDictionary:YES, expectsResponse: YES>, communicationID: com.kvaus.adafin, client:
+17:37:24.862 Df wcd[1707:3dca] [:WC] companionAppIdentifier: com.kvaus.adafin, isInUse: YES
+17:37:49.373 Df log[36695:0] [com.apple.log:] log run noninteractively, parent: 1682 (launchd_sim), args: 'log' 'show' '--last' '75s' '--style' 'compact' '--predicate' 'subsystem == "" AND (process == "Adafin" OR process == "wcd") OR eventMessage CONTAINS "WatchLink"'
+WATCH
+ 1;
+
+
+17:37:44.736 Df wcd[15796:ceb9] [com.apple.wcd:WC] Notifying observers of UI state change
+17:37:44.736 Df wcd[15796:ceb9] [com.apple.wcd:WC] com.kvaus.adafin.watchkitapp
+17:37:44.737 Df wcd[15796:ceb9] [com.apple.wcd:WC] com.kvaus.adafin.watchkitapp, Updated app UI state watchAppUIActive: YES, watchNotificationUIActive: NO, watchNotificationUICreating NO, watchAppActiveInBackground NO, isInUse YES
+
