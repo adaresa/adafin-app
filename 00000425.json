@@ -1,0 +1,7 @@
+{
+  "name": "steps-b8ea56d2",
+  "kind": "steps",
+  "text": "- tapOn: { point: \"50%,25%\", waitToSettleTimeoutMs: 100 }\n- takeScreenshot: paused-by-friend\n- tapOn: { text: \"Play\", waitToSettleTimeoutMs: 100 }\n- takeScreenshot: played\n",
+  "device": "phone",
+  "run": "51733812469"
+}
