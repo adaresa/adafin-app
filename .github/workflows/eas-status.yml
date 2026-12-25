@@ -59,6 +59,21 @@ jobs:
             jq -r '.[] | "| \(.id) | \(.platform) | \(.buildProfile) | \(.status) | \(.appVersion // "")(\(.appBuildVersion // "")) | \(.runtime.version // "" | .[0:8]) | \(.gitCommitHash // "" | .[0:8]) | \(.error.message // "" | gsub("\\|"; "/") | .[0:120]) |"' builds.json
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
+      # The iPhone app carries the watch app, and Apple takes them only with the same numbers.
+      # Prints no more than this: the profiles inside name the owner.
+      - name: 📦 Apps inside the newest iPhone build
+        run: |
+          bunx eas-cli build:list --platform ios --profile production --status finished \
+            --limit 1 --json --non-interactive > iphone.json
+          curl -fsSL -o "$RUNNER_TEMP/app.ipa" "$(jq -er '.[0].artifacts.applicationArchiveUrl // .[0].artifacts.buildUrl' iphone.json)"
+          python3 scripts/eas/apps-inside.py "$RUNNER_TEMP/app.ipa" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: 🚚 Newest submissions to the stores
+        run: |
+          bunx eas-cli status --json --limit 3 > status.json
+          jq -r '.submissions[] | "Submission of build \(.buildId // "?"): \(.platform) \(.status) \(.createdAt)"' status.json \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+
       # Only the plan and build counts: the repository is public, so no costs or other usage.
       - name: 🧾 Builds left this cycle
         run: |
