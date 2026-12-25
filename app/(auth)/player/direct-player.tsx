@@ -137,10 +137,11 @@ export default function DirectPlayerPage() {
   const cacheSecondsRef = useRef<number | undefined>(undefined);
   const [showTechnicalInfo, setShowTechnicalInfo] = useState(false);
   const [locked, setLocked] = useState(false);
-  // iOS: a swipe from the edge would leave a locked player.
+  // iOS: a swipe from the edge would leave a locked player. The group of player
+  // screens is what it takes away, this one being the only one in it.
   const navigation = useNavigation();
   useEffect(() => {
-    navigation.setOptions({ gestureEnabled: !locked });
+    navigation.getParent()?.setOptions({ gestureEnabled: !locked });
   }, [navigation, locked]);
   const [currentAudioIndex, setCurrentAudioIndex] = useState<
     number | undefined

@@ -158,7 +158,7 @@ const mockNavigation = { setOptions: jest.fn() };
 jest.mock("expo-router", () => ({
   useLocalSearchParams: () => mockParams,
   useIsFocused: () => mockInFront,
-  useNavigation: () => mockNavigation,
+  useNavigation: () => ({ getParent: () => mockNavigation }),
   usePreventRemove: (held: boolean, onRemove?: MockRemoval) => {
     mockPreventRemove = { held, onRemove };
     return () => {};
