@@ -1,0 +1,7 @@
+{
+  "name": "steps-adb324eb",
+  "kind": "steps",
+  "text": "- tapOn: { point: \"50%,25%\", waitToSettleTimeoutMs: 100 }\n- takeScreenshot: group-paused\n- tapOn: { text: \"Picture in picture\", waitToSettleTimeoutMs: 100 }\n",
+  "device": "phone",
+  "run": "51740283816"
+}
