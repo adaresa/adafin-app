@@ -1,0 +1,7 @@
+{
+  "name": "shell-de74af5e",
+  "kind": "shell",
+  "text": "sleep 8; date; xcrun simctl spawn $WALK_WATCH log show --last 3m --style compact --predicate \"process == \\\"AdafinWatch\\\" AND (eventMessage CONTAINS \\\"response_status\\\" OR eventMessage CONTAINS \\\"ReceivedAppContext\\\")\" 2>&1 | cut -c12-300 | grep -o \"^[0-9:.]*\\|response_status=[0-9]*\\|storeReceived[A-Za-z]*\" | paste -sd\" \" | tail -c 700",
+  "device": "",
+  "run": "51837248116"
+}
