@@ -1,0 +1,7 @@
+{
+  "name": "shell-c959a01b",
+  "kind": "shell",
+  "text": "K='adb shell input keyevent'; $K 23; sleep 5",
+  "device": "",
+  "run": "51815778748"
+}
