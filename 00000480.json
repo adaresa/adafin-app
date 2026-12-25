@@ -1,0 +1,7 @@
+{
+  "name": "steps-a66acbdc",
+  "kind": "steps",
+  "text": "- runFlow: { when: { notVisible: \"Play\" }, commands: [ { tapOn: { point: \"50%,25%\", waitToSettleTimeoutMs: 100 } } ] }\n- takeScreenshot: side\n- tapOn: { text: \"More\", waitToSettleTimeoutMs: 100 }\n- waitForAnimationToEnd\n- tapOn: \"Watch together.*\"\n- waitForAnimationToEnd\n- takeScreenshot: side-group\n",
+  "device": "phone",
+  "run": "51742487803"
+}
