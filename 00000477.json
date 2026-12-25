@@ -1,0 +1,7 @@
+{
+  "name": "shell-490d435f",
+  "kind": "shell",
+  "text": "curl -s localhost:9099/pause; sleep 3; adb -s $DEVICE shell settings put system font_scale 1.3; sleep 4",
+  "device": "phone",
+  "run": "51742221551"
+}
