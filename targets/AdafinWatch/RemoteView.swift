@@ -1,52 +1,33 @@
 import SwiftUI
+import WatchKit
+
+/// Three round buttons side by side are drawn for a 45 mm watch and follow the width of others.
+@MainActor private let scale = min(1.08, WKInterfaceDevice.current().screenBounds.width / 198)
 
 /// The whole app: one screen.
 struct RemoteView: View {
   let remote: Remote
 
   var body: some View {
-    NavigationStack {
-      Group {
-        switch remote.screen {
-        case .starting:
-          ProgressView()
-        case .signedOut:
-          Message(
-            symbol: "iphone", title: "Open Adafin on your iPhone",
-            text: "Log in there and this remote is ready.")
-        case .unreachable:
-          Message(
-            symbol: "wifi.slash", title: "Can’t reach your server", text: "Trying again…")
-        case .nothing:
-          Message(
-            symbol: "tv", title: "Nothing playing", text: "Start something on your TV.")
-        case .playing:
-          if let snapshot = remote.snapshot { PlayingView(remote: remote, snapshot: snapshot) }
-        }
+    Group {
+      switch remote.screen {
+      case .starting:
+        ProgressView()
+      case .signedOut:
+        Message(
+          symbol: "iphone", title: "Open Adafin on your iPhone",
+          text: "Log in there and this remote is ready.")
+      case .unreachable:
+        Message(
+          symbol: "wifi.slash", title: "Can’t reach your server", text: "Trying again…")
+      case .nothing:
+        Message(
+          symbol: "tv", title: "Nothing playing", text: "Start something on your TV.")
+      case .playing:
+        if let snapshot = remote.snapshot { PlayingView(remote: remote, snapshot: snapshot) }
       }
-      .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .toolbar { if let device { DeviceName(name: device) } }
     }
-  }
-
-  private var device: String? {
-    guard remote.screen == .playing, let session = remote.snapshot?.session else { return nil }
-    return session.deviceName ?? session.client
-  }
-}
-
-/// Beside the clock. A navigation title would take a line of its own under it.
-private struct DeviceName: ToolbarContent {
-  let name: String
-
-  var body: some ToolbarContent {
-    ToolbarItem(placement: .topBarLeading) {
-      Text(name)
-        .font(.footnote)
-        .foregroundStyle(Color.tideText2)
-        .lineLimit(1)
-        .frame(maxWidth: 92, alignment: .leading)
-    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
   }
 }
 
@@ -96,6 +77,7 @@ private struct PlayingView: View {
       let offer = dimmed ? nil : remote.offer(at: now)
       VStack(spacing: 0) {
         Names(snapshot: snapshot, failed: remote.failed)
+          .layoutPriority(1)
         Spacer(minLength: 4)
         Transport(remote: remote, snapshot: snapshot, paused: snapshot.isPaused(at: now), offered: offer != nil)
         Spacer(minLength: 4)
@@ -105,7 +87,9 @@ private struct PlayingView: View {
             OfferButton(offer: offer) { remote.take(offer) }
               .transition(.opacity)
           } else if snapshot.duration > 0 {
-            Timeline(position: snapshot.position(at: now), duration: snapshot.duration)
+            Timeline(
+              position: snapshot.position(at: now), duration: snapshot.duration,
+              device: snapshot.session.deviceName ?? snapshot.session.client)
               .transition(.opacity)
           }
         }
@@ -130,11 +114,15 @@ private struct Names: View {
       Text(item?.seriesName ?? item?.name ?? "")
         .font(.system(.headline, design: .serif))
         .foregroundStyle(Color.tideText)
+        // A film's year leaves room for a long name. An episode's own name is the next line.
+        .lineLimit(item?.seriesName == nil ? 2 : 1)
       Text(failed ? "That didn’t reach the TV" : line(item))
         .font(.footnote)
         .foregroundStyle(failed ? Color.tideText : Color.tideText2)
+        .lineLimit(1)
     }
-    .lineLimit(1)
+    .minimumScaleFactor(0.85)
+    .multilineTextAlignment(.center)
     .frame(maxWidth: .infinity)
     .accessibilityElement(children: .combine)
   }
@@ -160,7 +148,7 @@ private struct Transport: View {
   var body: some View {
     let account = remote.account
     let busy = snapshot.betweenSince != nil
-    HStack(spacing: 10) {
+    HStack(spacing: 10 * scale) {
       if snapshot.session.canSeek {
         SeekButton(seconds: account?.back ?? 10, forward: false) { remote.move(by: -$0) }
       }
@@ -171,12 +159,12 @@ private struct Transport: View {
             ProgressView().tint(Color.tideOnAccent)
           } else {
             Image(systemName: paused ? "play.fill" : "pause.fill")
-              .font(.system(size: 28, weight: .semibold))
+              .font(.system(size: 28 * scale, weight: .semibold))
               .foregroundStyle(Color.tideOnAccent)
               .contentTransition(.symbolEffect(.replace))
           }
         }
-        .frame(width: 66, height: 66)
+        .frame(width: 66 * scale, height: 66 * scale)
       }
       .buttonStyle(PressStyle())
       .disabled(busy)
@@ -200,9 +188,9 @@ private struct SeekButton: View {
   var body: some View {
     Button { action(seconds) } label: {
       Image(systemName: symbol)
-        .font(.system(size: 23, weight: .medium))
+        .font(.system(size: 23 * scale, weight: .medium))
         .foregroundStyle(Color.tideText)
-        .frame(width: 48, height: 48)
+        .frame(width: 48 * scale, height: 48 * scale)
         .background(Color.tideButton, in: Circle())
     }
     .buttonStyle(PressStyle())
@@ -250,6 +238,8 @@ private struct OfferButton: View {
 private struct Timeline: View {
   let position: Double
   let duration: Double
+  /// Which TV this is, for a home with several.
+  let device: String?
 
   var body: some View {
     VStack(spacing: 5) {
@@ -261,16 +251,18 @@ private struct Timeline: View {
         }
       }
       .frame(height: 4)
-      HStack {
-        Text(clock(position))
-        Spacer()
-        Text("-\(clock(duration - position))")
+      HStack(spacing: 6) {
+        Text(clock(position)).fixedSize()
+        Text(device ?? "").frame(maxWidth: .infinity)
+        Text("-\(clock(duration - position))").fixedSize()
       }
+      .lineLimit(1)
       .font(.system(.caption2).monospacedDigit())
       .foregroundStyle(Color.tideText2)
     }
     .accessibilityElement()
-    .accessibilityLabel("\(clock(position)) of \(clock(duration))")
+    .accessibilityLabel(
+      ["\(clock(position)) of \(clock(duration))", device].compactMap { $0 }.joined(separator: ", "))
   }
 }
 

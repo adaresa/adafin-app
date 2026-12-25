@@ -68,7 +68,7 @@ const session = () => ({
   Id: "tv-session",
   UserId: "me",
   DeviceId: "tv",
-  DeviceName: "SHIELD",
+  DeviceName: playing?.item.SeriesName ? "SHIELD" : "Living room TV",
   Client: "Adafin",
   SupportsRemoteControl: true,
   SupportedCommands: ["SetSubtitleStreamIndex", "VolumeUp", "VolumeDown"],
