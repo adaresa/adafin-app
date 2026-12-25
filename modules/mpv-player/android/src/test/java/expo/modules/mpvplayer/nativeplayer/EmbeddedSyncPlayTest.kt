@@ -6,7 +6,7 @@ import org.junit.Test
 class EmbeddedSyncPlayTest {
     private class Harness {
         val calls = mutableListOf<String>()
-        val actions = mutableListOf<Map<String, Any?>>()
+        val actions = mutableListOf<Map<String, Any>>()
         val due = mutableListOf<() -> Unit>()
         var position = 20.0
         val sync = EmbeddedSyncPlay(

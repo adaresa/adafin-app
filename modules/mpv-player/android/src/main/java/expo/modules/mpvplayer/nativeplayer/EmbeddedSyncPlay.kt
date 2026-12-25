@@ -13,7 +13,7 @@ import kotlin.math.min
  */
 internal class EmbeddedSyncPlay(
     private val player: Player,
-    private val emit: (Map<String, Any?>) -> Unit,
+    private val emit: (Map<String, Any>) -> Unit,
     nowMs: () -> Long,
     schedule: (Long, () -> Unit) -> (() -> Unit)
 ) {
@@ -78,11 +78,11 @@ internal class EmbeddedSyncPlay(
     }
 
     private fun send(action: String, position: Double) = emit(
-        mapOf(
-            "action" to action,
-            "positionSec" to position,
-            "playlistItemId" to state?.currentPlaylistItemId
-        )
+        buildMap {
+            put("action", action)
+            put("positionSec", position)
+            state?.currentPlaylistItemId?.let { put("playlistItemId", it) }
+        }
     )
 
     /**
