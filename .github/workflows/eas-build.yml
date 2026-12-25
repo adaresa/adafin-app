@@ -64,25 +64,17 @@ jobs:
       - name: 📦 Install dependencies (bun)
         run: bun install --frozen-lockfile
 
+      # The log is public: queue-build.sh keeps the Apple team's name and id out of it.
       - name: 🍎 iPhone, production, submitted to TestFlight
         if: inputs.platforms == 'both' || inputs.platforms == 'ios'
-        run: |
-          bunx eas-cli build --profile production --platform ios --non-interactive --no-wait \
-            --auto-submit --json > ios.json
-          echo "iPhone build: $(jq -r '.[0].id' ios.json)" >> "$GITHUB_STEP_SUMMARY"
+        run: scripts/eas/queue-build.sh "iPhone" --profile production --platform ios --auto-submit
 
       - name: 🤖 Android, preview APK
         if: inputs.platforms == 'both' || inputs.platforms == 'android'
-        run: |
-          bunx eas-cli build --profile preview --platform android --non-interactive --no-wait \
-            --json > android.json
-          echo "Android build: $(jq -r '.[0].id' android.json)" >> "$GITHUB_STEP_SUMMARY"
+        run: scripts/eas/queue-build.sh "Android" --profile preview --platform android
 
       - name: 📺 Android TV, production APK
         if: inputs.platforms == 'android-tv'
         env:
           EXPO_TV: "1"
-        run: |
-          bunx eas-cli build --profile production-apk-tv --platform android --non-interactive \
-            --no-wait --json > android-tv.json
-          echo "Android TV build: $(jq -r '.[0].id' android-tv.json)" >> "$GITHUB_STEP_SUMMARY"
+        run: scripts/eas/queue-build.sh "Android TV" --profile production-apk-tv --platform android
