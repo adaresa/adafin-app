@@ -1,0 +1,7 @@
+{
+  "name": "shell-1449fe8b",
+  "kind": "shell",
+  "text": "xcrun simctl launch --terminate-running-process $WALK_WATCH com.kvaus.adafin.watchkitapp; sleep 25; date;  xcrun simctl spawn $WALK_WATCH log show --last 40s --style compact --predicate \"process == \\\"AdafinWatch\\\" AND (eventMessage CONTAINS \\\"response_status\\\" OR eventMessage CONTAINS \\\"pplication\\\")\" 2>&1 | cut -c12-260 | grep -o \"response_status=[0-9]*\\|.*handleApplicationContext.*\\|.*context data.*\" | tail -12",
+  "device": "",
+  "run": "51831892501"
+}
