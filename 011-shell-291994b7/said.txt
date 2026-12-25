@@ -1,0 +1,33 @@
+worked, 58 s at 06:37:44 UTC
+== failing next
+""
+""
+mode=pinned
+state=PAUSED(2), position=9600
+description=The Beverly Hillbillies
+mode=pinned
+state=PAUSED(2), position=9600
+description=The Beverly Hillbillies
+0 command Unpause at 6.8703603 s
+0 group StateUpdate {"State":"Playing","Reason":"Unpause"}
+0 /SyncPlay/Unpause: 204 
+3 group PlayQueue {"Reason":"NextItem","LastUpdate":"2026-12-25T06:36:50.0425827Z","Playlist":[{"ItemId":"f6d88e5fd08e8
+4 /SyncPlay/NextItem: 204 
+6 command Pause at 0 s
+6 /SyncPlay/Ready: 204 
+6 command Unpause at 0 s
+6 group StateUpdate {"State":"Playing","Reason":"Unpause"}
+== next good one
+""
+mode=pinned
+state=PAUSED(2), position=9600
+description=The Beverly Hillbillies
+9 group PlayQueue {"Reason":"NextItem","LastUpdate":"2026-12-25T06:37:32.1795528Z","Playlist":[{"ItemId":"f6d88e5fd08e8
+1 /SyncPlay/NextItem: 204 
+4 command Pause at 0 s
+5 /SyncPlay/Ready: 204 
+4 group StateUpdate {"State":"Waiting","Reason":"Buffer"}
+12-25 06:36:11.266  6021  6062 I ReactNativeJS: '[PiP] MpvPlayerView.tsx:', 'startPictureInPicture → native'
+12-25 06:36:11.502  6021  6062 I ReactNativeJS: '[PiP] MpvPlayerView.tsx:', 'startPictureInPicture ← native returned'
+12-25 06:37:31.581  6021  6062 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:8096/Videos/8aa760a18def893e648d5c5e11df6f2c/stream?static=true&container=mkv&medi
+
