@@ -1,0 +1,7 @@
+{
+  "name": "shell-3078e81c",
+  "kind": "shell",
+  "text": "K='adb shell input keyevent'; $K 23; sleep 12; $K 23; sleep 1; $K 23; sleep 2; adb logcat -d | grep -E \"AndroidRuntime: Process: com.kvaus|ExoPlayerImpl: Init\" | tail -3",
+  "device": "",
+  "run": "51822138521"
+}
