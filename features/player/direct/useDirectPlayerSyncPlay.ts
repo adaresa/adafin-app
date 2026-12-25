@@ -33,7 +33,7 @@ import type { DirectStream } from "./useDirectPlayerMedia";
 
 /** What the controls do in a group: each one asks for everybody. */
 export interface PlayerGroup {
-  /** Its name and what it is doing: why a video stopped here that nobody here stopped. */
+  /** What it is doing and its name: why a video stopped here that nobody here stopped. */
   status: string;
   hasNext: boolean;
   next: () => void;
@@ -268,11 +268,12 @@ export const useDirectPlayerSyncPlay = ({
     [ask],
   );
 
+  // The name last: a long one is cut off at its end.
   const status = [
-    group?.GroupName,
     connected
       ? t(`syncplay.states.${sync.groupState || "Idle"}`)
       : t("syncplay.reconnecting"),
+    group?.GroupName,
   ]
     .filter(Boolean)
     .join(" · ");
