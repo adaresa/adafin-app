@@ -1,0 +1,7 @@
+{
+  "name": "shell-4981c721",
+  "kind": "shell",
+  "text": "K=\"adb shell input keyevent\"; adb logcat -d | grep -A4 \"FATAL EXC\" | cut -c30-170| tail -6; $K 4; sleep 1; $K 4; sleep 2; $K 4; sleep 3; $K 20; sleep 1; $K 22; $K 22; $K 22; $K 22; $K 22; sleep 1; $K 23; sleep 6",
+  "device": "",
+  "run": "51815071486"
+}
