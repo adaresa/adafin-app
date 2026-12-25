@@ -177,6 +177,7 @@ jobs:
       - name: ⌚ Press everything on simulated watches
         env:
           PICTURES: ${{ runner.temp }}/pictures
+          PRINT_PICTURES: "1"
         run: bash tests/watch/run.sh "Apple Watch Series 11 (46mm)" "Apple Watch SE 3 (40mm)"
 
       - name: 📤 Keep the pictures
