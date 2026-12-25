@@ -1,0 +1,11 @@
+worked, 4 s at 05:43:39 UTC
+05:42:04.987 group StateUpdate {"State":"Paused","Reason":"Ready"}
+05:43:01.906 command Unpause at 257.0796789 s
+05:43:01.906 group StateUpdate {"State":"Playing","Reason":"Unpause"}
+05:43:05.429 command Pause at 259.6042945 s
+05:43:05.429 group StateUpdate {"State":"Waiting","Reason":"Buffer"}
+05:43:05.946 command Unpause at 259.6042945 s
+05:43:05.947 group StateUpdate {"State":"Playing","Reason":"Ready"}
+      state=PlaybackState {state=PLAYING(3), position=257483, buffered position=0, speed=1.0, updated=1117964, actions=878, custom actions=[], active item id=-1, error=null}
+      metadata: size=6, description=Night of the Living Dead, null, null
+
