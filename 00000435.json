@@ -1,0 +1,7 @@
+{
+  "name": "shell-20700e31",
+  "kind": "shell",
+  "text": "D=\"adb -s $DEVICE\"; tail -3 /tmp/friend.txt|cut -c1-160; date -u; $D shell dumpsys media_session | grep -A12 AdafinPlayer | grep -oE \"state=[A-Z]+\\([0-9]\\), position=[0-9]+|description=[^,]*\"; $D logcat -d -t 400 | grep -v \"mpv \" | grep -iE \"ReactNative|expo|Mpv|adafin\" | cut -c1-220 | tail -30;  $D logcat -d | grep -E \" mpv \" | tail -5| cut -c1-200; find / -name \"*.log\" -path \"*jellyfin*\" 2>/dev/null | head",
+  "device": "phone",
+  "run": "51734908846"
+}
