@@ -21,6 +21,18 @@ class RefreshRateMatcherTest {
         assertEquals(1, RefreshRateMatcher.pickModeId(hz60, listOf(hz5994, hz60), 59.94))
     }
 
+    // A film that already runs evenly gains nothing from a black screen.
+    @Test
+    fun keepsAnActiveModeThatIsAWholeMultiple() {
+        val hz30 = mode(6, 30f)
+        val modes = listOf(hz60, hz5994, hz50, hz30, hz24)
+        assertEquals(1, RefreshRateMatcher.pickModeId(hz60, modes, 30.0))
+        assertEquals(1, RefreshRateMatcher.pickModeId(hz60, modes, 29.97))
+        assertEquals(1, RefreshRateMatcher.pickModeId(hz60, modes, 10.0))
+        assertEquals(3, RefreshRateMatcher.pickModeId(hz50, modes, 25.0))
+        assertEquals(4, RefreshRateMatcher.pickModeId(hz60, modes, 24.0))
+    }
+
     @Test
     fun takesTheClosestRateWhenTheActiveModeDoesNotSuit() {
         assertEquals(2, RefreshRateMatcher.pickModeId(hz50, listOf(hz60, hz5994, hz50), 59.94))

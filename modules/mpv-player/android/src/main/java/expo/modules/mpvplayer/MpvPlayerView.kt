@@ -55,6 +55,7 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
     private var surfaceView: SurfaceView
     private var renderer: MPVLayerRenderer? = null
     private var rendererVoDriver: String? = null
+    private var rendererTvDecoder: String? = null
     private var pipController: PiPController? = null
 
     private var currentUrl: String? = null
@@ -224,19 +225,21 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
         registerLifecycleCallbacks()
     }
 
-    /** Lazily, on the first load: the vo driver is fixed at construction and comes with the source. */
-    private fun ensureRendererStarted(voDriver: String?) {
+    /** Lazily, on the first load: the drivers are fixed at construction and come with the source. */
+    private fun ensureRendererStarted(config: VideoLoadConfig) {
         if (rendererStarted) {
             loadPendingVideo()
             return
         }
 
         try {
-            val wantedVoDriver = voDriver ?: "gpu-next"
-            if (renderer == null || rendererVoDriver != wantedVoDriver) {
+            val wantedVoDriver = config.voDriver ?: "gpu-next"
+            val wantedTvDecoder = resolveMpvTvDecoder(config.tvDecoder)
+            if (renderer == null || rendererVoDriver != wantedVoDriver || rendererTvDecoder != wantedTvDecoder) {
                 renderer?.stop()
-                renderer = MPVLayerRenderer(context, voDriver = wantedVoDriver)
+                renderer = MPVLayerRenderer(context, voDriver = wantedVoDriver, tvDecoder = wantedTvDecoder)
                 rendererVoDriver = wantedVoDriver
+                rendererTvDecoder = wantedTvDecoder
             }
             // On every start: cleanup() nulls the delegate but keeps the renderer.
             renderer?.delegate = this
@@ -270,7 +273,7 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
             syncSurfaceSizeToView()
         }
 
-        pendingConfig?.let { ensureRendererStarted(it.voDriver) }
+        pendingConfig?.let(::ensureRendererStarted)
     }
 
     override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
@@ -325,7 +328,7 @@ class MpvPlayerView(context: Context, appContext: AppContext) : ExpoView(context
 
         pendingConfig = config
         if (surfaceReady) {
-            ensureRendererStarted(config.voDriver)
+            ensureRendererStarted(config)
         }
     }
 

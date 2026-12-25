@@ -77,6 +77,8 @@ export type VideoSource = {
   };
   /** Android only. */
   voDriver?: "gpu-next" | "gpu";
+  /** Android TV only: mpv's hwdec, "mediacodec-copy" when left out. Builds before it ignore it. */
+  tvDecoder?: "mediacodec-copy" | "mediacodec" | "no";
 };
 
 export type MpvPlayerViewProps = {

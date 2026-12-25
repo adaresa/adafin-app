@@ -27,6 +27,7 @@ internal fun normalizeVideoDimensions(width: Int, height: Int, rotation: Int): P
 class MPVLayerRenderer(
     private val context: Context,
     private val voDriver: String = "gpu-next",
+    private val tvDecoder: String = resolveMpvTvDecoder(null),
 ) : PlayerEngine, MPVLib.EventObserver {
 
     companion object {
@@ -126,7 +127,7 @@ class MPVLayerRenderer(
                 detachNow = { detachOnQueue(mpv) },
             )
             mpv.addObserver(this)
-            mpv.applyStartOptions(context, voDriver, isTv)
+            mpv.applyStartOptions(context, voDriver, tvDecoder, isTv)
             checkMpvCertificates(mpv::setOptionString) { Log.w(TAG, it) }
             val caExport = MpvTrustAnchors.export(context)
             mpv.initialize()

@@ -4,13 +4,17 @@ import android.media.MediaCodecInfo
 import android.media.MediaCodecList
 import android.os.Build
 import expo.modules.kotlin.Promise
+import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import expo.modules.mpvplayer.nativeplayer.DisplayModeSwitcher
 import expo.modules.mpvplayer.nativeplayer.SyncPlayCommandRecord
 import expo.modules.mpvplayer.nativeplayer.SyncPlayStateRecord
 import expo.modules.mpvplayer.nativeplayer.engine.VideoLoadConfig
 
 class MpvPlayerModule : Module() {
+    private val displayMode = DisplayModeSwitcher { appContext.currentActivity }
+
     override fun definition() = ModuleDefinition {
         Name("MpvPlayer")
 
@@ -28,6 +32,15 @@ class MpvPlayerModule : Module() {
         Function("supportsAv1HardwareDecode") {
             hasHardwareAv1Decoder()
         }
+
+        // Android TV: the display's mode follows the video's frame rate, for either engine.
+        AsyncFunction("matchDisplayRefreshRate") { contentFrameRate: Double ->
+            displayMode.matchContentFrameRate(contentFrameRate)
+        }.runOnQueue(Queues.MAIN)
+
+        AsyncFunction("restoreDisplayRefreshRate") {
+            displayMode.restore()
+        }.runOnQueue(Queues.MAIN)
 
         View(MpvPlayerView::class) {
             Prop("source") { view: MpvPlayerView, source: Map<String, Any?>? ->
@@ -254,6 +267,7 @@ private fun videoLoadConfig(source: Map<String, Any?>?): VideoLoadConfig? {
         initialAudioId = (source["initialAudioId"] as? Number)?.toInt(),
         loop = (source["loop"] as? Boolean) ?: false,
         voDriver = source["voDriver"] as? String,
+        tvDecoder = source["tvDecoder"] as? String,
         cacheEnabled = cacheConfig?.get("enabled") as? String,
         cacheSeconds = (cacheConfig?.get("cacheSeconds") as? Number)?.toInt(),
         demuxerMaxBytes = (cacheConfig?.get("maxBytes") as? Number)?.toInt(),

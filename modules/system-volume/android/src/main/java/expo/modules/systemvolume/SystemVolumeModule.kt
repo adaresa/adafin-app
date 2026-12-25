@@ -57,6 +57,20 @@ class SystemVolumeModule : Module() {
     // No system panel: the app shows its own slider wherever it sets the volume.
     Function("setVolume") { volume: Double -> setVolume(volume) }
 
+    // As a volume key: a TV box on HDMI-CEC sends it on to the TV or receiver, where setStreamVolume
+    // changes nothing. With the system's bar, as whoever watches did not press anything.
+    AsyncFunction("adjustVolume") { direction: Int ->
+      try {
+        audioManager.adjustStreamVolume(
+          AudioManager.STREAM_MUSIC,
+          if (direction > 0) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER,
+          AudioManager.FLAG_SHOW_UI,
+        )
+      } catch (e: SecurityException) {
+        Log.w(TAG, "adjustStreamVolume refused", e)
+      }
+    }
+
     AsyncFunction("setVolumeIndicatorHidden") { hidden: Boolean ->
       indicatorHidden = hidden
       applyIndicatorHidden()
