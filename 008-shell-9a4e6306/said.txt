@@ -1,0 +1,35 @@
+worked, 38 s at 06:34:34 UTC
+""
+== next
+""
+mode=pinned
+state=PLAYING(3), position=0
+description=Charade
+8 group PlayQueue {"Reason":"NextItem","LastUpdate":"2026-12-25T06:34:01.917799Z","Playlist":[{"ItemId":"f6d88e5fd08e8f
+9 /SyncPlay/NextItem: 204 
+8 command Pause at 0 s
+9 /SyncPlay/Ready: 204 
+4 group StateUpdate {"State":"Waiting","Reason":"Buffer"}
+6 command Unpause at 0 s
+6 group StateUpdate {"State":"Playing","Reason":"Ready"}
+== friend pauses
+""
+mode=pinned
+state=PAUSED(2), position=8799
+description=Charade
+""
+mode=pinned
+state=PLAYING(3), position=8799
+description=Charade
+6 command Pause at 8.7905092 s
+6 group StateUpdate {"State":"Paused","Reason":"Pause"}
+7 /SyncPlay/Pause: 204 
+8 command Unpause at 8.7905092 s
+8 group StateUpdate {"State":"Playing","Reason":"Unpause"}
+9 /SyncPlay/Unpause: 204 
+== screen off
+mode=pinned
+state=PLAYING(3), position=18599
+description=Charade
+  mWakefulness=Asleep
+
