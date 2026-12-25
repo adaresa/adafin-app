@@ -1,0 +1,7 @@
+{
+  "name": "shell-94be5e0d",
+  "kind": "shell",
+  "text": "T=\"adb -s emulator-5554\"; k(){ for x in $*; do $T shell input keyevent $x; sleep 1.2; done; }; $T exec-out screencap -p > /home/runner/walk/x.png; k 4; sleep 2; k 4; sleep 2; k 22 22 22 23; sleep 3",
+  "device": "tv",
+  "run": "51736094199"
+}
