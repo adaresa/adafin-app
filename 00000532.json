@@ -1,0 +1,7 @@
+{
+  "name": "steps-f15834b6",
+  "kind": "steps",
+  "text": "- tapOn:\n    id: account-button\n- waitForAnimationToEnd:\n    timeout: 3000\n- tapOn: \"Log out\"\n- waitForAnimationToEnd:\n    timeout: 3000\n- tapOn:\n    point: \"68%,57%\"\n- waitForAnimationToEnd:\n    timeout: 8000\n",
+  "device": "",
+  "run": "51830907699"
+}
