@@ -1,0 +1,7 @@
+{
+  "name": "shell-3c4fc69a",
+  "kind": "shell",
+  "text": "adb unroot; sleep 3; adb wait-for-device; adb shell am force-stop dev.mobile.maestro; adb shell am force-stop dev.mobile.maestro.test; pkill -f \"adb.*instrument\" ; sleep 1; adb forward --list",
+  "device": "",
+  "run": "51720462891"
+}
