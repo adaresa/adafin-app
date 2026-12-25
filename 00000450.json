@@ -1,0 +1,7 @@
+{
+  "name": "shell-75807fce",
+  "kind": "shell",
+  "text": "echo; tail -3 /tmp/friend.txt | cut -c1-120",
+  "device": "tv",
+  "run": "51736581166"
+}
