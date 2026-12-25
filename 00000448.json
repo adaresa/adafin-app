@@ -1,0 +1,7 @@
+{
+  "name": "shell-7017357f",
+  "kind": "shell",
+  "text": "for x in 20 23; do adb -s emulator-5554 shell input keyevent $x; sleep 1.2; done; sleep 2",
+  "device": "tv",
+  "run": "51736334859"
+}
