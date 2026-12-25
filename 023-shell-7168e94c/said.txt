@@ -1,0 +1,19 @@
+worked, 41 s at 05:56:14 UTC
+== screenoff
+state=PLAYING(3), position=258584
+description=Night of the Living Dead
+05:51:15.657 group StateUpdate {"State":"Playing","Reason":"Unpause"}
+05:54:20.573 /SyncPlay/List: 200 [{"GroupId":"bfa8307438dd4e45b069778ab8e0776d","GroupName":"Movie night","State":"Playing","Participants":[
+== screenoff
+== screenon
+state=PLAYING(3), position=259384
+description=Night of the Living Dead
+== pausehome
+""
+state=PAUSED(2), position=277284
+description=Night of the Living Dead
+== return
+Warning: Activity not started, its current task has been brought to the front
+state=PAUSED(2), position=276183
+description=Night of the Living Dead
+
