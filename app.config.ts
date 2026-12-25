@@ -64,6 +64,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ]);
 
     // <iphone-only: fingerprint.config.js>
+    // The Apple Watch app, for modules/watch-link.
+    config.plugins?.push("./plugins/withWatchApp.ts");
     // iOS shows an app only the network services it names: Android TV's remote,
     // for modules/tv-link. withCast adds its own.
     config.ios = {

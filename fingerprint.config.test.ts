@@ -126,4 +126,29 @@ describe("fingerprint.config.js", () => {
       text,
     );
   });
+
+  // A fix to the watch app would leave the iPhones without updates until their next build, and the
+  // Android phones too.
+  it("leaves the watch app out", () => {
+    const strip = (source: object, text: string) =>
+      config.fileHookTransform(source, text, true);
+    expect(
+      strip(
+        { type: "contents", id: "expoConfig" },
+        '{"plugins":["./plugins/withCast.ts","./plugins/withWatchApp.ts"]}',
+      ),
+    ).toBe('{"plugins":["./plugins/withCast.ts"]}');
+    expect(
+      strip(
+        { type: "file", filePath: "app.config.ts" },
+        readFileSync(path.join(__dirname, "app.config.ts"), "utf8"),
+      ),
+    ).not.toContain("withWatchApp");
+    expect(config.ignorePaths).toEqual(
+      expect.arrayContaining([
+        "targets/AdafinWatch/**",
+        "plugins/withWatchApp.{js,ts}",
+      ]),
+    );
+  });
 });

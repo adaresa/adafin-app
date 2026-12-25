@@ -1,0 +1,40 @@
+# The watch app alone, for its tests: the real project (plugins/withWatchApp.ts) builds it together with
+# the whole iPhone app, which takes twenty minutes. `run.sh` turns this into an Xcode project.
+name: AdafinWatchTests
+options:
+  bundleIdPrefix: com.kvaus
+  deploymentTarget:
+    watchOS: "10.0"
+settings:
+  SWIFT_VERSION: "5.9"
+  CODE_SIGN_IDENTITY: "-"
+targets:
+  AdafinWatch:
+    type: application
+    platform: watchOS
+    sources: ../../targets/AdafinWatch
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.kvaus.adafin.watchkitapp
+      INFOPLIST_FILE: ../../targets/AdafinWatch/Info.plist
+      GENERATE_INFOPLIST_FILE: NO
+      ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+      ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+      MARKETING_VERSION: "1.0"
+      CURRENT_PROJECT_VERSION: "1"
+  UITests:
+    type: bundle.ui-testing
+    platform: watchOS
+    sources: UITests
+    dependencies:
+      - target: AdafinWatch
+    settings:
+      TEST_TARGET_NAME: AdafinWatch
+      GENERATE_INFOPLIST_FILE: YES
+schemes:
+  AdafinWatch:
+    build:
+      targets:
+        AdafinWatch: all
+        UITests: [test]
+    test:
+      targets: [UITests]

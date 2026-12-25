@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# The watch app on simulated watches: run.sh [watch name ...]. Pictures go to $PICTURES, a folder per watch.
+set -euo pipefail
+cd "$(dirname "$0")"
+pictures=${PICTURES:-$PWD/pictures}
+[ $# -gt 0 ] || set -- "Apple Watch Series 11 (46mm)"
+command -v xcodegen > /dev/null || brew install --quiet xcodegen
+xcodegen generate --quiet
+node standin.mjs 8099 &
+trap 'kill %1' EXIT
+for watch; do
+  # The newest system that has this watch.
+  id=$(xcrun simctl list devices available | grep -F "$watch (" | tail -1 | grep -oE "[0-9A-F-]{36}")
+  xcrun simctl bootstatus "$id" -b > /dev/null
+  folder="$pictures/$(echo "$watch" | tr -dc '[:alnum:]')"
+  rm -rf "$folder" result.xcresult && mkdir -p "$folder"
+  code=0
+  xcodebuild test -project AdafinWatchTests.xcodeproj -scheme AdafinWatch -destination "id=$id" \
+    -derivedDataPath build -resultBundlePath result.xcresult > "$folder/xcodebuild.log" 2>&1 || code=$?
+  grep -E "error:|Test Case .*(passed|failed)|warning: .*AdafinWatch" "$folder/xcodebuild.log" | sort -u || tail -60 "$folder/xcodebuild.log"
+  [ ! -d result.xcresult ] || xcrun xcresulttool export attachments --path result.xcresult --output-path "$folder" || true
+  xcrun simctl shutdown "$id" || true
+  [ "$code" = 0 ] || exit "$code"
+done

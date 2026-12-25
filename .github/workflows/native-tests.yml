@@ -12,6 +12,12 @@ on:
   merge_group:
     types: [checks_requested]
   workflow_dispatch:
+    inputs:
+      only:
+        description: Which checks to run
+        type: choice
+        default: all
+        options: [all, watch]
 
 permissions:
   contents: read
@@ -26,6 +32,7 @@ jobs:
     runs-on: ubuntu-26.04
     outputs:
       modules: ${{ steps.filter.outputs.modules }}
+      watch: ${{ steps.filter.outputs.watch }}
     steps:
       - name: 📥 Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -45,11 +52,15 @@ jobs:
               - 'scripts/ios/**'
               - 'e2e/fixtures/receiver-protocol/**'
               - '.github/workflows/native-tests.yml'
+              - 'targets/AdafinWatch/**'
+            watch:
+              - 'targets/AdafinWatch/**'
+              - 'tests/watch/**'
 
   android-unit:
     name: 🤖 Android module unit tests
     needs: changes
-    if: needs.changes.outputs.modules == 'true' || github.event_name == 'workflow_dispatch'
+    if: needs.changes.outputs.modules == 'true' || inputs.only == 'all'
     runs-on: ubuntu-26.04
     timeout-minutes: 45
     steps:
@@ -131,7 +142,7 @@ jobs:
   ios-checks:
     name: 🍎 iOS standalone Swift checks
     needs: changes
-    if: needs.changes.outputs.modules == 'true' || github.event_name == 'workflow_dispatch'
+    if: needs.changes.outputs.modules == 'true' || inputs.only == 'all'
     runs-on: macos-26
     timeout-minutes: 20
     steps:
@@ -145,3 +156,33 @@ jobs:
       # CocoaPods: no pods installed, no simulator.
       - name: 🧪 Run the standalone Swift checks
         run: bash scripts/ios/run-native-checks.sh
+
+  watch:
+    name: ⌚ Watch app
+    needs: changes
+    if: needs.changes.outputs.watch == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          show-progress: false
+          persist-credentials: false
+
+      - name: 🧪 Check its rules
+        run: bash scripts/ios/test-watch-remote.sh
+
+      # The smallest and the largest watch Apple sells.
+      - name: ⌚ Press everything on simulated watches
+        env:
+          PICTURES: ${{ runner.temp }}/pictures
+        run: bash tests/watch/run.sh "Apple Watch Series 11 (46mm)" "Apple Watch SE 3 (40mm)"
+
+      - name: 📤 Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: watch-pictures
+          path: ${{ runner.temp }}/pictures
+          retention-days: 7
