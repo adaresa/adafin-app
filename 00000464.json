@@ -1,0 +1,7 @@
+{
+  "name": "shell-9a4e6306",
+  "kind": "shell",
+  "text": "D=\"adb -s $DEVICE\"; st(){ $D shell dumpsys activity activities | grep -m1 -oE \"mode=pinned\"; $D shell dumpsys media_session | grep -A12 AdafinPlayer | grep -oE \"state=[A-Z]+\\([0-9]\\), position=[0-9]+|description=[^,]*\"; }; fr(){ tail -n +$((n+1)) /tmp/friend.txt | grep -v \"List\" | cut -c12-130; }\ncurl -s localhost:9099/play; sleep 5; n=$(wc -l < /tmp/friend.txt); echo \"== next\"; curl -s localhost:9099/next; sleep 11; st; fr\necho \"== friend pauses\"; n=$(wc -l < /tmp/friend.txt); curl -s localhost:9099/pause; sleep 4; st; curl -s localhost:9099/play; sleep 3;  st; fr\necho \"== screen off\"; n=$(wc -l < /tmp/friend.txt); $D shell input keyevent 223; sleep 14; st; $D shell dumpsys power | grep -m1 mWakefulness; fr",
+  "device": "phone",
+  "run": "51740391650"
+}
