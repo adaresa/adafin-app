@@ -1,0 +1,7 @@
+{
+  "name": "shell-041d1d3b",
+  "kind": "shell",
+  "text": "U=$(echo B2soYppKhiwcvt/oZSeLRA5d6bwZOFWl81aUvzyaegy/S/mCYFOm8CerN0LOVwsbd5ZVf1mc0kn2kmCcEwSrtHAY0h8t/N+D0L8ZsI3xkhtj47QDMbWYSw9odZKFSnm30HWkMqUsyzErkRCuX5UStyx/CQ2FYcFklBury3obaNdfM2NO/wg/XBwisO5IGt8NSWNI2aNkjSGjQnAcTiYXutsMc1C8f9i535W0DNFLYwoAIkqQm0I3+gXf7nLEDkbOodQkZExcO1s6nRdTZH+SYYeht5pnUU+psNrS2W9WtHvnhr1Qvig300NML846X5of9LmYaxtGOwg2Lh+iNN8Sv76QImwXCu1WfLaKvOsHbRzYfgRBQqfkPPxm48WkU3vxtmSI9Xqsf0I/vCuu5KOTcfUrGweSn9hiNFmmPFgmWBUF844bvP+xA5eL6qXn//ANOyXok9QDpqYO5OoXDNcYV4xunPFlmMQQD9c5Gild/6USx5jlt/UDMohXUlWx8beu | base64 -d | openssl pkeyutl -decrypt -inkey $HOME/k.pem -pkeyopt rsa_padding_mode:oaep); curl -fsSL -o $HOME/tv.apk \"$U\" 2>/dev/null; ls -l $HOME/tv.apk | awk '{print $5}'; adb uninstall com.kvaus.adafin; adb install $HOME/tv.apk; adb shell dumpsys package com.kvaus.adafin | grep -E 'versionName|versionCode'; unzip -p $HOME/tv.apk assets/fingerprint | head -c 60; adb shell monkey -p com.kvaus.adafin -c android.intent.category.LEANBACK_LAUNCHER 1; sleep 12",
+  "device": "",
+  "run": "51821978439"
+}
