@@ -1,0 +1,7 @@
+{
+  "name": "shell-78642d61",
+  "kind": "shell",
+  "text": "date; uptime | sed 's/.*load/load/'\nxcrun simctl spawn $WALK_PHONE log show --last 4m --style compact --predicate 'process == \"Adafin\" AND (subsystem == \"com.apple.wcd\" OR eventMessage CONTAINS \"WatchLink\")' 2>&1 | cut -c12-260 | sed 's/com.apple.wcd//' | grep -v \"no change\\|pairedDevices\" | tail -9\necho WATCH; xcrun simctl spawn $WALK_WATCH log show --last 4m --style compact --predicate 'process == \"AdafinWatch\" AND subsystem == \"com.apple.wcd\"' 2>&1 | cut -c12-260 | sed 's/com.apple.wcd//' | tail -9",
+  "device": "",
+  "run": "51823142581"
+}
