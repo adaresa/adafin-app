@@ -1,0 +1,29 @@
+worked, 23 s at 05:49:26 UTC
+""
+""
+05:46:15.048 /SyncPlay/Pause: 204 
+05:46:15.818 group StateUpdate {"State":"Waiting","Reason":"Buffer"}
+05:46:17.224 command Pause at 97.0894729 s
+05:46:17.224 group StateUpdate {"State":"Paused","Reason":"Ready"}
+05:48:30.790 group StateUpdate {"State":"Waiting","Reason":"Buffer"}
+05:48:34.945 group StateUpdate {"State":"Waiting","Reason":"Ready"}
+05:48:36.670 group StateUpdate {"State":"Waiting","Reason":"Buffer"}
+05:48:40.380 command Pause at 97.0894729 s
+05:48:40.380 group StateUpdate {"State":"Paused","Reason":"Ready"}
+05:49:08.925 command Unpause at 97.0894729 s
+05:49:08.925 group StateUpdate {"State":"Playing","Reason":"Unpause"}
+05:49:08.926 /SyncPlay/Unpause: 204 
+05:49:16.125 command Pause at 103.289884 s
+05:49:16.125 group StateUpdate {"State":"Waiting","Reason":"Buffer"}
+05:49:17.038 command Unpause at 103.289884 s
+05:49:17.038 group StateUpdate {"State":"Playing","Reason":"Ready"}
+05:49:21.038 command Pause at 106.1826341 s
+05:49:21.038 group StateUpdate {"State":"Paused","Reason":"Pause"}
+05:49:21.041 /SyncPlay/Pause: 204 
+05:49:22.014 group StateUpdate {"State":"Waiting","Reason":"Buffer"}
+05:49:22.336 command Pause at 106.1826341 s
+05:49:22.336 group StateUpdate {"State":"Paused","Reason":"Ready"}
+      state=PlaybackState {state=PAUSED(2), position=106246, buffered position=0, speed=0.0, updated=1495320, actions=862, custom actions=[], active item id=-1, error=null}
+      metadata: size=6, description=Charade, null, null
+12-25 05:48:29.985  7100  7100 I MpvPlayerView: [Recover] registering lifecycle recovery (isTv=null)
+
