@@ -1,0 +1,7 @@
+{
+  "name": "shell-2da9ad31",
+  "kind": "shell",
+  "text": "node --version; echo NIGHT=$NIGHT CH=$CHARADE EP=$EPISODE HB=$HILLBILLIES DEV=$DEVICE; pwd; F=$(find $HOME /home/runner/work . -name fakefriend.mjs 2>/dev/null | head -1); echo $F; (setsid node $F http://127.0.0.1:8096 $WALK_USER $PASSWORD > /tmp/friend.txt 2>&1 &); sleep 3; curl -s \"localhost:9099/new?id=$NIGHT,$CHARADE&sec=20\"; sleep 1; cat /tmp/friend.txt; adb devices",
+  "device": "",
+  "run": "51733143646"
+}
