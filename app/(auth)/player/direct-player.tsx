@@ -1,3 +1,4 @@
+import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client/models";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import {
   useLocalSearchParams,
@@ -261,6 +262,7 @@ export default function DirectPlayerPage() {
   } = useDirectPlayerSyncPlay({
     videoRef,
     item,
+    itemId,
     stream,
     offline,
     startTicks,
@@ -829,6 +831,11 @@ export default function DirectPlayerPage() {
     });
   };
 
+  const lastLoadedRef = useRef<{
+    item: BaseItemDto;
+    stream: DirectStream;
+  } | null>(null);
+
   const online = isConnected && serverConnected === true;
   useEffect(() => {
     if (!streamLost || !online) return;
@@ -849,13 +856,20 @@ export default function DirectPlayerPage() {
       />
     );
   }
-  if (itemStatus.isLoading || streamStatus.isLoading || !item || !stream) {
-    return <LoadingScreen item={item} />;
-  }
+  const loaded =
+    !itemStatus.isLoading && !streamStatus.isLoading && item && stream
+      ? { item, stream }
+      : null;
+  if (loaded) lastLoadedRef.current = loaded;
+  const last = lastLoadedRef.current;
+  // The group's next video goes into the same view: without it Android closes picture in
+  // picture. Another stream of the same video needs a new view, as its URL can be the same.
+  const shown = loaded ?? (inGroup && last?.item.Id !== itemId ? last : null);
+  if (!shown) return <LoadingScreen item={item} />;
 
   const sharedControls = {
-    mediaSource: stream.mediaSource,
-    item,
+    mediaSource: shown.stream.mediaSource,
+    item: shown.item,
     togglePlay,
     isPlaying,
     isSeeking,
@@ -884,8 +898,8 @@ export default function DirectPlayerPage() {
     <OfflineModeProvider isOffline={offline}>
       <PlayerProvider
         playerRef={videoRef}
-        item={item}
-        mediaSource={stream.mediaSource}
+        item={shown.item}
+        mediaSource={shown.stream.mediaSource}
         isVideoLoaded={isVideoLoaded}
         tracksReady={tracksReady}
         downloadedItem={downloadedItem}
@@ -918,7 +932,8 @@ export default function DirectPlayerPage() {
                 backgroundPlayback={!Platform.isTV}
                 sessionSkipSeconds={sessionSkipSeconds}
                 liveStream={
-                  item.Type === "Program" || item.Type === "TvChannel"
+                  shown.item.Type === "Program" ||
+                  shown.item.Type === "TvChannel"
                 }
                 onProgress={onProgress}
                 onPlaybackStateChange={onPlaybackStateChanged}
@@ -952,7 +967,9 @@ export default function DirectPlayerPage() {
             </View>
             {isMounted &&
               !isPipMode &&
-              (playbackFailed || streamLost ? (
+              (!loaded ? (
+                <LoadingScreen item={item} />
+              ) : playbackFailed || streamLost ? (
                 <ErrorScreen
                   item={item}
                   title={

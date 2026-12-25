@@ -37,7 +37,7 @@ against the Jellyfin 10.11 server and web sources, and run against 10.11.11.
 | Play buttons | In a group they carry the SyncPlay icon and play for everyone, through `usePlayMedia` |
 | Queue in the player | Native, fed by `buildNativeSyncPlayState`: `SyncPlayQueueView.swift` (a sheet, iOS), `TVSyncPlayPanel.swift` (a focus panel on its own layer, tvOS), `TvSyncPlayPanel.kt` (the Apple TV panel for a DPAD, Android TV). Android phones: `GroupPanel`, under More, from the parts of `SyncPlayPanel` |
 | `NativePlayerProvider`, `useDirectPlayerSyncPlay` | The player adapter: decoder state in, group commands out |
-| `EmbeddedSyncPlay.kt` | The same rule for the embedded view of Android phones: what the user does outside the controls (notification, headset, picture in picture) is a request, only a command moves the decoder. In Kotlin because Android stops JS timers with the screen off |
+| `EmbeddedSyncPlay.kt` | The same rule for the embedded view of Android phones: what the user does outside the controls (notification, headset, picture in picture) is a request, only a command moves the decoder. In Kotlin because Android stops JS timers in picture in picture |
 | Swift and Kotlin `SyncPlayCommandScheduler` | Runs a command at its deadline, on the decoder |
 
 Tuning lives in `constants/SyncPlay.ts`, with the reason for each value.

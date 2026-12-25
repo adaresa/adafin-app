@@ -8,10 +8,15 @@ import {
   useState,
 } from "react";
 import { toast } from "sonner-native";
+import type { PlayRequest } from "@/features/player/playRequest";
 import { dispatchNativeSyncPlayAction } from "@/features/player/syncPlay";
 import { NativeSyncPlayBufferingReporter } from "@/features/player/syncPlayBuffering";
 import { followsGroupsInJsPlayer } from "@/features/syncplay/availability";
-import { groupPlayerOpened } from "@/features/syncplay/groupPlayer";
+import {
+  groupPlayerOpened,
+  isGroupPlayerOpen,
+} from "@/features/syncplay/groupPlayer";
+import useRouter from "@/hooks/useAppRouter";
 import { useHaptic } from "@/hooks/useHaptic";
 import { usePlayMedia } from "@/hooks/usePlayMedia";
 import type {
@@ -31,6 +36,8 @@ export interface PlayerGroup {
   next: () => void;
   previous: () => void;
   playItem: (item: BaseItemDto) => void;
+  /** Puts the group's video in the player that is open. False when that takes a new one. */
+  openHere: (req: PlayRequest) => boolean;
 }
 
 /**
@@ -40,6 +47,7 @@ export interface PlayerGroup {
 export const useDirectPlayerSyncPlay = ({
   videoRef,
   item,
+  itemId: routeItemId,
   stream,
   offline,
   startTicks,
@@ -48,12 +56,14 @@ export const useDirectPlayerSyncPlay = ({
 }: {
   videoRef: RefObject<MpvPlayerViewRef | null>;
   item: BaseItemDto | null;
+  itemId: string;
   stream: DirectStream | null;
   offline: boolean;
   startTicks: number;
   isPlayingRef: RefObject<boolean>;
   close: () => void;
 }) => {
+  const router = useRouter();
   const sync = useSyncPlay();
   const syncRef = useRef(sync);
   syncRef.current = sync;
@@ -152,10 +162,15 @@ export const useDirectPlayerSyncPlay = ({
     if (!followsGroupsInJsPlayer) return;
     const closed = groupPlayerOpened();
     return () => {
-      // Another player took over: a new video, or this one at another quality.
-      if (closed() || closedByGroupRef.current) return;
-      const { enabled, watching, stopWatching } = syncRef.current;
-      if (enabled && watching) void stopWatching().catch(() => {});
+      closed();
+      if (closedByGroupRef.current) return;
+      // A new screen in this one's place (another quality) mounts only after this ran. No
+      // timer: Android stops those in picture in picture.
+      queueMicrotask(() => {
+        const { enabled, watching, stopWatching } = syncRef.current;
+        if (isGroupPlayerOpen() || !enabled || !watching) return;
+        void stopWatching().catch(() => {});
+      });
     };
   }, []);
 
@@ -261,9 +276,23 @@ export const useDirectPlayerSyncPlay = ({
                   { item: target },
                 );
             },
+            openHere: (req) => {
+              if (req.offline || req.itemId === routeItemId) return false;
+              // A new screen would close picture in picture and undo the lock.
+              void videoRef.current?.pause();
+              // No tracks named: the viewer's usual ones. The quality stays.
+              router.setParams({
+                itemId: req.itemId,
+                audioIndex: "",
+                subtitleIndex: "",
+                mediaSourceId: "",
+                playbackPosition: req.playbackPositionTicks?.toString() ?? "",
+              });
+              return true;
+            },
           }
         : null,
-    [inGroup, hasNext, ask, playMedia],
+    [inGroup, hasNext, ask, playMedia, router, routeItemId],
   );
 
   return {

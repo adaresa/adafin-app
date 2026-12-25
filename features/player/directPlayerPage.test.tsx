@@ -1761,6 +1761,7 @@ describe("watching together", () => {
     api.mock.onPost().reply(204);
     mockSync.enabled = true;
     mockSync.group = { GroupId: "group-1" };
+    mockSync.stopWatching.mockClear();
   });
   afterEach(() => {
     mockSync.enabled = false;
@@ -1840,6 +1841,85 @@ describe("watching together", () => {
     await screen.unmount();
     expect(mockSync.stopWatching).toHaveBeenCalledTimes(1);
     expect(mockGroupPlayer).toBeNull();
+  });
+
+  // Another quality opens a new screen, whose predecessor goes first.
+  test("a new screen in this one's place keeps following the group", async () => {
+    const view = await render(<DirectPlayerPage key='1' />, {
+      wrapper: withQueryClient,
+    });
+    await waitFor(() => expect(mockGroupPlayer).not.toBeNull());
+    await view.rerender(<DirectPlayerPage key='2' />);
+    await waitFor(() => expect(mockGroupPlayer).not.toBeNull());
+    expect(mockSync.stopWatching).not.toHaveBeenCalled();
+    await view.unmount();
+    expect(mockSync.stopWatching).toHaveBeenCalledTimes(1);
+  });
+
+  // Android closes picture in picture with the view it is of.
+  test("the group's next video goes into the same view, still in its small window and locked", async () => {
+    api.mock.onGet(/\/Items\/item-2/).reply(200, {
+      Id: "item-2",
+      Type: "Movie",
+      RunTimeTicks: RUNTIME_TICKS,
+    });
+    const view = await render(<DirectPlayerPage />, {
+      wrapper: withQueryClient,
+    });
+    await waitFor(() => expect(startReports()).toHaveLength(1));
+    await announceReady();
+    await act(async () => mockControlsProps?.setLocked?.(true));
+    const pictureInPicture = (isActive: boolean) =>
+      act(async () =>
+        mockPlayerProps?.onPictureInPictureChange?.({
+          nativeEvent: { isActive },
+        }),
+      );
+    await pictureInPicture(true);
+    const mounts = mockPlayerMounts;
+    mockRouter.setParams.mockClear();
+    mockRouter.replace.mockClear();
+
+    const before = { ...mockParams };
+    const request = { itemId: "item-2", offline: false };
+    await act(async () =>
+      expect(playInOpenPlayer({ ...request, playbackPositionTicks: 0 })).toBe(
+        true,
+      ),
+    );
+    expect(mockPlayer.pause).toHaveBeenCalled();
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+    expect(mockRouter.setParams).toHaveBeenCalledTimes(1);
+    Object.assign(mockParams, mockRouter.setParams.mock.calls[0][0]);
+    mockStreamHold.held = true;
+    mockControlsProps = null;
+    await view.rerender(<DirectPlayerPage />);
+    await waitFor(() => expect(mockStreamHold.release).toBeDefined());
+    expect(screen.getByTestId("mpv-view")).toBeTruthy();
+    expect(mockPlayerProps?.syncPlay).not.toBeNull();
+    await act(async () => {
+      mockStreamHold.held = false;
+      mockStreamHold.release?.();
+    });
+    await waitFor(() =>
+      expect(mockPlayerProps?.source?.url).toContain("item-2"),
+    );
+
+    expect(mockPlayerMounts).toBe(mounts);
+    expect(mockGroupPlayer?.getState()).toEqual(
+      expect.objectContaining({ itemId: "item-2", isReady: false }),
+    );
+    expect(mockSync.stopWatching).not.toHaveBeenCalled();
+    expect(mockControlsProps).toBeNull();
+    await pictureInPicture(false);
+    expect((mockControlsProps as ControlsProps | null)?.locked).toBe(true);
+
+    // The same video from the start: its URL is the same, so a new screen.
+    await act(async () => playInOpenPlayer(request));
+    expect(mockRouter.replace).toHaveBeenCalledTimes(1);
+    await view.unmount();
+    Object.assign(mockParams, before);
+    mockStreamHold.release = undefined;
   });
 
   test("a sleep timer ends as the group begins", async () => {

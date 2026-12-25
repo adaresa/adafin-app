@@ -467,6 +467,7 @@ test("in a group, what is picked plays for everybody, and the queue is under Mor
     hasNext: true,
     next: jest.fn(),
     previous: jest.fn(),
+    openHere: jest.fn(),
     playItem: jest.fn(),
   };
   await open({ group });

@@ -123,15 +123,16 @@ export const useDirectPlayerRemote = ({
   const seekBy = (seconds: number) =>
     seekTo(msToTicks(progress.get() + seconds * 1000));
 
-  // Another video, asked for from another device: this screen gives way to it.
+  // Another video, from another device or the group: this screen gives way to it.
   useEffect(() =>
     registerOpenPlayer((req) => {
       if (isPlaybackStoppedRef.current) return false;
-      inPlayer(() =>
+      inPlayer(() => {
+        if (group?.openHere(req)) return;
         router.replace(
           `/(auth)/player/direct-player?${toDirectPlayerQuery(req)}` as any,
-        ),
-      );
+        );
+      });
       return true;
     }),
   );
