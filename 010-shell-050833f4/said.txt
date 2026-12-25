@@ -1,0 +1,26 @@
+worked, 10 s at 05:42:06 UTC
+kill: usage: kill [-s sigspec | -n signum | -sigspec] pid | jobspec ... or kill -l [sigspec]
+[{"GroupId":"bfa8307438dd4e45b069778ab8e0776d","GroupName":"Movie night","State":"Playing","Participants":["alex"],"LastUpdatedAt":"2026-12-25T05:41:59.7157095Z"}]
+"ok"
+""
+05:41:57.170 /Users/AuthenticateByName: 200 {"User":{"Name":"alex","ServerId":"4a7939acddd741bf9538adcc42ea4d7f","Id":"40b9bbe64d0e4c3ababd046dc312ba1d","HasPassword":true,"HasConfiguredPassword":true,"HasConfiguredEasyPassword":false,"EnableAu
+05:41:57.230 socket open
+05:41:59.718 /SyncPlay/List: 200 [{"GroupId":"bfa8307438dd4e45b069778ab8e0776d","GroupName":"Movie night","State":"Playing","Participants":["alex"],"LastUpdatedAt":"2026-12-25T05:41:59.7157095Z"}]
+05:41:59.779 /SyncPlay/List: 200 [{"GroupId":"bfa8307438dd4e45b069778ab8e0776d","GroupName":"Movie night","State":"Playing","Participants":["alex"],"LastUpdatedAt":"2026-12-25T05:41:59.7747397Z"}]
+05:41:59.827 /SyncPlay/Join: 204 
+05:41:59.828 group GroupJoined {"GroupId":"bfa8307438dd4e45b069778ab8e0776d","GroupName":"Movie night","State":"Playing","Participants":["alex"],"LastUpdatedAt":"2026-12-25T05:41:59.8259952Z"}
+05:41:59.828 group PlayQueue {"Reason":"NewPlaylist","LastUpdate":"2026-12-25T05:37:13.7631448Z","Playlist":[{"ItemId":"f6d88e5fd08e8ff43b44d74b5e5038b9","PlaylistItemId":"246c02f25f3247358dd8259427af131f"},{"ItemId":"8aa760a18def893e648d5c5e11df6f2c","PlaylistItemId":"cd1725cfebf14f66b32a4ec95613acd1"}],"PlayingItemIndex":0,"S
+05:41:59.911 command Unpause at 257.0577767 s
+05:41:59.912 group StateUpdate {"State":"Playing","Reason":"Ready"}
+05:41:59.912 /SyncPlay/Ready: 204 
+05:42:00.933 command Pause at 257.0796789 s
+05:42:00.933 group StateUpdate {"State":"Waiting","Reason":"Buffer"}
+05:42:02.212 command Unpause at 257.0796789 s
+05:42:02.212 group StateUpdate {"State":"Playing","Reason":"Ready"}
+05:42:02.920 command Pause at 257.0796789 s
+05:42:02.920 group StateUpdate {"State":"Paused","Reason":"Pause"}
+05:42:02.921 /SyncPlay/Pause: 204 
+05:42:03.650 group StateUpdate {"State":"Waiting","Reason":"Buffer"}
+05:42:04.987 command Pause at 257.0796789 s
+05:42:04.987 group StateUpdate {"State":"Paused","Reason":"Ready"}
+
