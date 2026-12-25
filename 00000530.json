@@ -1,0 +1,7 @@
+{
+  "name": "shell-288766b7",
+  "kind": "shell",
+  "text": "date; uptime | sed \"s/.*load/load/\"\nxcrun simctl spawn $WALK_PHONE log show --last 4m --style compact --predicate \"process CONTAINS \\\"Adafin\\\" AND (subsystem == \\\"com.apple.wcd\\\" OR eventMessage CONTAINS \\\"WatchLink\\\")\" 2>&1 | cut -c12-260 | grep -i \"context\\|WatchLink\\|error\" | tail -10; echo; \nxcrun simctl spawn $WALK_PHONE log show --last 4m --style compact --predicate \"process == \\\"wcd\\\"\" 2>&1 | cut -c12-230 | tail -14; echo;  xcrun simctl spawn $WALK_WATCH log show --last 4m --style compact --predicate \"process == \\\"wcd\\\"\" 2>&1 | cut -c12-230 | tail -8",
+  "device": "",
+  "run": "51830745955"
+}
