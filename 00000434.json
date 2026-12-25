@@ -1,0 +1,7 @@
+{
+  "name": "shell-3f7a54ca",
+  "kind": "shell",
+  "text": "D=\"adb -s $DEVICE\"; st(){ $D shell dumpsys activity activities | grep -m3 -oE \"mWindowingMode=pinned|mode=pinned|windowingMode=pinned\" | head -1; $D shell dumpsys media_session | grep -A12 AdafinPlayer | grep -oE \"state=[A-Z]+\\([0-9]\\), position=[0-9]+|description=[^,]*\"; }; curl -s localhost:9099/queue?id=$NIGHT,$CHARADE,$NIGHT; curl -s localhost:9099/play; sleep 6; st; echo NEXT; n=$(wc -l < /tmp/friend.txt); curl -s localhost:9099/next; sleep 12; st; $D exec-out screencap -p > /tmp/p.png; tail -n +$((n+1)) /tmp/friend.txt | cut -c1-170",
+  "device": "phone",
+  "run": "51734809337"
+}
