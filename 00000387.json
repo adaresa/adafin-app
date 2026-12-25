@@ -1,0 +1,7 @@
+{
+  "name": "shell-5ed11d12",
+  "kind": "shell",
+  "text": "adb shell input keyevent 85; sleep 1; adb root; adb shell settings put global auto_time 0; adb shell \"date @\\$(( \\$(date +%s) + 1860 ))\"; for i in 1 2 3 4 5; do sleep 3; adb shell dumpsys media_session | grep -c \"state=PLAYING\"; done; adb shell \"date @\\$(( \\$(date +%s) - 1860 ))\"",
+  "device": "",
+  "run": "51720237064"
+}
