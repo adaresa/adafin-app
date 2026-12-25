@@ -1,0 +1,7 @@
+{
+  "name": "steps-fa884e64",
+  "kind": "steps",
+  "text": "appId: com.kvaus.adafin\n---\n- runFlow: steps/pause-player.yaml\n- tapOn:\n    point: 91%,83%\n- waitForAnimationToEnd\n- takeScreenshot: 0-near-end\n- tapOn: \"More\"\n- waitForAnimationToEnd\n- tapOn: \"Lock controls\"\n- pressKey: Remote Media Play Pause\n- extendedWaitUntil:\n    visible: \"never there\"\n    timeout: 45000\n    optional: true\n- tapOn:\n    point: 50%,60%\n- takeScreenshot: 1-next-episode\n- tapOn: \"Unlock\"\n- runFlow: steps/pause-player.yaml\n- takeScreenshot: 2-next-unlocked\n",
+  "device": "",
+  "run": "51724358693"
+}
