@@ -1,0 +1,7 @@
+{
+  "name": "steps-b0008b0a",
+  "kind": "steps",
+  "text": "- tapOn:\n    id: account-button\n- waitForAnimationToEnd:\n    timeout: 3000\n",
+  "device": "",
+  "run": "51823336167"
+}
