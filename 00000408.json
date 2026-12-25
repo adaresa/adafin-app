@@ -1,0 +1,7 @@
+{
+  "name": "steps-1bd97d74",
+  "kind": "steps",
+  "text": "appId: com.kvaus.adafin\n---\n- tapOn: \"Native (recommended)\"\n- waitForAnimationToEnd\n- takeScreenshot: 1-choice\n- tapOn: \"Classic.*\"\n- waitForAnimationToEnd\n- runFlow:\n    file: steps/play-film.yaml\n    env:\n      FILM: ${NIGHT}\n- runFlow: steps/pause-player.yaml\n- takeScreenshot: 2-player\n- tapOn: \"More\"\n- waitForAnimationToEnd\n- takeScreenshot: 3-more\n- tapOn: \"Lock controls\"\n- takeScreenshot: 4-locked\n- swipe:\n    start: 0%,50%\n    end: 90%,50%\n    duration: 300\n- takeScreenshot: 5-after-swipe\n",
+  "device": "",
+  "run": "51725161211"
+}
