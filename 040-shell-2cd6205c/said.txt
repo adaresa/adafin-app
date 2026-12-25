@@ -1,0 +1,10 @@
+worked, 2 s at 06:07:51 UTC
+06:06:21.920 group StateUpdate {"State":"Waiting","Reason":"Buffer"}
+06:06:24.116 command Unpause at 24.5485343 s
+06:06:24.116 group StateUpdate {"State":"Playing","Reason":"Ready"}
+06:06:26.741 command Pause at 26.1700873 s
+06:06:26.741 group StateUpdate {"State":"Paused","Reason":"Pause"}
+06:06:26.742 /SyncPlay/Pause: 204 
+
+state=PAUSED(2), position=26200
+
