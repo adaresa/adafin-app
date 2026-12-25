@@ -1,0 +1,7 @@
+{
+  "name": "shell-d71379d3",
+  "kind": "shell",
+  "text": "xcrun simctl launch $WALK_WATCH com.kvaus.adafin.watchkitapp\nfor i in $(seq 22); do n=$(xcrun simctl spawn $WALK_WATCH log show --last 15s --style compact --predicate 'process == \"AdafinWatch\"' 2>/dev/null | grep -c \"response_status=200\"); echo \"$(date +%T) $n\"; [ \"$n\" -gt 0 ] && exit 0; sleep 10; done",
+  "device": "",
+  "run": "51838016442"
+}
