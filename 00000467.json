@@ -1,0 +1,7 @@
+{
+  "name": "shell-291994b7",
+  "kind": "shell",
+  "text": "D=\"adb -s $DEVICE\"; st(){ $D shell dumpsys activity activities | grep -m1 -oE \"mode=pinned\"; $D shell dumpsys media_session | grep -A12 AdafinPlayer | grep -oE \"state=[A-Z]+\\([0-9]\\), position=[0-9]+|description=[^,]*\"; }; fr(){ tail -n +$((n+1)) /tmp/friend.txt | grep -v \"List\" | cut -c12-130; }\nn=$(wc -l < /tmp/friend.txt); echo \"== failing next\"; curl -s localhost:9099/play; sleep 4; curl -s localhost:9099/next; sleep 10; st; sleep 32; st; fr\necho \"== next good one\"; n=$(wc -l < /tmp/friend.txt); curl -s localhost:9099/next; sleep 12; st; fr; $D logcat -d | grep -iE \"ReactNativeJS\" | cut -c1-180 | tail -5",
+  "device": "phone",
+  "run": "51740747798"
+}
