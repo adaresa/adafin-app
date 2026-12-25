@@ -1,0 +1,7 @@
+{
+  "name": "shell-9b3ea33c",
+  "kind": "shell",
+  "text": "T=\"adb -s emulator-5554\"; P=\"adb -s emulator-5556\"; k(){ $T shell input keyevent $1; sleep 1.2; }; pos(){ for d in emulator-5554 emulator-5556; do adb -s $d shell dumpsys media_session | grep -oE \"state=[A-Z]+\\([0-9]\\), position=[0-9]+\" | head -2; done; }; k 20; k 23; sleep 14; $T exec-out screencap -p > /tmp/t1.png; pos; echo \"--- tv play\"; k 85; sleep 8; pos; echo \"--- next\"; curl -s localhost:9099/next; sleep 14; pos; tail -22 /tmp/friend.txt | cut -c1-130",
+  "device": "tv",
+  "run": "51736391916"
+}
