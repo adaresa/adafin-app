@@ -1,0 +1,7 @@
+{
+  "name": "shell-2a3479f4",
+  "kind": "shell",
+  "text": "st() { adb shell dumpsys media_session | grep -A12 \"com.kvaus.adafin\" | grep -o \"state=PlaybackState {state=[A-Z]*([0-9]*), position=[0-9]*\" | head -1; adb shell dumpsys activity activities | grep -m1 -o \"mWindowingMode=pinned\\|windowingMode=pinned\\|mode=pinned\"; }\ntap() { adb shell input tap $1 $2; sleep ${3:-1.5}; }\nadb shell am start -a android.intent.action.VIEW -d \"adafin://items/page?id=$CHARADE\" >/dev/null; sleep 5\ntap 540 1005 7; adb shell input keyevent 85; sleep 1; tap 540 500; tap 714 2300 2; tap 400 1369 2; tap 400 1150 2; adb exec-out screencap -p > /tmp/pipshot.png\ntap 996 882; adb shell input keyevent 85; sleep 1; st\nadb shell input keyevent 3; sleep 3; echo home; st\nadb shell \"date @\\$(( \\$(date +%s) + 960 ))\"; sleep 4; echo after 16 min; st; sleep 2; st\nadb shell \"date @\\$(( \\$(date +%s) - 960 ))\"",
+  "device": "",
+  "run": "51724910761"
+}
