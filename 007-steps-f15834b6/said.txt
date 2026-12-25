@@ -1,0 +1,2 @@
+FAILED, 29 s at 18:42:31 UTC
+Element not found: Text matching regex: Log out
