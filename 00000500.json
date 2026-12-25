@@ -1,0 +1,7 @@
+{
+  "name": "shell-4adb1c3e",
+  "kind": "shell",
+  "text": "K='adb shell input keyevent'; $K 22; sleep 4; adb logcat -d | grep -E \"ReactNativeJS.*(rror|xception)\" | tail -5",
+  "device": "",
+  "run": "51815713433"
+}
