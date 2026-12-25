@@ -1,0 +1,26 @@
+worked, 93 s at 05:52:58 UTC
+05:50:46.224 group StateUpdate {"State":"Waiting","Reason":"Buffer"}
+05:51:15.656 command Unpause at 0 s
+05:51:15.657 group StateUpdate {"State":"Playing","Reason":"Unpause"}
+Fri Dec 25 05:51:25 UTC 2026
+state=PAUSED(2), position=111345
+description=Charade
+12-25 05:50:44.891  2240  3176 E AppOps  : attributionTag  not declared in manifest of com.kvaus.adafin
+12-25 05:50:44.891  2240  3176 E AppOps  : attributionTag  not declared in manifest of com.kvaus.adafin
+12-25 05:50:44.908  3480  3508 D WindowManagerShell: onTaskInfoChanged: ComponentInfo{com.kvaus.adafin/com.kvaus.adafin.MainActivity}, state=PipTransitionState(mState=entered-pip, mInSwipePipToHomeTransition=false) oldPa
+12-25 05:50:44.913  2240  3173 D MediaSessionService: onSessionPlaybackStateChanged: record=com.kvaus.adafin/AdafinPlayer/8 (userId=0) playbackState=PlaybackState {state=PAUSED(2), position=111345, buffered position=0, s
+12-25 05:50:44.920  3480  3508 D WindowManagerShell: onTaskInfoChanged: ComponentInfo{com.kvaus.adafin/com.kvaus.adafin.MainActivity}, state=PipTransitionState(mState=entered-pip, mInSwipePipToHomeTransition=false) oldPa
+12-25 05:50:45.148  2614  2614 I NotificationListener: received notification removed event - com.kvaus.adafin#UserHandle{0},category=-1
+12-25 05:50:45.608  7100  7140 I ReactNativeJS: 'Video is being direct played:', 'http://10.0.2.2:8096/Videos/f6d88e5fd08e8ff43b44d74b5e5038b9/stream?static=true&container=mkv&mediaSourceId=f6d88e5fd08e8ff43b44d74b5e5038
+12-25 05:50:58.763  3618  7495 I Maestro : Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@b42ee; boundsInParent: Rect(0, 0 - 598, 0); boundsInScreen: Rect(440, 1495 - 1038, 1495); boundsInWind
+12-25 05:50:58.763  3618  7495 I Maestro : Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@b3f2d; boundsInParent: Rect(0, 0 - 598, 0); boundsInScreen: Rect(440, 1495 - 1038, 1495); boundsInWind
+12-25 05:50:58.763  3618  7495 I Maestro : Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@125811; boundsInParent: Rect(0, 0 - 598, 0); boundsInScreen: Rect(440, 1495 - 1038, 1495); boundsInWin
+12-25 05:50:58.763  3618  7495 I Maestro : Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@125450; boundsInParent: Rect(0, 0 - 598, 0); boundsInScreen: Rect(440, 1495 - 1038, 1495); boundsInWin
+12-25 05:50:58.763  3618  7495 I Maestro : Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@2a3a2; boundsInParent: Rect(0, 0 - 598, 0); boundsInScreen: Rect(440, 1590 - 1038, 1590); boundsInWind
+12-25 05:50:40.234  7100  7528 V mpv     : [vo/gpu-next/libplacebo:v] Estimated source FPS: 10.000, display FPS: 10.000
+12-25 05:50:41.483  7100  7528 V mpv     : [vo/gpu-next/libplacebo:v] Estimated source FPS: 10.000, display FPS: 5.000
+12-25 05:50:44.892  7100  7528 V mpv     : [cplayer:v] Set property: pause=true -> 1
+12-25 05:50:45.470  7100  7529 E mpv     : mpv_get_property(track-list/1/title) format 1 returned error property unavailable
+12-25 05:50:45.470  7100  7529 E mpv     : mpv_get_property(track-list/2/title) format 1 returned error property unavailable
+/home/runner/walk/jellyfin.log
+
