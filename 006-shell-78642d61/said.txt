@@ -1,0 +1,23 @@
+worked, 19 s at 17:38:48 UTC
+Fri Dec 25 17:38:30 UTC 2026
+load averages: 77.23 103.19 111.30
+17:38:36.174 Df Adafin[32312:1ac98] [:WC] -[WCSession onqueue_handleDictionaryMessageRequest:withPairingID:] <WCMessageRequest: 0x1269f8390, pairingID: 980B2C2F-91E5-4500-855A-CD630458FAF3, identifier: 70CCA147-230C-4F76-AB5A-95B1459BCF
+17:38:36.175 Df Adafin[32312:1ac98] [:WC] NSDictionary<NSString *,id> *WCDeserializePayloadData(NSData *__strong, NSError *__autoreleasing *) success: YES
+17:38:36.235 Df Adafin[32312:1ac98] [:WC] -[WCSession onqueue_sendResponseDictionary:identifier:]
+17:38:36.917 Df Adafin[32312:1ac98] [:WC] NSData *WCSerializePayloadDictionary(NSDictionary<NSString *,id> *__strong, NSError *__autoreleasing *) success: YES
+17:38:36.917 Df Adafin[32312:1ac98] [:WC] BOOL WCIsSizeAcceptableForType(WCPayloadType, NSInteger) acceptable: YES, type: 0, size: 266
+17:38:36.917 Df Adafin[32312:1ac98] [:WC] -[WCSession onqueue_sendResponseData:identifier:dictionaryMessage:] responseDataSize: 266, identifier: 70CCA147-230C-4F76-AB5A-95B1459BCFC9, isDictionaryMessage: YES
+17:38:36.950 Df Adafin[32312:1a5ae] [:WC] -[WCQueueManager onqueue_handleAcceptanceWithCurrentAccepted:nextAvailable:] current YES, next YES
+17:38:37.004 Df Adafin[32312:1a5ae] [:WC] -[WCQueueManager onqueue_handleSentMessageWithIdentifier:error:] id: 70CCA147-230C-4F76-AB5A-95B1459BCFC9 with kNoErr
+17:38:37.005 Df Adafin[32312:1a5ae] [:WC] -[WCSession onqueue_sendResponseData:identifier:dictionaryMessage:]_block_invoke succeeded for response <WCMessageResponse: 0x1269f8390, identifier: 70CCA147-230C-4F76-AB5A-95B1459BCFC9, dataLen
+WATCH
+17:37:23.746 Df AdafinWatch[34379:17e50] [:WC] -[WCSession handleApplicationContextWithPairingID:] 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+17:37:23.746 Df AdafinWatch[34379:17e50] [:WC] -[WCSession handleFileResultWithPairingID:] 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+17:37:23.746 Df AdafinWatch[34379:17e50] [:WC] -[WCSession handleIncomingFileWithPairingID:] 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+17:37:23.746 Df AdafinWatch[34379:17e50] [:WC] -[WCSession handleUserInfoResultWithPairingID:] 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+17:37:23.746 Df AdafinWatch[34379:17e50] [:WC] -[WCSession handleIncomingUserInfoWithPairingID:] 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+17:37:23.746 E  AdafinWatch[34379:17e50] [:WC] Application context data is nil
+17:37:23.870 Df AdafinWatch[34379:17e50] [:WC] -[WCQueueManager onqueue_handleAcceptanceWithCurrentAccepted:nextAvailable:] current YES, next YES
+17:37:24.067 Df AdafinWatch[34379:17e51] [:WC] -[WCSession onqueue_dequeueContent]_block_invoke_2 hasContentPending: NO
+17:37:24.503 Df AdafinWatch[34379:17e51] [:WC] -[WCQueueManager onqueue_handleSentMessageWithIdentifier:error:] id: 70CCA147-230C-4F76-AB5A-95B1459BCFC9 with kNoErr
+
