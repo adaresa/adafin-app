@@ -55,8 +55,9 @@ export const LockedOverlay: FC<{ onUnlock: () => void }> = ({ onUnlock }) => {
       accessibilityLabel={t("player.controls_locked")}
       accessibilityRole='button'
     >
+      {/* At the top: subtitles stand higher or lower with their size and the way the phone is held. */}
       <Animated.View
-        style={[styles.button, { bottom: insets.bottom + 28 }, buttonStyle]}
+        style={[styles.button, { top: insets.top + 12 }, buttonStyle]}
         pointerEvents={revealed ? "box-none" : "none"}
       >
         <Button
