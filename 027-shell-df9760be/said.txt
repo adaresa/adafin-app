@@ -1,0 +1,25 @@
+worked, 10 s at 05:58:37 UTC
+05:56:08.442 group StateUpdate {"State":"Waiting","Reason":"Buffer"}
+05:56:11.841 command Pause at 277.2300621 s
+05:56:11.841 group StateUpdate {"State":"Paused","Reason":"Ready"}
+05:56:13.681 group StateUpdate {"State":"Waiting","Reason":"Buffer"}
+05:56:16.532 command Pause at 277.2300621 s
+05:56:16.532 group StateUpdate {"State":"Paused","Reason":"Ready"}
+
+""
+""
+state=PLAYING(3), position=600014
+05:58:30.421 command Seek at 600 s
+05:58:30.422 group StateUpdate {"State":"Waiting","Reason":"Seek"}
+05:58:30.423 /SyncPlay/Seek: 204 
+05:58:30.464 /SyncPlay/Ready: 204 
+05:58:30.471 group StateUpdate {"State":"Waiting","Reason":"Unpause"}
+05:58:30.472 /SyncPlay/Unpause: 204 
+05:58:30.854 command Unpause at 600 s
+05:58:30.855 group StateUpdate {"State":"Playing","Reason":"Ready"}
+List of devices attached
+emulator-5554	device
+emulator-5556	device
+
+dev emulator-5556
+
