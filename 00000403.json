@@ -1,0 +1,7 @@
+{
+  "name": "steps-b178ba7e",
+  "kind": "steps",
+  "text": "appId: com.kvaus.adafin\n---\n- tapOn:\n    point: 50%,60%\n    waitToSettleTimeoutMs: 50\n- tapOn:\n    point: 50%,9%\n- runFlow: steps/close-player.yaml\n- runFlow:\n    file: steps/play-film.yaml\n    env:\n      FILM: ${CHARADE}\n- runFlow: steps/pause-player.yaml\n- tapOn: \"More\"\n- waitForAnimationToEnd\n- tapOn: \"Sleep timer.*\"\n- waitForAnimationToEnd\n- tapOn: \"15 minutes\"\n- waitForAnimationToEnd\n- takeScreenshot: 1-set\n- tapOn:\n    point: 92%,37%\n- pressKey: Remote Media Play Pause\n",
+  "device": "",
+  "run": "51724601384"
+}
