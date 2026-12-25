@@ -1,0 +1,6 @@
+worked, 3 s at 05:40:56 UTC
+api_key error  
+api_key close 1006
+ApiKey open
+ApiKey {"MessageId":"9051eccd30774fdeaca44a342d090c61","Data":60,"MessageType":"ForceKe
+
