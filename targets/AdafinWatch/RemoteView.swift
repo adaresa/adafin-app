@@ -22,7 +22,7 @@ struct RemoteView: View {
           symbol: "wifi.slash", title: "Can’t reach your server", text: "Trying again…")
       case .nothing:
         Message(
-          symbol: "tv", title: "Nothing playing", text: "Start something on your TV.")
+          symbol: "tv", title: "Nothing playing", text: "Play something on your TV.")
       case .playing:
         if let snapshot = remote.snapshot { PlayingView(remote: remote, snapshot: snapshot) }
       }
@@ -85,11 +85,12 @@ private struct PlayingView: View {
         ZStack {
           if let offer {
             OfferButton(offer: offer) { remote.take(offer) }
+              .frame(maxHeight: .infinity, alignment: .bottom)
               .transition(.opacity)
           } else if snapshot.duration > 0 {
             Timeline(
               position: snapshot.position(at: now), duration: snapshot.duration,
-              device: snapshot.session.deviceName ?? snapshot.session.client)
+              device: snapshot.session.deviceName ?? snapshot.session.client, dimmed: dimmed)
               .transition(.opacity)
           }
         }
@@ -97,6 +98,8 @@ private struct PlayingView: View {
         .animation(.easeOut(duration: 0.2), value: offer)
       }
       .padding(.horizontal, 4)
+      // One screen that doesn't scroll: larger letters than these would be cut.
+      .dynamicTypeSize(...DynamicTypeSize.xLarge)
       // A tap on the wrist: there is something to skip.
       .sensoryFeedback(trigger: offer) { old, new in old == nil && new != nil ? .increase : nil }
     }
@@ -157,6 +160,8 @@ private struct Transport: View {
   /// The double tap of two fingers belongs to the skip button while there is one.
   let offered: Bool
 
+  @Environment(\.isLuminanceReduced) private var dimmed
+
   var body: some View {
     let account = remote.account
     let busy = snapshot.betweenSince != nil
@@ -166,13 +171,13 @@ private struct Transport: View {
       }
       Button(action: remote.playPause) {
         ZStack {
-          Circle().fill(Color.accentColor)
+          Circle().fill(Color.accentColor.opacity(dimmed ? 0.2 : 1))
           if busy {
             ProgressView().tint(Color.tideOnAccent)
           } else {
             Image(systemName: paused ? "play.fill" : "pause.fill")
               .font(.system(size: 28 * scale, weight: .semibold))
-              .foregroundStyle(Color.tideOnAccent)
+              .foregroundStyle(dimmed ? Color.accentColor : Color.tideOnAccent)
               .contentTransition(.symbolEffect(.replace))
           }
         }
@@ -227,7 +232,7 @@ private struct OfferButton: View {
       }
       .font(.body.weight(.semibold))
       .foregroundStyle(Color.black)
-      .frame(maxWidth: .infinity, minHeight: 40)
+      .frame(maxWidth: .infinity, minHeight: scale < 1 ? 36 : 40)
       .background(Color.tideText, in: Capsule())
     }
     .buttonStyle(PressStyle())
@@ -252,6 +257,8 @@ private struct Timeline: View {
   let duration: Double
   /// Which TV this is, for a home with several.
   let device: String?
+  /// The wrist is down: the screen then changes once a minute, where seconds would look stuck.
+  let dimmed: Bool
 
   var body: some View {
     VStack(spacing: 5) {
@@ -265,7 +272,8 @@ private struct Timeline: View {
       .frame(height: 4)
       HStack(spacing: 6) {
         Text(device ?? "").frame(maxWidth: .infinity, alignment: .leading)
-        Text("-\(clock(duration - position))").fixedSize()
+        Text(dimmed ? "\(Int(max(0, duration - position) / 60) + 1) min left" : "-\(clock(duration - position))")
+          .fixedSize()
       }
       .lineLimit(1)
       .font(.system(.caption2).monospacedDigit())
@@ -298,6 +306,7 @@ private struct CrownVolume: ViewModifier {
   @State private var turned = 0.0
   @State private var sent = 0
   @State private var turning = false
+  @State private var hiding: Date?
 
   func body(content: Content) -> some View {
     if enabled {
@@ -307,12 +316,21 @@ private struct CrownVolume: ViewModifier {
         .digitalCrownRotation(
           detent: $turned, from: -100_000, through: 100_000, by: 1, sensitivity: .low,
           isContinuous: false, isHapticFeedbackEnabled: true,
-          onChange: { _ in turning = true }, onIdle: { turning = false }
+          onChange: { _ in
+            turning = true
+            hiding = nil
+          }, onIdle: { hiding = Date() }
         )
         .digitalCrownAccessory {
           Image(systemName: "speaker.wave.2.fill").font(.caption2)
         }
         .digitalCrownAccessory(turning ? .visible : .hidden)
+        // Stays for a moment, or a short turn would show nothing.
+        .task(id: hiding) {
+          guard hiding != nil else { return }
+          try? await Task.sleep(for: .seconds(1.5))
+          if !Task.isCancelled { turning = false }
+        }
         .onChange(of: turned) { _, now in
           let step = Int(now.rounded())
           if step != sent { remote.changeVolume(by: step - sent) }

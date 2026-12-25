@@ -9,8 +9,9 @@ final class RemoteTests: XCTestCase {
     continueAfterFailure = false
   }
 
-  private func open(_ scene: String, signedIn: Bool = true) {
+  private func open(_ scene: String, signedIn: Bool = true, look: String = "") {
     ask("test/\(scene)", method: "POST")
+    app.launchEnvironment["ADAFIN_WATCH_LOOK"] = look
     app.launchEnvironment["ADAFIN_WATCH_ACCOUNT"] =
       signedIn
       ? """
@@ -106,6 +107,21 @@ final class RemoteTests: XCTestCase {
     XCUIDevice.shared.rotateDigitalCrown(delta: 0.4)
     picture("6-volume")
     XCTAssertTrue(said("VolumeUp") || said("VolumeDown"), "the crown reaches the TV")
+  }
+
+  func testLargestLettersAndAWristThatIsDown() {
+    open("intro", look: "largest")
+    XCTAssertTrue(app.buttons["Skip intro"].waitForExistence(timeout: 60))
+    picture("11-largest-skip")
+    ask("test/episode", method: "POST")
+    XCTAssertTrue(app.buttons["Skip intro"].waitForNonExistence(timeout: 60))
+    picture("12-largest-playing")
+    open("nothing", look: "largest")
+    see("Nothing playing")
+    picture("13-largest-nothing")
+    open("episode", look: "dimmed")
+    see("Harbour Lights")
+    picture("14-wrist-down")
   }
 
   func testSaysWhatIsWrong() {
