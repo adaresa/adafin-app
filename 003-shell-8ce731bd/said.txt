@@ -1,0 +1,61 @@
+worked, 44 s at 17:35:32 UTC
+== Device Pairs ==
+2B9F3F0F-AACD-4B47-862B-B7A15CE0F150 (active, disconnected)
+    Watch: Apple Watch Series 11 (46mm) (A11C40F1-E571-4703-985B-F74EE299266D) (Shutdown)
+    Phone: iPhone 17 Pro Max (FE35E0E6-E9D0-43D9-B622-8DC82794E7D8) (Shutdown)
+F72AD373-3F76-40E9-A278-6ADFCD2FA14D (active, disconnected)
+    Watch: Apple Watch Series 11 (42mm) (AE1E450C-13DA-47B6-B154-F81A1B879A4F) (Shutdown)
+    Phone: iPhone Air (16682C28-2453-4BAF-9691-5EC066D0EB9D) (Shutdown)
+3F4F0D45-862E-4234-ADF2-B48D449A9590 (active, disconnected)
+    Watch: Apple Watch Ultra 3 (49mm) (2AE804E7-75FF-426A-8997-2300DD11BF0C) (Shutdown)
+    Phone: iPhone 17 (8AE78EEB-4FA1-45F8-B224-9DD122CDDA18) (Shutdown)
+216F856B-03F1-4E78-AD8A-A4EBE3B5EE4E (active, disconnected)
+    Watch: Apple Watch Series 11 (46mm) (B982F1AF-20A0-4635-A99D-684D00237B0F) (Shutdown)
+    Phone: iPhone 17 Pro Max (5BE88E82-DDE6-4997-8300-42700B0FD914) (Shutdown)
+FEE6F307-B366-4FAE-8289-13C1C4CDDEA1 (active, connected)
+    Watch: Walk watch (980B2C2F-91E5-4500-855A-CD630458FAF3) (Booted)
+    Phone: iPhone 17 Pro (8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F) (Booted)
+35C958FC-412F-441C-A43B-BDD0EC1F9713 (active, disconnected)
+    Watch: Apple Watch Series 11 (42mm) (FDBF649B-535F-4A70-9900-8DB4472E54EB) (Shutdown)
+    Phone: iPhone Air (6021438A-F2FE-4FAB-8823-F0743BA54C91) (Shutdown)
+847A1233-D637-4712-8886-17BBCDAA36E5 (active, disconnected)
+    Watch: Apple Watch Ultra 3 (49mm) (2FB3329A-A658-4930-8A43-35FA7C27485A) (Shutdown)
+    Phone: iPhone 17 (2842ADE0-EA39-4B18-B79F-3874B9EB5ECE) (Shutdown)
+com.kvaus.adafin.watchkitapp: 26193
+PHONE
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-12-25 17:34:20.860 Df Adafin[10533:f848] [com.apple.wcd:WC] -[WCSession handleActiveDeviceSwitchStarted]_block_invoke new switch task: <WCActiveDeviceSwitchTask: 0x129f15d80, clientReadyForSessionState: NO, taskState: Queued>
+2026-12-25 17:34:20.863 Df Adafin[10533:f848] [com.apple.wcd:WC] -[WCSession onqueue_startNextDeviceSwitch] starting new switch task: <WCActiveDeviceSwitchTask: 0x129f15d80, clientReadyForSessionState: NO, taskState: Started>
+2026-12-25 17:34:20.863 Df Adafin[10533:f848] [com.apple.wcd:WC] -[WCSession onqueue_startNextDeviceSwitch]_block_invoke notifying client session did become inactive
+2026-12-25 17:34:20.869 Df Adafin[10533:f848] [com.apple.wcd:WC] -[WCSession onqueue_startNextDeviceSwitch]_block_invoke notifying client session did deactivate
+2026-12-25 17:34:20.869 Df Adafin[10533:f848] [com.apple.wcd:WC] -[WCSession activateSession]_block_invoke
+2026-12-25 17:34:20.890 Df Adafin[10533:f848] [com.apple.wcd:WC] -[WCSession activateSession]_block_invoke informing daemon ready for session state
+WATCH
+getpwuid_r did not find a match for uid 501
+Timestamp               Ty Process[PID:TID]
+2026-12-25 17:35:04.672 Df AdafinWatch[26193:13267] [com.apple.wcd:WC] -[WCSession _init] WCSession initialized
+2026-12-25 17:35:04.672 Df AdafinWatch[26193:13267] [com.apple.wcd:WC] -[WCSession setDelegate:] delegateSupportsAsyncActivate: YES, delegateSupportsActiveDeviceSwitch: NO
+2026-12-25 17:35:04.672 Df AdafinWatch[26193:13267] [com.apple.wcd:WC] -[WCSession activateSession]_block_invoke
+2026-12-25 17:35:04.672 Df AdafinWatch[26193:13267] [com.apple.wcd:WC] -[WCSession activateSession]_block_invoke informing daemon ready for session state
+2026-12-25 17:35:04.700 Df AdafinWatch[26193:1333b] [com.apple.wcd:WC] -[WCSession handleSessionStateChanged:]_block_invoke <WCSessionState: 0x102512c40, reachable: NO, paired: YES, iOSDeviceNeedsFirstUnlock: YES, pairingID: 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6
+2026-12-25 17:35:04.700 Df AdafinWatch[26193:1333b] [com.apple.wcd:WC] -[WCSession onqueue_completeSwitchTask:withSessionState:] <WCActiveDeviceSwitchTask: 0x102548900, clientReadyForSessionState: YES, taskState: ActivationRequested>
+2026-12-25 17:35:04.700 Df AdafinWatch[26193:1333b] [com.apple.wcd:WC] -[WCSession onDelegateQueueIfTriggeringKVO_updateSessionState:triggerKVO:] <WCSessionState: 0x102512c40, reachable: NO, paired: YES, iOSDeviceNeedsFirstUnlock: YES, pairingID: 8060E8D6-ADAF
+2026-12-25 17:35:04.700 Df AdafinWatch[26193:1333b] [com.apple.wcd:WC] -[WCSession updatePairingID:] 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+2026-12-25 17:35:04.700 Df AdafinWatch[26193:1333b] [com.apple.wcd:WC] -[WCSession onqueue_loadPersistedContent] loading persisted content
+2026-12-25 17:35:04.701 Df AdafinWatch[26193:1333b] [com.apple.wcd:WC] -[WCSession onqueue_loadFileTransferProgress] for number of file transfers 0
+2026-12-25 17:35:04.702 Df AdafinWatch[26193:1333f] [com.apple.wcd:WC] -[WCSession handleApplicationContextWithPairingID:] 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+2026-12-25 17:35:04.703 Df AdafinWatch[26193:1333b] [com.apple.wcd:WC] -[WCSession handleSessionStateChanged:]_block_invoke <WCSessionState: 0x101ba9ce0, reachable: NO, paired: YES, iOSDeviceNeedsFirstUnlock: YES, pairingID: 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6
+2026-12-25 17:35:04.704 Df AdafinWatch[26193:1333f] [com.apple.wcd:WC] -[WCSession handleUserInfoResultWithPairingID:] 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+2026-12-25 17:35:04.709 Df AdafinWatch[26193:1333f] [com.apple.wcd:WC] -[WCSession handleIncomingUserInfoWithPairingID:] 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+2026-12-25 17:35:04.711 Df AdafinWatch[26193:1333f] [com.apple.wcd:WC] -[WCSession handleFileResultWithPairingID:] 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+2026-12-25 17:35:04.713 Df AdafinWatch[26193:1333f] [com.apple.wcd:WC] -[WCSession handleIncomingFileWithPairingID:] 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+2026-12-25 17:35:04.717 Df AdafinWatch[26193:1333e] [com.apple.wcd:WC] -[WCSession onqueue_completeSwitchTask:withSessionState:]_block_invoke_2 hasContentPending: YES
+2026-12-25 17:35:04.717 Df AdafinWatch[26193:1333f] [com.apple.wcd:WC] -[WCSession handleApplicationContextWithPairingID:] 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+2026-12-25 17:35:04.717 Df AdafinWatch[26193:1333f] [com.apple.wcd:WC] -[WCSession handleFileResultWithPairingID:] 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+2026-12-25 17:35:04.717 Df AdafinWatch[26193:1333f] [com.apple.wcd:WC] -[WCSession handleIncomingFileWithPairingID:] 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+2026-12-25 17:35:04.717 Df AdafinWatch[26193:1333f] [com.apple.wcd:WC] -[WCSession handleUserInfoResultWithPairingID:] 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+2026-12-25 17:35:04.717 Df AdafinWatch[26193:1333f] [com.apple.wcd:WC] -[WCSession handleIncomingUserInfoWithPairingID:] 8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F
+2026-12-25 17:35:04.717 Df AdafinWatch[26193:1333b] [com.apple.wcd:WC] -[WCSession didSessionStateChange:withChangeHandler:] no change
+2026-12-25 17:35:04.820 Df AdafinWatch[26193:1333f] [com.apple.wcd:WC] -[WCSession onqueue_dequeueContent]_block_invoke_2 hasContentPending: NO
+
