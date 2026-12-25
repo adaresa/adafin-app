@@ -413,12 +413,7 @@ class MPVLayerRenderer(
     
     private fun MPVLib.applyHttpHeaders(headers: Map<String, String>?) {
         // Properties survive a loadfile: the next item must not get these credentials.
-        setPropertyString("http-header-fields", "")
-        if (headers.isNullOrEmpty()) return
-
-        // Only the plain comma-separated form works through a property, so a value cannot hold a comma.
-        val headerString = headers.entries.joinToString(",") { "${it.key}: ${it.value}" }
-        setPropertyString("http-header-fields", headerString)
+        replaceMpvHttpHeaders(headers, ::command)
     }
     
     override fun play() = send { it.setPropertyBoolean("pause", false) }
