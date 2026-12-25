@@ -53,6 +53,8 @@ A TV takes the remote's keys by `--shell`: 19 up, 20 down, 21 left, 22 right, 23
 without a TV beside it, `faketv.mjs` stands in for one:
 `node faketv.mjs http://127.0.0.1:8096 $WALK_USER $PASSWORD > /tmp/tv.txt 2>&1 &`.
 
+To watch together with one phone, `fakefriend.mjs` stands in for the other: it says itself what it takes.
+
 ## What to know
 
 - Close a walk when done. It closes itself after ten minutes without an ask, but GitHub gives us five Macs
