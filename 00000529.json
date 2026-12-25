@@ -1,0 +1,7 @@
+{
+  "name": "shell-dc195cfe",
+  "kind": "shell",
+  "text": "xcrun simctl launch --terminate-running-process $WALK_PHONE com.kvaus.adafin; sleep 60; date\nfor d in $WALK_PHONE $WALK_WATCH; do echo; xcrun simctl spawn $d log show --last 70s --style compact --predicate \"process CONTAINS \\\"Adafin\\\" AND subsystem == \\\"com.apple.wcd\\\"\" 2>&1 | cut -c12-330 | grep -i \"reachable\\|installed\\|request\\|response\" | tail -7; done",
+  "device": "",
+  "run": "51830521197"
+}
