@@ -1,0 +1,7 @@
+{
+  "name": "shell-6f3650c1",
+  "kind": "shell",
+  "text": "curl -s localhost:9099/pause; sleep 5",
+  "device": "phone",
+  "run": "51735832730"
+}
