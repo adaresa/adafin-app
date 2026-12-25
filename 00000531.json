@@ -1,0 +1,7 @@
+{
+  "name": "shell-1dc8e6cd",
+  "kind": "shell",
+  "text": "date; xcrun simctl spawn $WALK_WATCH launchctl list | grep -i adafin\nxcrun simctl spawn $WALK_WATCH log show --start \"2026-12-25 18:38:50\" --style compact --predicate \"process == \\\"AdafinWatch\\\"\" 2>&1 | cut -c12-250 | head -20; echo; \nxcrun simctl spawn $WALK_WATCH log show --start \"2026-12-25 18:39:20\" --end \"2026-12-25 18:39:40\" --style compact --predicate \"process == \\\"wcd\\\" OR eventMessage CONTAINS \\\"kvaus\\\"\" 2>&1 | cut -c12-300 | head -30",
+  "device": "",
+  "run": "51830829601"
+}
