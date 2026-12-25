@@ -1,0 +1,14 @@
+worked, 0 s at 05:56:38 UTC
+12-25 05:50:08.788  7100  7140 I ReactNativeJS: '[PiP] MpvPlayerView.tsx:', 'startPictureInPicture ← native returned'
+12-25 05:50:09.013  7100  7100 I MpvPlayerView: [Recover] onActivityPaused — host paused
+12-25 05:54:14.642  7100  7100 I MpvPlayerView: [Recover] onActivityResumed — host resumed, hasMedia=true, pip=false, paused=true
+12-25 05:55:37.578  7100  7100 I MpvPlayerView: [Recover] onActivityPaused — host paused
+12-25 05:55:38.624  7100  7100 I MpvPlayerView: [Recover] onActivityStopped — host stopped
+12-25 05:55:39.015  7100  7100 I MpvPlayerView: [Recover] onActivityResumed — host resumed, hasMedia=true, pip=false, paused=false
+12-25 05:55:56.396  7100  7100 I MpvPlayerView: [Recover] onActivityPaused — host paused
+12-25 05:55:59.529  7100  7100 I MpvPlayerView: [Recover] onActivityStopped — host stopped
+12-25 05:55:59.529  7100  7100 I MpvPlayerView: Player left with no picture in picture: leaving the group
+12-25 05:56:01.546  7100  7100 I MpvPlayerView: [Recover] onActivityResumed — host resumed, hasMedia=true, pip=false, paused=true
+12-25 05:56:03.008  7100  7100 I MpvPlayerView: [Recover] onResume recovery — paused=true, surfaceValid=true
+12-25 05:56:07.497  7100  7100 I MpvPlayerView: [Recover] registering lifecycle recovery (isTv=null)
+
