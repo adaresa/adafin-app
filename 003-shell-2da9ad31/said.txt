@@ -1,0 +1,14 @@
+worked, 5 s at 05:37:14 UTC
+v24.24.0
+NIGHT=f6d88e5fd08e8ff43b44d74b5e5038b9 CH=8aa760a18def893e648d5c5e11df6f2c EP=a3a9c92de60a0cc633941399600ff411 HB=9b34e2b017b0c65bc27d21f1ded6d5a1 DEV=emulator-5556
+/home/runner/work/adafin-app/adafin-app/e2e/walk
+/home/runner/work/adafin-app/adafin-app/e2e/walk/fakefriend.mjs
+"ok"
+05:37:10.906 /Users/AuthenticateByName: 200 {"User":{"Name":"alex","ServerId":"4a7939acddd741bf9538adcc42ea4d7f","Id":"40b9bbe64d0e4c3ababd046dc312ba1d","HasPassword":true,"HasConfiguredPassword":true,"HasConfiguredEasyPassword":false,"EnableAu
+05:37:13.681 /SyncPlay/New: 200 {"GroupId":"bfa8307438dd4e45b069778ab8e0776d","GroupName":"Movie night","State":"Idle","Participants":["alex"],"LastUpdatedAt":"2026-12-25T05:37:13.6694161Z"}
+05:37:13.767 /SyncPlay/SetNewQueue: 204 
+List of devices attached
+emulator-5554	device
+emulator-5556	device
+
+
