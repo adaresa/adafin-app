@@ -1,0 +1,7 @@
+{
+  "name": "steps-2fa8e0f5",
+  "kind": "steps",
+  "text": "appId: com.kvaus.adafin\n---\n- tapOn: \"Audio & subtitles\"\n- waitForAnimationToEnd\n- takeScreenshot: 1-tracks\n- scrollUntilVisible:\n    element: \"Show subtitles later\"\n    timeout: 15000\n- takeScreenshot: 2-sync\n- tapOn:\n    text: \"Show subtitles later\"\n    repeat: 8\n    delay: 300\n- waitForAnimationToEnd\n- takeScreenshot: 3-sync-later\n",
+  "device": "",
+  "run": "51720115260"
+}
