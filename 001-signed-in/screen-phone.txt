@@ -1,0 +1,32 @@
+[0,0][402,874] "Adafin"
+[-120,731][522,1017] "" #AdditionalDimmingOverlay
+[0,0][402,112] "" #fading-header
+[20,69][50,99] "Adafin"
+[338,62][382,106] "Account"
+[338,62][382,106] "Account" #account-button
+[0,0][402,582] "Featured"
+[0,0][402,582] "2 new episodes, The Lucy Show, S1 · E29 is out"
+[20,381][382,394] "2 NEW EPISODES"
+[20,404][382,442] "The Lucy Show"
+[37,450][125,468] "S1 · E29 is out"
+[20,486][322,536] "Play · S1 · E29"
+[332,486][382,536] "Remove from favorites"
+[0,554][402,560] "3 / 4 | Featured page"
+[20,608][112,633] "Continue"
+[20,645][292,857] "The Beverly Hillbillies, Show, Season 2, episode 8, The Clampetts Are Overdrawn, 17 min left"
+[306,645][578,857] "Pepper&Carrot, Manhwa, Chapter 12, 4 pages left"
+[0,791][402,874] "Tab Bar"
+[25,795][99,849] "Home" (selected)
+[45,801][78,829] "home" #house
+[90,795][164,849] "Watch"
+[110,801][144,828] "tv" #tv
+[155,795][229,849] "Read"
+[176,802][207,827] "bookmark" #book
+[220,795][307,849] "Downloads"
+[250,801][278,828] "Arrow Down Circle" #arrow.down.circle
+[319,791][381,853] "Search"
+[336,808][364,835] "Search" #magnifyingglass
+[56,22][91,42] "4:41 PM"
+[288,26][307,38] "No signal | Cellular"
+[315,26][332,38] "SSID, 3 of 3 Wi-Fi bars" #3 of 3 Wi-Fi bars
+[339,26][366,39] "Not charging | 100% battery power"
