@@ -1,0 +1,7 @@
+{
+  "name": "shell-89374fb3",
+  "kind": "shell",
+  "text": "curl -s localhost:9099/pause; sleep 3; tail -4 /tmp/friend.txt",
+  "device": "phone",
+  "run": "51734272172"
+}
