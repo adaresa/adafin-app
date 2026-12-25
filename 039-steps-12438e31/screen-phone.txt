@@ -1,0 +1,50 @@
+[0,0][1080,2400] "" (focused)
+[0,0][1080,2400] "Close"
+[0,819][126,945] "Go back"
+[39,858][87,906] ""
+[126,847][933,916] "Watch together"
+[933,819][1059,945] "Close"
+[972,858][1020,906] ""
+[52,971][1027,1029] "alex, alex"
+[63,1082][1028,1127] "Shared queue"
+[53,1159][1028,2130] "" #syncplay-queue
+[53,1159][1028,1353] "Item 1 of 5"
+[74,1159][755,1353] "Night of the Living Dead, 1968" #syncplay-queue-row-246c02f25f3247358dd8259427af131f
+[242,1207][724,1257] "Night of the Living Dead"
+[242,1259][724,1304] "1968"
+[755,1193][881,1319] "Remove Night of the Living Dead from the queue" #syncplay-queue-remove-246c02f25f3247358dd8259427af131f
+[797,1235][839,1277] ""
+[919,1231][968,1281] ""
+[53,1353][1028,1548] "Item 2 of 5"
+[74,1353][755,1548] "Charade, 1963" #syncplay-queue-row-cd1725cfebf14f66b32a4ec95613acd1
+[242,1401][724,1451] "Charade"
+[242,1453][724,1498] "1963"
+[755,1387][881,1513] "Remove Charade from the queue" #syncplay-queue-remove-cd1725cfebf14f66b32a4ec95613acd1
+[797,1429][839,1471] ""
+[919,1425][968,1474] ""
+[53,1548][1028,1742] "Item 3 of 5"
+[74,1548][755,1742] "Night of the Living Dead, 1968" #syncplay-queue-row-18d44bf7a0274ce6a0c175361282fb37
+[242,1596][724,1646] "Night of the Living Dead"
+[242,1648][724,1693] "1968"
+[755,1582][881,1708] "Remove Night of the Living Dead from the queue" #syncplay-queue-remove-18d44bf7a0274ce6a0c175361282fb37
+[797,1624][839,1666] ""
+[919,1620][968,1670] ""
+[53,1742][1028,1936] "Item 4 of 5"
+[74,1742][755,1936] "Charade, 1963" #syncplay-queue-row-1d4e98c8609f4dd287f1526935db61e5 (selected)
+[242,1790][659,1840] "Charade"
+[242,1842][659,1887] "1963"
+[755,1776][881,1902] "Remove Charade from the queue" #syncplay-queue-remove-1d4e98c8609f4dd287f1526935db61e5
+[797,1818][839,1860] ""
+[919,1814][968,1864] ""
+[53,1936][1028,2130] "Item 5 of 5"
+[74,1936][755,2130] "Night of the Living Dead, 1968" #syncplay-queue-row-be4e6213147a446e819aa5322c70b928
+[242,1984][724,2034] "Night of the Living Dead"
+[242,2036][724,2081] "1968"
+[755,1970][881,2096] "Remove Night of the Living Dead from the queue" #syncplay-queue-remove-be4e6213147a446e819aa5322c70b928
+[797,2012][839,2054] ""
+[919,2008][968,2058] ""
+[54,2183][1027,2314] "Don't wait for this device"
+[96,2222][541,2275] "Don't wait for this device"
+[860,2212][986,2285] "Don't wait for this device" #syncplay-ignore-wait
+[54,2369][1027,2400] "Stop for everyone"
+[0,0][1080,2400] "Hide controls"
