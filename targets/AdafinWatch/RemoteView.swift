@@ -40,19 +40,13 @@ private struct DeviceName: ToolbarContent {
   let name: String
 
   var body: some ToolbarContent {
-    if #available(watchOS 26, *) {
-      ToolbarItem(placement: .topBarLeading) { label }.sharedBackgroundVisibility(.hidden)
-    } else {
-      ToolbarItem(placement: .topBarLeading) { label }
+    ToolbarItem(placement: .topBarLeading) {
+      Text(name)
+        .font(.footnote)
+        .foregroundStyle(Color.tideText2)
+        .lineLimit(1)
+        .frame(maxWidth: 92, alignment: .leading)
     }
-  }
-
-  private var label: some View {
-    Text(name)
-      .font(.footnote)
-      .foregroundStyle(Color.tideText2)
-      .lineLimit(1)
-      .frame(maxWidth: 92, alignment: .leading)
   }
 }
 
