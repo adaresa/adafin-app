@@ -57,9 +57,11 @@ const styles = StyleSheet.create({
   },
   actionWide: { flexDirection: "row", gap: 8, paddingHorizontal: 12 },
   // Two actions keep to the middle rather than to the edges.
+  // Equal columns: grown from their labels' widths, three of them stood against each other.
   actionNarrow: {
     flexGrow: 1,
     flexShrink: 1,
+    flexBasis: 0,
     maxWidth: 132,
     gap: 5,
     paddingVertical: 6,
