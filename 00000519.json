@@ -1,0 +1,7 @@
+{
+  "name": "shell-e24b601b",
+  "kind": "shell",
+  "text": "uptime\necho PHONE; xcrun simctl spawn $WALK_PHONE log show --last 12m --style compact --predicate 'subsystem == \"com.apple.wcd\" AND (process == \"Adafin\" OR process == \"wcd\") OR eventMessage CONTAINS \"WatchLink\"' 2>&1 | cut -c12-330 | tail -45\necho WATCH; xcrun simctl spawn $WALK_WATCH log show --last 5m --style compact --predicate 'subsystem == \"com.apple.wcd\"' 2>&1 | cut -c12-420 | tail -25",
+  "device": "",
+  "run": "51822859130"
+}
