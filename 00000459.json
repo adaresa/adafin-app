@@ -1,0 +1,7 @@
+{
+  "name": "steps-7d9f3aa0",
+  "kind": "steps",
+  "text": "- runFlow: { file: steps/play-film.yaml, env: { FILM: \"${NIGHT}\" } }\n- runFlow: steps/pause-player.yaml\n- takeScreenshot: solo\n- runFlow: steps/close-player.yaml\n",
+  "device": "phone",
+  "run": "51739726132"
+}
